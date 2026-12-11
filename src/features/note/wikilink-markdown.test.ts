@@ -14,9 +14,19 @@ describe('wikilinksToMarkdown', () => {
     expect(convert('See [[CQRS]].')).toBe('See [CQRS](</notes/Knowledge/CQRS>).');
   });
 
-  it('uses the alias as text, or the target with its heading', () => {
-    expect(convert('[[CQRS|the pattern]] and [[Repository#Usage]]')).toBe(
-      '[the pattern](</notes/Knowledge/CQRS>) and [Repository › Usage](</notes/Knowledge/Repository>)',
+  it('uses the alias as text, or the target with its heading, and keeps the heading as an anchor', () => {
+    expect(convert('[[CQRS|the pattern]] and [[Repository#Usage notes]]')).toBe(
+      '[the pattern](</notes/Knowledge/CQRS>) and [Repository › Usage notes](</notes/Knowledge/Repository#usage-notes>)',
+    );
+  });
+
+  it('links a heading of the same note', () => {
+    expect(convert('[[#Local heading]] and [[#Local heading|up]]')).toBe('[Local heading](#local-heading) and [up](#local-heading)');
+  });
+
+  it('ignores the size given to an embedded image', () => {
+    expect(convert('![[diagram.png|300]] ![[diagram.png|300x200]]')).toBe(
+      '![diagram.png](</api/vault-file?path=Images%2Fdiagram.png>) ![diagram.png](</api/vault-file?path=Images%2Fdiagram.png>)',
     );
   });
 
@@ -32,6 +42,11 @@ describe('wikilinksToMarkdown', () => {
 
   it('escapes brackets in link text', () => {
     expect(convert('[[CQRS|a [b c]]')).toBe('[a \\[b c](</notes/Knowledge/CQRS>)');
+  });
+
+  it('only closes a code fence with the same marker, at least as long', () => {
+    const md = '````\n```\n[[CQRS]]\n````\n~~~\n[[CQRS]]\n```\n[[CQRS]]\n~~~\n[[CQRS]]';
+    expect(convert(md)).toBe('````\n```\n[[CQRS]]\n````\n~~~\n[[CQRS]]\n```\n[[CQRS]]\n~~~\n[CQRS](</notes/Knowledge/CQRS>)');
   });
 
   it('leaves code untouched', () => {
