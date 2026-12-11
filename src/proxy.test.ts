@@ -25,4 +25,11 @@ describe('proxy', () => {
     expect(proxy(request('POST', { origin: 'http://127.0.0.1:3000' })).headers.get('x-middleware-next')).toBe('1');
     expect(proxy(request('POST', {})).headers.get('x-middleware-next')).toBe('1');
   });
+
+  it('answers 400 to a path that is not valid percent-encoding, before any page tries to decode it', () => {
+    for (const path of ['/notes/%%', '/drawer/a%E0%A4%A', '/corkboard/100%']) {
+      expect(proxy(new NextRequest(`http://127.0.0.1:3000${path}`, { headers: { host: '127.0.0.1:3000' } })).status, path).toBe(400);
+    }
+    expect(proxy(new NextRequest('http://127.0.0.1:3000/notes/Caf%C3%A9', { headers: { host: '127.0.0.1:3000' } })).headers.get('x-middleware-next')).toBe('1');
+  });
 });
