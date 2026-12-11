@@ -6,12 +6,14 @@ import { promisify } from 'node:util';
  * `git log --name-only --format=@%ad --date=short`. A file committed several times
  * on the same day (auto-commit plugins) counts once for that day.
  */
+const DAY_MARKER = /^@\d{4}-\d{2}-\d{2}$/;
+
 export function parseGitLog(output: string): Map<string, number> {
   const files = new Map<string, Set<string>>();
   let day: string | null = null;
   for (const line of output.split('\n')) {
-    if (line.startsWith('@')) {
-      day = line.slice(1).trim();
+    if (DAY_MARKER.test(line)) {
+      day = line.slice(1);
       if (!files.has(day)) files.set(day, new Set());
     } else if (day && line.endsWith('.md')) {
       files.get(day)?.add(line);

@@ -14,6 +14,13 @@ describe('parseGitLog', () => {
   });
 });
 
+describe('parseGitLog with unusual file names', () => {
+  it('does not mistake a file name starting with @ for a day marker', () => {
+    const log = ['@2026-12-10', '', '@People.md', 'Index.md'].join('\n');
+    expect(Object.fromEntries(parseGitLog(log))).toEqual({ '2026-12-10': 2 });
+  });
+});
+
 describe('activityFromMtimes', () => {
   it('buckets modification times by local day', () => {
     const days = activityFromMtimes([new Date(2026, 11, 10, 9).getTime(), new Date(2026, 11, 10, 18).getTime()]);
