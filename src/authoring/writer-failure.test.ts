@@ -25,3 +25,16 @@ describe('createNote on a failing disk', () => {
     expect(readdirSync(join(vault, 'Inbox'))).toEqual([]);
   });
 });
+
+describe('updateNote on a failing disk', () => {
+  it('leaves the note untouched and no partial temporary file', async () => {
+    const { contentVersion, updateNote } = await import('./writer');
+    const { readFileSync, writeFileSync } = await import('node:fs');
+    const vault = mkdtempSync(join(tmpdir(), 'tiroir-update-fail-'));
+    mkdirSync(join(vault, 'Inbox'));
+    writeFileSync(join(vault, 'Inbox', 'Note.md'), 'Before');
+    await expect(updateNote(vault, 'Inbox/Note.md', 'After', contentVersion('Before'))).rejects.toThrow(/ENOSPC/);
+    expect(readdirSync(join(vault, 'Inbox'))).toEqual(['Note.md']);
+    expect(readFileSync(join(vault, 'Inbox', 'Note.md'), 'utf8')).toBe('Before');
+  });
+});

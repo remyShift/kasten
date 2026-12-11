@@ -1,11 +1,12 @@
-import { randomBytes } from 'node:crypto';
-import { link, mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { createHash, randomBytes } from 'node:crypto';
+import { chmod, link, lstat, mkdir, readdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { isInsideVault, vaultSegments } from '@/shared/vault-path';
 
 /**
- * The single writer of the vault (ADR 0002). It only creates notes for now: it never overwrites,
- * never writes outside the vault or into a hidden folder, and a note appears whole or not at all.
+ * The single writer of the vault (ADR 0002). It never writes outside the vault or into a hidden
+ * folder, a note appears whole or not at all, a new note never overwrites another one, and an
+ * edit never replaces a change made elsewhere since the note was read (ADR 0007).
  */
 
 export class InvalidNotePathError extends Error {
@@ -18,6 +19,33 @@ export class NoteExistsError extends Error {
   constructor(path: string) {
     super(`A note already exists at ${path}`);
   }
+}
+
+export class NoteNotFoundError extends Error {
+  constructor(path: string) {
+    super(`No note at ${path}`);
+  }
+}
+
+/** A note's content as read, with its version. */
+export interface EditableNote {
+  body: string;
+  version: string;
+}
+
+/** The note changed on disk since it was read: nothing was written, and this is what the disk holds now. */
+export class NoteConflictError extends Error {
+  constructor(
+    path: string,
+    readonly current: EditableNote,
+  ) {
+    super(`The note changed on disk since it was read: ${path}`);
+  }
+}
+
+/** The version of a note: the sha-256 of its content, so any change, from anyone, gives a new version. */
+export function contentVersion(body: string): string {
+  return createHash('sha256').update(body, 'utf8').digest('hex');
 }
 
 /** Characters Obsidian refuses in file names, or that break its links, and control characters. */
@@ -100,4 +128,58 @@ export async function createNote(vaultDir: string, relativePath: string, body: s
     await unlink(temp).catch(() => {});
   }
   return notePath;
+}
+
+/** The real path of an existing note, symlinks resolved, refused unless it is a regular file inside the vault. */
+async function locateNote(vaultDir: string, relativePath: string): Promise<string> {
+  const segments = vaultSegments(relativePath);
+  if (!segments || !segments.at(-1)?.toLowerCase().endsWith('.md')) throw new InvalidNotePathError(relativePath);
+  const candidate = join(vaultDir, ...segments);
+  try {
+    await lstat(candidate);
+  } catch (error) {
+    if (errorCode(error) === 'ENOENT' || errorCode(error) === 'ENOTDIR') throw new NoteNotFoundError(relativePath);
+    throw error;
+  }
+  const real = await realpath(candidate).catch((error) =>
+    Promise.reject(errorCode(error) === 'ENOENT' ? new NoteNotFoundError(relativePath) : error),
+  );
+  if (!isInsideVault(vaultDir, real) || !(await stat(real)).isFile()) throw new InvalidNotePathError(relativePath);
+  return real;
+}
+
+async function readCurrent(file: string, relativePath: string): Promise<EditableNote> {
+  const body = await readFile(file, 'utf8').catch((error) =>
+    Promise.reject(errorCode(error) === 'ENOENT' ? new NoteNotFoundError(relativePath) : error),
+  );
+  return { body, version: contentVersion(body) };
+}
+
+/** Reads a note to edit it: its whole content, frontmatter included, and the version to give back on save. */
+export async function readForEdit(vaultDir: string, relativePath: string): Promise<EditableNote> {
+  return readCurrent(await locateNote(vaultDir, relativePath), relativePath);
+}
+
+/**
+ * Replaces a note's content, only if it is still at the version it was read at; otherwise throws a
+ * NoteConflictError with what the disk holds now. No merge is ever attempted (ADR 0007).
+ */
+export async function updateNote(vaultDir: string, relativePath: string, body: string, version: string): Promise<{ version: string }> {
+  const file = await locateNote(vaultDir, relativePath);
+  const before = await readCurrent(file, relativePath);
+  if (before.version !== version) throw new NoteConflictError(relativePath, before);
+
+  // Write a hidden temporary file next to the note, check the note once more, then rename: the note
+  // is replaced whole or not at all, and the window for a concurrent change is as short as it gets.
+  const temp = join(dirname(file), `.tiroir-${randomBytes(4).toString('hex')}.tmp`);
+  try {
+    await writeFile(temp, body, { flag: 'wx' });
+    await chmod(temp, (await stat(file)).mode & 0o777);
+    const current = await readCurrent(file, relativePath);
+    if (current.version !== version) throw new NoteConflictError(relativePath, current);
+    await rename(temp, file);
+  } finally {
+    await unlink(temp).catch(() => {});
+  }
+  return { version: contentVersion(body) };
 }
