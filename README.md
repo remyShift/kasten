@@ -18,7 +18,7 @@ cp config.example.json ~/.config/tiroir/config.json   # then edit vaultDir and t
 pnpm dev
 ```
 
-`TIROIR_CONFIG` overrides the config path, `TIROIR_CACHE_DIR` the index location (default `~/.cache/tiroir`).
+`TIROIR_CONFIG` overrides the config path, `TIROIR_CACHE_DIR` the index location (default `~/.cache/tiroir`), `TIROIR_DATA_DIR` where the archivist's history is kept (default `~/.local/share/tiroir`).
 
 ## Configuration
 
@@ -34,6 +34,7 @@ pnpm dev
 | `shelves` | Lists shown on the desk: `{ label, folder, dateFormat }` | none |
 | `activity` | `auto`, `git` (read-only `git log`) or `mtime` | `auto` |
 | `semanticSearch` | An MCP server exposing a search tool that returns text mentioning note paths: `{ command, args, tool, queryArgument, limitArgument }` (argument names default to `query` and `limit`) | disabled |
+| `archivist` | How the archivist answers: `defaultMode` (`search`, `local` or `claude`), `local: { url, model }` for any OpenAI-compatible chat completions endpoint, `claude: { model, command }` for `claude -p` on your own subscription (`command` defaults to `claude`). A mode without its block is not offered; `search` only shows the notes found, without a model | `search` only |
 
 ## Development
 

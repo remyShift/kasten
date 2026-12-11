@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { readObsidianSettings } from './obsidian-settings';
-import { loadSettings, resolveSettings } from './settings';
+import { dataDir, loadSettings, resolveSettings } from './settings';
 import { userConfigSchema } from './user-config';
 
 const FIXTURES = fileURLToPath(new URL('../../test/fixtures/', import.meta.url));
@@ -96,6 +96,45 @@ describe('loadSettings', () => {
     expect(settings.drawers).toBe('auto');
     expect(settings.strictLineBreaks).toBe(false);
     expect(settings.semanticSearch).toBeNull();
+    expect(settings.archivist).toEqual({ defaultMode: 'search', local: null, claude: null });
+  });
+});
+
+describe('archivist settings', () => {
+  const obsidian = { daily: null, templatesFolder: null, newNoteFolder: null, strictLineBreaks: false };
+
+  it('offers only the modes that have a config block, search always', () => {
+    const user = userConfigSchema.parse({ vaultDir: '.', archivist: { defaultMode: 'claude', claude: {} } });
+    expect(resolveSettings(user, '/v', obsidian).archivist).toEqual({
+      defaultMode: 'claude',
+      local: null,
+      claude: { model: 'sonnet', command: 'claude' },
+    });
+  });
+
+  it('fills the local endpoint defaults', () => {
+    const user = userConfigSchema.parse({ vaultDir: '.', archivist: { local: {} } });
+    expect(resolveSettings(user, '/v', obsidian).archivist).toEqual({
+      defaultMode: 'search',
+      local: { url: 'http://127.0.0.1:8080/v1/chat/completions', model: '' },
+      claude: null,
+    });
+  });
+
+  it('refuses a default mode that is not configured', () => {
+    expect(() => userConfigSchema.parse({ vaultDir: '.', archivist: { defaultMode: 'local' } })).toThrow(/local/);
+    expect(() => userConfigSchema.parse({ vaultDir: '.', archivist: { defaultMode: 'nope' } })).toThrow();
+  });
+});
+
+describe('dataDir', () => {
+  it('follows TIROIR_DATA_DIR, else a folder under the home directory', () => {
+    const previous = process.env.TIROIR_DATA_DIR;
+    process.env.TIROIR_DATA_DIR = '/tmp/tiroir-data';
+    expect(dataDir()).toBe('/tmp/tiroir-data');
+    delete process.env.TIROIR_DATA_DIR;
+    expect(dataDir()).toMatch(/\.local\/share\/tiroir$/);
+    if (previous !== undefined) process.env.TIROIR_DATA_DIR = previous;
   });
 });
 
