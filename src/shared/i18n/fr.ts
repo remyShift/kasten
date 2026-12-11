@@ -52,6 +52,35 @@ export const fr = {
     onThisDayText: 'Ressortie du tiroir rien que pour toi.',
     open: 'ouvrir →',
   },
+  note: {
+    pathLabel: 'Chemin de la fiche',
+    meta: (words: number, date: string) => `${words.toLocaleString('fr-FR')} mots · modifiée le ${date}`,
+    openInObsidian: 'Ouvrir dans Obsidian ↗',
+    backlinks: (n: number) => (n === 0 ? 'RENVOIS' : `RENVOIS · ${n} fiche${n > 1 ? 's' : ''} citent celle-ci`),
+    noBacklinks: 'Personne ne cite cette fiche. Pas encore.',
+    outgoing: 'CETTE FICHE RENVOIE À',
+    unresolved: 'LIENS VERS DES FICHES ABSENTES',
+    missingLink: "Cette fiche n'existe pas (encore)",
+    neighbours: 'VOISINES SANS RENVOI',
+    neighboursHint: 'Elles parlent de la même chose, mais aucun lien ne les relie.',
+    neighboursLoading: 'Je fouille…',
+    noNeighbours: 'Aucune voisine trouvée.',
+    notFound: "Cette fiche n'est pas dans le tiroir.",
+  },
+  drawer: {
+    drawersLabel: 'Tiroirs',
+    root: 'Tout le vault',
+    subfolders: 'SOUS-DOSSIERS',
+    notes: (n: number) => `${n} fiche${n > 1 ? 's' : ''}`,
+    empty: 'Aucune fiche directement ici.',
+    notFound: "Ce dossier n'est pas dans le tiroir.",
+  },
+  search: {
+    label: 'Chercher une fiche',
+    placeholder: 'tape un mot, Entrée pour ouvrir',
+    empty: 'Rien trouvé.',
+    close: 'Fermer',
+  },
 };
 
 export type Messages = typeof fr;
