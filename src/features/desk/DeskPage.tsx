@@ -1,14 +1,10 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { connection } from 'next/server';
 import { fr } from '@/shared/i18n/fr';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
 import { noteHref } from '@/shared/routes';
 import { drawerColor } from '@/shared/ui/drawer-colors';
-import { activityFromMtimes, readGitActivity } from '@/vault-index/activity';
+import { readVaultActivity } from '@/vault-index/activity';
 import { getIndex, getStartupError } from '@/vault-index/index-service';
-import type { VaultSettings } from '@/settings/settings';
-import type Database from 'better-sqlite3';
 import { AskCard } from './AskCard';
 import { DailyCard } from './DailyCard';
 import { getDeskData } from './desk-data';
@@ -19,18 +15,6 @@ import { OrphansCard } from './OrphansCard';
 import { PileCard } from './PileCard';
 import { ShelfCard } from './ShelfCard';
 import styles from './desk.module.css';
-
-async function readActivity(db: Database.Database, settings: VaultSettings): Promise<Map<string, number>> {
-  const useGit = settings.activity === 'git' || (settings.activity === 'auto' && existsSync(join(settings.vaultDir, '.git')));
-  if (useGit) {
-    try {
-      return await readGitActivity(settings.vaultDir);
-    } catch {
-      // Not a usable git repository after all: fall back to modification times.
-    }
-  }
-  return activityFromMtimes(db.prepare('SELECT mtime_ms FROM notes').pluck().all() as number[]);
-}
 
 export async function DeskPage() {
   await connection();
@@ -51,7 +35,7 @@ export async function DeskPage() {
 
   const { db, settings, drawers } = index;
   const today = new Date();
-  const data = getDeskData(db, settings, { today, activity: await readActivity(db, settings), drawers });
+  const data = getDeskData(db, settings, { today, activity: await readVaultActivity(db, settings), drawers });
   const drawerIds = drawers.map((d) => d.id);
   const keyOf = new Map(drawers.map((d) => [d.id, d.key]));
   const note = (path: string, drawer: string | null) => ({
