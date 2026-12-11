@@ -6,6 +6,10 @@
 /* `dark:` follows the lamp (LampToggle), not the OS: it sets data-theme="dark" on <html>. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/* `hover:` is a plain :hover, as before Tailwind: Tailwind's default skips touch screens, where the base
+   `a:hover` underline would then win over `hover:no-underline` on a tapped link. */
+@custom-variant hover (&:hover);
+
 /*
  * Tokens. Light values here; dark values are overridden below on the same names, so a utility
  * such as `bg-card` follows the theme by itself. Tailwind's default palette, type scale, shadows
@@ -123,6 +127,8 @@
   --radius-tab: 8px;
 
   --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --text-shadow-*: initial;
   --shadow-paper: 0 2px 0 var(--color-line), 0 12px 26px var(--color-paper-shade);
   --shadow-kraft: 0 10px 24px rgb(40 30 20 / 0.1);
   --shadow-pile: 0 4px 10px rgb(40 30 20 / 0.08);

@@ -11,7 +11,8 @@
     border: 1px solid var(--color-line);
   }
 
-  /* Kraft: the brown folder paper (folders, loan card, date stamp, drafts). */
+  /* Kraft: the brown folder paper (folders, loan card, date stamp, drafts).
+     Keep it after `.card`: `card kraft` on one element (registers) relies on this order. */
   .kraft {
     background-color: var(--color-kraft);
     color: var(--color-kraft-ink);

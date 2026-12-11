@@ -160,7 +160,7 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
               <fieldset className="flex flex-wrap items-center gap-2">
                 <legend className="eyebrow float-left mr-1.5 px-0.5">{t.archivist.modeLabel}</legend>
                 {modes.map((m) => (
-                  <label key={m} className={`inline-flex cursor-pointer items-center gap-1.5 border bg-card px-2.5 py-1 text-14 [&_input]:accent-accent ${m === mode ? 'border-ink' : 'border-line'}`}>
+                  <label key={m} className="inline-flex cursor-pointer items-center gap-1.5 border bg-card px-2.5 py-1 text-14 [&_input]:accent-accent border-line has-checked:border-ink">
                     <input type="radio" name="mode" value={m} checked={m === mode} onChange={() => setMode(m)} />
                     {t.archivist.modes[m] ?? m}
                   </label>
