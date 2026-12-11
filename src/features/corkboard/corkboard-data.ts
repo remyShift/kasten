@@ -38,7 +38,11 @@ export function corkboardView(db: Database.Database, drawers: Drawer[], path: st
     links: hood.links,
     hidden: hood.hidden,
     depth,
-    legend: drawers.filter((d) => onBoard.has(d.id)).map((d) => ({ label: d.label, key: d.key, color: drawerColor(ids, d.id) })),
+    legend: [
+      ...drawers.filter((d) => onBoard.has(d.id)).map((d) => ({ label: d.label as string | null, key: d.key, color: drawerColor(ids, d.id) })),
+      // Cards in no drawer: a null label, named by the page.
+      ...(onBoard.has(null) ? [{ label: null, key: '', color: drawerColor(ids, null) }] : []),
+    ],
   };
 }
 

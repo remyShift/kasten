@@ -66,9 +66,9 @@ export async function CorkboardPage({ segments, depth }: { segments: string[]; d
               <h2 className={styles.label}>{fr.corkboard.legend}</h2>
               <ul className={styles.legend}>
                 {view.legend.map((d) => (
-                  <li key={d.key + d.label}>
+                  <li key={d.label ?? ''}>
                     <span className={styles.swatch} style={{ background: d.color }} aria-hidden="true" />
-                    {d.key} · {d.label}
+                    {d.label === null ? fr.corkboard.noDrawer : `${d.key} · ${d.label}`}
                   </li>
                 ))}
               </ul>

@@ -2,7 +2,9 @@ import Database from 'better-sqlite3';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Drawer } from '@/vault-index/drawers';
-import { applyGraphSchema } from '@/vault-index/graph-store';
+import { buildGraph } from '@/vault-index/graph-builder';
+import { toDrawers } from '@/vault-index/drawers';
+import { applyGraphSchema, replaceGraph } from '@/vault-index/graph-store';
 import { rebuildIndex } from '@/vault-index/index-service';
 import { loadSettings } from '@/settings/settings';
 import { corkboardView, defaultCentre, parseDepth } from './corkboard-data';
@@ -45,6 +47,28 @@ describe('corkboardView', () => {
 
   it('lists in its legend only the drawers on the board', () => {
     expect(corkboardView(db, drawers, CQRS, 1)?.legend).toEqual([{ label: 'Knowledge', key: 'K', color: 'var(--accent)' }]);
+  });
+
+  it('adds a legend entry for cards in no drawer, only when one is on the board', () => {
+    const loose = new Database(':memory:');
+    applyGraphSchema(loose);
+    const looseDrawers = toDrawers([{ label: 'Knowledge', folder: 'Knowledge' }]);
+    replaceGraph(
+      loose,
+      buildGraph(
+        [
+          { relativePath: 'Knowledge/A.md', raw: '[[Loose]]', mtimeMs: 1 },
+          { relativePath: 'Loose.md', raw: '', mtimeMs: 1 },
+          { relativePath: 'Knowledge/B.md', raw: '[[A]]', mtimeMs: 1 },
+        ],
+        looseDrawers,
+      ),
+    );
+    expect(corkboardView(loose, looseDrawers, 'Knowledge/A.md', 1)?.legend).toEqual([
+      { label: 'Knowledge', key: 'K', color: 'var(--accent)' },
+      { label: null, key: '', color: 'var(--line)' },
+    ]);
+    expect(corkboardView(loose, looseDrawers, 'Knowledge/B.md', 1)?.legend).toHaveLength(1);
   });
 
   it('a note without links is alone, an unknown note has no board', () => {
