@@ -37,6 +37,13 @@ describe('buildContext', () => {
     expect(all.notes.length).toBeLessThan(many.length);
   });
 
+  it('never cuts a character in half', async () => {
+    writeFileSync(join(vault, 'Emoji.md'), `a${'😀'.repeat(MAX_CHARS_PER_NOTE)}`);
+    const [note] = (await buildContext('q', { vaultDir: vault, semantic: semantic(['Emoji.md']), fullText: noFullText })).notes;
+    expect(note.excerpt).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+    expect(note.excerpt.endsWith('😀…')).toBe(true);
+  });
+
   it('skips paths that are missing or unsafe', async () => {
     const context = await buildContext('q', { vaultDir: vault, semantic: semantic(['../etc/passwd', 'Missing.md', 'Knowledge/CQRS.md']), fullText: noFullText });
     expect(context.notes.map((n) => n.path)).toEqual(['Knowledge/CQRS.md']);

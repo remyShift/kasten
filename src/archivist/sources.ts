@@ -1,6 +1,6 @@
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { extractWikilinks } from '@/vault-index/wikilinks';
-import type { ContextNote } from './context';
+import { cut, type ContextNote } from './context';
 
 /** A note an answer was written from; `cited` when the answer links to it, else only consulted. */
 export interface Source {
@@ -15,7 +15,7 @@ export const SNIPPET_LENGTH = 240;
 
 function snippetOf(excerpt: string): string {
   const line = excerpt.replace(/\s+/g, ' ').trim();
-  return line.length > SNIPPET_LENGTH ? `${line.slice(0, SNIPPET_LENGTH).trimEnd()}…` : line;
+  return line.length > SNIPPET_LENGTH ? cut(line, SNIPPET_LENGTH).replace(/\s+…$/, '…') : line;
 }
 
 /**

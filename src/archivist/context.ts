@@ -32,7 +32,12 @@ export interface ContextSources {
 }
 
 const titleOf = (path: string) => (path.split('/').pop() ?? path).replace(/\.md$/, '');
-const cut = (text: string, max: number) => (text.length > max ? `${text.slice(0, max)}…` : text);
+/** The text cut to at most `max` UTF-16 units plus an ellipsis, never between the two halves of a character. */
+export function cut(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const end = /[\uD800-\uDBFF]/.test(text[max - 1] ?? '') ? max - 1 : max;
+  return `${text.slice(0, end)}…`;
+}
 
 async function findNotes(question: string, { semantic, fullText }: ContextSources): Promise<string[]> {
   try {
