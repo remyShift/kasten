@@ -1,13 +1,13 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
+const DAY_MARKER = /^@\d{4}-\d{2}-\d{2}$/;
+
 /**
  * Counts distinct markdown files touched per day in the output of
  * `git log --name-only --format=@%ad --date=short`. A file committed several times
  * on the same day (auto-commit plugins) counts once for that day.
  */
-const DAY_MARKER = /^@\d{4}-\d{2}-\d{2}$/;
-
 export function parseGitLog(output: string): Map<string, number> {
   const files = new Map<string, Set<string>>();
   let day: string | null = null;
