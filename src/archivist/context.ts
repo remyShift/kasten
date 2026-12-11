@@ -60,7 +60,14 @@ export async function buildContext(question: string, sources: ContextSources): P
   return { question, notes };
 }
 
+/** Repeated after the question: in the system prompt alone, models sometimes drift to English. */
+export const LANGUAGE_REMINDER = 'Answer in the same language as the question.';
+
+/**
+ * The user prompt. Each excerpt is labelled with the note's own title (its file name) and path, never
+ * with a heading or chunk label from the search output, so the [[Title]] the model copies resolves.
+ */
 export function promptFor({ question, notes }: ArchivistContext): string {
   const excerpts = notes.length === 0 ? '(none)' : notes.map((n) => `### [[${n.title}]] (${n.path})\n\n${n.excerpt}`).join('\n\n');
-  return `Vault excerpts:\n\n${excerpts}\n\nQuestion: ${question}\n`;
+  return `Vault excerpts:\n\n${excerpts}\n\nQuestion: ${question}\n${LANGUAGE_REMINDER}\n`;
 }

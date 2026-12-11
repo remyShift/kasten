@@ -61,7 +61,19 @@ describe('promptFor', () => {
     const prompt = promptFor(context);
     expect(prompt).toContain('[[CQRS]] (Knowledge/CQRS.md)');
     expect(prompt).toContain('Split reads from writes.');
-    expect(prompt.trim().endsWith('Question: What is CQRS?')).toBe(true);
+    expect(prompt).toContain('Question: What is CQRS?\n');
+  });
+
+  it('labels each excerpt with the note file name and path, never with what the search server called it', async () => {
+    const labelled: SemanticSearch = { search: async () => ['Knowledge/CQRS.md'] };
+    const prompt = promptFor(await buildContext('q', { vaultDir: vault, semantic: labelled, fullText: noFullText }));
+    expect(prompt.match(/^### .*$/gm)).toEqual(['### [[CQRS]] (Knowledge/CQRS.md)']);
+  });
+
+  it('repeats the language instruction right after the question', async () => {
+    const prompt = promptFor(await buildContext("Qu'est-ce que CQRS ?", { vaultDir: vault, semantic: semantic([]), fullText: noFullText }));
+    const afterQuestion = prompt.slice(prompt.indexOf("Question: Qu'est-ce que CQRS ?"));
+    expect(afterQuestion).toMatch(/\n.*same language as the question/);
   });
 
   it('asks to cite notes as wikilinks, in the language of the question, from the excerpts only', () => {
