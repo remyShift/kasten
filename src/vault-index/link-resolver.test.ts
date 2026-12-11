@@ -9,53 +9,53 @@ const paths = [
 ];
 const resolve = createLinkResolver(paths);
 
-describe('createLinkResolver', () => {
-  it('resolves by file name, case-insensitively', () => {
+describe('a link resolves like in Obsidian', () => {
+  it('by file name, whatever the case', () => {
     expect(resolve('cqrs')).toBe('Knowledge/Architecture/CQRS.md');
   });
 
-  it('accepts a target with the .md extension', () => {
+  it('with or without the .md extension', () => {
     expect(resolve('CQRS.md')).toBe('Knowledge/Architecture/CQRS.md');
   });
 
-  it('picks the shortest path when the name is ambiguous', () => {
+  it('to the shortest path when several notes share the name', () => {
     expect(resolve('Repository')).toBe('Logs/Repository.md');
   });
 
-  it('honours a partial path', () => {
+  it('through a partial path', () => {
     expect(resolve('Architecture/Repository')).toBe('Knowledge/Architecture/Repository.md');
   });
 
-  it('does not match a folder that merely ends the same way', () => {
+  it('not to a folder that merely ends the same way', () => {
     expect(resolve('ture/Repository')).toBeNull();
   });
 
-  it('returns null for a missing note or a non-markdown file', () => {
+  it('to nothing for a missing note or a non-markdown file', () => {
     expect(resolve('Missing')).toBeNull();
     expect(resolve('diagram.png')).toBeNull();
   });
 });
 
-describe('createLinkResolver with paths relative to the linking note', () => {
+describe('a relative link resolves from the linking note', () => {
   const from = 'Knowledge/Architecture/CQRS.md';
 
-  it('resolves ./ and ../ against the folder of the linking note', () => {
+  it('./ and ../ start from the folder of the linking note', () => {
     expect(resolve('./Repository', from)).toBe('Knowledge/Architecture/Repository.md');
     expect(resolve('../Blind spots', from)).toBe('Knowledge/Blind spots.md');
   });
 
-  it('resolves a leading / from the vault root', () => {
+  it('a leading / starts from the vault root', () => {
     expect(resolve('/Logs/Repository', from)).toBe('Logs/Repository.md');
   });
 
-  it('returns null when a relative path leaves the vault or misses', () => {
+  it('to nothing when it leaves the vault or misses', () => {
     expect(resolve('../../../Outside', from)).toBeNull();
     expect(resolve('./Missing', from)).toBeNull();
   });
 });
 
-describe('createLinkResolver and Unicode', () => {
-  it('matches decomposed file names with composed link targets', () => {
+describe('a link and Unicode file names', () => {
+  it('a composed link reaches a decomposed file name', () => {
     const nfd = 'Café.md'.normalize('NFD');
     expect(createLinkResolver([nfd])('Café'.normalize('NFC'))).toBe('Café.md'.normalize('NFC'));
   });

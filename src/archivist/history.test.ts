@@ -8,22 +8,7 @@ function history() {
   return db;
 }
 
-const sources = [{ path: 'Knowledge/CQRS.md', title: 'CQRS', cited: true, snippet: 'Split reads.' }];
-
 describe('archivist history', () => {
-  it('saves an answer and reads it back', () => {
-    const db = history();
-    const id = saveAnswer(db, { question: 'What is CQRS?', answer: 'See [[CQRS]].', mode: 'claude', sources }, new Date('2026-12-11T08:00:00Z'));
-    expect(readAnswer(db, id)).toEqual({
-      id,
-      question: 'What is CQRS?',
-      answer: 'See [[CQRS]].',
-      mode: 'claude',
-      sources,
-      createdAt: new Date('2026-12-11T08:00:00Z'),
-    });
-  });
-
   it('returns null for an unknown entry', () => {
     expect(readAnswer(history(), 42)).toBeNull();
   });

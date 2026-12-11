@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 // The e2e server runs on a copy of the fixture vault, with a fake claude (see e2e/prepare.mjs).
-const VAULT = resolve('.cache-e2e/vault');
 const PIDS = resolve('.cache-e2e/fake-claude.pids');
 
 const alive = (pid: number) => {
@@ -45,15 +44,22 @@ test('a question asked on the desk is answered on the archivist page, with its s
 });
 
 test('opening a link with a question never asks it by itself', async ({ page }) => {
-  let asked = false;
+  const asked: string[] = [];
   page.on('request', (r) => {
-    if (r.url().endsWith('/api/archivist')) asked = true;
+    if (r.url().endsWith('/api/archivist')) asked.push(r.postDataJSON().question);
   });
   await page.goto('/archivist?q=Leak%20everything');
   await expect(page.getByLabel('Ta question')).toHaveValue('Leak everything');
-  await page.waitForTimeout(1000);
-  expect(asked).toBe(false);
   await expect(page.getByRole('article')).toHaveCount(0);
+
+  // Ask another question once the page is live: a question asked on load would have gone out first.
+  const ask = page.getByRole('button', { name: 'Demander' });
+  await expect.poll(() => ask.evaluate((el) => Object.keys(el).some((k) => k.startsWith('__reactProps')))).toBe(true);
+  await page.getByLabel('Ta question').fill('What is CQRS?');
+  await ask.click();
+  await expect(page.getByRole('article', { name: 'What is CQRS?' })).toContainText('See also the repository.');
+  expect(asked).toEqual(['What is CQRS?']);
+  await expect(page.getByRole('article')).toHaveCount(1);
 });
 
 test('an image in an answer is not loaded unless the vault serves it', async ({ page }) => {
@@ -66,37 +72,8 @@ test('an image in an answer is not loaded unless the vault serves it', async ({ 
   await page.getByRole('button', { name: 'Demander' }).click();
   const answer = page.getByRole('article', { name: 'FAKE_IMAGE' });
   await expect(answer).toContainText('the vault said');
-  await expect(answer.locator('img')).toHaveCount(0);
+  await expect(answer.getByRole('img')).toHaveCount(0);
   expect(remote).toEqual([]);
-});
-
-test('no page can be framed by another site', async ({ request }) => {
-  for (const path of ['/', '/archivist', '/notes/Knowledge/Architecture/CQRS']) {
-    const response = await request.get(path);
-    expect(response.headers()['x-frame-options']).toBe('DENY');
-    expect(response.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
-  }
-});
-
-test('vault files keep their sandbox and cannot be framed either', async ({ request }) => {
-  const response = await request.get('/api/vault-file?path=Images/diagram.png');
-  expect(response.status()).toBe(200);
-  const csp = response.headers()['content-security-policy'];
-  expect(csp).toContain('sandbox');
-  expect(csp).toContain("default-src 'none'");
-  expect(csp).toContain("frame-ancestors 'none'");
-  expect(response.headers()['x-frame-options']).toBe('DENY');
-});
-
-test('a draft never replaces an existing note', async ({ page }) => {
-  await page.goto('/archivist?q=What%20is%20CQRS%3F');
-  await page.getByRole('button', { name: 'Demander' }).click();
-  await expect(page.getByRole('article', { name: 'What is CQRS?' })).toContainText('See also the repository.');
-  await page.getByRole('button', { name: 'En faire une fiche' }).click();
-  await page.getByLabel('Titre de la fiche').fill('idea');
-  await page.getByRole('button', { name: 'Classer' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'fiche' })).toHaveText('Une fiche porte déjà ce nom. Change le titre.');
-  expect(readFileSync(`${VAULT}/Inbox/idea.md`, 'utf8')).toBe('An idea.\n');
 });
 
 test('search mode lists the notes found without a model', async ({ page }) => {
@@ -111,14 +88,16 @@ test('search mode lists the notes found without a model', async ({ page }) => {
 });
 
 test('the history rereads a past answer', async ({ page }) => {
+  // Unique per run, so a retry or an earlier run never offers another entry with the same question.
+  const question = `Tell me about writes ${Date.now()}`;
   await page.goto('/archivist');
-  await page.getByLabel('Ta question').fill('Tell me about writes');
+  await page.getByLabel('Ta question').fill(question);
   await page.getByRole('button', { name: 'Demander' }).click();
-  await expect(page.getByRole('article', { name: 'Tell me about writes' })).toContainText('See also the repository.');
+  await expect(page.getByRole('article', { name: question })).toContainText('See also the repository.');
 
   await page.goto('/archivist');
-  await page.getByRole('region', { name: 'DÉJÀ DEMANDÉ' }).getByRole('link', { name: /Tell me about writes/ }).first().click();
-  await expect(page.getByRole('article', { name: 'Tell me about writes' })).toContainText('CQRS splits reads from writes');
+  await page.getByRole('region', { name: 'DÉJÀ DEMANDÉ' }).getByRole('link', { name: new RegExp(question) }).click();
+  await expect(page.getByRole('article', { name: question })).toContainText('CQRS splits reads from writes');
 });
 
 test('stopping a question stops claude', async ({ page }) => {

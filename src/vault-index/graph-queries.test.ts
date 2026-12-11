@@ -1,75 +1,101 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { toDrawers } from './drawers';
-import { buildGraph } from './graph-builder';
-import { applyGraphSchema, replaceGraph } from './graph-store';
 import { backlinks, drawerStats, HIT_END, HIT_START, hubs, neighbourhood, noIncoming, orphans, outgoing, searchAnyWord, searchText } from './graph-queries';
+import { indexVault } from '@/testing/temp-vault';
 
 const K = 'Knowledge/';
-const db = new Database(':memory:');
+let db: Database.Database;
 
-beforeAll(() => {
-  applyGraphSchema(db);
-  replaceGraph(
-    db,
-    buildGraph(
-      [
-        { relativePath: `${K}CQRS.md`, raw: 'Split reads from writes. [[Repository]] [[CQRS]]', mtimeMs: 1 },
-        { relativePath: `${K}Repository.md`, raw: 'See [[CQRS]] and again [[CQRS]].', mtimeMs: 1 },
-        { relativePath: `${K}DTO.md`, raw: 'Transfer object. [[CQRS]]', mtimeMs: 1 },
-        { relativePath: `${K}Alone.md`, raw: 'Nobody links to me.', mtimeMs: 1 },
-        { relativePath: 'Logs/hot.md', raw: 'Café [[Ghost]]', mtimeMs: 1 },
-      ],
-      toDrawers([{ label: 'Knowledge', folder: 'Knowledge' }, { label: 'Logs', folder: 'Logs' }]),
-    ),
-  );
+beforeAll(async () => {
+  ({ db } = await indexVault({
+    [`${K}CQRS.md`]: 'Split reads from writes. [[Repository]] [[CQRS]]',
+    [`${K}Repository.md`]: 'See [[CQRS]] and again [[CQRS]].',
+    [`${K}DTO.md`]: 'Transfer object. [[CQRS]]',
+    [`${K}Alone.md`]: 'Nobody links to me.',
+    'Logs/hot.md': 'Café [[Ghost]]',
+  }));
 });
 
-describe('graph queries', () => {
-  it('backlinks: distinct notes pointing here, excluding the note itself', () => {
+describe('links between notes and search', () => {
+  it('a note\'s backlinks are the distinct notes linking to it, itself left out', () => {
     expect(backlinks(db, `${K}CQRS.md`).map((n) => n.title)).toEqual(['DTO', 'Repository']);
   });
 
-  it('outgoing: resolved links, excluding the note itself', () => {
+  it('a note\'s outgoing links are the notes it reaches, itself left out', () => {
     expect(outgoing(db, `${K}CQRS.md`).map((n) => n.title)).toEqual(['Repository']);
   });
 
-  it('hubs: sorted by number of distinct linking notes', () => {
+  it('the hubs are the notes most linked to, counted once per linking note', () => {
     expect(hubs(db, 2)).toEqual([
       { path: `${K}CQRS.md`, title: 'CQRS', drawer: 'Knowledge', count: 2 },
       { path: `${K}Repository.md`, title: 'Repository', drawer: 'Knowledge', count: 1 },
     ]);
   });
 
-  it('orphans: no incoming and no resolved outgoing link', () => {
+  it('an orphan has no incoming link and no link to an existing note', () => {
     expect(orphans(db).map((n) => n.title)).toEqual(['Alone', 'hot']);
   });
 
-  it('noIncoming: nobody links to them', () => {
+  it('unreferenced notes are those nobody links to', () => {
     expect(noIncoming(db).map((n) => n.title)).toEqual(['Alone', 'DTO', 'hot']);
   });
 
-  it('drawerStats: notes and words per drawer', () => {
+  it('each drawer counts its notes and their words', () => {
     expect(drawerStats(db)).toEqual([
       { drawer: 'Knowledge', notes: 4, words: 18 },
       { drawer: 'Logs', notes: 1, words: 2 },
     ]);
   });
 
-  it('full-text search ignores case and accents and matches prefixes', () => {
+  it('search ignores case and accents and matches prefixes', () => {
     const results = searchText(db, 'cafe', 5);
     expect(results.map((r) => r.title)).toEqual(['hot']);
     expect(results[0].snippet).toContain(`${HIT_START}Café${HIT_END}`);
   });
 
-  it('full-text search survives any user input', () => {
+  it('search survives any user input', () => {
     for (const query of ['"', "c'est (un) test", 'AND OR NOT', '*', 'NEAR(a b)', '   ', 'a:b']) {
       expect(() => searchText(db, query, 5)).not.toThrow();
     }
   });
 });
 
-describe('searchAnyWord', () => {
+describe('what counts as a link', () => {
+  let links: Database.Database;
+
+  beforeAll(async () => {
+    ({ db: links } = await indexVault({
+      'Target.md': 'The note everyone points at.',
+      'Embedding.md': 'Shown inline: ![[Target]]',
+      'Heading.md': 'See [[Target#Section|the section]].',
+      'Frontmatter.md': '---\nrelated: "[[Target]]"\nup: "[[Heading]]"\n---\nOnly metadata points elsewhere.',
+    }));
+  });
+
+  it('an embed or a link to a heading counts as a backlink and for the hubs', () => {
+    expect(backlinks(links, 'Target.md').map((n) => n.title)).toEqual(['Embedding', 'Heading']);
+    expect(hubs(links, 1)).toMatchObject([{ title: 'Target', count: 2 }]);
+  });
+
+  it('links written in the frontmatter are not links', () => {
+    expect(outgoing(links, 'Frontmatter.md')).toEqual([]);
+    expect(backlinks(links, 'Heading.md')).toEqual([]);
+    expect(orphans(links).map((n) => n.title)).toEqual(['Frontmatter']);
+  });
+});
+
+describe('search ranking', () => {
+  it('a note whose title matches ranks above notes that only mention the words', async () => {
+    const { db: ranked } = await indexVault({
+      'Mentions.md': 'Event sourcing, event sourcing and more event sourcing.',
+      'Event sourcing.md': 'Storing what happened instead of the current state.',
+    });
+    expect(searchText(ranked, 'event sourcing', 5).map((r) => r.title)).toEqual(['Event sourcing', 'Mentions']);
+    expect(searchAnyWord(ranked, 'anything on sourcing?', 5)).toEqual(['Event sourcing.md', 'Mentions.md']);
+  });
+});
+
+describe('questions to the archive', () => {
   it('finds notes matching any word of a question, best match first', () => {
     expect(searchAnyWord(db, "qu'est-ce que j'ai noté sur transfer et writes ?", 5)).toEqual([`${K}DTO.md`, `${K}CQRS.md`]);
   });
@@ -80,30 +106,23 @@ describe('searchAnyWord', () => {
   });
 });
 
-describe('neighbourhood', () => {
+describe('the neighbourhood of a note', () => {
   const G = 'Graph/';
-  const graph = new Database(':memory:');
+  let graph: Database.Database;
   const titles = (n: { nodes: { title: string }[] } | null) => n?.nodes.map((x) => x.title);
   const pairs = (n: { links: { source: string; target: string }[] } | null) =>
     n?.links.map((l) => [l.source, l.target].map((p) => p.slice(G.length, -3)).sort().join('-')).sort();
 
-  beforeAll(() => {
-    applyGraphSchema(graph);
-    replaceGraph(
-      graph,
-      buildGraph(
-        [
-          { relativePath: `${G}A.md`, raw: '[[B]] [[E]] [[A]] [[B]]', mtimeMs: 1 },
-          { relativePath: `${G}B.md`, raw: '[[C]] [[Ghost]] [[A]]', mtimeMs: 1 },
-          { relativePath: `${G}C.md`, raw: '[[A]] [[D]]', mtimeMs: 1 },
-          { relativePath: `${G}D.md`, raw: 'End of the line.', mtimeMs: 1 },
-          { relativePath: `${G}E.md`, raw: 'Leaf.', mtimeMs: 1 },
-          { relativePath: `${G}F.md`, raw: '[[A]] [[B]]', mtimeMs: 1 },
-          { relativePath: `${G}Lone.md`, raw: 'Nothing here.', mtimeMs: 1 },
-        ],
-        toDrawers([{ label: 'Graph', folder: 'Graph' }]),
-      ),
-    );
+  beforeAll(async () => {
+    ({ db: graph } = await indexVault({
+      [`${G}A.md`]: '[[B]] [[E]] [[A]] [[B]]',
+      [`${G}B.md`]: '[[C]] [[Ghost]] [[A]]',
+      [`${G}C.md`]: '[[A]] [[D]]',
+      [`${G}D.md`]: 'End of the line.',
+      [`${G}E.md`]: 'Leaf.',
+      [`${G}F.md`]: '[[A]] [[B]]',
+      [`${G}Lone.md`]: 'Nothing here.',
+    }));
   });
 
   it('depth 1: the centre first, then its neighbours in both directions, most linked first', () => {

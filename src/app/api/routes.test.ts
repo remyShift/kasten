@@ -1,25 +1,69 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import Database from 'better-sqlite3';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { contentVersion } from '@/authoring/writer';
 import type { VaultSettings } from '@/settings/settings';
+import type { RebuildResult } from '@/vault-index/index-service';
 import { testVault } from './test-vault';
 
-let settings: VaultSettings;
-const refreshIndex = vi.fn(async () => {});
-vi.mock('@/vault-index/index-service', () => ({ getIndex: () => ({ settings }), refreshIndex: () => refreshIndex() }));
+// A disk that fails on demand: reading a note named after an error code (`EIO.md`, `EACCES.md`...) fails with that code.
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs/promises')>();
+  const readFile = ((path: Parameters<typeof fs.readFile>[0], ...rest: unknown[]) => {
+    const code = /\/(E[A-Z]+)\.md$/.exec(String(path))?.[1];
+    if (code) return Promise.reject(Object.assign(new Error(`${code}: disk failure`), { code }));
+    return (fs.readFile as (...args: unknown[]) => Promise<unknown>)(path, ...rest);
+  }) as typeof fs.readFile;
+  return { ...fs, readFile, default: { ...fs, readFile } };
+});
+
+// The real index over the test vault, in memory; `refreshFails` makes the next refresh fail.
+interface State extends RebuildResult {
+  db: Database.Database;
+  settings: VaultSettings;
+}
+let state: State;
+let refreshFails = false;
+vi.mock('@/vault-index/index-service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/vault-index/index-service')>();
+  return {
+    ...actual,
+    getIndex: () => state,
+    refreshIndex: async () => {
+      if (refreshFails) {
+        refreshFails = false;
+        throw new Error('index busy');
+      }
+      Object.assign(state, await actual.rebuildIndex(state.db, state.settings));
+    },
+  };
+});
+const { rebuildIndex } = await import('@/vault-index/index-service');
 
 const notes = await import('./notes/route');
 const capture = await import('./capture/route');
 const drafts = await import('./drafts/route');
 const daily = await import('./daily/today/route');
+const search = await import('./search/route');
+const vaultFile = await import('./vault-file/route');
 
 const json = (method: string, url: string, body?: unknown) =>
   new Request(`http://127.0.0.1:3000${url}`, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
 
-beforeEach(() => {
-  settings = testVault();
-  refreshIndex.mockClear();
+async function useVault(settings: VaultSettings) {
+  const db = new Database(':memory:');
+  state = { db, settings, ...(await rebuildIndex(db, settings)) };
+}
+
+/** What a search in the app finds now, by path. */
+const found = async (query: string): Promise<string[]> =>
+  ((await (await search.GET(json('GET', `/api/search?q=${encodeURIComponent(query)}`))).json()) as { path: string }[]).map((r) => r.path);
+
+beforeEach(async () => {
+  refreshFails = false;
+  await useVault(testVault());
 });
 
 describe('GET /api/notes', () => {
@@ -32,7 +76,7 @@ describe('GET /api/notes', () => {
   it('answers 400 for a NUL character or a name too long, 422 for a note that is not UTF-8 text', async () => {
     expect((await notes.GET(json('GET', '/api/notes?path=Inbox%2FNo%00te.md'))).status).toBe(400);
     expect((await notes.GET(json('GET', `/api/notes?path=Inbox%2F${'a'.repeat(300)}.md`))).status).toBe(400);
-    writeFileSync(join(settings.vaultDir, 'Inbox', 'Binary.md'), Buffer.from([0xff, 0xfe]));
+    writeFileSync(join(state.settings.vaultDir, 'Inbox', 'Binary.md'), Buffer.from([0xff, 0xfe]));
     expect((await notes.GET(json('GET', '/api/notes?path=Inbox%2FBinary.md'))).status).toBe(422);
   });
 
@@ -41,28 +85,60 @@ describe('GET /api/notes', () => {
     expect((await notes.GET(json('GET', '/api/notes?path=..%2Fsecret.md'))).status).toBe(400);
     expect((await notes.GET(json('GET', '/api/notes'))).status).toBe(400);
   });
+
+  it('answers 400 for a symlink loop', async () => {
+    symlinkSync('Loop.md', join(state.settings.vaultDir, 'Inbox', 'Loop.md'));
+    expect((await notes.GET(json('GET', '/api/notes?path=Inbox%2FLoop.md'))).status).toBe(400);
+  });
+
+  // Root reads any file whatever its mode, so this one needs an ordinary user to mean anything.
+  it.skipIf(process.getuid?.() === 0)('answers 403 for a note the app may not read (skipped when running as root)', async () => {
+    const file = join(state.settings.vaultDir, 'Inbox', 'Note.md');
+    chmodSync(file, 0o000);
+    try {
+      expect((await notes.GET(json('GET', '/api/notes?path=Inbox%2FNote.md'))).status).toBe(403);
+    } finally {
+      chmodSync(file, 0o644);
+    }
+  });
+
+  it.each([
+    ['EACCES', 403],
+    ['EPERM', 403],
+    ['ENAMETOOLONG', 400],
+    ['ELOOP', 400],
+    ['EINVAL', 400],
+  ])('answers the client error a disk refusal %s stands for (%i)', async (code, status) => {
+    writeFileSync(join(state.settings.vaultDir, 'Inbox', `${code}.md`), 'x');
+    expect((await notes.GET(json('GET', `/api/notes?path=Inbox%2F${code}.md`))).status).toBe(status);
+  });
+
+  it('leaves any other disk failure to the server', async () => {
+    writeFileSync(join(state.settings.vaultDir, 'Inbox', 'EIO.md'), 'x');
+    await expect(notes.GET(json('GET', '/api/notes?path=Inbox%2FEIO.md'))).rejects.toThrow(/EIO/);
+  });
 });
 
 describe('PUT /api/notes', () => {
   const put = (path: string, body: unknown) => notes.PUT(json('PUT', `/api/notes?path=${encodeURIComponent(path)}`, body));
 
-  it('saves at the version read and answers the new version', async () => {
-    const response = await put('Inbox/Note.md', { body: 'Edited', version: contentVersion('On disk') });
+  it('saves at the version read, answers the new version, and the edit is found by search at once', async () => {
+    const response = await put('Inbox/Note.md', { body: 'Edited with zebras', version: contentVersion('On disk') });
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ version: contentVersion('Edited') });
-    expect(readFileSync(join(settings.vaultDir, 'Inbox', 'Note.md'), 'utf8')).toBe('Edited');
-    expect(refreshIndex).toHaveBeenCalled();
+    expect(await response.json()).toEqual({ version: contentVersion('Edited with zebras') });
+    expect(readFileSync(join(state.settings.vaultDir, 'Inbox', 'Note.md'), 'utf8')).toBe('Edited with zebras');
+    expect(await found('zebras')).toEqual(['Inbox/Note.md']);
   });
 
   it('answers 409 with the content on disk when the note changed meanwhile', async () => {
-    writeFileSync(join(settings.vaultDir, 'Inbox', 'Note.md'), 'From Obsidian');
+    writeFileSync(join(state.settings.vaultDir, 'Inbox', 'Note.md'), 'From Obsidian');
     const response = await put('Inbox/Note.md', { body: 'Mine', version: contentVersion('On disk') });
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ body: 'From Obsidian', version: contentVersion('From Obsidian') });
   });
 
   it('answers the new version even when the index could not be refreshed, so a retry does not conflict', async () => {
-    refreshIndex.mockRejectedValueOnce(new Error('index busy'));
+    refreshFails = true;
     const response = await put('Inbox/Note.md', { body: 'Edited', version: contentVersion('On disk') });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ version: contentVersion('Edited') });
@@ -78,21 +154,27 @@ describe('PUT /api/notes', () => {
     expect((await put('Inbox/Note.md', { body: 'x' })).status).toBe(400);
     expect((await put('Inbox/Note.md', { body: 'x', version: 'not a hash' })).status).toBe(400);
   });
+
+  it('refuses a note over 2 MB and leaves the note as it was', async () => {
+    expect((await put('Inbox/Note.md', { body: 'a'.repeat(2_000_001), version: contentVersion('On disk') })).status).toBe(400);
+    expect(readFileSync(join(state.settings.vaultDir, 'Inbox', 'Note.md'), 'utf8')).toBe('On disk');
+    expect((await put('Inbox/Note.md', { body: 'a'.repeat(2_000_000), version: contentVersion('On disk') })).status).toBe(200);
+  });
 });
 
 describe('POST /api/capture', () => {
-  it('files the capture after the capture template and answers its path', async () => {
-    const response = await capture.POST(json('POST', '/api/capture', { title: 'Quick', text: 'Thought.' }));
+  it('files the capture after the capture template, answers its path, and search finds it at once', async () => {
+    const response = await capture.POST(json('POST', '/api/capture', { title: 'Quick', text: 'Thought about zebras.' }));
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ path: 'Inbox/Quick.md', href: '/notes/Inbox/Quick' });
-    expect(readFileSync(join(settings.vaultDir, 'Inbox', 'Quick.md'), 'utf8')).toBe('#capture\n\nThought.');
-    expect(refreshIndex).toHaveBeenCalled();
+    expect(readFileSync(join(state.settings.vaultDir, 'Inbox', 'Quick.md'), 'utf8')).toBe('#capture\n\nThought about zebras.');
+    expect(await found('zebras')).toEqual(['Inbox/Quick.md']);
   });
 
   it('answers 201 even when the index could not be refreshed', async () => {
-    refreshIndex.mockRejectedValueOnce(new Error('index busy'));
+    refreshFails = true;
     expect((await capture.POST(json('POST', '/api/capture', { title: 'Kept', text: 'x' }))).status).toBe(201);
-    refreshIndex.mockRejectedValueOnce(new Error('index busy'));
+    refreshFails = true;
     expect((await daily.POST()).status).toBe(201);
   });
 
@@ -101,13 +183,39 @@ describe('POST /api/capture', () => {
     expect((await capture.POST(json('POST', '/api/capture', { title: ' ?? ', text: 'x' }))).status).toBe(400);
     expect((await capture.POST(json('POST', '/api/capture', { title: 'x' }))).status).toBe(400);
   });
+
+  it('refuses a title over 500 characters or a text over 200,000, and files nothing', async () => {
+    expect((await capture.POST(json('POST', '/api/capture', { title: 'a'.repeat(501), text: 'x' }))).status).toBe(400);
+    expect((await capture.POST(json('POST', '/api/capture', { title: 'Long', text: 'a'.repeat(200_001) }))).status).toBe(400);
+    expect(existsSync(join(state.settings.vaultDir, 'Inbox', 'Long.md'))).toBe(false);
+    expect((await capture.POST(json('POST', '/api/capture', { title: 'Long', text: 'a'.repeat(200_000) }))).status).toBe(201);
+  });
+
+  it('answers 400 to a body that is not JSON', async () => {
+    const request = new Request('http://127.0.0.1:3000/api/capture', { method: 'POST', body: 'not json' });
+    expect((await capture.POST(request)).status).toBe(400);
+  });
 });
 
 describe('POST /api/drafts', () => {
   it('files an accepted Draft after the capture template too', async () => {
     const response = await drafts.POST(json('POST', '/api/drafts', { title: 'Answer', body: 'Filed.' }));
     expect(response.status).toBe(201);
-    expect(readFileSync(join(settings.vaultDir, 'Inbox', 'Answer.md'), 'utf8')).toBe('#capture\n\nFiled.');
+    expect(readFileSync(join(state.settings.vaultDir, 'Inbox', 'Answer.md'), 'utf8')).toBe('#capture\n\nFiled.');
+  });
+
+  it('refuses a Draft without a body, over the size limits, or not JSON, and files nothing', async () => {
+    expect((await drafts.POST(json('POST', '/api/drafts', { title: 'Answer', text: 'Filed.' }))).status).toBe(400);
+    expect((await drafts.POST(json('POST', '/api/drafts', { title: 'a'.repeat(501), body: 'x' }))).status).toBe(400);
+    expect((await drafts.POST(json('POST', '/api/drafts', { title: 'Answer', body: 'a'.repeat(200_001) }))).status).toBe(400);
+    expect((await drafts.POST(new Request('http://127.0.0.1:3000/api/drafts', { method: 'POST', body: '{' }))).status).toBe(400);
+    expect(existsSync(join(state.settings.vaultDir, 'Inbox', 'Answer.md'))).toBe(false);
+  });
+
+  it('never replaces a note: a taken name answers 409, an unusable title 400', async () => {
+    expect((await drafts.POST(json('POST', '/api/drafts', { title: 'note', body: 'Replaced?' }))).status).toBe(409);
+    expect(readFileSync(join(state.settings.vaultDir, 'Inbox', 'Note.md'), 'utf8')).toBe('On disk');
+    expect((await drafts.POST(json('POST', '/api/drafts', { title: ' ?? ', body: 'x' }))).status).toBe(400);
   });
 });
 
@@ -118,16 +226,94 @@ describe('POST /api/daily/today', () => {
     const { path, href } = await first.json();
     expect(path).toMatch(/^Journal\/\d{4}\/\d{2}-\d{2}-\d{4}\.md$/);
     expect(href).toBe(`/notes/${path.replace(/\.md$/, '')}`);
-    expect(existsSync(join(settings.vaultDir, path))).toBe(true);
+    expect(existsSync(join(state.settings.vaultDir, path))).toBe(true);
     const second = await daily.POST();
     expect(second.status).toBe(200);
     expect((await second.json()).path).toBe(path);
   });
 
   it('answers 404 with a reason when daily notes are not configured', async () => {
-    settings = { ...settings, daily: null };
+    state.settings = { ...state.settings, daily: null };
     const response = await daily.POST();
     expect(response.status).toBe(404);
     expect((await response.json()).error).toMatch(/not configured/);
+  });
+});
+
+describe('GET /api/search', () => {
+  it('answers the matching notes with their link and the matched words highlighted', async () => {
+    const response = await search.GET(json('GET', '/api/search?q=disk'));
+    expect(response.status).toBe(200);
+    const [result, ...rest] = await response.json();
+    expect(rest).toEqual([]);
+    expect(result).toMatchObject({ path: 'Inbox/Note.md', title: 'Note', href: '/notes/Inbox/Note' });
+    expect(result.snippet).toContainEqual({ text: 'disk', hit: true });
+  });
+
+  it('answers an empty list without a query, and never fails on search syntax', async () => {
+    expect(await (await search.GET(json('GET', '/api/search'))).json()).toEqual([]);
+    for (const q of ['"', 'disk OR', '*', 'NEAR(', '-disk']) expect((await search.GET(json('GET', `/api/search?q=${encodeURIComponent(q)}`))).status, q).toBe(200);
+  });
+
+  it('answers at most 12 notes', async () => {
+    for (let i = 0; i < 15; i++) writeFileSync(join(state.settings.vaultDir, 'Inbox', `Zebra ${i}.md`), 'zebra');
+    await useVault(state.settings);
+    expect(await found('zebra')).toHaveLength(12);
+  });
+});
+
+describe('GET /api/vault-file', () => {
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const get = (path: string) => vaultFile.GET(json('GET', `/api/vault-file?path=${encodeURIComponent(path)}`));
+
+  beforeEach(async () => {
+    const vault = state.settings.vaultDir;
+    mkdirSync(join(vault, 'Images'));
+    mkdirSync(join(vault, 'Private'));
+    writeFileSync(join(vault, 'Images', 'diagram.png'), png);
+    writeFileSync(join(vault, 'Images', 'Logo.SVG'), '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    writeFileSync(join(vault, 'Images', 'notes.txt'), 'plain text');
+    writeFileSync(join(vault, 'Images', 'page.html'), '<script>alert(1)</script>');
+    writeFileSync(join(vault, 'Private', 'photo.png'), png);
+    await useVault({ ...state.settings, exclude: ['Private/**'] });
+  });
+
+  it('serves a media file the index listed, with its content type', async () => {
+    const response = await get('Images/diagram.png');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/png');
+    expect(Buffer.from(await response.arrayBuffer()).equals(png)).toBe(true);
+    expect((await get('Images/Logo.SVG')).headers.get('content-type')).toBe('image/svg+xml');
+  });
+
+  it('keeps a vault file from running scripts in the app or being framed by another site', async () => {
+    const response = await get('Images/Logo.SVG');
+    expect(response.headers.get('content-security-policy')).toMatch(/(^|;\s*)sandbox(;|$)/);
+    expect(response.headers.get('content-security-policy')).toMatch(/default-src 'none'/);
+    expect(response.headers.get('content-security-policy')).toMatch(/frame-ancestors 'none'/);
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('x-frame-options')).toBe('DENY');
+  });
+
+  it.each([
+    ['a note', 'Inbox/Note.md'],
+    ['a file that is not media', 'Images/notes.txt'],
+    ['a page that could run scripts', 'Images/page.html'],
+    ['a media file in an excluded folder', 'Private/photo.png'],
+    ['a media file the index does not know', 'Images/other.png'],
+    ['a traversal out of the vault', '../diagram.png'],
+    ['an absolute path', '/etc/passwd'],
+    ['a hidden file', '.obsidian/icon.png'],
+    ['no path at all', ''],
+  ])('refuses %s', async (_case, path) => {
+    expect((await get(path)).status).toBe(404);
+  });
+
+  it('refuses a listed file that became a link out of the vault since it was indexed', async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'tiroir-outside-'));
+    writeFileSync(join(outside, 'secret.png'), png);
+    rmSync(join(state.settings.vaultDir, 'Images', 'diagram.png'));
+    symlinkSync(join(outside, 'secret.png'), join(state.settings.vaultDir, 'Images', 'diagram.png'));
+    expect((await get('Images/diagram.png')).status).toBe(404);
   });
 });

@@ -1,63 +1,91 @@
-import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
-import { scanAttachments, scanExcludedNotes, scanVaultFiles } from './vault-files';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { noteView } from '@/features/note/note-data';
+import { backlinks, outgoing, searchText } from './graph-queries';
+import { indexFolder, indexVault, tempVault, type IndexedVault } from '@/testing/temp-vault';
 
-const VAULT = fileURLToPath(new URL('../../test/fixtures/vault', import.meta.url));
+const isIndexed = async ({ db, vaultDir }: IndexedVault, path: string) => (await noteView(db, vaultDir, path)) !== null;
 
-describe('scanVaultFiles', () => {
-  it('reads markdown notes, skips hidden folders and excluded paths', async () => {
-    const files = await scanVaultFiles(VAULT, ['Templates/**']);
-    expect(files.map((f) => f.relativePath).sort()).toEqual([
-      'Inbox/idea.md',
-      'Journal/2026/June/11-06-2026.md',
-      'Knowledge/Architecture/CQRS.md',
-      'Knowledge/Architecture/Repository.md',
-      'Knowledge/Blind spots.md',
-      'Writing/Scheduled/09-12-2026 - first event.md',
-    ]);
-    expect(files.every((f) => f.raw.length > 0 && f.mtimeMs > 0)).toBe(true);
+describe('which files of the vault are read', () => {
+  let vault: IndexedVault;
+
+  beforeAll(async () => {
+    vault = await indexVault(
+      {
+        'Knowledge/CQRS.md': 'Visible note.',
+        'Knowledge/.draft.md': 'A dotfile.',
+        'Knowledge/.cache/hidden.md': 'Inside a dot-folder.',
+        '.obsidian/workspace.md': 'Obsidian settings.',
+        '.trash/Deleted.md': 'Thrown away.',
+        '.obsidian/icon.png': 'png',
+        'Images/diagram.png': 'png',
+        'Images/notes.txt': 'txt',
+        'Templates/Daily.md': '{{date}}',
+        'Templates/Images/logo.png': 'png',
+        'Archive/Old.md': 'Archived.',
+        'Archive/Deep/Older.md': 'Archived deeper.',
+        'Inbox/idea.md': 'Excluded by its own path.',
+        'Inbox/keep.md': 'Kept beside it.',
+      },
+      { exclude: ['Templates/**', 'Archive/', 'Inbox/idea.md'] },
+    );
   });
 
-  it('reads everything visible when nothing is excluded', async () => {
-    const files = await scanVaultFiles(VAULT, []);
-    expect(files.map((f) => f.relativePath)).toContain('Templates/Daily.md');
+  it('indexes the visible notes only', async () => {
+    expect(vault.count).toBe(2);
+    expect(await isIndexed(vault, 'Knowledge/CQRS.md')).toBe(true);
+    expect(await isIndexed(vault, 'Inbox/keep.md')).toBe(true);
+  });
+
+  it('skips hidden folders and dotfiles', async () => {
+    for (const path of ['Knowledge/.draft.md', 'Knowledge/.cache/hidden.md', '.obsidian/workspace.md', '.trash/Deleted.md']) {
+      expect(await isIndexed(vault, path)).toBe(false);
+    }
+    expect(searchText(vault.db, 'thrown', 5)).toEqual([]);
+  });
+
+  it('skips excluded paths, by glob, by folder and by file', async () => {
+    for (const path of ['Templates/Daily.md', 'Archive/Old.md', 'Archive/Deep/Older.md', 'Inbox/idea.md']) {
+      expect(await isIndexed(vault, path)).toBe(false);
+    }
+  });
+
+  it('lists the visible attachments, not the hidden or excluded ones', () => {
+    expect(vault.attachments).toEqual(['Images/diagram.png', 'Images/notes.txt']);
+  });
+
+  it('lists the notes the settings exclude, still skipping hidden ones', () => {
+    expect(vault.excludedNotes).toEqual(['Archive/Deep/Older.md', 'Archive/Old.md', 'Inbox/idea.md', 'Templates/Daily.md']);
+  });
+
+  it('reads every visible note when nothing is excluded', async () => {
+    const all = await indexFolder(vault.vaultDir);
+    expect(all.count).toBe(6);
+    expect(all.excludedNotes).toEqual([]);
+    expect(all.attachments).toEqual(['Images/diagram.png', 'Images/notes.txt', 'Templates/Images/logo.png']);
   });
 });
 
-describe('scanVaultFiles and Unicode', () => {
-  it('returns paths in NFC even when the file system stores them decomposed', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'tiroir-nfd-'));
-    writeFileSync(join(dir, 'Café.md'.normalize('NFD')), 'x');
-    const [file] = await scanVaultFiles(dir, []);
-    expect(file.relativePath).toBe('Café.md'.normalize('NFC'));
-  });
-});
-
-describe('scanAttachments', () => {
-  it('lists the non-markdown files, skipping hidden folders and excluded paths', async () => {
-    expect(await scanAttachments(VAULT, ['Templates/**'])).toEqual(['Images/diagram.png', 'Images/notes.txt']);
-  });
-});
-
-describe('scanExcludedNotes', () => {
-  it('lists the markdown notes the settings exclude, by folder or by file, still skipping hidden folders', async () => {
-    expect(await scanExcludedNotes(VAULT, ['Templates/**'])).toEqual(['Templates/Capture.md', 'Templates/Daily.md']);
-    expect(await scanExcludedNotes(VAULT, ['Templates/', 'Inbox/idea.md'])).toEqual(['Inbox/idea.md', 'Templates/Capture.md', 'Templates/Daily.md']);
-    expect(await scanExcludedNotes(VAULT, [])).toEqual([]);
-  });
-});
-
-describe('scanVaultFiles and symbolic links', () => {
-  it('skips symlinked files, which could point outside the vault', async () => {
-    const outside = mkdtempSync(join(tmpdir(), 'tiroir-outside-'));
-    writeFileSync(join(outside, 'secret.md'), 'x');
-    const dir = mkdtempSync(join(tmpdir(), 'tiroir-links-'));
-    writeFileSync(join(dir, 'real.md'), 'x');
+describe('symbolic links in the vault', () => {
+  it('are skipped, files and folders alike, as they could point outside the vault', async () => {
+    const outside = tempVault({ 'secret.md': 'Outside the vault.', 'secret.png': 'png', 'Folder/inner.md': 'Also outside.' });
+    const dir = tempVault({ 'real.md': 'Inside.' });
     symlinkSync(join(outside, 'secret.md'), join(dir, 'linked.md'));
-    expect((await scanVaultFiles(dir, [])).map((f) => f.relativePath)).toEqual(['real.md']);
+    symlinkSync(join(outside, 'secret.png'), join(dir, 'linked.png'));
+    symlinkSync(join(outside, 'Folder'), join(dir, 'Linked folder'));
+    const vault = await indexFolder(dir);
+    expect(vault.count).toBe(1);
+    expect(vault.attachments).toEqual([]);
+    expect(searchText(vault.db, 'outside', 5)).toEqual([]);
   });
 });
 
+describe('Unicode file names', () => {
+  it('a decomposed file name is reached by a composed link', async () => {
+    const vault = await indexVault({ ['Notes/Café.md'.normalize('NFD')]: 'Coffee.', 'Notes/Menu.md': `See [[${'Café'.normalize('NFC')}]].` });
+    expect(readdirSync(join(vault.vaultDir, 'Notes'))).toContain('Café.md'.normalize('NFD'));
+    expect(outgoing(vault.db, 'Notes/Menu.md').map((n) => n.title)).toEqual(['Café'.normalize('NFC')]);
+    expect(backlinks(vault.db, 'Notes/Café.md'.normalize('NFC')).map((n) => n.title)).toEqual(['Menu']);
+  });
+});

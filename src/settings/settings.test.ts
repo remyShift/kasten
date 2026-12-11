@@ -1,202 +1,290 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import Database from 'better-sqlite3';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { readObsidianSettings } from './obsidian-settings';
-import { dataDir, loadSettings, resolveSettings } from './settings';
-import { userConfigSchema } from './user-config';
+import { captureNote } from '@/authoring/capture';
+import { NoDailyNotesError, openTodaysDaily } from '@/authoring/daily';
+import { getDeskData } from '@/features/desk/desk-data';
+import { searchResults } from '@/features/search/search-results';
+import { drawerStats } from '@/vault-index/graph-queries';
+import { rebuildIndex } from '@/vault-index/index-service';
+import { dataDir, loadSettings } from './settings';
 
-const FIXTURES = fileURLToPath(new URL('../../test/fixtures/', import.meta.url));
+const now = new Date(2026, 11, 11, 9, 5);
 
-describe('readObsidianSettings', () => {
-  it('reads daily notes, templates and new note settings', async () => {
-    expect(await readObsidianSettings(`${FIXTURES}vault`)).toEqual({
-      daily: { folder: 'Journal', format: 'DD-MM-YYYY', template: 'Templates/Daily.md' },
-      templatesFolder: 'Templates',
-      templateFormats: { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' },
-      newNoteFolder: 'Inbox',
-      strictLineBreaks: false,
-    });
+interface Setup {
+  /** The user config, written as JSON; `vaultDir` defaults to the vault next to it. A string is written as is. */
+  config?: Record<string, unknown> | string;
+  /** Files of the vault's `.obsidian` folder, by name; objects are written as JSON. */
+  obsidian?: Record<string, unknown>;
+  /** Notes of the vault, by vault path. */
+  notes?: Record<string, string>;
+}
+
+/** A temporary config file and the vault next to it; returns the config path. */
+function setup({ config = {}, obsidian, notes = {} }: Setup = {}): string {
+  const root = mkdtempSync(join(tmpdir(), 'tiroir-settings-'));
+  const vault = join(root, 'vault');
+  mkdirSync(vault);
+  for (const [name, content] of Object.entries(obsidian ?? {})) {
+    const file = join(vault, '.obsidian', name);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, typeof content === 'string' ? content : JSON.stringify(content));
+  }
+  for (const [path, body] of Object.entries(notes)) {
+    mkdirSync(dirname(join(vault, path)), { recursive: true });
+    writeFileSync(join(vault, path), body);
+  }
+  const configPath = join(root, 'config.json');
+  writeFileSync(configPath, typeof config === 'string' ? config : JSON.stringify({ vaultDir: './vault', ...config }));
+  return configPath;
+}
+
+const vaultOf = (configPath: string) => join(dirname(configPath), 'vault');
+const todaysDaily = async (configPath: string) => (await openTodaysDaily(await loadSettings(configPath), now)).path;
+const capture = async (configPath: string, text = 'x') => captureNote(await loadSettings(configPath), { title: 'Idea', text }, now);
+const index = async (configPath: string) => {
+  const db = new Database(':memory:');
+  const settings = await loadSettings(configPath);
+  return { db, settings, ...(await rebuildIndex(db, settings)) };
+};
+
+describe('where the vault is', () => {
+  it('resolves a relative vault folder against the config file, not the working directory', async () => {
+    const configPath = setup();
+    expect((await loadSettings(configPath)).vaultDir).toBe(vaultOf(configPath));
   });
 
-  it("reads the date and time formats of Obsidian's Templates plugin", async () => {
-    const vault = mkdtempSync(join(tmpdir(), 'tiroir-templates-'));
-    mkdirSync(join(vault, '.obsidian'));
-    writeFileSync(join(vault, '.obsidian', 'templates.json'), JSON.stringify({ folder: 'T', dateFormat: 'DD/MM/YYYY', timeFormat: 'HH[h]mm' }));
-    expect((await readObsidianSettings(vault)).templateFormats).toEqual({ dateFormat: 'DD/MM/YYYY', timeFormat: 'HH[h]mm' });
+  it('reads the config named by TIROIR_CONFIG when no path is given', async () => {
+    const configPath = setup({ config: { owner: 'From env' } });
+    const previous = process.env.TIROIR_CONFIG;
+    process.env.TIROIR_CONFIG = configPath;
+    try {
+      expect((await loadSettings()).owner).toBe('From env');
+    } finally {
+      if (previous === undefined) delete process.env.TIROIR_CONFIG;
+      else process.env.TIROIR_CONFIG = previous;
+    }
   });
 
-  it('returns empty settings for a folder that is not an Obsidian vault', async () => {
-    expect(await readObsidianSettings(FIXTURES)).toEqual({
-      daily: null,
-      templatesFolder: null,
-      templateFormats: { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' },
-      newNoteFolder: null,
-      strictLineBreaks: false,
-    });
-  });
-});
-
-describe('readObsidianSettings defaults', () => {
-  it('uses the core Daily notes defaults when the plugin is on but never configured', async () => {
-    const vault = mkdtempSync(join(tmpdir(), 'tiroir-core-'));
-    mkdirSync(join(vault, '.obsidian'));
-    writeFileSync(join(vault, '.obsidian', 'core-plugins.json'), JSON.stringify({ 'daily-notes': true }));
-    expect((await readObsidianSettings(vault)).daily).toEqual({ folder: '', format: 'YYYY-MM-DD', template: null });
-  });
-});
-
-describe('readObsidianSettings, older formats', () => {
-  it('accepts core-plugins.json as a list of enabled plugins', async () => {
-    const vault = mkdtempSync(join(tmpdir(), 'tiroir-core-list-'));
-    mkdirSync(join(vault, '.obsidian'));
-    writeFileSync(join(vault, '.obsidian', 'core-plugins.json'), JSON.stringify(['file-explorer', 'daily-notes']));
-    expect((await readObsidianSettings(vault)).daily).toEqual({ folder: '', format: 'YYYY-MM-DD', template: null });
-  });
-});
-
-describe('resolveSettings', () => {
-  const templateFormats = { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' };
-  const obsidian = {
-    daily: { folder: 'Journal', format: 'DD-MM-YYYY', template: null },
-    templatesFolder: null,
-    templateFormats,
-    newNoteFolder: null,
-    strictLineBreaks: true,
-  };
-
-  it('lets the user config override Obsidian settings', () => {
-    const user = userConfigSchema.parse({ vaultDir: '.', daily: { folder: 'Days', pathFormat: 'YYYY/DD-MM-YYYY' } });
-    expect(resolveSettings(user, '/v', obsidian).daily).toEqual({ folder: 'Days', pathFormat: 'YYYY/DD-MM-YYYY', locale: 'en' });
-  });
-
-  it('accepts a daily path format without a folder', () => {
-    const user = userConfigSchema.parse({ vaultDir: '.', daily: { pathFormat: 'YYYY-MM-DD' } });
-    expect(resolveSettings(user, '/v', { ...obsidian, daily: null }).daily).toEqual({ folder: '', pathFormat: 'YYYY-MM-DD', locale: 'en' });
-  });
-
-  it('normalizes configured folders', () => {
-    const user = userConfigSchema.parse({
-      vaultDir: '.',
-      daily: { folder: '/Days/', pathFormat: 'YYYY-MM-DD' },
-      captureFolder: 'Inbox/',
-      drawers: [{ label: 'Code', folder: 'Notes/Code/' }],
-      shelves: [{ label: 'Next', folder: '/Writing/Next' }],
-    });
-    const settings = resolveSettings(user, '/v', obsidian);
-    expect(settings.daily?.folder).toBe('Days');
-    expect(settings.captureFolder).toBe('Inbox');
-    expect(settings.drawers).toEqual([{ label: 'Code', folder: 'Notes/Code' }]);
-    expect(settings.shelves[0].folder).toBe('Writing/Next');
-  });
-
-  it("keeps Obsidian's daily template and template formats", () => {
-    const user = userConfigSchema.parse({ vaultDir: '.' });
-    const settings = resolveSettings(user, '/v', { ...obsidian, daily: { ...obsidian.daily, template: 'Templates/Day' }, templateFormats: { dateFormat: 'L', timeFormat: 'LT' } });
-    expect(settings.dailyTemplate).toBe('Templates/Day');
-    expect(settings.templateFormats).toEqual({ dateFormat: 'L', timeFormat: 'LT' });
-    expect(resolveSettings(user, '/v', obsidian).dailyTemplate).toBeNull();
-  });
-
-  it('takes the capture template from the user config, normalized and kept out of the index', () => {
-    const user = userConfigSchema.parse({ vaultDir: '.', captureTemplate: '/Models/Capture' });
-    const settings = resolveSettings(user, '/v', obsidian);
-    expect(settings.captureTemplate).toBe('Models/Capture');
-    expect(settings.exclude).toContain('Models/Capture.md');
-    expect(resolveSettings(userConfigSchema.parse({ vaultDir: '.' }), '/v', obsidian).captureTemplate).toBeNull();
-  });
-
-  it("follows Obsidian's line break setting", () => {
-    const user = userConfigSchema.parse({ vaultDir: '.' });
-    expect(resolveSettings(user, '/v', obsidian).strictLineBreaks).toBe(true);
-  });
-
-  it('normalizes the templates folder read from Obsidian', () => {
-    const user = userConfigSchema.parse({ vaultDir: '.' });
-    expect(resolveSettings(user, '/v', { ...obsidian, templatesFolder: 'Templates/' }).exclude).toEqual(['Templates/**']);
-  });
-
-  it('falls back to Obsidian settings, then to no daily notes at all', () => {
-    const user = userConfigSchema.parse({ vaultDir: '.' });
-    expect(resolveSettings(user, '/v', obsidian).daily).toEqual({ folder: 'Journal', pathFormat: 'DD-MM-YYYY', locale: 'en' });
-    expect(resolveSettings(user, '/v', { ...obsidian, daily: null }).daily).toBeNull();
-  });
-});
-
-describe('loadSettings', () => {
-  it('resolves the vault next to the config file and excludes templates', async () => {
-    const settings = await loadSettings(`${FIXTURES}config.json`);
-    expect(settings.vaultDir).toBe(`${FIXTURES}vault`);
-    expect(settings.exclude).toEqual(['Templates/**', 'Templates/Daily.md', 'Templates/Capture.md']);
-    expect(settings.captureFolder).toBe('Inbox');
-    expect(settings.captureTemplate).toBe('Templates/Capture');
-    expect(settings.drawers).toBe('auto');
-    expect(settings.strictLineBreaks).toBe(false);
-    expect(settings.semanticSearch).toBeNull();
-    expect(settings.archivist).toEqual({ defaultMode: 'search', local: null, claude: null });
-  });
-});
-
-describe('archivist settings', () => {
-  const obsidian = {
-    daily: null,
-    templatesFolder: null,
-    templateFormats: { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' },
-    newNoteFolder: null,
-    strictLineBreaks: false,
-  };
-
-  it('offers only the modes that have a config block, search always', () => {
-    const user = userConfigSchema.parse({ vaultDir: '.', archivist: { defaultMode: 'claude', claude: {} } });
-    expect(resolveSettings(user, '/v', obsidian).archivist).toEqual({
-      defaultMode: 'claude',
-      local: null,
-      claude: { model: 'sonnet', command: 'claude' },
-    });
-  });
-
-  it('fills the local endpoint defaults', () => {
-    const user = userConfigSchema.parse({ vaultDir: '.', archivist: { local: {} } });
-    expect(resolveSettings(user, '/v', obsidian).archivist).toEqual({
-      defaultMode: 'search',
-      local: { url: 'http://127.0.0.1:8080/v1/chat/completions', model: '' },
-      claude: null,
-    });
-  });
-
-  it('refuses a default mode that is not configured', () => {
-    expect(() => userConfigSchema.parse({ vaultDir: '.', archivist: { defaultMode: 'local' } })).toThrow(/local/);
-    expect(() => userConfigSchema.parse({ vaultDir: '.', archivist: { defaultMode: 'nope' } })).toThrow();
-  });
-});
-
-describe('dataDir', () => {
-  it('follows TIROIR_DATA_DIR, else a folder under the home directory', () => {
+  it('keeps what it cannot rebuild in TIROIR_DATA_DIR, else under the home directory', () => {
     const previous = process.env.TIROIR_DATA_DIR;
-    process.env.TIROIR_DATA_DIR = '/tmp/tiroir-data';
-    expect(dataDir()).toBe('/tmp/tiroir-data');
-    delete process.env.TIROIR_DATA_DIR;
-    expect(dataDir()).toMatch(/\.local\/share\/tiroir$/);
-    if (previous !== undefined) process.env.TIROIR_DATA_DIR = previous;
+    try {
+      process.env.TIROIR_DATA_DIR = '/tmp/tiroir-data';
+      expect(dataDir()).toBe('/tmp/tiroir-data');
+      delete process.env.TIROIR_DATA_DIR;
+      expect(dataDir().startsWith(homedir())).toBe(true);
+      expect(dataDir()).toMatch(/\.local\/share\/tiroir$/);
+    } finally {
+      if (previous !== undefined) process.env.TIROIR_DATA_DIR = previous;
+    }
   });
 });
 
-describe('userConfigSchema', () => {
-  it('requires the semantic search tool name, since it depends on the MCP server', () => {
-    expect(() => userConfigSchema.parse({ vaultDir: '.', semanticSearch: { command: 'node' } })).toThrow();
-    expect(userConfigSchema.parse({ vaultDir: '.', semanticSearch: { command: 'node', tool: 'search' } }).semanticSearch).toEqual({
-      command: 'node',
-      args: [],
-      tool: 'search',
-      queryArgument: 'query',
-      limitArgument: 'limit',
+describe('daily notes: user config, then Obsidian, then none', () => {
+  const coreDaily = { 'daily-notes.json': { folder: 'Journal', format: 'DD-MM-YYYY' } };
+
+  it('puts the daily note where the user config says, over Obsidian', async () => {
+    const configPath = setup({ config: { daily: { folder: 'Days', pathFormat: 'YYYY/DD-MM-YYYY' } }, obsidian: coreDaily });
+    expect(await todaysDaily(configPath)).toBe('Days/2026/11-12-2026.md');
+  });
+
+  it('takes the folder from Obsidian when the user config only gives a format', async () => {
+    const configPath = setup({ config: { daily: { pathFormat: 'YYYY-MM-DD' } }, obsidian: coreDaily });
+    expect(await todaysDaily(configPath)).toBe('Journal/2026-12-11.md');
+  });
+
+  it('accepts a daily format without any folder, at the vault root', async () => {
+    expect(await todaysDaily(setup({ config: { daily: { pathFormat: 'YYYY-MM-DD' } } }))).toBe('2026-12-11.md');
+  });
+
+  it("follows Obsidian's core Daily notes settings when the user config says nothing", async () => {
+    expect(await todaysDaily(setup({ obsidian: coreDaily }))).toBe('Journal/11-12-2026.md');
+  });
+
+  it('has no daily notes when neither the user config nor Obsidian sets them', async () => {
+    await expect(todaysDaily(setup())).rejects.toBeInstanceOf(NoDailyNotesError);
+    await expect(todaysDaily(setup({ obsidian: { 'core-plugins.json': { 'daily-notes': false } } }))).rejects.toBeInstanceOf(NoDailyNotesError);
+  });
+
+  it('uses the core plugin defaults when Daily notes is on but was never configured', async () => {
+    expect(await todaysDaily(setup({ obsidian: { 'core-plugins.json': { 'daily-notes': true } } }))).toBe('2026-12-11.md');
+  });
+
+  it('reads the older core-plugins.json, a list of enabled plugins', async () => {
+    expect(await todaysDaily(setup({ obsidian: { 'core-plugins.json': ['file-explorer', 'daily-notes'] } }))).toBe('2026-12-11.md');
+    await expect(todaysDaily(setup({ obsidian: { 'core-plugins.json': ['file-explorer'] } }))).rejects.toBeInstanceOf(NoDailyNotesError);
+  });
+
+  it('lets an enabled Periodic Notes daily win over the core plugin, and ignores it when disabled', async () => {
+    const periodic = (enabled: boolean) => ({ ...coreDaily, 'plugins/periodic-notes/data.json': { daily: { enabled, folder: 'Periodic', format: 'YYYY/MM-DD' } } });
+    expect(await todaysDaily(setup({ obsidian: periodic(true) }))).toBe('Periodic/2026/12-11.md');
+    expect(await todaysDaily(setup({ obsidian: periodic(false) }))).toBe('Journal/11-12-2026.md');
+  });
+
+  it("starts a daily note from Obsidian's daily template", async () => {
+    const configPath = setup({
+      obsidian: { 'daily-notes.json': { folder: 'Journal', format: 'DD-MM-YYYY', template: 'Models/Day' } },
+      notes: { 'Models/Day.md': '# {{date}}\n' },
     });
+    const path = await todaysDaily(configPath);
+    expect(readFileSync(join(vaultOf(configPath), path), 'utf8')).toBe('# 11-12-2026\n');
   });
 
-  it('lets the tool argument names be configured', () => {
-    const parsed = userConfigSchema.parse({ vaultDir: '.', semanticSearch: { command: 'node', tool: 's', queryArgument: 'q', limitArgument: 'k' } });
-    expect(parsed.semanticSearch).toMatchObject({ queryArgument: 'q', limitArgument: 'k' });
+  it('treats an Obsidian settings file that is not JSON as absent', async () => {
+    await expect(todaysDaily(setup({ obsidian: { 'daily-notes.json': '{ not json' } }))).rejects.toBeInstanceOf(NoDailyNotesError);
   });
 });
 
+describe('captures: user config, then Obsidian, then the vault root', () => {
+  const app = (newFileLocation: string) => ({ 'app.json': { newFileLocation, newFileFolderPath: 'Obsidian Inbox' } });
+
+  it('files captures in the user config folder over the Obsidian one', async () => {
+    expect(await capture(setup({ config: { captureFolder: 'Mine' }, obsidian: app('folder') }))).toBe('Mine/Idea.md');
+  });
+
+  it("files captures in Obsidian's folder for new notes when the user config says nothing", async () => {
+    expect(await capture(setup({ obsidian: app('folder') }))).toBe('Obsidian Inbox/Idea.md');
+  });
+
+  it("ignores Obsidian's folder for new notes unless new notes go to that folder", async () => {
+    expect(await capture(setup({ obsidian: app('current') }))).toBe('Idea.md');
+    expect(await capture(setup())).toBe('Idea.md');
+  });
+
+  it("renders {{date}} and {{time}} with the formats of Obsidian's Templates plugin, else Obsidian's defaults", async () => {
+    const notes = { 'Models/Capture.md': '{{date}} {{time}}' };
+    const configured = setup({
+      config: { captureTemplate: 'Models/Capture' },
+      obsidian: { 'templates.json': { folder: 'Models', dateFormat: 'DD/MM/YYYY', timeFormat: 'HH[h]mm' } },
+      notes,
+    });
+    await capture(configured, '');
+    expect(readFileSync(join(vaultOf(configured), 'Idea.md'), 'utf8')).toBe('11/12/2026 09h05');
+    const plain = setup({ config: { captureTemplate: 'Models/Capture' }, notes });
+    await capture(plain, '');
+    expect(readFileSync(join(vaultOf(plain), 'Idea.md'), 'utf8')).toBe('2026-12-11 09:05');
+  });
+});
+
+describe('configured folders are normalised', () => {
+  it('ignores leading and trailing slashes in every folder of the config', async () => {
+    const configPath = setup({
+      config: {
+        daily: { folder: '/Days/', pathFormat: 'YYYY-MM-DD' },
+        captureFolder: 'Inbox/',
+        drawers: [{ label: 'Code', folder: 'Notes/Code/' }],
+        shelves: [{ label: 'Next', folder: '/Writing/Next' }],
+        captureTemplate: '/Models/Capture',
+      },
+      notes: { 'Notes/Code/CQRS.md': 'x', 'Writing/Next/Talk.md': 'x', 'Models/Capture.md': 'from the template' },
+    });
+    expect(await todaysDaily(configPath)).toBe('Days/2026-12-11.md');
+    expect(await capture(configPath, '')).toBe('Inbox/Idea.md');
+    expect(readFileSync(join(vaultOf(configPath), 'Inbox', 'Idea.md'), 'utf8')).toBe('from the template');
+    const { db, settings, drawers } = await index(configPath);
+    expect(drawerStats(db).find((s) => s.drawer === 'Notes/Code')?.notes).toBe(1);
+    const shelf = getDeskData(db, settings, { today: now, activity: new Map(), drawers }).shelves[0];
+    expect(shelf.items.map((i) => i.path)).toEqual(['Writing/Next/Talk.md']);
+  });
+});
+
+describe('templates are not notes', () => {
+  it("keeps Obsidian's templates folder, the daily template and the capture template out of the index", async () => {
+    const configPath = setup({
+      config: { captureTemplate: 'Capture/Quick' },
+      obsidian: {
+        'templates.json': { folder: 'Models/' },
+        'daily-notes.json': { template: 'Days/Template' },
+      },
+      notes: {
+        'Models/Meeting.md': 'zebratemplate',
+        'Days/Template.md': 'zebradaily',
+        'Capture/Quick.md': 'zebracapture',
+        'Capture/Kept.md': 'zebrakept',
+      },
+    });
+    const { db, excludedNotes } = await index(configPath);
+    expect(excludedNotes).toEqual(expect.arrayContaining(['Models/Meeting.md', 'Days/Template.md', 'Capture/Quick.md']));
+    expect(excludedNotes).not.toContain('Capture/Kept.md');
+    expect(searchResults(db, 'zebra').map((r) => r.path)).toEqual(['Capture/Kept.md']);
+  });
+
+  it('keeps the notes the user config excludes out of the index too', async () => {
+    const configPath = setup({ config: { exclude: ['Private/**'] }, notes: { 'Private/Diary.md': 'zebra', 'Public.md': 'zebra' } });
+    const { db } = await index(configPath);
+    expect(searchResults(db, 'zebra').map((r) => r.path)).toEqual(['Public.md']);
+  });
+});
+
+describe('reading view', () => {
+  it("follows Obsidian's Strict line breaks setting, off by default", async () => {
+    expect((await loadSettings(setup({ obsidian: { 'app.json': { strictLineBreaks: true } } }))).strictLineBreaks).toBe(true);
+    expect((await loadSettings(setup({ obsidian: { 'app.json': {} } }))).strictLineBreaks).toBe(false);
+    expect((await loadSettings(setup())).strictLineBreaks).toBe(false);
+  });
+});
+
+describe('archivist modes', () => {
+  it('offers search alone when no model is configured', async () => {
+    const { archivist } = await loadSettings(setup());
+    expect(archivist.defaultMode).toBe('search');
+    expect(archivist.local).toBeNull();
+    expect(archivist.claude).toBeNull();
+  });
+
+  it('offers a mode only once it has its config block, defaults filled', async () => {
+    const claudeOnly = (await loadSettings(setup({ config: { archivist: { defaultMode: 'claude', claude: {} } } }))).archivist;
+    expect(claudeOnly.defaultMode).toBe('claude');
+    expect(claudeOnly.local).toBeNull();
+    expect(claudeOnly.claude).toMatchObject({ command: 'claude', model: 'sonnet' });
+    const localOnly = (await loadSettings(setup({ config: { archivist: { local: {} } } }))).archivist;
+    expect(localOnly.defaultMode).toBe('search');
+    expect(localOnly.claude).toBeNull();
+    expect(localOnly.local?.url).toBe('http://127.0.0.1:8080/v1/chat/completions');
+  });
+
+  it('refuses a default mode that is not configured, naming it', async () => {
+    await expect(loadSettings(setup({ config: { archivist: { defaultMode: 'local' } } }))).rejects.toThrow(/local/);
+    await expect(loadSettings(setup({ config: { archivist: { defaultMode: 'nope' } } }))).rejects.toThrow(/defaultMode/);
+  });
+});
+
+describe('semantic search', () => {
+  it('requires the name of the MCP tool that searches, since it depends on the server', async () => {
+    await expect(loadSettings(setup({ config: { semanticSearch: { command: 'node' } } }))).rejects.toThrow(/tool/);
+  });
+
+  it('asks the tool for `query` and `limit` unless the config names its arguments', async () => {
+    const plain = (await loadSettings(setup({ config: { semanticSearch: { command: 'node', tool: 'search' } } }))).semanticSearch;
+    expect(plain).toMatchObject({ tool: 'search', args: [], queryArgument: 'query', limitArgument: 'limit' });
+    const named = (await loadSettings(setup({ config: { semanticSearch: { command: 'node', tool: 's', queryArgument: 'q', limitArgument: 'k' } } }))).semanticSearch;
+    expect(named).toMatchObject({ queryArgument: 'q', limitArgument: 'k' });
+  });
+
+  it('has no semantic search unless configured', async () => {
+    expect((await loadSettings(setup())).semanticSearch).toBeNull();
+  });
+});
+
+describe('a broken config', () => {
+  it('names the config file and says it is not valid JSON', async () => {
+    const configPath = setup({ config: '{ "vaultDir": ' });
+    const error: Error = await loadSettings(configPath).catch((e) => e);
+    expect(error.message).toContain(configPath);
+    expect(error.message).toMatch(/JSON/);
+  });
+
+  it('names the config file and the field that is wrong, in plain text', async () => {
+    const configPath = setup({ config: '{ "vaultDir": 3 }' });
+    const error: Error = await loadSettings(configPath).catch((e) => e);
+    expect(error.message).toContain(configPath);
+    expect(error.message).toMatch(/vaultDir/);
+    expect(error.message).not.toContain('"code"');
+  });
+
+  it('names the config file when it does not exist', async () => {
+    await expect(loadSettings('/nonexistent/tiroir/config.json')).rejects.toThrow('/nonexistent/tiroir/config.json');
+  });
+});

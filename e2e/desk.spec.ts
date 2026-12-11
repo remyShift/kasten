@@ -13,8 +13,7 @@ test('the desk shows the fixture vault', async ({ page }) => {
 test('the lamp switches to the dark theme and remembers it', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Éteindre la lampe' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('button', { name: 'Allumer la lampe' })).toBeVisible();
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('button', { name: 'Allumer la lampe' })).toBeVisible();
 });

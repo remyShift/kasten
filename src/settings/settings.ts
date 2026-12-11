@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { prettifyError } from 'zod';
 import type { TemplateFormats } from '@/authoring/templates';
 import type { DailySettings } from '@/vault-index/daily';
 import type { DrawerInput } from '@/vault-index/drawers';
@@ -85,7 +86,21 @@ export function dataDir(): string {
 
 /** Loads the user config (a relative vaultDir is resolved against the config file) and merges Obsidian settings. */
 export async function loadSettings(configPath = defaultConfigPath()): Promise<VaultSettings> {
-  const user = userConfigSchema.parse(JSON.parse(await readFile(configPath, 'utf8')));
+  const user = await readUserConfig(configPath);
   const vaultDir = resolve(dirname(configPath), user.vaultDir);
   return resolveSettings(user, vaultDir, await readObsidianSettings(vaultDir));
+}
+
+/** The user config, or an error that names the file and says in plain text what is wrong with it. */
+async function readUserConfig(configPath: string): Promise<UserConfig> {
+  const text = await readFile(configPath, 'utf8');
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`The config file ${configPath} is not valid JSON: ${(error as Error).message}`, { cause: error });
+  }
+  const parsed = userConfigSchema.safeParse(json);
+  if (!parsed.success) throw new Error(`The config file ${configPath} is invalid:\n${prettifyError(parsed.error)}`);
+  return parsed.data;
 }
