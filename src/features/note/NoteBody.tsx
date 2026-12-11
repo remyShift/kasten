@@ -7,8 +7,14 @@ import { noteUrlTransform } from './url-transform';
 import { MISSING_HREF } from './wikilink-markdown';
 import styles from './note.module.css';
 
-/** Renders a note's markdown. Raw HTML is never rendered; links to missing notes become plain marks. */
-export function NoteBody({ markdown, strictLineBreaks }: { markdown: string; strictLineBreaks: boolean }) {
+const VAULT_FILE = /^\/api\/vault-file\?/;
+
+/**
+ * Renders a note's markdown. Raw HTML is never rendered; links to missing notes become plain marks.
+ * `imagesFromVaultOnly` is for text the app did not read from the vault (a model's answer): an image
+ * loads without a click, so one pointing elsewhere could carry vault content out in its URL.
+ */
+export function NoteBody({ markdown, strictLineBreaks, imagesFromVaultOnly = false }: { markdown: string; strictLineBreaks: boolean; imagesFromVaultOnly?: boolean }) {
   return (
     <div className={`serif ${styles.body}`}>
       <Markdown
@@ -32,6 +38,7 @@ export function NoteBody({ markdown, strictLineBreaks }: { markdown: string; str
             );
           },
           img({ src, alt }) {
+            if (imagesFromVaultOnly && !(typeof src === 'string' && VAULT_FILE.test(src))) return <span>{alt ?? ''}</span>;
             // eslint-disable-next-line @next/next/no-img-element -- vault images are served as-is, not optimised
             return <img src={typeof src === 'string' ? src : undefined} alt={alt ?? ''} className={styles.image} loading="lazy" />;
           },

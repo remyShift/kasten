@@ -192,7 +192,7 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
               <h1 className={`grotesk ${styles.asked}`}>{asked}</h1>
               {status === 'searching' && <p className={styles.small}>{fr.archivist.searching}</p>}
               {status === 'writing' && !answer && answeredMode !== 'search' && <p className={styles.small}>{fr.archivist.writing}</p>}
-              {answer && <NoteBody markdown={answerMarkdown(answer, links, sources)} strictLineBreaks={strictLineBreaks} />}
+              {answer && <NoteBody markdown={answerMarkdown(answer, links, sources)} strictLineBreaks={strictLineBreaks} imagesFromVaultOnly />}
               {status === 'done' && answeredMode === 'search' && (
                 <p className={styles.small}>{sources.length > 0 ? fr.archivist.searchOnly : fr.archivist.noNotes}</p>
               )}
