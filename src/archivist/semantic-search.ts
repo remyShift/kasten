@@ -71,13 +71,17 @@ export async function closeMcpClients(): Promise<void> {
   await Promise.all(all.map(async (c) => (await c).close().catch(() => {})));
 }
 
-/** Semantic search backed by any MCP server whose tool takes `{ query, limit }`. */
+/** Semantic search backed by any MCP server with a search tool; argument names come from the config. */
 export function createMcpSemanticSearch(config: McpSearch, notePaths: () => string[]): SemanticSearch {
   return {
     async search(query, limit) {
       const call = async () => {
         const client = await connect(config);
-        return client.callTool({ name: config.tool, arguments: { query, limit } }, undefined, { timeout: CALL_TIMEOUT_MS });
+        return client.callTool(
+          { name: config.tool, arguments: { [config.queryArgument]: query, [config.limitArgument]: limit } },
+          undefined,
+          { timeout: CALL_TIMEOUT_MS },
+        );
       };
       let result;
       try {

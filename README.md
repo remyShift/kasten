@@ -33,7 +33,7 @@ pnpm dev
 | `captureFolder` | Where captures and accepted drafts land | Obsidian's new note folder |
 | `shelves` | Lists shown on the desk: `{ label, folder, dateFormat }` | none |
 | `activity` | `auto`, `git` (read-only `git log`) or `mtime` | `auto` |
-| `semanticSearch` | An MCP server exposing a search tool: `{ command, args, tool }` | disabled |
+| `semanticSearch` | An MCP server exposing a search tool that returns text mentioning note paths: `{ command, args, tool, queryArgument, limitArgument }` (argument names default to `query` and `limit`) | disabled |
 
 ## Development
 

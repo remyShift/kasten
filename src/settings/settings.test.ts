@@ -99,7 +99,14 @@ describe('userConfigSchema', () => {
       command: 'node',
       args: [],
       tool: 'search',
+      queryArgument: 'query',
+      limitArgument: 'limit',
     });
+  });
+
+  it('lets the tool argument names be configured', () => {
+    const parsed = userConfigSchema.parse({ vaultDir: '.', semanticSearch: { command: 'node', tool: 's', queryArgument: 'q', limitArgument: 'k' } });
+    expect(parsed.semanticSearch).toMatchObject({ queryArgument: 'q', limitArgument: 'k' });
   });
 });
 

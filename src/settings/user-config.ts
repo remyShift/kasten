@@ -16,8 +16,11 @@ const shelfSchema = z.object({
 const mcpSearchSchema = z.object({
   command: z.string().min(1),
   args: z.array(z.string()).default([]),
-  /** Name of the MCP tool that takes `{ query, limit }` and returns matching passages. */
+  /** Name of the MCP tool that searches; it must return text mentioning the paths of the notes it found. */
   tool: z.string().min(1),
+  /** Names of the tool's arguments for the query text and the number of results. */
+  queryArgument: z.string().min(1).default('query'),
+  limitArgument: z.string().min(1).default('limit'),
 });
 
 export const userConfigSchema = z.object({
