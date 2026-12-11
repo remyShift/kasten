@@ -77,3 +77,15 @@ describe('loadSettings', () => {
     expect(settings.semanticSearch).toBeNull();
   });
 });
+
+describe('userConfigSchema', () => {
+  it('requires the semantic search tool name, since it depends on the MCP server', () => {
+    expect(() => userConfigSchema.parse({ vaultDir: '.', semanticSearch: { command: 'node' } })).toThrow();
+    expect(userConfigSchema.parse({ vaultDir: '.', semanticSearch: { command: 'node', tool: 'search' } }).semanticSearch).toEqual({
+      command: 'node',
+      args: [],
+      tool: 'search',
+    });
+  });
+});
+

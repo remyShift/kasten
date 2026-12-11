@@ -17,7 +17,7 @@ const mcpSearchSchema = z.object({
   command: z.string().min(1),
   args: z.array(z.string()).default([]),
   /** Name of the MCP tool that takes `{ query, limit }` and returns matching passages. */
-  tool: z.string().default('search_vault'),
+  tool: z.string().min(1),
 });
 
 export const userConfigSchema = z.object({
