@@ -23,9 +23,25 @@ export function parseDate(text: string, format: string, locale = 'en'): Date | n
   return parsed.isValid() ? parsed.toDate() : null;
 }
 
-/** The date a file name starts with, in the given format, or null. Tries the longest prefix first. */
+const lengthsCache = new Map<string, number[]>();
+
+/** The lengths a date can take in this format (month and weekday names vary), longest first. */
+function formattedLengths(format: string, locale: string): number[] {
+  const key = `${locale}|${format}`;
+  let lengths = lengthsCache.get(key);
+  if (!lengths) {
+    const found = new Set<number>();
+    for (let day = 0; day < 366; day++) found.add(formatDate(new Date(2024, 0, 1 + day), format, locale).length);
+    lengths = [...found].sort((a, b) => b - a);
+    lengthsCache.set(key, lengths);
+  }
+  return lengths;
+}
+
+/** The date a file name starts with, in the given format, or null. */
 export function parseLeadingDate(name: string, format: string, locale = 'en'): Date | null {
-  for (let length = Math.min(name.length, 64); length > 0; length--) {
+  for (const length of formattedLengths(format, locale)) {
+    if (length > name.length) continue;
     const date = parseDate(name.slice(0, length), format, locale);
     if (date) return date;
   }

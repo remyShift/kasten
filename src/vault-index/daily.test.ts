@@ -27,3 +27,14 @@ describe('findDailyNotes', () => {
     expect(found).toEqual([{ path: 'Days/11 December 2026.md', date: new Date(2026, 11, 11) }]);
   });
 });
+
+describe('findDailyNotes with weekday names', () => {
+  it('finds notes named with a weekday, in any locale', () => {
+    const today = new Date(2026, 11, 20);
+    const fr = findDailyNotes(['Days/vendredi 11 décembre 2026.md'], { folder: 'Days', pathFormat: 'dddd D MMMM YYYY', locale: 'fr' }, today);
+    const en = findDailyNotes(['Days/Friday, December 11 2026.md'], { folder: 'Days', pathFormat: 'dddd, MMMM D YYYY', locale: 'en' }, today);
+    expect(fr.map((d) => d.date)).toEqual([new Date(2026, 11, 11)]);
+    expect(en.map((d) => d.date)).toEqual([new Date(2026, 11, 11)]);
+  });
+});
+
