@@ -24,7 +24,7 @@ describe('noteView', () => {
       drawer: 'Knowledge',
       tags: ['ddd'],
     });
-    expect(view?.body.trim()).toBe('Split reads from writes. See [[Repository]].');
+    expect(view?.body.trim()).toBe('Split reads from writes. See [[Repository]].\n\n![[diagram.png]]');
     expect(view?.backlinks.map((n) => n.title)).toEqual(['Blind spots', 'Repository']);
     expect(view?.outgoing.map((n) => n.title)).toEqual(['Repository']);
     expect(view?.modifiedAt).toBeInstanceOf(Date);
