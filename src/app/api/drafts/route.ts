@@ -17,7 +17,11 @@ export async function POST(request: Request) {
     return Response.json({ path, href: noteHref(path) }, { status: 201 });
   } catch (error) {
     if (error instanceof NoteExistsError) return Response.json({ error: 'exists' }, { status: 409 });
-    if (error instanceof InvalidNotePathError) return Response.json({ error: 'invalid draft' }, { status: 400 });
+    const code = (error as NodeJS.ErrnoException).code;
+    // A name the file system refuses (too long, invalid on this disk) is the draft's fault, not the server's.
+    if (error instanceof InvalidNotePathError || code === 'ENAMETOOLONG' || code === 'EINVAL' || code === 'EILSEQ') {
+      return Response.json({ error: 'invalid draft' }, { status: 400 });
+    }
     throw error;
   }
 }
