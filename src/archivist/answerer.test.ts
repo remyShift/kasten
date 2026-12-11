@@ -57,6 +57,13 @@ describe('createClaudeAnswerer', () => {
     await expect(collect(claude.answer(context('FAKE_ERROR'), new AbortController().signal))).rejects.toThrow(/refused/);
   });
 
+  it('keeps only the end of a flood of errors', async () => {
+    const failure = await collect(claude.answer(context('FAKE_NOISY'), new AbortController().signal)).catch((e: Error) => e);
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as Error).message).toMatch(/the real error/);
+    expect((failure as Error).message.length).toBeLessThan(9000);
+  });
+
   it('fails when the command cannot be started', async () => {
     const missing = createClaudeAnswerer({ model: 'haiku', command: '/nowhere/claude' });
     await expect(collect(missing.answer(context('q'), new AbortController().signal))).rejects.toThrow();

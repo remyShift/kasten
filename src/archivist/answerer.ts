@@ -62,6 +62,8 @@ export function createLocalAnswerer({ url, model }: { url: string; model: string
   };
 }
 
+const MAX_STDERR = 8 * 1024;
+
 interface StreamLine {
   type?: string;
   subtype?: string;
@@ -91,7 +93,8 @@ export function createClaudeAnswerer({ model, command }: { model: string; comman
       const kill = () => child.kill('SIGTERM');
       signal.addEventListener('abort', kill, { once: true });
       let stderr = '';
-      child.stderr.on('data', (d) => (stderr += d));
+      // Only the end is kept: a chatty child must not fill the memory, and the error is usually last.
+      child.stderr.on('data', (d) => (stderr = (stderr + d).slice(-MAX_STDERR)));
       child.stdin.on('error', () => {}); // a child that failed to start closes its stdin early
       child.stdin.end(promptFor(context));
 
