@@ -71,7 +71,8 @@ describe('createNote', () => {
 
   it('reuses an existing folder whose name differs only by case', async () => {
     expect(await createNote(vault, 'inbox/Answer.md', 'x')).toBe('Inbox/Answer.md');
-    expect(existsSync(join(vault, 'inbox'))).toBe(false);
+    // Read the names on disk: on a case-insensitive disk (macOS), `inbox` "exists" as soon as `Inbox` does.
+    expect(readdirSync(vault).filter((name) => name.toLowerCase() === 'inbox')).toEqual(['Inbox']);
   });
 
   it('writes a long accented name, its temporary file included', async () => {
