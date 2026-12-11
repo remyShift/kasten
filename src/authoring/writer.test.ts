@@ -1,0 +1,79 @@
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createNote, InvalidNotePathError, NoteExistsError, noteFileName } from './writer';
+
+let vault: string;
+beforeEach(() => {
+  vault = mkdtempSync(join(tmpdir(), 'tiroir-writer-'));
+  mkdirSync(join(vault, 'Inbox'));
+  writeFileSync(join(vault, 'Inbox', 'Existing.md'), 'keep me');
+});
+
+describe('createNote', () => {
+  it('writes a new note and returns its vault path', async () => {
+    expect(await createNote(vault, 'Inbox/Answer.md', 'Body')).toBe('Inbox/Answer.md');
+    expect(readFileSync(join(vault, 'Inbox', 'Answer.md'), 'utf8')).toBe('Body');
+  });
+
+  it('never overwrites an existing note, whatever its case', async () => {
+    await expect(createNote(vault, 'Inbox/Existing.md', 'new')).rejects.toBeInstanceOf(NoteExistsError);
+    await expect(createNote(vault, 'Inbox/existing.md', 'new')).rejects.toBeInstanceOf(NoteExistsError);
+    expect(readFileSync(join(vault, 'Inbox', 'Existing.md'), 'utf8')).toBe('keep me');
+  });
+
+  it('lets only one of two simultaneous writes of the same note win', async () => {
+    const results = await Promise.allSettled([createNote(vault, 'Inbox/Race.md', 'a'), createNote(vault, 'Inbox/Race.md', 'b')]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find((r) => r.status === 'rejected')?.reason).toBeInstanceOf(NoteExistsError);
+  });
+
+  it('leaves no temporary file behind', async () => {
+    await createNote(vault, 'Inbox/Clean.md', 'x');
+    await createNote(vault, 'Inbox/Clean.md', 'y').catch(() => {});
+    expect(readdirSync(join(vault, 'Inbox')).sort()).toEqual(['Clean.md', 'Existing.md']);
+  });
+
+  it.each([
+    ['a parent traversal', '../outside.md'],
+    ['a traversal in the middle', 'Inbox/../../outside.md'],
+    ['an absolute path', '/tmp/outside.md'],
+    ['a hidden folder', '.obsidian/note.md'],
+    ['a hidden file', 'Inbox/.note.md'],
+    ['an empty segment', 'Inbox//note.md'],
+    ['an empty path', ''],
+    ['a file that is not a note', 'Inbox/script.js'],
+  ])('refuses %s', async (_case, path) => {
+    await expect(createNote(vault, path, 'x')).rejects.toBeInstanceOf(InvalidNotePathError);
+  });
+
+  it('refuses a folder that leads out of the vault through a symlink', async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'tiroir-outside-'));
+    symlinkSync(outside, join(vault, 'Escape'));
+    await expect(createNote(vault, 'Escape/note.md', 'x')).rejects.toBeInstanceOf(InvalidNotePathError);
+    expect(readdirSync(outside)).toEqual([]);
+  });
+
+  it('reuses an existing folder whose name differs only by case', async () => {
+    expect(await createNote(vault, 'inbox/Answer.md', 'x')).toBe('Inbox/Answer.md');
+    expect(existsSync(join(vault, 'inbox'))).toBe(false);
+  });
+
+  it('creates missing folders', async () => {
+    expect(await createNote(vault, 'Drafts/2026/Answer.md', 'x')).toBe('Drafts/2026/Answer.md');
+    expect(readFileSync(join(vault, 'Drafts', '2026', 'Answer.md'), 'utf8')).toBe('x');
+  });
+});
+
+describe('noteFileName', () => {
+  it('strips the characters Obsidian refuses in file names and keeps accents', () => {
+    expect(noteFileName('Qu\'est-ce que CQRS ? [notes] #ddd a/b\\c:d*e"f<g>h|i^j')).toBe("Qu'est-ce que CQRS notes ddd abcdefghij.md");
+    expect(noteFileName('Café à Séoul')).toBe('Café à Séoul.md');
+  });
+
+  it('does not make a hidden file and needs something left', () => {
+    expect(noteFileName('...Notes')).toBe('Notes.md');
+    expect(noteFileName(' ?? ')).toBeNull();
+  });
+});
