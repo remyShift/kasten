@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { filingError } from './filing';
-import styles from './capture.module.css';
 
 type Filing = { state: 'idle' } | { state: 'sending' } | { state: 'filed'; path: string; href: string } | { state: 'failed'; status: number | null };
 
@@ -48,19 +47,19 @@ export function CaptureDialog({ className }: { className: string }) {
       <button type="button" className={className} onClick={open}>
         {t.header.newNote}
       </button>
-      <dialog ref={dialog} className={styles.dialog} aria-label={t.capture.dialog}>
-        <form className={styles.form} onSubmit={file}>
-          <div className={`grotesk ${styles.label}`}>{t.capture.label}</div>
-          <label className={styles.fieldLabel} htmlFor="capture-title">
+      <dialog ref={dialog} className="dialog mt-[10vh] border-t-8 border-t-accent" aria-label={t.capture.dialog}>
+        <form className="flex flex-col gap-2 px-6 pt-4.5 pb-5.5" onSubmit={file}>
+          <div className="eyebrow font-grotesk text-12 tracking-widest">{t.capture.label}</div>
+          <label className="mt-1.5 text-13 text-muted" htmlFor="capture-title">
             {t.capture.title}
           </label>
-          <input id="capture-title" className={styles.title} value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
-          <label className={styles.fieldLabel} htmlFor="capture-text">
+          <input id="capture-title" className="field text-22 font-bold" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+          <label className="mt-1.5 text-13 text-muted" htmlFor="capture-text">
             {t.capture.text}
           </label>
-          <textarea id="capture-text" className={styles.text} rows={8} value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea id="capture-text" className="field resize-y leading-normal" rows={8} value={text} onChange={(e) => setText(e.target.value)} />
           {filing.state === 'filed' && (
-            <p role="status" className={styles.message}>
+            <p role="status" className="mt-1 text-14">
               {t.capture.filed}{' '}
               <Link href={filing.href} onClick={() => dialog.current?.close()}>
                 {filing.path}
@@ -68,15 +67,15 @@ export function CaptureDialog({ className }: { className: string }) {
             </p>
           )}
           {filing.state === 'failed' && (
-            <p role="alert" className={styles.message}>
+            <p role="alert" className="mt-1 text-14">
               {filingError(filing.status, t)}
             </p>
           )}
-          <div className={styles.actions}>
-            <button type="submit" className={`grotesk ${styles.button} ${styles.primary}`} disabled={filing.state === 'sending' || !title.trim()}>
+          <div className="mt-2.5 flex gap-2.5">
+            <button type="submit" className="btn btn-primary" disabled={filing.state === 'sending' || !title.trim()}>
               {t.capture.file}
             </button>
-            <button type="button" className={`grotesk ${styles.button}`} onClick={() => dialog.current?.close()}>
+            <button type="button" className="btn" onClick={() => dialog.current?.close()}>
               {t.capture.cancel}
             </button>
           </div>

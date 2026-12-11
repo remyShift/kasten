@@ -27,7 +27,7 @@ describe('getRegistersData', () => {
   it('counts notes and words per drawer, in drawer order', () => {
     const data = getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity, today });
     expect(data.drawers.map((d) => [d.label, d.notes])).toEqual([['Knowledge', 3], ['Inbox', 1], ['Journal', 1], ['Writing', 1]]);
-    expect(data.drawers[0]).toMatchObject({ key: 'K', color: 'var(--accent)', words: 22 });
+    expect(data.drawers[0]).toMatchObject({ key: 'K', color: 'var(--color-drawer-1)', words: 22 });
     expect(data.totals).toEqual({ notes: 6, words: 30, links: 3 });
   });
 

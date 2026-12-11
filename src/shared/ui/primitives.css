@@ -1,0 +1,185 @@
+/*
+ * Primitives: the recurring surfaces and controls of "Le Fichier". They live in the components
+ * layer, so any utility on the same element overrides them (`btn mt-3.5`, `card p-5`).
+ * One class per pattern, built only from tokens. See docs/design-system.md.
+ */
+
+@layer components {
+  /* Index card: the plain card surface. Padding and accent edges are the caller's. */
+  .card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-line);
+  }
+
+  /* Kraft: the brown folder paper (folders, loan card, date stamp, drafts). */
+  .kraft {
+    background-color: var(--color-kraft);
+    color: var(--color-kraft-ink);
+    border: 1px solid var(--color-kraft-line);
+  }
+
+  /* Paper: a card lifted off the desk. Add `ruled` for lines, `margin-rule` for the red margin. */
+  .paper {
+    position: relative;
+    background-color: var(--color-card);
+    border: 1px solid var(--color-line);
+    box-shadow: var(--shadow-paper);
+  }
+
+  /* Ruled lines every --spacing-rule. Shift them with `bg-position-[0_14px]` to sit under the text. */
+  .ruled {
+    background-image: repeating-linear-gradient(
+      transparent 0 calc(var(--spacing-rule) - 1px),
+      var(--color-rule) calc(var(--spacing-rule) - 1px) var(--spacing-rule)
+    );
+    background-size: 100% var(--spacing-rule);
+  }
+
+  /* The red margin line of ruled paper, at --margin-rule from the left (`[--margin-rule:44px]`). */
+  .margin-rule::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--margin-rule, 52px);
+    width: 2px;
+    background-color: var(--color-accent);
+    opacity: 0.6;
+  }
+
+  /* Cork, for the corkboard frame. */
+  .cork {
+    border: 10px solid var(--color-cork-frame);
+    box-shadow: var(--shadow-frame);
+    background-color: var(--color-cork);
+    background-image:
+      radial-gradient(var(--color-cork-grain) 1px, transparent 1.6px),
+      radial-gradient(var(--color-cork-fleck) 1px, transparent 1.6px);
+    background-size:
+      9px 9px,
+      13px 13px;
+    background-position:
+      0 0,
+      4px 6px;
+  }
+
+  /* Eyebrow: the small muted label above a card's content or a list. */
+  .eyebrow {
+    font-size: var(--text-13);
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+
+  /* Rubber stamp: bordered, bold, in the stamp ink. Size and tilt are the caller's. */
+  .stamp {
+    display: inline-block;
+    border: 2px solid var(--color-stamp);
+    color: var(--color-stamp);
+    font-weight: 700;
+  }
+
+  /* Buttons: `btn` is the outline button, `btn-primary` the orange one; `btn-sm`, `btn-lg` the sizes. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--spacing-control);
+    padding: 0 16px;
+    border: 1px solid var(--color-ink);
+    background-color: transparent;
+    color: var(--color-ink);
+    font-family: var(--font-grotesk);
+    font-size: var(--text-14);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn:hover {
+    text-decoration: none;
+  }
+
+  .btn:hover:not(:disabled) {
+    background-color: var(--color-desk);
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .btn-primary {
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+    color: var(--color-on-accent);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-accent);
+    filter: brightness(1.05);
+  }
+
+  .btn-sm {
+    min-height: var(--spacing-control-sm);
+    padding: 0 14px;
+  }
+
+  .btn-lg {
+    min-height: var(--spacing-control-lg);
+  }
+
+  /* Text written on the paper's line: no box, an ink underline that turns orange on focus. */
+  .line-input {
+    width: 100%;
+    min-height: var(--spacing-control-xl);
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid var(--color-ink);
+    background-color: transparent;
+    color: var(--color-ink);
+    font-size: var(--text-20);
+  }
+
+  .line-input:focus {
+    outline: none;
+    border-bottom-color: var(--color-accent);
+  }
+
+  /* A boxed form field (title, text). */
+  .field {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--color-line);
+    background-color: transparent;
+    color: var(--color-ink);
+  }
+
+  /* A link to a note in a stacked list: a card edge with a coloured left border. */
+  .ref-link {
+    display: block;
+    padding: 6px 10px;
+    background-color: var(--color-card);
+    border: 1px solid var(--color-line);
+    border-left: 4px solid var(--color-accent);
+    font-size: var(--text-14);
+  }
+
+  /* Modal dialog (search, capture): a card over a dimmed desk. Set its own top margin. */
+  .dialog {
+    width: min(640px, calc(100vw - 32px));
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--color-line);
+    background-color: var(--color-card);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-dialog);
+  }
+
+  .dialog::backdrop {
+    background-color: var(--color-backdrop);
+  }
+}
+
+/* One tick per unit, drawn in the current colour (registers' most cited). */
+@utility bg-ticks {
+  background-image: repeating-linear-gradient(90deg, currentColor 0 6px, transparent 6px 8px);
+}

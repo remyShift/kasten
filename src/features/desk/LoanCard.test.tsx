@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { en } from '@/shared/i18n/en';
 import { fr, type Messages } from '@/shared/i18n/fr';
 import { LoanCard } from './LoanCard';
-import styles from './desk.module.css';
 
 let messages: Messages = fr;
 vi.mock('@/shared/i18n/server', () => ({ getMessages: async () => messages }));
@@ -23,7 +22,7 @@ async function stamps(months: { month: string; files: number }[]) {
   const cells = within(table)
     .getAllByRole('cell')
     .map((td) => td.firstElementChild as HTMLElement);
-  return labels.map((label, i) => ({ label, files: cells[i].textContent, quiet: cells[i].className === styles.loanQuiet }));
+  return labels.map((label, i) => ({ label, files: cells[i].textContent, quiet: cells[i].dataset.quiet === 'true' }));
 }
 
 describe('LoanCard', () => {

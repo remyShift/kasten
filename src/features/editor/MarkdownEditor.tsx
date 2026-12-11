@@ -18,9 +18,9 @@ interface Props {
 }
 
 const theme = EditorView.theme({
-  '&': { backgroundColor: 'transparent', color: 'var(--ink)', fontSize: '16px' },
-  '.cm-content': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', lineHeight: '32px', caretColor: 'var(--ink)' },
-  '&.cm-focused': { outline: '2px solid var(--accent)', outlineOffset: '4px' },
+  '&': { backgroundColor: 'transparent', color: 'var(--color-ink)', fontSize: 'var(--text-16)' },
+  '.cm-content': { fontFamily: 'var(--font-code)', lineHeight: 'var(--leading-rule)', caretColor: 'var(--color-ink)' },
+  '&.cm-focused': { outline: '2px solid var(--color-accent)', outlineOffset: '4px' },
   '.cm-scroller': { minHeight: '320px' },
 });
 

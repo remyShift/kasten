@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { SearchResult } from './search-results';
-import styles from './search.module.css';
 
 export function SearchDialog() {
   const t = useMessages();
@@ -67,13 +66,13 @@ export function SearchDialog() {
 
   return (
     <>
-      <button type="button" className={styles.trigger} onClick={() => dialog.current?.showModal()}>
+      <button type="button" className="flex min-h-control-lg cursor-pointer items-center gap-7 border border-line bg-card pr-3 pl-3.5 text-14 text-muted max-md:[&_span]:hidden" onClick={() => dialog.current?.showModal()}>
         <span>{t.header.search}</span>
-        <kbd>⌘K</kbd>
+        <kbd className="border border-line px-1.5 font-[inherit] text-12">⌘K</kbd>
       </button>
-      <dialog ref={dialog} className={styles.dialog} aria-label={t.search.label} onClose={() => setQuery('')}>
+      <dialog ref={dialog} className="dialog ruled mt-[12vh]" aria-label={t.search.label} onClose={() => setQuery('')}>
         <input
-          className={styles.input}
+          className="min-h-14 w-full border-0 border-b-2 border-ink bg-transparent px-5 text-20 text-ink outline-offset-[-4px]"
           aria-label={t.search.label}
           placeholder={t.search.placeholder}
           value={query}
@@ -85,25 +84,25 @@ export function SearchDialog() {
           aria-activedescendant={shown[active] ? `search-result-${active}` : undefined}
           autoFocus
         />
-        <ul id="search-results" role="listbox" className={styles.results}>
+        <ul id="search-results" role="listbox" className="max-h-[60vh] overflow-y-auto py-1.5">
           {shown.map((r, i) => (
             <li
               key={r.path}
               id={`search-result-${i}`}
               role="option"
               aria-selected={i === active}
-              className={styles.result}
+              className="flex cursor-pointer flex-col gap-0.5 px-5 py-2 aria-selected:bg-desk aria-selected:shadow-selected"
               onMouseEnter={() => setActive(i)}
               onClick={() => open(r)}
             >
-              <span className={`grotesk ${styles.resultTitle}`}>{r.title}</span>
-              <span className={styles.snippet}>
+              <span className="font-grotesk text-15 font-bold">{r.title}</span>
+              <span className="text-13 text-muted [&_mark]:bg-transparent [&_mark]:font-bold [&_mark]:text-accent-text">
                 {r.snippet.map((part, j) => (part.hit ? <mark key={j}>{part.text}</mark> : <span key={j}>{part.text}</span>))}
               </span>
             </li>
           ))}
         </ul>
-        {query.trim() && shown.length === 0 && <p className={styles.empty}>{t.search.empty}</p>}
+        {query.trim() && shown.length === 0 && <p className="px-5 py-3.5 text-muted">{t.search.empty}</p>}
       </dialog>
     </>
   );

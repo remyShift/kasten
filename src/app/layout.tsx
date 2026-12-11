@@ -4,10 +4,10 @@ import { I18nProvider } from '@/shared/i18n/I18nProvider';
 import { getLanguage, getMessages } from '@/shared/i18n/server';
 import './globals.css';
 
-const typewriter = Courier_Prime({ weight: ['400', '700'], subsets: ['latin'], variable: '--font-typewriter' });
-const grotesk = Space_Grotesk({ weight: ['500', '700'], subsets: ['latin'], variable: '--font-grotesk' });
-const serif = Source_Serif_4({ subsets: ['latin'], variable: '--font-serif' });
-const hand = Caveat({ weight: ['600', '700'], subsets: ['latin'], variable: '--font-hand' });
+const typewriter = Courier_Prime({ weight: ['400', '700'], subsets: ['latin'], variable: '--font-courier-prime' });
+const grotesk = Space_Grotesk({ weight: ['500', '700'], subsets: ['latin'], variable: '--font-space-grotesk' });
+const serif = Source_Serif_4({ subsets: ['latin'], variable: '--font-source-serif' });
+const hand = Caveat({ weight: ['600', '700'], subsets: ['latin'], variable: '--font-caveat' });
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getMessages();

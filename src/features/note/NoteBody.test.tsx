@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
 import { NoteBody } from './NoteBody';
 import { wikilinksToMarkdown } from './wikilink-markdown';
-import styles from './note.module.css';
 
 const render = (markdown: string, strictLineBreaks = false) => renderToStaticMarkup(<NoteBody markdown={markdown} strictLineBreaks={strictLineBreaks} missingLinkTitle={fr.note.missingLink} />);
 
@@ -46,7 +45,8 @@ describe('NoteBody', () => {
     const markdown = wikilinksToMarkdown('See [[Ghost]].', { resolveNote: () => null, resolveAttachment: () => null });
     const html = render(markdown);
     expect(html).not.toContain('<a');
-    expect(html).toContain(`<span class="${styles.missing}" title="${fr.note.missingLink.replace(/'/g, '&#x27;')}">Ghost</span>`);
+    expect(html).toContain(`title="${fr.note.missingLink.replace(/'/g, '&#x27;')}">Ghost</span>`);
+    expect(html).toMatch(/<span class="[^"]+" title="[^"]+">Ghost<\/span>/);
   });
 });
 

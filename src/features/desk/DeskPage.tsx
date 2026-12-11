@@ -14,7 +14,6 @@ import { OnThisDayCard } from './OnThisDayCard';
 import { OrphansCard } from './OrphansCard';
 import { PileCard } from './PileCard';
 import { ShelfCard } from './ShelfCard';
-import styles from './desk.module.css';
 
 export async function DeskPage() {
   const t = await getMessages();
@@ -24,11 +23,11 @@ export async function DeskPage() {
     index = getIndex();
   } catch {
     return (
-      <main className={styles.page}>
-        <section className={styles.card}>
-          <h1 className="grotesk">{t.setup.title}</h1>
-          <p>{t.setup.body}</p>
-          {getStartupError() && <pre className={styles.error}>{getStartupError()}</pre>}
+      <main className="mx-auto flex max-w-page flex-col gap-7.5 px-gutter pt-7 pb-16">
+        <section className="card relative px-5.5 py-5">
+          <h1 className="my-[0.67em] font-grotesk text-[2em] font-bold">{t.setup.title}</h1>
+          <p className="my-4">{t.setup.body}</p>
+          {getStartupError() && <pre className="mt-3 font-code text-13 whitespace-pre-wrap text-stamp">{getStartupError()}</pre>}
         </section>
       </main>
     );
@@ -46,10 +45,10 @@ export async function DeskPage() {
   });
 
   return (
-    <main className={styles.page}>
-      <div className={styles.topGrid}>
+    <main className="mx-auto flex max-w-page flex-col gap-7.5 px-gutter pt-7 pb-16">
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] items-start gap-7.5 max-lg:grid-cols-1">
         <AskCard />
-        <div className={styles.column}>
+        <div className="flex flex-col gap-6.5">
           {data.daily && (
             <DailyCard
               today={today}
@@ -64,7 +63,7 @@ export async function DeskPage() {
 
       <LoanCard months={data.months} today={today} />
 
-      <div className={styles.bottomGrid}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(270px,1fr))] items-start gap-7">
         <PileCard notes={data.recent.map((n) => ({ ...n, ...note(n.path, n.drawer) }))} />
         <HubsCard hubs={data.hubs.map((h) => ({ ...h, ...note(h.path, h.drawer) }))} />
         {data.shelves.map((shelf) => (

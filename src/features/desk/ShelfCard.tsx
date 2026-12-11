@@ -1,5 +1,4 @@
 import { getMessages } from '@/shared/i18n/server';
-import styles from './desk.module.css';
 
 interface Item {
   path: string;
@@ -12,22 +11,22 @@ export async function ShelfCard({ label, items }: { label: string; items: Item[]
   const t = await getMessages();
   const anyOverdue = items.some((i) => i.overdue);
   return (
-    <section className={styles.card}>
-      <div className={styles.label}>{label.toUpperCase()}</div>
+    <section className="card relative px-5.5 py-5">
+      <div className="eyebrow">{label.toUpperCase()}</div>
       {items.length === 0 ? (
-        <p className={styles.text}>{t.desk.emptyShelf}</p>
+        <p className="mt-3.5 text-15 leading-normal">{t.desk.emptyShelf}</p>
       ) : (
-        <ul className={styles.list}>
+        <ul className="mt-3 flex flex-col gap-2">
           {items.map((i) => (
-            <li key={i.path} className={styles.listRow}>
-              <a href={i.href} className={`${styles.grow} ${i.overdue ? styles.overdue : ''}`}>
+            <li key={i.path} className="flex items-baseline gap-2.5 border-b border-dotted border-line pb-1.75 text-15">
+              <a href={i.href} className={i.overdue ? 'flex-1 text-stamp' : 'flex-1'}>
                 {i.title}
               </a>
             </li>
           ))}
         </ul>
       )}
-      {anyOverdue && <p className={`hand ${styles.note}`}>{t.desk.overdueNote}</p>}
+      {anyOverdue && <p className="mt-2 font-hand text-23 leading-tight text-accent-text">{t.desk.overdueNote}</p>}
     </section>
   );
 }

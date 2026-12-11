@@ -11,7 +11,6 @@ import type { NoteRef } from '@/vault-index/graph-queries';
 import { getIndex } from '@/vault-index/index-service';
 import type { ActivityCalendar } from './activity-calendar';
 import { getRegistersData } from './registers-data';
-import styles from './registers.module.css';
 
 const fromIso = (s: string) => new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)) || 1);
 /** Numbers and dates the way the interface language writes them. */
@@ -33,16 +32,29 @@ const formats = (t: Messages) => {
   };
 };
 /** Cards beyond the drawers' palette take the stamp colour. */
-const PALETTE_BY_POSITION = ['var(--accent)', '#2f5fa8', '#3c8c5a', '#7650b8'];
+const PALETTE_BY_POSITION = ['var(--color-drawer-1)', 'var(--color-drawer-2)', 'var(--color-drawer-3)', 'var(--color-drawer-4)'];
+/** A day of the date stamp, inked by its level (0 to 4); its size is set where it is used. */
+const DAY = 'block rounded-cell data-[level=0]:border data-[level=0]:border-kraft-line data-[level=1]:bg-accent/30 data-[level=2]:bg-accent/55 data-[level=3]:bg-accent/80 data-[level=4]:bg-stamp';
+/** The ledgers: figures on the right, the row's name on the left in grotesk. */
+const LEDGER = [
+  'w-full border-collapse text-15 tabular-nums',
+  '[&_:is(th,td)]:h-10 [&_:is(th,td)]:px-2.5 [&_:is(th,td)]:text-right [&_:is(th,td)]:font-normal [&_:is(th,td)]:whitespace-nowrap [&_:is(th,td):first-child]:pl-0',
+  '[&_thead_th]:text-12 [&_thead_th]:text-muted [&_thead_th:first-child]:text-left',
+  '[&_th[scope=row]]:text-left [&_th[scope=row]]:font-grotesk [&_th[scope=row]]:font-bold [&_th[scope=row]]:whitespace-normal',
+].join(' ');
+/** A bar of a ledger, drawn to scale by its inline width. */
+const BAR = 'block h-2.5 bg-stamp';
+/** Stacked rows of a list, ruled with dots. */
+const DOTTED_ROWS = '*:border-b *:border-dotted *:border-line';
 
 function Card({ title, caption, className, small, children }: { title: string; caption?: string; className?: string; small?: boolean; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className={`${styles.card} ${className ?? ''}`}>
-      <h2 id={id} className={small ? styles.label : `grotesk ${styles.cardTitle}`}>
+    <section aria-labelledby={id} className={`card min-w-0 px-5 pt-4 pb-4.5 ${className ?? ''}`}>
+      <h2 id={id} className={small ? 'eyebrow tracking-wide' : 'font-grotesk text-20 font-bold'}>
         {title}
       </h2>
-      {caption && <p className={styles.caption}>{caption}</p>}
+      {caption && <p className="mt-1 text-13 text-muted">{caption}</p>}
       {children}
     </section>
   );
@@ -51,12 +63,12 @@ function Card({ title, caption, className, small, children }: { title: string; c
 function Kpi({ label, value, note, color, alert }: { label: string; value: string; note: string; color: string; alert?: boolean }) {
   const id = useId();
   return (
-    <div role="group" aria-labelledby={id} className={styles.kpi} style={{ borderTopColor: color }}>
-      <div id={id} className={styles.kpiLabel}>
+    <div role="group" aria-labelledby={id} className="card min-w-0 border-t-5 px-4 pt-3.5 pb-4 shadow-raised" style={{ borderTopColor: color }}>
+      <div id={id} className="text-12 text-muted uppercase">
         {label}
       </div>
-      <div className={`grotesk ${styles.kpiValue} ${alert ? styles.alert : ''}`}>{value}</div>
-      <div className={`hand ${styles.kpiNote}`}>{note}</div>
+      <div className={`mt-1.5 font-grotesk text-40 leading-tight font-bold tabular-nums wrap-anywhere ${alert ? 'text-stamp' : ''}`}>{value}</div>
+      <div className="mt-1 font-hand text-20 leading-tight text-accent-text">{note}</div>
     </div>
   );
 }
@@ -71,21 +83,21 @@ function Calendar({ calendar, t }: { calendar: ActivityCalendar; t: Messages }) 
     return formatDate(fromIso(day.date), 'MMM', t.locale);
   });
   return (
-    <div className={styles.calendarScroll}>
-      <div role="img" aria-label={t.registers.calendarLabel(calendar.activeDays, calendar.coveredDays)} className={styles.calendar}>
+    <div className="mt-3.5 overflow-x-auto pb-1">
+      <div role="img" aria-label={t.registers.calendarLabel(calendar.activeDays, calendar.coveredDays)} className="flex w-max gap-1">
         {calendar.weeks.map((week, i) => (
-          <div key={i} className={styles.week}>
+          <div key={i} className="grid grid-rows-[repeat(7,16px)] gap-1">
             {week.map((day, j) =>
               day ? (
-                <span key={j} className={styles.day} data-level={day.level} title={t.registers.calendarDay(dayLabel(day.date), day.count)} />
+                <span key={j} className={`${DAY} size-4`} data-level={day.level} title={t.registers.calendarDay(dayLabel(day.date), day.count)} />
               ) : (
-                <span key={j} className={styles.blank} />
+                <span key={j} className="block size-4" />
               ),
             )}
           </div>
         ))}
       </div>
-      <div className={styles.calendarMonths} aria-hidden="true">
+      <div className="mt-1.5 flex w-max gap-1 text-12 *:w-4 *:whitespace-nowrap" aria-hidden="true">
         {months.map((m, i) => (
           <span key={i}>{m}</span>
         ))}
@@ -95,17 +107,17 @@ function Calendar({ calendar, t }: { calendar: ActivityCalendar; t: Messages }) 
 }
 
 function NoteList({ list, t }: { list: { total: number; notes: NoteRef[] }; t: Messages }) {
-  if (list.total === 0) return <p className={styles.empty}>{t.registers.none}</p>;
+  if (list.total === 0) return <p className="mt-2.5 text-muted">{t.registers.none}</p>;
   return (
     <>
-      <ul className={styles.notes}>
+      <ul className={`mt-2.5 *:py-1.25 *:text-14 *:wrap-anywhere ${DOTTED_ROWS}`}>
         {list.notes.map((n) => (
           <li key={n.path}>
             <Link href={noteHref(n.path)}>{n.title}</Link>
           </li>
         ))}
       </ul>
-      {list.total > list.notes.length && <p className={styles.caption}>{t.registers.more(list.total - list.notes.length)}</p>}
+      {list.total > list.notes.length && <p className="mt-1 text-13 text-muted">{t.registers.more(list.total - list.notes.length)}</p>}
     </>
   );
 }
@@ -128,37 +140,37 @@ export async function RegistersPage() {
   const mostDailies = Math.max(1, ...(dailies ?? []).map((d) => d.notes));
 
   return (
-    <main className={styles.page}>
-      <header className={styles.head}>
-        <h1 className={`grotesk ${styles.pageTitle}`}>{t.registers.title}</h1>
-        <p className={`serif ${styles.subtitle}`}>{t.registers.subtitle}</p>
+    <main className="mx-auto flex max-w-page flex-col gap-7 px-gutter pt-6 pb-16 max-md:px-4 max-md:pt-5 max-md:pb-12">
+      <header className="flex flex-col gap-1.5">
+        <h1 className="font-grotesk text-44 leading-none font-bold tracking-tighter">{t.registers.title}</h1>
+        <p className="font-serif text-16 text-muted italic">{t.registers.subtitle}</p>
       </header>
 
-      <section aria-label={t.registers.figures} className={styles.kpis}>
+      <section aria-label={t.registers.figures} className="grid grid-cols-6 gap-4 max-2xl:grid-cols-3 max-sm:grid-cols-2">
         <Kpi label={t.registers.kpi.notes} value={number(totals.notes)} note={data.captured === null ? t.registers.kpiNote.filed : t.registers.kpiNote.captured(data.captured)} color={PALETTE_BY_POSITION[0]} />
         <Kpi label={t.registers.kpi.words} value={compact(totals.words)} note={t.registers.kpiNote.novels(totals.words)} color={PALETTE_BY_POSITION[1]} />
         <Kpi label={t.registers.kpi.links} value={number(totals.links)} note={t.registers.kpiNote.perNote(totals.notes === 0 ? 0 : totals.links / totals.notes)} color={PALETTE_BY_POSITION[2]} />
         <Kpi label={t.registers.kpi.activeDays} value={number(calendar.activeDays)} note={t.registers.kpiNote.outOf(calendar.coveredDays)} color={PALETTE_BY_POSITION[3]} />
-        <Kpi label={t.registers.kpi.orphans} value={number(data.orphans.total)} note={t.registers.kpiNote.orphans} color="var(--stamp)" alert />
-        <Kpi label={t.registers.kpi.unreferenced} value={number(data.unreferenced.total)} note={t.registers.kpiNote.unreferenced} color="var(--stamp)" alert />
+        <Kpi label={t.registers.kpi.orphans} value={number(data.orphans.total)} note={t.registers.kpiNote.orphans} color="var(--color-stamp)" alert />
+        <Kpi label={t.registers.kpi.unreferenced} value={number(data.unreferenced.total)} note={t.registers.kpiNote.unreferenced} color="var(--color-stamp)" alert />
       </section>
 
-      <Card title={calendar.firstDay ? t.registers.calendar(dayLabel(calendar.firstDay)) : t.registers.calendarTitle} className={styles.kraft}>
+      <Card title={calendar.firstDay ? t.registers.calendar(dayLabel(calendar.firstDay)) : t.registers.calendarTitle} className="kraft shadow-kraft [&_h2]:text-15 [&_h2]:tracking-widest">
         {calendar.weeks.length === 0 ? (
-          <p className={styles.empty}>{t.registers.noActivity}</p>
+          <p className="mt-2.5 text-muted">{t.registers.noActivity}</p>
         ) : (
           <>
-            <p className={styles.kraftSummary}>{t.registers.calendarSummary(calendar.activeDays, calendar.coveredDays)}</p>
+            <p className="mt-1 text-13">{t.registers.calendarSummary(calendar.activeDays, calendar.coveredDays)}</p>
             <Calendar calendar={calendar} t={t} />
-            <div className={styles.legend} aria-hidden="true">
+            <div className="mt-2.5 flex items-center gap-1.5 text-12" aria-hidden="true">
               {t.registers.legendLess}
               {[0, 1, 2, 3, 4].map((level) => (
-                <span key={level} className={styles.day} data-level={level} />
+                <span key={level} className={`${DAY} size-3.5`} data-level={level} />
               ))}
               {t.registers.legendMore}
             </div>
             {calendar.longestSilence && (
-              <p className={`hand ${styles.silence}`}>
+              <p className="mt-2 origin-left -rotate-1 font-hand text-24 leading-tight text-stamp">
                 {t.registers.silence(calendar.longestSilence.days, ...silenceBounds(calendar.longestSilence.from, calendar.longestSilence.to))}
               </p>
             )}
@@ -166,10 +178,10 @@ export async function RegistersPage() {
         )}
       </Card>
 
-      <div className={styles.twoColumns}>
-        <Card title={t.registers.inventory} className={styles.ruled}>
-          <div className={styles.tableScroll}>
-            <table className={styles.ledger}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(420px,1fr))] items-start gap-7 max-md:grid-cols-1">
+        <Card title={t.registers.inventory} className="ruled bg-size-[100%_40px] bg-position-[0_52px]">
+          <div className="mt-2 overflow-x-auto">
+            <table className={LEDGER}>
               <thead>
                 <tr>
                   <th scope="col">{t.registers.drawer}</th>
@@ -182,13 +194,13 @@ export async function RegistersPage() {
                 {data.drawers.map((d) => (
                   <tr key={d.folder}>
                     <th scope="row">
-                      <span className={styles.swatch} style={{ background: d.color }} aria-hidden="true" />
+                      <span className="mr-2 inline-block size-3 align-baseline" style={{ background: d.color }} aria-hidden="true" />
                       <Link href={folderHref(d.folder)}>{`${d.key} · ${d.label}`}</Link>
                     </th>
                     <td>{number(d.notes)}</td>
                     <td>
-                      <span className={styles.wordsCell}>
-                        <span className={styles.bar} style={{ width: `${Math.round((d.words / mostWords) * 100)}%`, background: d.color }} aria-hidden="true" />
+                      <span className="flex min-w-37.5 items-center justify-end gap-2">
+                        <span className={`${BAR} max-w-27.5 flex-none`} style={{ width: `${Math.round((d.words / mostWords) * 100)}%`, background: d.color }} aria-hidden="true" />
                         <span>{compact(d.words)}</span>
                       </span>
                     </td>
@@ -207,26 +219,26 @@ export async function RegistersPage() {
             </table>
           </div>
           {wordiest && wordiestRatio >= 1.5 && (
-            <p className={`hand ${styles.note}`}>{t.registers.longest(wordiest.label, number(wordiestRatio, { maximumFractionDigits: 1 }))}</p>
+            <p className="mt-2.5 font-hand text-22 leading-tight text-accent-text">{t.registers.longest(wordiest.label, number(wordiestRatio, { maximumFractionDigits: 1 }))}</p>
           )}
         </Card>
 
         <Card title={t.registers.hubs} caption={t.registers.hubsCaption}>
           {data.hubs.length === 0 ? (
-            <p className={styles.empty}>{t.registers.noHubs}</p>
+            <p className="mt-2.5 text-muted">{t.registers.noHubs}</p>
           ) : (
-            <ol className={styles.hubs}>
+            <ol className="mt-3">
               {data.hubs.map((h) => {
                 const color = drawerColor(ids, h.drawer);
                 return (
-                  <li key={h.path}>
-                    <span className={styles.hubName}>
+                  <li key={h.path} className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_30px] items-center gap-2.5 py-1.25 text-14">
+                    <span className="min-w-0 wrap-anywhere">
                       <b style={{ color }}>{h.drawer ? keyOf.get(h.drawer) : ''}</b> <Link href={noteHref(h.path)}>{h.title}</Link>
                     </span>
-                    <span className={styles.ticks} aria-hidden="true">
-                      <span style={{ width: `${Math.round((h.count / mostCited) * 100)}%`, color }} />
+                    <span className="block h-4" aria-hidden="true">
+                      <span className="block h-full bg-ticks" style={{ width: `${Math.round((h.count / mostCited) * 100)}%`, color }} />
                     </span>
-                    <span className={styles.figure}>{h.count}</span>
+                    <span className="text-right text-13 text-muted tabular-nums">{h.count}</span>
                   </li>
                 );
               })}
@@ -235,20 +247,20 @@ export async function RegistersPage() {
         </Card>
       </div>
 
-      <div className={styles.threeColumns}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] items-start gap-7">
         <Card title={t.registers.linksState} small>
-          <dl className={styles.facts}>
+          <dl className={`mt-2.5 text-15 *:flex *:justify-between *:gap-3 *:py-1.75 ${DOTTED_ROWS} [&_dd]:text-right [&_dd]:font-bold [&_dt]:min-w-0`}>
             <div>
               <dt>{t.registers.linksPerNote}</dt>
               <dd>{number(totals.notes === 0 ? 0 : totals.links / totals.notes, { maximumFractionDigits: 1 })}</dd>
             </div>
             <div>
               <dt>{t.registers.orphansShare}</dt>
-              <dd className={styles.alert}>{t.registers.share(data.orphans.total, totals.notes)}</dd>
+              <dd className="text-stamp">{t.registers.share(data.orphans.total, totals.notes)}</dd>
             </div>
             <div>
               <dt>{t.registers.unreferencedShare}</dt>
-              <dd className={styles.alert}>{t.registers.share(data.unreferenced.total, totals.notes)}</dd>
+              <dd className="text-stamp">{t.registers.share(data.unreferenced.total, totals.notes)}</dd>
             </div>
             <div>
               <dt>{t.registers.toWrite}</dt>
@@ -258,7 +270,7 @@ export async function RegistersPage() {
         </Card>
 
         <Card title={t.registers.records} small>
-          <dl className={styles.records}>
+          <dl className={`mt-2.5 text-15 *:py-1.75 ${DOTTED_ROWS} [&_dd]:mt-0.5 [&_dd]:font-bold [&_dt]:text-13 [&_dt]:text-muted`}>
             {records.busiestMonth && (
               <div>
                 <dt>{t.registers.busiestMonth}</dt>
@@ -284,15 +296,15 @@ export async function RegistersPage() {
               </div>
             )}
           </dl>
-          {!records.busiestMonth && <p className={styles.empty}>{t.registers.noRecords}</p>}
+          {!records.busiestMonth && <p className="mt-2.5 text-muted">{t.registers.noRecords}</p>}
         </Card>
 
         {dailies && (
           <Card title={t.registers.dailies} small>
             {dailies.length === 0 ? (
-              <p className={styles.empty}>{t.registers.noDailies}</p>
+              <p className="mt-2.5 text-muted">{t.registers.noDailies}</p>
             ) : (
-              <table className={styles.ledger}>
+              <table className={LEDGER}>
                 <thead>
                   <tr>
                     <th scope="col">{t.registers.month}</th>
@@ -305,8 +317,8 @@ export async function RegistersPage() {
                     <tr key={d.month}>
                       <th scope="row">{monthLabel(d.month)}</th>
                       <td>{number(d.notes)}</td>
-                      <td className={styles.barCell}>
-                        <span className={styles.bar} style={{ width: `${Math.round((d.notes / mostDailies) * 100)}%` }} aria-hidden="true" />
+                      <td className="w-2/5">
+                        <span className={BAR} style={{ width: `${Math.round((d.notes / mostDailies) * 100)}%` }} aria-hidden="true" />
                       </td>
                     </tr>
                   ))}
@@ -317,7 +329,7 @@ export async function RegistersPage() {
         )}
       </div>
 
-      <div className={styles.threeColumns}>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] items-start gap-7">
         <Card small title={t.registers.orphans(data.orphans.total)} caption={t.registers.orphansCaption}>
           <NoteList list={data.orphans} t={t} />
         </Card>
@@ -326,13 +338,13 @@ export async function RegistersPage() {
         </Card>
         <Card small title={t.registers.unresolved} caption={t.registers.unresolvedCaption}>
           {data.unresolved.length === 0 ? (
-            <p className={styles.empty}>{t.registers.noUnresolved}</p>
+            <p className="mt-2.5 text-muted">{t.registers.noUnresolved}</p>
           ) : (
-            <ul className={styles.asked}>
+            <ul className={`mt-2.5 *:flex *:flex-wrap *:justify-between *:gap-x-3 *:gap-y-0.5 *:py-1.25 *:text-14 *:wrap-anywhere ${DOTTED_ROWS}`}>
               {data.unresolved.map((u) => (
                 <li key={u.target}>
-                  <span className={styles.missing}>{u.target}</span>
-                  <span className={styles.figure}>{t.registers.asked(u.count)}</span>
+                  <span className="min-w-0 text-accent-text italic">{u.target}</span>
+                  <span className="text-right text-13 text-muted tabular-nums">{t.registers.asked(u.count)}</span>
                 </li>
               ))}
             </ul>

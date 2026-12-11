@@ -1,5 +1,4 @@
 import { getMessages } from '@/shared/i18n/server';
-import styles from './desk.module.css';
 
 interface Hub {
   path: string;
@@ -13,16 +12,16 @@ interface Hub {
 export async function HubsCard({ hubs }: { hubs: Hub[] }) {
   const t = await getMessages();
   return (
-    <section className={styles.card}>
-      <div className={styles.label}>{t.desk.mostCited}</div>
-      <ol className={styles.list}>
+    <section className="card relative px-5.5 py-5">
+      <div className="eyebrow">{t.desk.mostCited}</div>
+      <ol className="mt-3 flex flex-col gap-2">
         {hubs.map((h) => (
-          <li key={h.path} className={styles.listRow}>
+          <li key={h.path} className="flex items-baseline gap-2.5 border-b border-dotted border-line pb-1.75 text-15">
             <b style={{ color: h.color }}>{h.key}</b>
-            <a href={h.href} className={styles.grow}>
+            <a href={h.href} className="flex-1">
               {h.title}
             </a>
-            <span className={styles.small}>{t.desk.citations(h.count)}</span>
+            <span className="text-13 text-muted">{t.desk.citations(h.count)}</span>
           </li>
         ))}
       </ol>
