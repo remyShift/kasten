@@ -222,3 +222,23 @@ test('a note opens from a URL in decomposed Unicode, as macOS may write it', asy
   }
   expect((await page.goto(`/drawer/${encodeURIComponent('Inbox'.normalize('NFD'))}`))?.status()).toBe(200);
 });
+
+test('a long missing note name leaves its count whole inside the registers card', async ({ page, request }) => {
+  const missing = 'Long Lists of Lingering Ledger Lines Leaning Past the Lovely Little Card Edge';
+  const response = await request.post('/api/capture', { data: { title: 'Asks for a long note', text: `[[${missing}]]` } });
+  expect(response.status()).toBe(201);
+  await page.goto('/registers');
+
+  const register = page.getByRole('region', { name: 'FICHES À CRÉER' });
+  const row = register.getByRole('listitem').filter({ hasText: missing.slice(0, 20) });
+  await expect(row).toBeVisible();
+  const overflow = await register.evaluate((card) => {
+    const box = card.getBoundingClientRect();
+    return [...card.querySelectorAll('li > *')]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.right > box.right + 0.5)
+      .map((r) => `${r.left}-${r.right} outside ${box.left}-${box.right}`);
+  });
+  expect(overflow).toEqual([]);
+  await expect(row.getByText('demandée par 1 fiche')).toBeVisible();
+});

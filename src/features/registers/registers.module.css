@@ -143,8 +143,9 @@
 }
 
 .ranked li > :first-child {
-  flex: none;
-  max-width: 70%;
+  /* The name gives way first: the figure must stay whole inside the card. */
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
