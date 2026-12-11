@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadSettings } from '@/settings/settings';
 import { searchText } from './graph-queries';
-import { getIndex, getStartupError, rebuildIndex, serialize, startIndexing } from './index-service';
+import { debounce, getIndex, getStartupError, rebuildIndex, serialize, startIndexing } from './index-service';
 import { settingsFor, tempVault, writeFiles } from '@/testing/temp-vault';
 
 const CONFIG = fileURLToPath(new URL('../../test/fixtures/config.json', import.meta.url));
@@ -51,6 +51,13 @@ describe('starting the index', () => {
       CREATE TEMP TRIGGER count_rebuilds AFTER INSERT ON main.notes WHEN NEW.path = 'Anchor.md' BEGIN INSERT INTO rebuilds VALUES (1); END;`);
     const rebuilds = () => db.prepare('SELECT COUNT(*) FROM rebuilds').pluck().get() as number;
     const found = (word: string) => searchText(db, word, 20).length;
+    // Waits until no rebuild has started for longer than the watcher's debounce (500 ms).
+    const settle = async () => {
+      for (let last = rebuilds(), quietSince = Date.now(); Date.now() - quietSince < 1_200; ) {
+        await pause(100);
+        if (rebuilds() !== last) [last, quietSince] = [rebuilds(), Date.now()];
+      }
+    };
 
     // The watcher gets ready in the background: wait until a first change is seen, then for things to settle.
     let touches = 0;
@@ -61,19 +68,38 @@ describe('starting the index', () => {
       },
       { timeout: 6_000, interval: 1_000 },
     );
-    await pause(800);
+    await settle();
     db.exec('DELETE FROM rebuilds');
 
     for (let i = 0; i < 5; i++) writeFiles(vaultDir, { [`Burst/${i}.md`]: `burst number ${i}` });
     await vi.waitFor(() => expect(found('burst')).toBe(5), { timeout: 5_000, interval: 50 });
-    await pause(800);
+    await settle();
     expect(rebuilds()).toBe(1);
 
     writeFileSync(join(vaultDir, '.obsidian-probe.md'), 'hidden');
     writeFiles(vaultDir, { '.obsidian/app.json': '{}', 'Knowledge/.draft.md': 'hidden draft' });
     await pause(1_200);
     expect(rebuilds()).toBe(1);
-  }, 15_000);
+  }, 20_000);
+});
+
+// Kept as a unit test: the live test above writes its burst at once, so it cannot tell a debounce from a
+// fixed window. A long run of changes (a git pull, a sync) must give one rebuild once it stops.
+describe('a long run of changes', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('waits for the changes to stop before rebuilding', () => {
+    vi.useFakeTimers();
+    const rebuild = vi.fn();
+    const changed = debounce(rebuild, 500);
+    changed();
+    vi.advanceTimersByTime(499);
+    changed();
+    vi.advanceTimersByTime(499);
+    expect(rebuild).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(rebuild).toHaveBeenCalledTimes(1);
+  });
 });
 
 // Kept as a unit test: two rebuilds overlapping can only be provoked through the watcher by timing a change

@@ -265,8 +265,7 @@ describe('POST /api/archivist', () => {
       }
       expect(events.map((e) => e.type)).toEqual(['sources', 'text']);
       expect(newestSaved()).toBe(before);
-      await new Promise((r) => setTimeout(r, 200));
-      expect(alive(Number(readFileSync(pidFile, 'utf8').trim()))).toBe(false);
+      await vi.waitFor(() => expect(alive(Number(readFileSync(pidFile, 'utf8').trim()))).toBe(false), { timeout: 3_000 });
     }, 10_000);
 
     it('stops claude when the response stream is cancelled', async () => {
@@ -284,8 +283,7 @@ describe('POST /api/archivist', () => {
       } finally {
         delete process.env.FAKE_CLAUDE_PID_FILE;
       }
-      await new Promise((r) => setTimeout(r, 200));
-      expect(alive(Number(readFileSync(pidFile, 'utf8').trim()))).toBe(false);
+      await vi.waitFor(() => expect(alive(Number(readFileSync(pidFile, 'utf8').trim()))).toBe(false), { timeout: 3_000 });
       expect(newestSaved()).toBe(before);
     }, 10_000);
   });
