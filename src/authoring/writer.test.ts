@@ -6,7 +6,7 @@ import { createNote, InvalidNotePathError, NoteExistsError } from './writer';
 
 let vault: string;
 beforeEach(() => {
-  vault = mkdtempSync(join(tmpdir(), 'tiroir-writer-'));
+  vault = mkdtempSync(join(tmpdir(), 'kasten-writer-'));
   mkdirSync(join(vault, 'Inbox'));
   writeFileSync(join(vault, 'Inbox', 'Existing.md'), 'keep me');
 });
@@ -63,7 +63,7 @@ describe('createNote', () => {
   });
 
   it('refuses a folder that leads out of the vault through a symlink', async () => {
-    const outside = mkdtempSync(join(tmpdir(), 'tiroir-outside-'));
+    const outside = mkdtempSync(join(tmpdir(), 'kasten-outside-'));
     symlinkSync(outside, join(vault, 'Escape'));
     await expect(createNote(vault, 'Escape/note.md', 'x')).rejects.toBeInstanceOf(InvalidNotePathError);
     expect(readdirSync(outside)).toEqual([]);

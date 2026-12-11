@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { connection } from 'next/server';
 import { useId, type ReactNode } from 'react';
 import { formatDate } from '@/shared/dates';
-import { fr } from '@/shared/i18n/fr';
+import type { Messages } from '@/shared/i18n/fr';
+import { getMessages } from '@/shared/i18n/server';
 import { folderHref, noteHref } from '@/shared/routes';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import { readVaultActivity } from '@/vault-index/activity';
@@ -12,19 +13,25 @@ import type { ActivityCalendar } from './activity-calendar';
 import { getRegistersData } from './registers-data';
 import styles from './registers.module.css';
 
-const number = (n: number) => n.toLocaleString('fr-FR');
 const fromIso = (s: string) => new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)) || 1);
-const monthLabel = (month: string) => formatDate(fromIso(month), 'MMMM YYYY', fr.locale);
-const dayLabel = (day: string) => formatDate(fromIso(day), 'D MMMM YYYY', fr.locale);
-/** A silence's bounds: the year is given when they are not both in the current year. */
-const silenceBounds = (from: string, to: string) => {
-  const year = String(new Date().getFullYear());
-  const withYear = from.slice(0, 4) !== to.slice(0, 4) || to.slice(0, 4) !== year;
-  const label = (day: string) => formatDate(fromIso(day), withYear ? 'D MMMM YYYY' : 'D MMMM', fr.locale);
-  return [label(from), label(to)] as const;
+/** Numbers and dates the way the interface language writes them. */
+const formats = (t: Messages) => {
+  const number = (n: number, options?: Intl.NumberFormatOptions) => n.toLocaleString(t.locale, options);
+  return {
+    number,
+    monthLabel: (month: string) => formatDate(fromIso(month), t.dates.month, t.locale),
+    dayLabel: (day: string) => formatDate(fromIso(day), t.dates.fullDay, t.locale),
+    /** A silence's bounds: the year is given when they are not both in the current year. */
+    silenceBounds: (from: string, to: string) => {
+      const year = String(new Date().getFullYear());
+      const withYear = from.slice(0, 4) !== to.slice(0, 4) || to.slice(0, 4) !== year;
+      const label = (day: string) => formatDate(fromIso(day), withYear ? t.dates.fullDay : t.dates.day, t.locale);
+      return [label(from), label(to)] as const;
+    },
+    /** 281 210 → "281 k": the figure has to fit a card. */
+    compact: (n: number) => (n >= 10_000 ? t.registers.thousands(number(Math.round(n / 1000))) : number(n)),
+  };
 };
-/** 281 210 → "281 k": the figure has to fit a card. */
-const compact = (n: number) => (n >= 10_000 ? fr.registers.thousands(number(Math.round(n / 1000))) : number(n));
 /** Cards beyond the drawers' palette take the stamp colour. */
 const PALETTE_BY_POSITION = ['var(--accent)', '#2f5fa8', '#3c8c5a', '#7650b8'];
 
@@ -54,22 +61,23 @@ function Kpi({ label, value, note, color, alert }: { label: string; value: strin
   );
 }
 
-function Calendar({ calendar }: { calendar: ActivityCalendar }) {
+function Calendar({ calendar, t }: { calendar: ActivityCalendar; t: Messages }) {
+  const { dayLabel } = formats(t);
   const months = calendar.weeks.map((week, i) => {
     const first = week.find((d) => d !== null);
     const opensMonth = week.some((d) => d?.date.endsWith('-01'));
     if (!first || (i > 0 && !opensMonth)) return '';
     const day = week.find((d) => d?.date.endsWith('-01')) ?? first;
-    return formatDate(fromIso(day.date), 'MMM', fr.locale);
+    return formatDate(fromIso(day.date), 'MMM', t.locale);
   });
   return (
     <div className={styles.calendarScroll}>
-      <div role="img" aria-label={fr.registers.calendarLabel(calendar.activeDays, calendar.coveredDays)} className={styles.calendar}>
+      <div role="img" aria-label={t.registers.calendarLabel(calendar.activeDays, calendar.coveredDays)} className={styles.calendar}>
         {calendar.weeks.map((week, i) => (
           <div key={i} className={styles.week}>
             {week.map((day, j) =>
               day ? (
-                <span key={j} className={styles.day} data-level={day.level} title={fr.registers.calendarDay(dayLabel(day.date), day.count)} />
+                <span key={j} className={styles.day} data-level={day.level} title={t.registers.calendarDay(dayLabel(day.date), day.count)} />
               ) : (
                 <span key={j} className={styles.blank} />
               ),
@@ -86,8 +94,8 @@ function Calendar({ calendar }: { calendar: ActivityCalendar }) {
   );
 }
 
-function NoteList({ list }: { list: { total: number; notes: NoteRef[] } }) {
-  if (list.total === 0) return <p className={styles.empty}>{fr.registers.none}</p>;
+function NoteList({ list, t }: { list: { total: number; notes: NoteRef[] }; t: Messages }) {
+  if (list.total === 0) return <p className={styles.empty}>{t.registers.none}</p>;
   return (
     <>
       <ul className={styles.notes}>
@@ -97,12 +105,14 @@ function NoteList({ list }: { list: { total: number; notes: NoteRef[] } }) {
           </li>
         ))}
       </ul>
-      {list.total > list.notes.length && <p className={styles.caption}>{fr.registers.more(list.total - list.notes.length)}</p>}
+      {list.total > list.notes.length && <p className={styles.caption}>{t.registers.more(list.total - list.notes.length)}</p>}
     </>
   );
 }
 
 export async function RegistersPage() {
+  const t = await getMessages();
+  const { number, monthLabel, dayLabel, silenceBounds, compact } = formats(t);
   await connection();
   const { db, settings, drawers, attachments, excludedNotes } = getIndex();
   const data = getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity: await readVaultActivity(db, settings), today: new Date() });
@@ -120,36 +130,36 @@ export async function RegistersPage() {
   return (
     <main className={styles.page}>
       <header className={styles.head}>
-        <h1 className={`grotesk ${styles.pageTitle}`}>{fr.registers.title}</h1>
-        <p className={`serif ${styles.subtitle}`}>{fr.registers.subtitle}</p>
+        <h1 className={`grotesk ${styles.pageTitle}`}>{t.registers.title}</h1>
+        <p className={`serif ${styles.subtitle}`}>{t.registers.subtitle}</p>
       </header>
 
-      <section aria-label={fr.registers.figures} className={styles.kpis}>
-        <Kpi label={fr.registers.kpi.notes} value={number(totals.notes)} note={data.captured === null ? fr.registers.kpiNote.filed : fr.registers.kpiNote.captured(data.captured)} color={PALETTE_BY_POSITION[0]} />
-        <Kpi label={fr.registers.kpi.words} value={compact(totals.words)} note={fr.registers.kpiNote.novels(totals.words)} color={PALETTE_BY_POSITION[1]} />
-        <Kpi label={fr.registers.kpi.links} value={number(totals.links)} note={fr.registers.kpiNote.perNote(totals.notes === 0 ? 0 : totals.links / totals.notes)} color={PALETTE_BY_POSITION[2]} />
-        <Kpi label={fr.registers.kpi.activeDays} value={number(calendar.activeDays)} note={fr.registers.kpiNote.outOf(calendar.coveredDays)} color={PALETTE_BY_POSITION[3]} />
-        <Kpi label={fr.registers.kpi.orphans} value={number(data.orphans.total)} note={fr.registers.kpiNote.orphans} color="var(--stamp)" alert />
-        <Kpi label={fr.registers.kpi.unreferenced} value={number(data.unreferenced.total)} note={fr.registers.kpiNote.unreferenced} color="var(--stamp)" alert />
+      <section aria-label={t.registers.figures} className={styles.kpis}>
+        <Kpi label={t.registers.kpi.notes} value={number(totals.notes)} note={data.captured === null ? t.registers.kpiNote.filed : t.registers.kpiNote.captured(data.captured)} color={PALETTE_BY_POSITION[0]} />
+        <Kpi label={t.registers.kpi.words} value={compact(totals.words)} note={t.registers.kpiNote.novels(totals.words)} color={PALETTE_BY_POSITION[1]} />
+        <Kpi label={t.registers.kpi.links} value={number(totals.links)} note={t.registers.kpiNote.perNote(totals.notes === 0 ? 0 : totals.links / totals.notes)} color={PALETTE_BY_POSITION[2]} />
+        <Kpi label={t.registers.kpi.activeDays} value={number(calendar.activeDays)} note={t.registers.kpiNote.outOf(calendar.coveredDays)} color={PALETTE_BY_POSITION[3]} />
+        <Kpi label={t.registers.kpi.orphans} value={number(data.orphans.total)} note={t.registers.kpiNote.orphans} color="var(--stamp)" alert />
+        <Kpi label={t.registers.kpi.unreferenced} value={number(data.unreferenced.total)} note={t.registers.kpiNote.unreferenced} color="var(--stamp)" alert />
       </section>
 
-      <Card title={calendar.firstDay ? fr.registers.calendar(dayLabel(calendar.firstDay)) : fr.registers.calendarTitle} className={styles.kraft}>
+      <Card title={calendar.firstDay ? t.registers.calendar(dayLabel(calendar.firstDay)) : t.registers.calendarTitle} className={styles.kraft}>
         {calendar.weeks.length === 0 ? (
-          <p className={styles.empty}>{fr.registers.noActivity}</p>
+          <p className={styles.empty}>{t.registers.noActivity}</p>
         ) : (
           <>
-            <p className={styles.kraftSummary}>{fr.registers.calendarSummary(calendar.activeDays, calendar.coveredDays)}</p>
-            <Calendar calendar={calendar} />
+            <p className={styles.kraftSummary}>{t.registers.calendarSummary(calendar.activeDays, calendar.coveredDays)}</p>
+            <Calendar calendar={calendar} t={t} />
             <div className={styles.legend} aria-hidden="true">
-              {fr.registers.legendLess}
+              {t.registers.legendLess}
               {[0, 1, 2, 3, 4].map((level) => (
                 <span key={level} className={styles.day} data-level={level} />
               ))}
-              {fr.registers.legendMore}
+              {t.registers.legendMore}
             </div>
             {calendar.longestSilence && (
               <p className={`hand ${styles.silence}`}>
-                {fr.registers.silence(calendar.longestSilence.days, ...silenceBounds(calendar.longestSilence.from, calendar.longestSilence.to))}
+                {t.registers.silence(calendar.longestSilence.days, ...silenceBounds(calendar.longestSilence.from, calendar.longestSilence.to))}
               </p>
             )}
           </>
@@ -157,15 +167,15 @@ export async function RegistersPage() {
       </Card>
 
       <div className={styles.twoColumns}>
-        <Card title={fr.registers.inventory} className={styles.ruled}>
+        <Card title={t.registers.inventory} className={styles.ruled}>
           <div className={styles.tableScroll}>
             <table className={styles.ledger}>
               <thead>
                 <tr>
-                  <th scope="col">{fr.registers.drawer}</th>
-                  <th scope="col">{fr.registers.notes}</th>
-                  <th scope="col">{fr.registers.words}</th>
-                  <th scope="col">{fr.registers.wordsPerNote}</th>
+                  <th scope="col">{t.registers.drawer}</th>
+                  <th scope="col">{t.registers.notes}</th>
+                  <th scope="col">{t.registers.words}</th>
+                  <th scope="col">{t.registers.wordsPerNote}</th>
                 </tr>
               </thead>
               <tbody>
@@ -182,28 +192,28 @@ export async function RegistersPage() {
                         <span>{compact(d.words)}</span>
                       </span>
                     </td>
-                    <td>{d.notes === 0 ? fr.registers.noValue : number(Math.round(d.words / d.notes))}</td>
+                    <td>{d.notes === 0 ? t.registers.noValue : number(Math.round(d.words / d.notes))}</td>
                   </tr>
                 ))}
                 {data.outsideDrawers && (
                   <tr>
-                    <th scope="row">{fr.registers.outsideDrawers}</th>
+                    <th scope="row">{t.registers.outsideDrawers}</th>
                     <td>{number(data.outsideDrawers.notes)}</td>
                     <td>{compact(data.outsideDrawers.words)}</td>
-                    <td>{data.outsideDrawers.notes === 0 ? fr.registers.noValue : number(Math.round(data.outsideDrawers.words / data.outsideDrawers.notes))}</td>
+                    <td>{data.outsideDrawers.notes === 0 ? t.registers.noValue : number(Math.round(data.outsideDrawers.words / data.outsideDrawers.notes))}</td>
                   </tr>
                 )}
               </tbody>
             </table>
           </div>
           {wordiest && wordiestRatio >= 1.5 && (
-            <p className={`hand ${styles.note}`}>{fr.registers.longest(wordiest.label, wordiestRatio.toLocaleString('fr-FR', { maximumFractionDigits: 1 }))}</p>
+            <p className={`hand ${styles.note}`}>{t.registers.longest(wordiest.label, number(wordiestRatio, { maximumFractionDigits: 1 }))}</p>
           )}
         </Card>
 
-        <Card title={fr.registers.hubs} caption={fr.registers.hubsCaption}>
+        <Card title={t.registers.hubs} caption={t.registers.hubsCaption}>
           {data.hubs.length === 0 ? (
-            <p className={styles.empty}>{fr.registers.noHubs}</p>
+            <p className={styles.empty}>{t.registers.noHubs}</p>
           ) : (
             <ol className={styles.hubs}>
               {data.hubs.map((h) => {
@@ -226,67 +236,67 @@ export async function RegistersPage() {
       </div>
 
       <div className={styles.threeColumns}>
-        <Card title={fr.registers.linksState} small>
+        <Card title={t.registers.linksState} small>
           <dl className={styles.facts}>
             <div>
-              <dt>{fr.registers.linksPerNote}</dt>
-              <dd>{(totals.notes === 0 ? 0 : totals.links / totals.notes).toLocaleString('fr-FR', { maximumFractionDigits: 1 })}</dd>
+              <dt>{t.registers.linksPerNote}</dt>
+              <dd>{number(totals.notes === 0 ? 0 : totals.links / totals.notes, { maximumFractionDigits: 1 })}</dd>
             </div>
             <div>
-              <dt>{fr.registers.orphansShare}</dt>
-              <dd className={styles.alert}>{fr.registers.share(data.orphans.total, totals.notes)}</dd>
+              <dt>{t.registers.orphansShare}</dt>
+              <dd className={styles.alert}>{t.registers.share(data.orphans.total, totals.notes)}</dd>
             </div>
             <div>
-              <dt>{fr.registers.unreferencedShare}</dt>
-              <dd className={styles.alert}>{fr.registers.share(data.unreferenced.total, totals.notes)}</dd>
+              <dt>{t.registers.unreferencedShare}</dt>
+              <dd className={styles.alert}>{t.registers.share(data.unreferenced.total, totals.notes)}</dd>
             </div>
             <div>
-              <dt>{fr.registers.toWrite}</dt>
+              <dt>{t.registers.toWrite}</dt>
               <dd>{number(data.unresolved.length)}</dd>
             </div>
           </dl>
         </Card>
 
-        <Card title={fr.registers.records} small>
+        <Card title={t.registers.records} small>
           <dl className={styles.records}>
             {records.busiestMonth && (
               <div>
-                <dt>{fr.registers.busiestMonth}</dt>
+                <dt>{t.registers.busiestMonth}</dt>
                 <dd>
-                  {monthLabel(records.busiestMonth.month)} · {fr.registers.passages(records.busiestMonth.files)}
+                  {monthLabel(records.busiestMonth.month)} · {t.registers.passages(records.busiestMonth.files)}
                 </dd>
               </div>
             )}
             {records.quietestMonth && (
               <div>
-                <dt>{fr.registers.quietestMonth}</dt>
+                <dt>{t.registers.quietestMonth}</dt>
                 <dd>
-                  {monthLabel(records.quietestMonth.month)} · {fr.registers.passages(records.quietestMonth.files)}
+                  {monthLabel(records.quietestMonth.month)} · {t.registers.passages(records.quietestMonth.files)}
                 </dd>
               </div>
             )}
             {records.busiestDay && (
               <div>
-                <dt>{fr.registers.busiestDay}</dt>
+                <dt>{t.registers.busiestDay}</dt>
                 <dd>
-                  {dayLabel(records.busiestDay.date)} · {fr.registers.passages(records.busiestDay.count)}
+                  {dayLabel(records.busiestDay.date)} · {t.registers.passages(records.busiestDay.count)}
                 </dd>
               </div>
             )}
           </dl>
-          {!records.busiestMonth && <p className={styles.empty}>{fr.registers.noRecords}</p>}
+          {!records.busiestMonth && <p className={styles.empty}>{t.registers.noRecords}</p>}
         </Card>
 
         {dailies && (
-          <Card title={fr.registers.dailies} small>
+          <Card title={t.registers.dailies} small>
             {dailies.length === 0 ? (
-              <p className={styles.empty}>{fr.registers.noDailies}</p>
+              <p className={styles.empty}>{t.registers.noDailies}</p>
             ) : (
               <table className={styles.ledger}>
                 <thead>
                   <tr>
-                    <th scope="col">{fr.registers.month}</th>
-                    <th scope="col">{fr.registers.dailiesCount}</th>
+                    <th scope="col">{t.registers.month}</th>
+                    <th scope="col">{t.registers.dailiesCount}</th>
                     <td aria-hidden="true" />
                   </tr>
                 </thead>
@@ -308,21 +318,21 @@ export async function RegistersPage() {
       </div>
 
       <div className={styles.threeColumns}>
-        <Card small title={fr.registers.orphans(data.orphans.total)} caption={fr.registers.orphansCaption}>
-          <NoteList list={data.orphans} />
+        <Card small title={t.registers.orphans(data.orphans.total)} caption={t.registers.orphansCaption}>
+          <NoteList list={data.orphans} t={t} />
         </Card>
-        <Card small title={fr.registers.unreferenced(data.unreferenced.total)} caption={fr.registers.unreferencedCaption}>
-          <NoteList list={data.unreferenced} />
+        <Card small title={t.registers.unreferenced(data.unreferenced.total)} caption={t.registers.unreferencedCaption}>
+          <NoteList list={data.unreferenced} t={t} />
         </Card>
-        <Card small title={fr.registers.unresolved} caption={fr.registers.unresolvedCaption}>
+        <Card small title={t.registers.unresolved} caption={t.registers.unresolvedCaption}>
           {data.unresolved.length === 0 ? (
-            <p className={styles.empty}>{fr.registers.noUnresolved}</p>
+            <p className={styles.empty}>{t.registers.noUnresolved}</p>
           ) : (
             <ul className={styles.asked}>
               {data.unresolved.map((u) => (
                 <li key={u.target}>
                   <span className={styles.missing}>{u.target}</span>
-                  <span className={styles.figure}>{fr.registers.asked(u.count)}</span>
+                  <span className={styles.figure}>{t.registers.asked(u.count)}</span>
                 </li>
               ))}
             </ul>

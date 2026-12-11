@@ -8,6 +8,6 @@ export async function refreshAfterWrite(): Promise<void> {
   try {
     await refreshIndex();
   } catch (error) {
-    console.error('[tiroir] index refresh after a write failed', error);
+    console.error('[kasten] index refresh after a write failed', error);
   }
 }

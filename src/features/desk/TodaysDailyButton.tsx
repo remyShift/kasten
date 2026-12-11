@@ -2,10 +2,11 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { fr } from '@/shared/i18n/fr';
+import { useMessages } from '@/shared/i18n/I18nProvider';
 
 /** Opens today's daily note in the app, creating it from the daily template when it is missing. */
 export function TodaysDailyButton({ className }: { className: string }) {
+  const t = useMessages();
   const router = useRouter();
   const [state, setState] = useState<'idle' | 'opening' | 'failed'>('idle');
 
@@ -23,9 +24,9 @@ export function TodaysDailyButton({ className }: { className: string }) {
   return (
     <>
       <button type="button" className={className} onClick={open} disabled={state === 'opening'}>
-        {fr.desk.dailyToday}
+        {t.desk.dailyToday}
       </button>
-      {state === 'failed' && <p role="alert">{fr.desk.dailyFailed}</p>}
+      {state === 'failed' && <p role="alert">{t.desk.dailyFailed}</p>}
     </>
   );
 }

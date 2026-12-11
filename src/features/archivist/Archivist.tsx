@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import type { Source } from '@/archivist/sources';
 import { NoteBody } from '@/features/note/NoteBody';
 import { wikilinksToMarkdown } from '@/features/note/wikilink-markdown';
-import { fr } from '@/shared/i18n/fr';
+import { useMessages } from '@/shared/i18n/I18nProvider';
 import { noteHref } from '@/shared/routes';
 import { draftFrom, type Draft } from './draft';
 import { readEvents } from './events';
@@ -29,7 +29,7 @@ export interface PastQuestion {
 }
 
 type Status = 'idle' | 'searching' | 'writing' | 'done' | 'error' | 'stopped';
-type Filing = { state: 'editing' } | { state: 'sending' } | { state: 'filed'; path: string; href: string } | { state: 'failed'; message: string };
+type Filing = { state: 'editing' } | { state: 'sending' } | { state: 'filed'; path: string; href: string } | { state: 'failed'; status: number | null };
 
 interface Props {
   modes: string[];
@@ -48,6 +48,7 @@ function answerMarkdown(answer: string, links: Record<string, string>, sources: 
 }
 
 export function Archivist({ modes, defaultMode, initialQuestion, entry, history: initialHistory, strictLineBreaks }: Props) {
+  const t = useMessages();
   const [question, setQuestion] = useState(entry?.question ?? initialQuestion ?? '');
   const [asked, setAsked] = useState(entry?.question ?? '');
   const [mode, setMode] = useState(entry?.mode ?? defaultMode);
@@ -57,7 +58,9 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
   const [sources, setSources] = useState<Source[]>(entry?.sources ?? []);
   const [links, setLinks] = useState<Record<string, string>>(entry?.links ?? {});
   const [error, setError] = useState('');
-  const [history, setHistory] = useState(initialHistory);
+  // Questions asked here since the page came from the server; the server's list wins once it has them, in the current language.
+  const [askedHere, setAskedHere] = useState<Omit<PastQuestion, 'when'>[]>([]);
+  const history = [...askedHere.filter((a) => !initialHistory.some((h) => h.id === a.id)).map((a) => ({ ...a, when: t.archivist.justNow })), ...initialHistory];
   const [draft, setDraft] = useState<Draft | null>(null);
   const [filing, setFiling] = useState<Filing>({ state: 'editing' });
   const running = useRef<AbortController | null>(null);
@@ -92,7 +95,7 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
           setSources(event.sources);
           setLinks(event.links);
           setStatus('done');
-          setHistory((h) => [{ id: event.historyId, question: text, mode: withMode, when: fr.archivist.justNow }, ...h]);
+          setAskedHere((h) => [{ id: event.historyId, question: text, mode: withMode }, ...h]);
           // Rereading the page shows this answer instead of asking again.
           window.history.replaceState(null, '', `/archivist?h=${event.historyId}`);
         } else {
@@ -125,8 +128,7 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
       const { path, href } = (await response.json()) as { path: string; href: string };
       setFiling({ state: 'filed', path, href });
     } else {
-      const message = response?.status === 409 ? fr.archivist.exists : response?.status === 400 ? fr.archivist.invalidTitle : fr.archivist.fileFailed;
-      setFiling({ state: 'failed', message });
+      setFiling({ state: 'failed', status: response?.status ?? null });
     }
   }
 
@@ -141,16 +143,16 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
           <form className={styles.card} onSubmit={onSubmit}>
             <div className={styles.margin} aria-hidden="true" />
             <div className={styles.meta}>
-              <span>{fr.archivist.label}</span>
+              <span>{t.archivist.label}</span>
             </div>
             <label htmlFor="question" className={`grotesk ${styles.questionLabel}`}>
-              {fr.archivist.question}
+              {t.archivist.question}
             </label>
             <input
               id="question"
               className={styles.questionInput}
               value={question}
-              placeholder={fr.archivist.placeholder}
+              placeholder={t.archivist.placeholder}
               onChange={(e) => setQuestion(e.target.value)}
               // A question in the URL is only prefilled: asking from a link would let any site make the archivist read the vault.
               autoFocus={initialQuestion !== null}
@@ -158,22 +160,22 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
             />
             <div className={styles.controls}>
               <fieldset className={styles.modes}>
-                <legend className={styles.label}>{fr.archivist.modeLabel}</legend>
+                <legend className={styles.label}>{t.archivist.modeLabel}</legend>
                 {modes.map((m) => (
                   <label key={m} className={`${styles.mode} ${m === mode ? styles.modeCurrent : ''}`}>
                     <input type="radio" name="mode" value={m} checked={m === mode} onChange={() => setMode(m)} />
-                    {fr.archivist.modes[m] ?? m}
+                    {t.archivist.modes[m] ?? m}
                   </label>
                 ))}
               </fieldset>
               {/* Distinct keys: reusing the element would turn it into a submit button during the click, asking again. */}
               {busy ? (
                 <button key="stop" type="button" className={`grotesk ${styles.button}`} onClick={() => running.current?.abort()}>
-                  {fr.archivist.stop}
+                  {t.archivist.stop}
                 </button>
               ) : (
                 <button key="ask" type="submit" className={`grotesk ${styles.button} ${styles.primary}`} disabled={!question.trim()}>
-                  {fr.archivist.ask}
+                  {t.archivist.ask}
                 </button>
               )}
             </div>
@@ -182,11 +184,11 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
           {status !== 'idle' && (
             <article className={styles.answer} aria-label={asked} aria-busy={busy}>
               <h1 className={`grotesk ${styles.asked}`}>{asked}</h1>
-              {status === 'searching' && <p className={styles.small}>{fr.archivist.searching}</p>}
-              {status === 'writing' && !answer && answeredMode !== 'search' && <p className={styles.small}>{fr.archivist.writing}</p>}
-              {answer && <NoteBody markdown={answerMarkdown(answer, links, sources)} strictLineBreaks={strictLineBreaks} imagesFromVaultOnly />}
+              {status === 'searching' && <p className={styles.small}>{t.archivist.searching}</p>}
+              {status === 'writing' && !answer && answeredMode !== 'search' && <p className={styles.small}>{t.archivist.writing}</p>}
+              {answer && <NoteBody markdown={answerMarkdown(answer, links, sources)} strictLineBreaks={strictLineBreaks} missingLinkTitle={t.note.missingLink} imagesFromVaultOnly />}
               {status === 'done' && answeredMode === 'search' && (
-                <p className={styles.small}>{sources.length > 0 ? fr.archivist.searchOnly : fr.archivist.noNotes}</p>
+                <p className={styles.small}>{sources.length > 0 ? t.archivist.searchOnly : t.archivist.noNotes}</p>
               )}
               {status === 'done' && answeredMode === 'search' && sources.length > 0 && (
                 <ul className={styles.found}>
@@ -202,10 +204,10 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
               )}
               {status === 'error' && (
                 <p role="alert" className={styles.error}>
-                  {fr.archivist.failed} {error}
+                  {t.archivist.failed} {error}
                 </p>
               )}
-              {status === 'stopped' && <p className={styles.small}>{fr.archivist.stopped}</p>}
+              {status === 'stopped' && <p className={styles.small}>{t.archivist.stopped}</p>}
               {status === 'done' && !draft && (
                 <button
                   type="button"
@@ -215,7 +217,7 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
                     setFiling({ state: 'editing' });
                   }}
                 >
-                  {fr.archivist.makeDraft}
+                  {t.archivist.makeDraft}
                 </button>
               )}
             </article>
@@ -224,33 +226,33 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
           {draft && (
             <form className={styles.draft} onSubmit={file}>
               <div className={styles.meta}>
-                <span>{fr.archivist.draftLabel}</span>
+                <span>{t.archivist.draftLabel}</span>
               </div>
               <label className={styles.label} htmlFor="draft-title">
-                {fr.archivist.draftTitle}
+                {t.archivist.draftTitle}
               </label>
               <input id="draft-title" className={styles.draftTitle} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
               <label className={styles.label} htmlFor="draft-body">
-                {fr.archivist.draftBody}
+                {t.archivist.draftBody}
               </label>
               <textarea id="draft-body" className={styles.draftBody} rows={12} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
               {filing.state === 'filed' ? (
                 <p role="status" className={styles.filed}>
-                  {fr.archivist.filed} <Link href={filing.href}>{filing.path}</Link>
+                  {t.archivist.filed} <Link href={filing.href}>{filing.path}</Link>
                 </p>
               ) : (
                 <div className={styles.controls}>
                   <button type="submit" className={`grotesk ${styles.button} ${styles.primary}`} disabled={filing.state === 'sending' || !draft.title.trim()}>
-                    {fr.archivist.file}
+                    {t.archivist.file}
                   </button>
                   <button type="button" className={`grotesk ${styles.button}`} onClick={() => setDraft(null)}>
-                    {fr.archivist.cancel}
+                    {t.archivist.cancel}
                   </button>
                 </div>
               )}
               {filing.state === 'failed' && (
                 <p role="alert" className={styles.error}>
-                  {filing.message}
+                  {filing.status === 409 ? t.archivist.exists : filing.status === 400 ? t.archivist.invalidTitle : t.archivist.fileFailed}
                 </p>
               )}
             </form>
@@ -261,13 +263,13 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
           {sources.length > 0 && (
             <section aria-labelledby="sources-title">
               <h2 id="sources-title" className={styles.label}>
-                {fr.archivist.sources}
+                {t.archivist.sources}
               </h2>
               <ul className={styles.refList}>
                 {[...cited, ...consulted].map((s) => (
                   <li key={s.path} className={s.cited ? '' : styles.consulted}>
                     <Link href={noteHref(s.path)}>
-                      {s.title} <span className={styles.badge}>{s.cited ? fr.archivist.cited : fr.archivist.consulted}</span>
+                      {s.title} <span className={styles.badge}>{s.cited ? t.archivist.cited : t.archivist.consulted}</span>
                     </Link>
                   </li>
                 ))}
@@ -276,10 +278,10 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
           )}
           <section aria-labelledby="history-title">
             <h2 id="history-title" className={styles.label}>
-              {fr.archivist.history}
+              {t.archivist.history}
             </h2>
             {history.length === 0 ? (
-              <p className={styles.small}>{fr.archivist.noHistory}</p>
+              <p className={styles.small}>{t.archivist.noHistory}</p>
             ) : (
               <ul className={styles.history}>
                 {history.map((h) => (
@@ -287,7 +289,7 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
                     <Link href={`/archivist?h=${h.id}`}>
                       <span>{h.question}</span>
                       <span className={styles.small}>
-                        {h.when} · {fr.archivist.modes[h.mode] ?? h.mode}
+                        {h.when} · {t.archivist.modes[h.mode] ?? h.mode}
                       </span>
                     </Link>
                   </li>

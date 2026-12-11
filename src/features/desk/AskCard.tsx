@@ -1,22 +1,23 @@
 import Form from 'next/form';
-import { fr } from '@/shared/i18n/fr';
+import { getMessages } from '@/shared/i18n/server';
 import styles from './desk.module.css';
 
 /** Takes the question to the archivist page, where it is asked with one click. */
-export function AskCard() {
+export async function AskCard() {
+  const t = await getMessages();
   return (
     <Form action="/archivist" className={`${styles.ruled} ${styles.askCard}`}>
       <div className={styles.margin} aria-hidden="true" />
       <div className={styles.cardMeta}>
-        <span>{fr.desk.askLabel}</span>
-        <span>{fr.desk.askHint}</span>
+        <span>{t.desk.askLabel}</span>
+        <span>{t.desk.askHint}</span>
       </div>
       <label htmlFor="ask" className={`grotesk ${styles.askTitle}`}>
-        {fr.desk.askTitle}
+        {t.desk.askTitle}
       </label>
-      <input id="ask" name="q" className={styles.askInput} placeholder={fr.desk.askPlaceholder} required autoComplete="off" />
+      <input id="ask" name="q" className={styles.askInput} placeholder={t.desk.askPlaceholder} required autoComplete="off" />
       <button type="submit" className={styles.visuallyHidden}>
-        {fr.desk.askSubmit}
+        {t.desk.askSubmit}
       </button>
     </Form>
   );

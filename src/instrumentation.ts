@@ -5,7 +5,7 @@ export async function register() {
       await startIndexing();
     } catch (error) {
       // The app still starts, so the desk can explain what is missing instead of a blank failure.
-      console.error('[tiroir] index startup failed:', error instanceof Error ? error.message : error);
+      console.error('[kasten] index startup failed:', error instanceof Error ? error.message : error);
     }
   }
 }

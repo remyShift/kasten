@@ -57,7 +57,7 @@ export function contentVersion(content: string | Uint8Array): string {
 
 // One write at a time per note in this process: two saves from the same version must not both pass
 // the version check. Kept on globalThis because Next bundles each route with its own module copy.
-const LOCKS_KEY = Symbol.for('tiroir.writer-locks');
+const LOCKS_KEY = Symbol.for('kasten.writer-locks');
 const locks = ((globalThis as Record<symbol, unknown>)[LOCKS_KEY] ??= new Map<string, Promise<unknown>>()) as Map<string, Promise<unknown>>;
 
 /**
@@ -159,7 +159,7 @@ async function writeNewNote(vaultDir: string, relativePath: string, body: string
 
   // Write a hidden temporary file, then link it to its name: the link fails if the name was taken
   // meanwhile, so a note that appeared during the write is never overwritten (unlike a rename).
-  const temp = join(dir, `.tiroir-${randomBytes(4).toString('hex')}.tmp`);
+  const temp = join(dir, `.kasten-${randomBytes(4).toString('hex')}.tmp`);
   try {
     await writeFile(temp, body, { flag: 'wx' });
     try {
@@ -239,7 +239,7 @@ export async function updateNote(vaultDir: string, relativePath: string, body: s
 
     // Write a hidden temporary file next to the note, check the note once more, then rename: the note
     // is replaced whole or not at all, and the window for a change from outside the app is a few milliseconds.
-    const temp = join(dirname(file), `.tiroir-${randomBytes(4).toString('hex')}.tmp`);
+    const temp = join(dirname(file), `.kasten-${randomBytes(4).toString('hex')}.tmp`);
     try {
       await writeFile(temp, bytes, { flag: 'wx' });
       await chmod(temp, (await stat(file)).mode & 0o777);

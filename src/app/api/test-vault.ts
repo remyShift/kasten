@@ -5,7 +5,7 @@ import type { VaultSettings } from '@/settings/settings';
 
 /** A small vault in a temporary folder and settings pointing at it, for route tests. */
 export function testVault(): VaultSettings {
-  const vaultDir = mkdtempSync(join(tmpdir(), 'tiroir-route-'));
+  const vaultDir = mkdtempSync(join(tmpdir(), 'kasten-route-'));
   mkdirSync(join(vaultDir, 'Inbox'));
   mkdirSync(join(vaultDir, 'Templates'));
   writeFileSync(join(vaultDir, 'Inbox', 'Note.md'), 'On disk');

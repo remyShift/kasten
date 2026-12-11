@@ -35,7 +35,7 @@ describe('createClaudeAnswerer', () => {
   });
 
   it('runs without tools from an empty folder, off the API key, with the prompt on stdin', async () => {
-    const record = join(await mkdtemp(join(tmpdir(), 'tiroir-claude-')), 'record.json');
+    const record = join(await mkdtemp(join(tmpdir(), 'kasten-claude-')), 'record.json');
     process.env.FAKE_CLAUDE_RECORD = record;
     process.env.ANTHROPIC_API_KEY = 'sk-test';
     try {
@@ -66,7 +66,7 @@ describe('createClaudeAnswerer', () => {
   });
 
   it('adds the instructions of the config to the system prompt it hands claude', async () => {
-    const record = join(await mkdtemp(join(tmpdir(), 'tiroir-claude-')), 'record.json');
+    const record = join(await mkdtemp(join(tmpdir(), 'kasten-claude-')), 'record.json');
     process.env.FAKE_CLAUDE_RECORD = record;
     try {
       const withInstructions = createClaudeAnswerer({ model: 'haiku', command: FAKE_CLAUDE, instructions: 'Tutoie-moi.' });
@@ -95,7 +95,7 @@ describe('createClaudeAnswerer', () => {
   });
 
   it('kills claude when the question is abandoned', async () => {
-    const pidFile = join(await mkdtemp(join(tmpdir(), 'tiroir-claude-')), 'pid');
+    const pidFile = join(await mkdtemp(join(tmpdir(), 'kasten-claude-')), 'pid');
     process.env.FAKE_CLAUDE_PID_FILE = pidFile;
     const controller = new AbortController();
     const chunks: string[] = [];

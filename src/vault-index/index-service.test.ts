@@ -29,17 +29,17 @@ describe('indexing the fixture vault', () => {
 
 describe('starting the index', () => {
   it('keeps the reason it could not start, so the app can show it', async () => {
-    vi.stubEnv('TIROIR_CONFIG', '/nonexistent/tiroir/config.json');
+    vi.stubEnv('KASTEN_CONFIG', '/nonexistent/kasten/config.json');
     await expect(startIndexing()).rejects.toThrow();
-    expect(getStartupError()).toContain('/nonexistent/tiroir/config.json');
+    expect(getStartupError()).toContain('/nonexistent/kasten/config.json');
   });
 
   it('follows the vault: a burst of changes gives one rebuild, changes to hidden files none', async () => {
     // The vault itself sits under a dot-folder: only what is hidden inside the vault is ignored.
-    const vaultDir = tempVault({ 'Anchor.md': 'Always there.', 'Knowledge/CQRS.md': 'Split reads from writes.' }, join(mkdtempSync(join(tmpdir(), 'tiroir-live-')), '.notes', 'vault'));
+    const vaultDir = tempVault({ 'Anchor.md': 'Always there.', 'Knowledge/CQRS.md': 'Split reads from writes.' }, join(mkdtempSync(join(tmpdir(), 'kasten-live-')), '.notes', 'vault'));
     const { configPath } = await settingsFor(vaultDir);
-    vi.stubEnv('TIROIR_CONFIG', configPath);
-    vi.stubEnv('TIROIR_CACHE_DIR', mkdtempSync(join(tmpdir(), 'tiroir-cache-')));
+    vi.stubEnv('KASTEN_CONFIG', configPath);
+    vi.stubEnv('KASTEN_CACHE_DIR', mkdtempSync(join(tmpdir(), 'kasten-cache-')));
 
     await startIndexing();
     expect(getStartupError()).toBeNull();

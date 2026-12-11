@@ -65,7 +65,7 @@ export function readAnswer(db: Database.Database, id: number): HistoryEntry | nu
 }
 
 // One connection for the whole process (Next bundles routes separately, hence globalThis).
-const HISTORY_KEY = Symbol.for('tiroir.archivist-history');
+const HISTORY_KEY = Symbol.for('kasten.archivist-history');
 const holder = globalThis as typeof globalThis & { [HISTORY_KEY]?: Database.Database };
 
 /** The history lives in the data dir, not the cache: unlike the index, it cannot be rebuilt from the vault. */

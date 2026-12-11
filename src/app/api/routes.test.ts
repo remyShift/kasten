@@ -310,7 +310,7 @@ describe('GET /api/vault-file', () => {
   });
 
   it('refuses a listed file that became a link out of the vault since it was indexed', async () => {
-    const outside = mkdtempSync(join(tmpdir(), 'tiroir-outside-'));
+    const outside = mkdtempSync(join(tmpdir(), 'kasten-outside-'));
     writeFileSync(join(outside, 'secret.png'), png);
     rmSync(join(state.settings.vaultDir, 'Images', 'diagram.png'));
     symlinkSync(join(outside, 'secret.png'), join(state.settings.vaultDir, 'Images', 'diagram.png'));

@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, type MouseEvent } from 'react';
-import { fr } from '@/shared/i18n/fr';
+import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { BoardCard } from './corkboard-data';
 import { CARD } from './card';
 import styles from './corkboard.module.css';
@@ -26,6 +26,7 @@ export function Board({
   size: { width: number; height: number };
   label: string;
 }) {
+  const t = useMessages();
   const router = useRouter();
   const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(pending.current), []);
@@ -64,7 +65,7 @@ export function Board({
             key={card.path}
             href={card.boardHref}
             className={styles.card}
-            aria-label={fr.corkboard.card(card.title, card.backlinks)}
+            aria-label={t.corkboard.card(card.title, card.backlinks)}
             aria-current={centre ? 'page' : undefined}
             onClick={(e) => onClick(e, card)}
             onDoubleClick={() => onDoubleClick(card)}
@@ -86,7 +87,7 @@ export function Board({
                   <span className={`grotesk ${styles.cardTitle}`}>{card.title}</span>
                   <span className={styles.cardMeta}>
                     {card.key ? `${card.key} · ` : ''}
-                    {fr.corkboard.citations(card.backlinks)}
+                    {t.corkboard.citations(card.backlinks)}
                   </span>
                 </div>
               </foreignObject>

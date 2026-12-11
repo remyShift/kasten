@@ -2,11 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { fr } from '@/shared/i18n/fr';
+import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { SearchResult } from './search-results';
 import styles from './search.module.css';
 
 export function SearchDialog() {
+  const t = useMessages();
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [query, setQuery] = useState('');
@@ -67,14 +68,14 @@ export function SearchDialog() {
   return (
     <>
       <button type="button" className={styles.trigger} onClick={() => dialog.current?.showModal()}>
-        <span>{fr.header.search}</span>
+        <span>{t.header.search}</span>
         <kbd>⌘K</kbd>
       </button>
-      <dialog ref={dialog} className={styles.dialog} aria-label={fr.search.label} onClose={() => setQuery('')}>
+      <dialog ref={dialog} className={styles.dialog} aria-label={t.search.label} onClose={() => setQuery('')}>
         <input
           className={styles.input}
-          aria-label={fr.search.label}
-          placeholder={fr.search.placeholder}
+          aria-label={t.search.label}
+          placeholder={t.search.placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}
@@ -102,7 +103,7 @@ export function SearchDialog() {
             </li>
           ))}
         </ul>
-        {query.trim() && shown.length === 0 && <p className={styles.empty}>{fr.search.empty}</p>}
+        {query.trim() && shown.length === 0 && <p className={styles.empty}>{t.search.empty}</p>}
       </dialog>
     </>
   );
