@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import type { DailySettings } from '@/vault-index/daily';
 import type { DrawerInput } from '@/vault-index/drawers';
 import { readObsidianSettings, type ObsidianSettings } from './obsidian-settings';
-import { userConfigSchema, type McpSearch, type Shelf, type UserConfig } from './user-config';
+import { userConfigSchema, type ArchivistConfig, type ArchivistMode, type McpSearch, type Shelf, type UserConfig } from './user-config';
 
 export interface VaultSettings {
   vaultDir: string;
@@ -18,6 +18,14 @@ export interface VaultSettings {
   activity: 'auto' | 'git' | 'mtime';
   semanticSearch: McpSearch | null;
   strictLineBreaks: boolean;
+  archivist: ArchivistSettings;
+}
+
+/** A mode with no config block is not offered; `search` needs none. */
+export interface ArchivistSettings {
+  defaultMode: ArchivistMode;
+  local: NonNullable<ArchivistConfig['local']> | null;
+  claude: NonNullable<ArchivistConfig['claude']> | null;
 }
 
 /** Vault-relative folder without leading or trailing slashes. */
@@ -42,6 +50,11 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     activity: user.activity,
     semanticSearch: user.semanticSearch ?? null,
     strictLineBreaks: obsidian.strictLineBreaks,
+    archivist: {
+      defaultMode: user.archivist?.defaultMode ?? 'search',
+      local: user.archivist?.local ?? null,
+      claude: user.archivist?.claude ?? null,
+    },
   };
 }
 
@@ -51,6 +64,11 @@ export function defaultConfigPath(): string {
 
 export function cacheDir(): string {
   return process.env.TIROIR_CACHE_DIR ?? join(homedir(), '.cache', 'tiroir');
+}
+
+/** Where the app keeps what it cannot rebuild from the vault, such as the archivist's history. */
+export function dataDir(): string {
+  return process.env.TIROIR_DATA_DIR ?? join(homedir(), '.local', 'share', 'tiroir');
 }
 
 /** Loads the user config (a relative vaultDir is resolved against the config file) and merges Obsidian settings. */
