@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { configuredSemanticSearch } from '@/archivist/configured-search';
+import { EditableNote } from '@/features/editor/EditableNote';
 import { formatDate } from '@/shared/dates';
 import { fr } from '@/shared/i18n/fr';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
@@ -80,7 +81,9 @@ export async function NotePage({ segments }: { segments: string[] }) {
               ))}
             </div>
           )}
-          <NoteBody markdown={markdown} strictLineBreaks={settings.strictLineBreaks} />
+          <EditableNote path={note.path}>
+            <NoteBody markdown={markdown} strictLineBreaks={settings.strictLineBreaks} />
+          </EditableNote>
         </article>
 
         <aside className={styles.aside}>
