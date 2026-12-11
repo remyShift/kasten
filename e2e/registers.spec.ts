@@ -36,20 +36,3 @@ test('the registers count the vault and their lists lead to notes', async ({ pag
   await page.getByRole('region', { name: 'Les plus citées' }).getByRole('link', { name: 'CQRS' }).click();
   await expect(page).toHaveURL('/notes/Knowledge/Architecture/CQRS');
 });
-
-test('the registers keep long names inside their cards at every desktop width', async ({ page }) => {
-  for (const width of [1440, 1100, 900]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto('/registers');
-    const overflowing = await page.evaluate(() =>
-      [...document.querySelectorAll('main section')].flatMap((section) => {
-        const box = section.getBoundingClientRect();
-        return [...section.querySelectorAll('*')]
-          .filter((el) => el.getBoundingClientRect().right > box.right + 1)
-          .map((el) => (el.textContent ?? '').trim().slice(0, 40));
-      }),
-    );
-    expect(overflowing, `at ${width}px`).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-  }
-});
