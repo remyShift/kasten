@@ -18,7 +18,7 @@ const activity = new Map([['2026-12-10', 30], ['2026-12-01', 2], ['2026-11-02', 
 
 beforeAll(async () => {
   settings = await loadSettings(CONFIG);
-  ({ drawers, attachments, excludedNotes, excludedNotes } = await rebuildIndex(db, settings));
+  ({ drawers, attachments, excludedNotes } = await rebuildIndex(db, settings));
 });
 
 const titles = (list: { notes: { title: string }[] }) => list.notes.map((n) => n.title);
