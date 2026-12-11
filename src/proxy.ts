@@ -1,9 +1,15 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { isLoopbackHost } from '@/shared/loopback';
+import { isAllowedOrigin, isLoopbackHost } from '@/shared/loopback';
 
-/** The app only answers requests addressed to this machine (see ADR 0005). */
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/** The app only answers requests addressed to this machine (see ADR 0005), and only changes things for its own pages. */
 export function proxy(request: NextRequest) {
-  if (!isLoopbackHost(request.headers.get('host'))) {
+  const host = request.headers.get('host');
+  if (!isLoopbackHost(host)) {
+    return new NextResponse('Forbidden', { status: 403 });
+  }
+  if (!SAFE_METHODS.has(request.method) && !isAllowedOrigin(request.headers.get('origin'), host)) {
     return new NextResponse('Forbidden', { status: 403 });
   }
   return NextResponse.next();

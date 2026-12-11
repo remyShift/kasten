@@ -69,6 +69,14 @@ _Avoid_: stats, analytics
 The assistant that answers questions from the **Vault** and proposes **Drafts**.
 _Avoid_: assistant, bot, Jarvis, AI
 
+**Mode**:
+How the **Archivist** answers: by search only (the **Notes** found, no model), with a local model, or with Claude; a mode is offered only when it is configured.
+_Avoid_: engine, backend, provider
+
+**Source**:
+A **Note** an answer was written from: cited when the answer links to it, consulted otherwise.
+_Avoid_: reference, citation (a **Backlink** is a citation between **Notes**)
+
 **Draft**:
 A **Note** proposed by the **Archivist**, written to the **Capture folder** only once the user accepts it.
 

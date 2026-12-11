@@ -23,6 +23,32 @@ const mcpSearchSchema = z.object({
   limitArgument: z.string().min(1).default('limit'),
 });
 
+export const ARCHIVIST_MODES = ['search', 'local', 'claude'] as const;
+
+const archivistSchema = z
+  .object({
+    /** Mode selected when a question comes without one; `search` launches no model. */
+    defaultMode: z.enum(ARCHIVIST_MODES).default('search'),
+    /** Any OpenAI-compatible chat completions endpoint (llama.cpp, Ollama, LM Studio...). */
+    local: z
+      .object({
+        url: z.url().default('http://127.0.0.1:8080/v1/chat/completions'),
+        model: z.string().default(''),
+      })
+      .optional(),
+    /** `claude -p` on the user's own subscription. */
+    claude: z
+      .object({
+        model: z.string().min(1).default('sonnet'),
+        command: z.string().min(1).default('claude'),
+      })
+      .optional(),
+  })
+  .refine((a) => a.defaultMode === 'search' || a[a.defaultMode] !== undefined, {
+    message: 'archivist.defaultMode names a mode without its config block (add "local" or "claude")',
+    path: ['defaultMode'],
+  });
+
 export const userConfigSchema = z.object({
   vaultDir: z.string().min(1),
   owner: z.string().default(''),
@@ -34,8 +60,11 @@ export const userConfigSchema = z.object({
   shelves: z.array(shelfSchema).default([]),
   activity: z.enum(['auto', 'git', 'mtime']).default('auto'),
   semanticSearch: mcpSearchSchema.optional(),
+  archivist: archivistSchema.optional(),
 });
 
 export type UserConfig = z.infer<typeof userConfigSchema>;
 export type Shelf = z.infer<typeof shelfSchema>;
 export type McpSearch = z.infer<typeof mcpSearchSchema>;
+export type ArchivistMode = (typeof ARCHIVIST_MODES)[number];
+export type ArchivistConfig = z.infer<typeof archivistSchema>;

@@ -90,8 +90,18 @@
   padding: 0;
 }
 
-.askInput:disabled {
-  cursor: not-allowed;
+.askInput:focus {
+  outline: none;
+  border-bottom-color: var(--accent);
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .dailyCard {

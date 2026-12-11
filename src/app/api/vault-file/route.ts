@@ -10,8 +10,9 @@ export async function GET(request: Request) {
     headers: {
       'Content-Type': file.contentType,
       'Cache-Control': 'private, max-age=60',
-      // SVG files from the vault must not run scripts in the app's origin.
-      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      // SVG files from the vault must not run scripts in the app's origin, nor be framed by another site.
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox; frame-ancestors 'none'",
+      'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff',
     },
   });

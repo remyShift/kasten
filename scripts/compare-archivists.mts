@@ -9,11 +9,10 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { SYSTEM_PROMPT as SYSTEM } from '../src/archivist/context';
 import { loadSettings } from '../src/settings/settings';
 
 const LOCAL_URL = process.env.LOCAL_LLM_URL ?? 'http://127.0.0.1:8080/v1/chat/completions';
-const SYSTEM =
-  'You are the archivist of a personal Obsidian vault. Answer in the language of the question, using only the excerpts provided. Cite the notes you use as [[Title]]. If the excerpts are not enough, say so in one sentence.';
 
 interface Answer {
   text: string;

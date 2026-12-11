@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveVaultPath } from './vault-path';
+import { resolveVaultPath, vaultSegments } from './vault-path';
 
 const vault = mkdtempSync(join(tmpdir(), 'tiroir-vault-'));
 mkdirSync(join(vault, 'Knowledge'));
@@ -30,5 +30,12 @@ describe('resolveVaultPath', () => {
 
   it('returns null for a file that does not exist', () => {
     expect(resolveVaultPath(vault, 'Knowledge/Missing.md')).toBeNull();
+  });
+});
+
+describe('vaultSegments', () => {
+  it('splits a safe path and refuses anything that could leave the vault', () => {
+    expect(vaultSegments('Knowledge/CQRS.md')).toEqual(['Knowledge', 'CQRS.md']);
+    for (const path of ['', '/etc', '../x', 'a/./b', 'a//b', '.git/config', 'a\\..\\b']) expect(vaultSegments(path)).toBeNull();
   });
 });
