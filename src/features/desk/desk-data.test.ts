@@ -1,0 +1,61 @@
+import Database from 'better-sqlite3';
+import { fileURLToPath } from 'node:url';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { Drawer } from '@/vault-index/drawers';
+import { getDeskData } from './desk-data';
+import { rebuildIndex } from '@/vault-index/index-service';
+import { loadSettings, type VaultSettings } from '@/settings/settings';
+
+const CONFIG = fileURLToPath(new URL('../../../test/fixtures/config.json', import.meta.url));
+const db = new Database(':memory:');
+let settings: VaultSettings;
+let drawers: Drawer[];
+
+beforeAll(async () => {
+  settings = await loadSettings(CONFIG);
+  ({ drawers } = await rebuildIndex(db, settings));
+});
+
+describe('getDeskData', () => {
+  const today = new Date(2026, 11, 11, 8, 42);
+  const activity = new Map([['2026-12-10', 30], ['2026-11-02', 6]]);
+
+  it('counts notes, links, orphans and captured notes', () => {
+    expect(getDeskData(db, settings, { today, activity, drawers }).totals).toEqual({ notes: 6, links: 3, orphans: 3, capture: 1 });
+  });
+
+  it('reports drawers with their size and the most linked notes', () => {
+    const data = getDeskData(db, settings, { today, activity, drawers });
+    expect(data.drawers[0]).toMatchObject({ label: 'Knowledge', key: 'K', notes: 3 });
+    expect(data.hubs[0]).toMatchObject({ title: 'CQRS', count: 2 });
+  });
+
+  it("knows today's daily note, the last one, and the one from six months ago", () => {
+    const data = getDeskData(db, settings, { today, activity, drawers });
+    expect(data.daily).toEqual({
+      path: 'Journal/2026/December/11-12-2026.md',
+      exists: false,
+      last: { path: 'Journal/2026/June/11-06-2026.md', date: new Date(2026, 5, 11) },
+    });
+    expect(data.onThisDay?.title).toBe('11-06-2026');
+  });
+
+  it('lists shelves and flags notes whose date has passed', () => {
+    const data = getDeskData(db, settings, { today, activity, drawers });
+    expect(data.shelves).toEqual([
+      { label: 'Scheduled', items: [{ path: 'Writing/Scheduled/09-12-2026 - first event.md', title: '09-12-2026 - first event', overdue: true }] },
+    ]);
+  });
+
+  it('summarises activity by month and lists recent notes', () => {
+    const data = getDeskData(db, settings, { today, activity, drawers });
+    expect(data.months).toEqual([{ month: '2026-11', files: 6 }, { month: '2026-12', files: 30 }]);
+    expect(data.recent).toHaveLength(4);
+  });
+
+  it('has no daily section when the vault has no daily notes', () => {
+    const data = getDeskData(db, { ...settings, daily: null }, { today, activity, drawers });
+    expect(data.daily).toBeNull();
+    expect(data.onThisDay).toBeNull();
+  });
+});

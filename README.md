@@ -26,7 +26,7 @@ pnpm dev
 |---|---|---|
 | `vaultDir` | Vault folder, relative to the config file or absolute | required |
 | `owner` | Name shown on the drawer plate | empty |
-| `locale` | Locale for dates (`en`, `fr`) | `en` |
+| `locale` | Locale of the vault's file names, e.g. month names in daily note paths (`en`, `fr`) | `en` |
 | `drawers` | `"auto"` (one per top-level folder) or a list of `{ label, folder, key }` | `"auto"` |
 | `exclude` | Glob patterns of notes to ignore | Obsidian's templates |
 | `daily` | `{ folder, pathFormat }` for daily notes, in Obsidian date tokens | Periodic Notes or Daily notes settings |
