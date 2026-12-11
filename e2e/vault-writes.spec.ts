@@ -257,3 +257,31 @@ test('a long missing note name leaves its count whole inside the registers card'
     expect(box.x + box.width, `${await part.textContent()} overflows the card`).toBeLessThanOrEqual(card.x + card.width + 0.5);
   }
 });
+
+test('the registers keep long names inside their cards at every desktop width', async ({ page, request }) => {
+  const title = 'An orphan note with a remarkably long title that keeps going well past the width of its card';
+  expect((await request.post('/api/capture', { data: { title, text: 'Nobody links here.' } })).status()).toBe(201);
+
+  for (const width of [1440, 1100, 900]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/registers');
+    await expect(page.getByRole('region', { name: /ORPHELINES/ }).getByRole('link', { name: title })).toBeVisible();
+    const overflowing = await page.evaluate(() =>
+      [...document.querySelectorAll('main section')].flatMap((section) => {
+        const box = section.getBoundingClientRect();
+        // What scrolls on purpose (the calendar, a wide table) is not an overflow.
+        const scrolls = (el: Element) => {
+          for (let p = el.parentElement; p && p !== section; p = p.parentElement) {
+            if (['auto', 'scroll'].includes(getComputedStyle(p).overflowX)) return true;
+          }
+          return false;
+        };
+        return [...section.querySelectorAll('*')]
+          .filter((el) => !scrolls(el) && el.getBoundingClientRect().right > box.right + 1)
+          .map((el) => (el.textContent ?? '').trim().slice(0, 40));
+      }),
+    );
+    expect(overflowing, `at ${width}px`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
+});
