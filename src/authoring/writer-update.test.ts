@@ -11,10 +11,18 @@ beforeEach(() => {
   writeFileSync(join(vault, 'Inbox', 'Note.md'), '---\ntags: [a]\n---\nFirst');
 });
 
-describe('contentVersion', () => {
-  it('is the sha-256 of the content, so equal contents share a version', () => {
-    expect(contentVersion('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
-    expect(contentVersion('abc')).not.toBe(contentVersion('abd'));
+describe('versions', () => {
+  it('gives the same version to the same bytes and another one to any change', async () => {
+    writeFileSync(join(vault, 'Inbox', 'Twin.md'), '---\ntags: [a]\n---\nFirst');
+    writeFileSync(join(vault, 'Inbox', 'Other.md'), '---\ntags: [a]\n---\nFirsT');
+    const version = (await readForEdit(vault, 'Inbox/Note.md')).version;
+    expect((await readForEdit(vault, 'Inbox/Twin.md')).version).toBe(version);
+    expect((await readForEdit(vault, 'Inbox/Other.md')).version).not.toBe(version);
+  });
+
+  it('answers a save with the version the next read gives', async () => {
+    const saved = await updateNote(vault, 'Inbox/Note.md', 'Second', (await readForEdit(vault, 'Inbox/Note.md')).version);
+    expect((await readForEdit(vault, 'Inbox/Note.md')).version).toBe(saved.version);
   });
 });
 
@@ -137,12 +145,6 @@ describe('updateNote', () => {
     const saved = await updateNote(vault, 'Inbox/Bom.md', 'Edited', read.version);
     expect(readFileSync(join(vault, 'Inbox', 'Bom.md'), 'utf8')).toBe('\uFEFFEdited');
     expect((await readForEdit(vault, 'Inbox/Bom.md')).version).toBe(saved.version);
-  });
-
-  it('versions the bytes on disk, so the version read is the one a save expects', async () => {
-    const read = await readForEdit(vault, 'Inbox/Note.md');
-    const saved = await updateNote(vault, 'Inbox/Note.md', 'Second', read.version);
-    expect((await readForEdit(vault, 'Inbox/Note.md')).version).toBe(saved.version);
   });
 
   it('writes through a symlink that stays inside the vault, keeping the link', async () => {

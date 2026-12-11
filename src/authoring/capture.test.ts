@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { captureNote, type CaptureSettings } from './capture';
 import { InvalidNotePathError, NoteExistsError } from './writer';
@@ -44,5 +44,73 @@ describe('captureNote', () => {
     await captureNote(settings, { title: 'Twice', text: 'first' }, now);
     await expect(captureNote(settings, { title: 'twice', text: 'second' }, now)).rejects.toBeInstanceOf(NoteExistsError);
     expect(readFileSync(join(vault, 'Inbox', 'Twice.md'), 'utf8')).toContain('first');
+  });
+});
+
+describe('a capture after its template', () => {
+  const template = (body: string) => writeFileSync(join(vault, 'Models', 'Capture.md'), body);
+  const filed = (name: string) => readFileSync(join(vault, 'Inbox', name), 'utf8');
+
+  it('puts the text after the template, one blank line between them whatever the template ends with', async () => {
+    template('---\ntype: fleeting\n---\n\n\n');
+    await captureNote(settings, { title: 'Spaced', text: 'My text' }, now);
+    expect(filed('Spaced.md')).toBe('---\ntype: fleeting\n---\n\nMy text');
+  });
+
+  it('files the template alone when the text is empty or blank', async () => {
+    template('# {{title}}\n');
+    await captureNote(settings, { title: 'Empty', text: '' }, now);
+    expect(filed('Empty.md')).toBe('# Empty\n');
+    await captureNote(settings, { title: 'Blank', text: '  \n ' }, now);
+    expect(filed('Blank.md')).toBe('# Blank\n');
+  });
+
+  it('reads the template with or without .md in its configured path', async () => {
+    template('From the template');
+    await captureNote({ ...settings, captureTemplate: 'Models/Capture.md' }, { title: 'With extension', text: '' }, now);
+    expect(filed('With extension.md')).toBe('From the template');
+  });
+
+  it('never uses a template outside the vault or in a hidden folder', async () => {
+    const outside = join(dirname(vault), `${vault.split('/').pop()}-outside.md`);
+    writeFileSync(outside, 'outside template');
+    mkdirSync(join(vault, '.obsidian'));
+    writeFileSync(join(vault, '.obsidian', 'app.md'), 'hidden template');
+    await captureNote({ ...settings, captureTemplate: `../${vault.split('/').pop()}-outside` }, { title: 'Out', text: 'Mine.' }, now);
+    expect(filed('Out.md')).toBe('Mine.');
+    await captureNote({ ...settings, captureTemplate: '.obsidian/app' }, { title: 'Hidden', text: 'Mine.' }, now);
+    expect(filed('Hidden.md')).toBe('Mine.');
+  });
+});
+
+describe('the file name of a capture', () => {
+  const nameOf = async (title: string) => (await captureNote(settings, { title, text: 'x' }, now)).replace(/^Inbox\//, '');
+
+  it('drops the characters Obsidian refuses in file names, and keeps accents and case', async () => {
+    expect(await nameOf('Qu\'est-ce que CQRS ? [notes] #ddd a/b\\c:d*e"f<g>h|i^j')).toBe("Qu'est-ce que CQRS notes ddd abcdefghij.md");
+    expect(await nameOf('Café à Séoul')).toBe('Café à Séoul.md');
+  });
+
+  it('drops control characters and squeezes spaces', async () => {
+    expect(await nameOf('a\u0000b\u001fc\u007f  and\t  d')).toBe('abc and d.md');
+  });
+
+  it('does not double the extension of a title that ends with .md', async () => {
+    expect(await nameOf('Foo.md')).toBe('Foo.md');
+    expect(await nameOf('Bar.MD')).toBe('Bar.md');
+  });
+
+  it('never makes a hidden file', async () => {
+    expect(await nameOf('...Notes')).toBe('Notes.md');
+  });
+
+  it('fits a long title in a file name the disk accepts, cutting between characters', async () => {
+    for (const char of ['é', '한', '😀']) {
+      const name = await nameOf(char.repeat(300));
+      expect(Buffer.byteLength(name, 'utf8')).toBeLessThanOrEqual(255);
+      expect(Buffer.byteLength(name, 'utf8')).toBeGreaterThan(230);
+      expect([...name.replace(/\.md$/, '')].every((c) => c === char)).toBe(true);
+    }
+    expect(readdirSync(join(vault, 'Inbox'))).toHaveLength(3);
   });
 });

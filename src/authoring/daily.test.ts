@@ -1,8 +1,9 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { NoDailyNotesError, openTodaysDaily, type DailyAuthoringSettings } from './daily';
+import { InvalidNotePathError } from './writer';
 
 const now = new Date(2026, 11, 11, 8, 30);
 let vault: string;
@@ -61,5 +62,32 @@ describe('openTodaysDaily', () => {
 
   it('says clearly when the vault has no daily notes configured', async () => {
     await expect(openTodaysDaily({ ...settings, daily: null }, now)).rejects.toBeInstanceOf(NoDailyNotesError);
+  });
+
+  it('finds the note already there whatever the case of its name', async () => {
+    const named = { ...settings, daily: { folder: 'Journal', pathFormat: 'D MMMM YYYY', locale: 'fr' } };
+    mkdirSync(join(vault, 'Journal'));
+    writeFileSync(join(vault, 'Journal', '11 Décembre 2026.MD'), 'already written');
+    expect(await openTodaysDaily(named, now)).toEqual({ path: 'Journal/11 Décembre 2026.MD', created: false });
+    expect(readdirSync(join(vault, 'Journal'))).toEqual(['11 Décembre 2026.MD']);
+  });
+
+  it('never opens nor creates a daily note outside the vault', async () => {
+    const outside = `${basename(vault)}-outside`;
+    mkdirSync(join(dirname(vault), outside));
+    writeFileSync(join(dirname(vault), outside, '11-12-2026.md'), 'not in the vault');
+    const escaping = { ...settings, daily: { folder: `../${outside}`, pathFormat: 'DD-MM-YYYY', locale: 'fr' } };
+    await expect(openTodaysDaily(escaping, now)).rejects.toBeInstanceOf(InvalidNotePathError);
+  });
+
+  it('never starts from a template outside the vault or in a hidden folder', async () => {
+    const outside = `${basename(vault)}-template.md`;
+    writeFileSync(join(dirname(vault), outside), 'outside template');
+    mkdirSync(join(vault, '.obsidian'));
+    writeFileSync(join(vault, '.obsidian', 'day.md'), 'hidden template');
+    await openTodaysDaily({ ...settings, dailyTemplate: `../${outside}` }, now);
+    expect(readFileSync(join(vault, 'Journal', '2026', 'décembre', '11-12-2026.md'), 'utf8')).toBe('');
+    await openTodaysDaily({ ...settings, dailyTemplate: '.obsidian/day' }, new Date(2026, 11, 12));
+    expect(readFileSync(join(vault, 'Journal', '2026', 'décembre', '12-12-2026.md'), 'utf8')).toBe('');
   });
 });
