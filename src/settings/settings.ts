@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import type { TemplateFormats } from '@/authoring/templates';
 import type { DailySettings } from '@/vault-index/daily';
 import type { DrawerInput } from '@/vault-index/drawers';
 import { readObsidianSettings, type ObsidianSettings } from './obsidian-settings';
@@ -13,7 +14,12 @@ export interface VaultSettings {
   drawers: DrawerInput[] | 'auto';
   exclude: string[];
   daily: DailySettings | null;
+  /** Vault path of the template a new daily note starts from, possibly without `.md`. */
+  dailyTemplate: string | null;
   captureFolder: string;
+  /** Vault path of the template a capture or an accepted Draft starts from, possibly without `.md`. */
+  captureTemplate: string | null;
+  templateFormats: TemplateFormats;
   shelves: Shelf[];
   activity: 'auto' | 'git' | 'mtime';
   semanticSearch: McpSearch | null;
@@ -30,6 +36,7 @@ export interface ArchivistSettings {
 
 /** Vault-relative folder without leading or trailing slashes. */
 const folder = (value: string) => value.trim().replace(/^\/+|\/+$/g, '');
+const noteFile = (path: string) => (path.toLowerCase().endsWith('.md') ? path : `${path}.md`);
 
 /** User config wins over Obsidian settings; Obsidian settings win over defaults. */
 export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: ObsidianSettings): VaultSettings {
@@ -37,7 +44,9 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
   const dailyFolder = folder(user.daily.folder ?? obsidian.daily?.folder ?? '');
   const exclude = [...user.exclude];
   if (obsidian.templatesFolder && folder(obsidian.templatesFolder)) exclude.push(`${folder(obsidian.templatesFolder)}/**`);
-  if (obsidian.daily?.template) exclude.push(obsidian.daily.template.endsWith('.md') ? obsidian.daily.template : `${obsidian.daily.template}.md`);
+  if (obsidian.daily?.template) exclude.push(noteFile(obsidian.daily.template));
+  const captureTemplate = user.captureTemplate ? folder(user.captureTemplate) || null : null;
+  if (captureTemplate) exclude.push(noteFile(captureTemplate));
   return {
     vaultDir,
     owner: user.owner,
@@ -45,7 +54,10 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     drawers: user.drawers === 'auto' ? 'auto' : user.drawers.map((d) => ({ ...d, folder: folder(d.folder) })),
     exclude,
     daily: dailyFormat ? { folder: dailyFolder, pathFormat: dailyFormat, locale: user.locale } : null,
+    dailyTemplate: obsidian.daily?.template ?? null,
     captureFolder: folder(user.captureFolder ?? obsidian.newNoteFolder ?? ''),
+    captureTemplate,
+    templateFormats: obsidian.templateFormats,
     shelves: user.shelves.map((s) => ({ ...s, folder: folder(s.folder) })),
     activity: user.activity,
     semanticSearch: user.semanticSearch ?? null,

@@ -2,5 +2,6 @@
   "vaultDir": "./vault",
   "owner": "Test",
   "daily": { "pathFormat": "YYYY/MMMM/DD-MM-YYYY" },
+  "captureTemplate": "Templates/Capture",
   "shelves": [{ "label": "Scheduled", "folder": "Writing/Scheduled", "dateFormat": "DD-MM-YYYY" }]
 }
