@@ -1,4 +1,6 @@
 export const fr = {
+  /** Locale of the interface itself, for displayed dates. File names use the vault's locale from the settings. */
+  locale: 'fr',
   meta: {
     title: 'Tiroir',
     description: 'Le tiroir de ton vault.',

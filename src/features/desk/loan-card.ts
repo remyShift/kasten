@@ -6,16 +6,15 @@ export interface LoanStamp {
   quiet: boolean;
 }
 
-/** One stamp per month for the loan card: the most recent `limit` months, quiet ones flagged. */
-export function loanStamps(months: { month: string; files: number }[], locale: string, limit: number): LoanStamp[] {
-  const recent = months.slice(-limit);
-  const busiest = Math.max(0, ...recent.map((m) => m.files));
-  return recent.map(({ month, files }) => {
-    const [year, monthNumber] = month.split('-').map(Number);
-    return {
-      label: formatDate(new Date(year, monthNumber - 1, 1), 'MMM', locale),
-      files,
-      quiet: files < busiest / 10,
-    };
-  });
+/** One stamp per calendar month, for the `count` months ending with today's month; quiet months flagged. */
+export function loanStamps(months: { month: string; files: number }[], locale: string, count: number, today: Date): LoanStamp[] {
+  const byMonth = new Map(months.map((m) => [m.month, m.files]));
+  const window = Array.from({ length: count }, (_, i) => new Date(today.getFullYear(), today.getMonth() - (count - 1 - i), 1));
+  const files = window.map((d) => byMonth.get(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) ?? 0);
+  const busiest = Math.max(0, ...files);
+  return window.map((d, i) => ({
+    label: formatDate(d, 'MMM', locale),
+    files: files[i],
+    quiet: busiest === 0 || files[i] < busiest / 10,
+  }));
 }

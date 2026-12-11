@@ -66,7 +66,6 @@ export async function DeskPage() {
           {data.daily && (
             <DailyCard
               today={today}
-              locale={settings.locale}
               exists={data.daily.exists}
               lastDate={data.daily.last?.date ?? null}
               href={obsidianOpenUri(settings.vaultDir, data.daily.exists ? data.daily.path : (data.daily.last?.path ?? data.daily.path))}
@@ -76,7 +75,7 @@ export async function DeskPage() {
         </div>
       </div>
 
-      <LoanCard months={data.months} locale={settings.locale} />
+      <LoanCard months={data.months} today={today} />
 
       <div className={styles.bottomGrid}>
         <PileCard notes={data.recent.map((n) => ({ ...n, ...note(n.path, n.drawer) }))} />

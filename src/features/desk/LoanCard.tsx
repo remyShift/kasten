@@ -4,10 +4,9 @@ import styles from './desk.module.css';
 
 const TILTS = ['-4deg', '3deg', '-2deg', '5deg', '-3deg', '2deg', '-5deg', '4deg', '-1deg', '3deg', '-3deg', '1deg'];
 
-export function LoanCard({ months, locale }: { months: { month: string; files: number }[]; locale: string }) {
-  const stamps = loanStamps(months, locale, 12);
-  if (stamps.length === 0) return null;
-  const year = Number(months[months.length - 1].month.slice(0, 4));
+export function LoanCard({ months, today }: { months: { month: string; files: number }[]; today: Date }) {
+  const stamps = loanStamps(months, fr.locale, 12, today);
+  const year = today.getFullYear();
   return (
     <section className={styles.kraft}>
       <div className={styles.kraftHead}>
