@@ -13,27 +13,37 @@ export interface Source {
 
 export const SNIPPET_LENGTH = 240;
 
-/** Markdown as it reads: link and embed syntax, emphasis, code, heading, list, quote and table marks dropped. */
+// Escaped marks and code are set aside while emphasis is removed, then put back as written.
+const ESCAPED = '\uE010';
+const CODE = '\uE011';
+
+/** Emphasis marks removed; `**` and `__` need text hugging them, `__` alone also needs word boundaries (dunder names stay). */
+function withoutEmphasis(text: string): string {
+  return text
+    .replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, '$1')
+    .replace(/(^|\W)__(?=\S)(.*?\s.*?)(?<=\S)__(?!\w)/g, '$1$2')
+    .replace(/(^|[^\w*])\*(?=\S)([^*]+?)(?<=\S)\*(?![\w*])/g, '$1$2')
+    .replace(/(^|\W)_(?=\S)([^_]+?)(?<=\S)_(?!\w)/g, '$1$2')
+    .replace(/~~(.+?)~~/g, '$1');
+}
+
+/** Markdown as it reads: link and embed syntax, emphasis, heading, list, quote and table marks dropped; code kept as written. */
 function plainText(markdown: string): string {
-  return markdown
+  const code: string[] = [];
+  const escaped: string[] = [];
+  const text = markdown
+    .replace(/\\([*_`\[\]\\])/g, (_m, c: string) => `${ESCAPED}${escaped.push(c) - 1}${ESCAPED}`)
+    .replace(/`([^`]*)`/g, (_m, c: string) => `${CODE}${code.push(c) - 1}${CODE}`)
     .replace(/!\[\[[^\]]*\]\]/g, ' ')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
-    .replace(/\[\[([^\]|#]*)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (_m, target: string, alias?: string) => alias || target)
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/!\[[^\]]*\]\((?:[^()]|\([^()]*\))*\)/g, ' ')
+    .replace(/\[\[([^\]|#]*)(?:#([^\]|]*))?(?:\|([^\]]*))?\]\]/g, (_m, target: string, heading?: string, alias?: string) => alias || target || heading || '')
+    .replace(/\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
     .split('\n')
-    .map((line) =>
-      /^\s*\|?\s*:?-{3,}/.test(line)
-        ? ''
-        : line
-            .replace(/^\s*(#{1,6}|>+|[-*+]|\d+[.)])\s+/, '')
-            .replace(/\|/g, ' '),
-    )
-    .join('\n')
-    .replace(/(\*\*|__)(.+?)\1/g, '$2')
-    .replace(/(^|[^\w*])\*(?!\s)([^*]+?)\*(?!\w)/g, '$1$2')
-    .replace(/(^|\W)_(?!\s)([^_]+?)_(?!\w)/g, '$1$2')
-    .replace(/~~(.+?)~~/g, '$1')
-    .replace(/`([^`]*)`/g, '$1');
+    .map((line) => (/^[\s|:-]*-[\s|:-]*$/.test(line) && line.includes('-') && /[|]|^\s*-{3,}\s*$/.test(line) ? '' : line.replace(/^\s*(#{1,6}|>+|[-*+]|\d+[.)])\s+/, '').replace(/\|/g, ' ')))
+    .join('\n');
+  return withoutEmphasis(text)
+    .replace(new RegExp(`${CODE}(\\d+)${CODE}`, 'g'), (_m, i: string) => code[Number(i)])
+    .replace(new RegExp(`${ESCAPED}(\\d+)${ESCAPED}`, 'g'), (_m, i: string) => escaped[Number(i)]);
 }
 
 function snippetOf(excerpt: string): string {
