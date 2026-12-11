@@ -50,6 +50,10 @@ export function drawerStats(db: Database.Database): { drawer: string | null; not
     .all() as { drawer: string | null; notes: number; words: number }[];
 }
 
+/** Marks around matched terms in snippets: private-use characters, so they never clash with the note's own text. */
+export const HIT_START = '\uE000';
+export const HIT_END = '\uE001';
+
 export function searchText(db: Database.Database, query: string, limit: number): (NoteRef & { snippet: string })[] {
   const match = query
     .split(/\s+/)
@@ -59,7 +63,7 @@ export function searchText(db: Database.Database, query: string, limit: number):
   if (!match) return [];
   return db
     .prepare(
-      `SELECT ${REF}, snippet(notes_fts, 2, '[', ']', '…', 12) AS snippet
+      `SELECT ${REF}, snippet(notes_fts, 2, '${HIT_START}', '${HIT_END}', '…', 12) AS snippet
        FROM notes_fts JOIN notes n ON n.path = notes_fts.path
        WHERE notes_fts MATCH ? ORDER BY bm25(notes_fts, 0.0, 10.0, 1.0) LIMIT ?`,
     )
