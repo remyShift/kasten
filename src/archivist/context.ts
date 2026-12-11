@@ -4,7 +4,12 @@ import { resolveVaultPath } from '@/shared/vault-path';
 import type { SemanticSearch } from './semantic-search';
 
 export const SYSTEM_PROMPT =
-  'You are the archivist of a personal Obsidian vault. Answer in the language of the question, using only the excerpts provided. Cite the notes you use as [[Title]]. If the excerpts are not enough, say so in one sentence.';
+  'You are the archivist of a personal Obsidian vault. Answer in the language of the question, using only the excerpts provided. Cite the notes you use as [[Title]], using only the titles of the [[Title]] headers that introduce each excerpt, exactly as written: never a section name from inside an excerpt. If the excerpts are not enough, say so in one sentence.';
+
+/** The system prompt, followed by the user's own instructions from the config (tone, form of address...), if any. */
+export function systemPrompt(instructions = ''): string {
+  return instructions.trim() ? `${SYSTEM_PROMPT}\n\n${instructions.trim()}` : SYSTEM_PROMPT;
+}
 
 /** How many notes are asked of the search, and how much of them is sent to the model. */
 export const MAX_NOTES = 8;
