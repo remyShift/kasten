@@ -48,7 +48,7 @@ export function buildGraph(files: SourceFile[], drawers: Drawer[]): Graph {
     });
     links.set(
       file.relativePath,
-      extractWikilinks(content).map((l) => ({ target: l.target, targetPath: resolve(l.target), embed: l.embed })),
+      extractWikilinks(content).map((l) => ({ target: l.target, targetPath: resolve(l.target, file.relativePath), embed: l.embed })),
     );
   }
   return { notes, links };

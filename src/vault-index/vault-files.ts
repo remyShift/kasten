@@ -11,7 +11,8 @@ export async function scanVaultFiles(vaultDir: string, exclude: string[]): Promi
     for (const entry of await readdir(dir, { withFileTypes: true })) {
       if (entry.name.startsWith('.')) continue;
       const full = join(dir, entry.name);
-      const rel = relative(vaultDir, full);
+      // NFC so paths match link targets typed in notes, whatever the file system stores.
+      const rel = relative(vaultDir, full).normalize('NFC');
       if (entry.isDirectory()) {
         if (!isExcluded(`${rel}/`)) await walk(full);
       } else if (entry.name.endsWith('.md') && !isExcluded(rel)) {

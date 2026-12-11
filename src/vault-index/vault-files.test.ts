@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { scanVaultFiles } from './vault-files';
@@ -23,3 +26,13 @@ describe('scanVaultFiles', () => {
     expect(files.map((f) => f.relativePath)).toContain('Templates/Daily.md');
   });
 });
+
+describe('scanVaultFiles and Unicode', () => {
+  it('returns paths in NFC even when the file system stores them decomposed', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tiroir-nfd-'));
+    writeFileSync(join(dir, 'Café.md'.normalize('NFD')), 'x');
+    const [file] = await scanVaultFiles(dir, []);
+    expect(file.relativePath).toBe('Café.md'.normalize('NFC'));
+  });
+});
+

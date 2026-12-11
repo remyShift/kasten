@@ -35,3 +35,29 @@ describe('createLinkResolver', () => {
     expect(resolve('diagram.png')).toBeNull();
   });
 });
+
+describe('createLinkResolver with paths relative to the linking note', () => {
+  const from = 'Knowledge/Architecture/CQRS.md';
+
+  it('resolves ./ and ../ against the folder of the linking note', () => {
+    expect(resolve('./Repository', from)).toBe('Knowledge/Architecture/Repository.md');
+    expect(resolve('../Blind spots', from)).toBe('Knowledge/Blind spots.md');
+  });
+
+  it('resolves a leading / from the vault root', () => {
+    expect(resolve('/Logs/Repository', from)).toBe('Logs/Repository.md');
+  });
+
+  it('returns null when a relative path leaves the vault or misses', () => {
+    expect(resolve('../../../Outside', from)).toBeNull();
+    expect(resolve('./Missing', from)).toBeNull();
+  });
+});
+
+describe('createLinkResolver and Unicode', () => {
+  it('matches decomposed file names with composed link targets', () => {
+    const nfd = 'Café.md'.normalize('NFD');
+    expect(createLinkResolver([nfd])('Café'.normalize('NFC'))).toBe('Café.md'.normalize('NFC'));
+  });
+});
+

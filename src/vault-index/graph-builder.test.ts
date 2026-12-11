@@ -24,3 +24,17 @@ describe('buildGraph', () => {
     ]);
   });
 });
+
+describe('buildGraph with relative links', () => {
+  it('resolves links relative to the linking note', () => {
+    const graph = buildGraph(
+      [
+        { relativePath: 'A/B/Note.md', raw: '[[../Other]]', mtimeMs: 1 },
+        { relativePath: 'A/Other.md', raw: '', mtimeMs: 1 },
+      ],
+      [],
+    );
+    expect(graph.links.get('A/B/Note.md')?.[0].targetPath).toBe('A/Other.md');
+  });
+});
+
