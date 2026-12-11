@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { watch } from 'chokidar';
 import { mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { autoDrawers, toDrawers, type Drawer } from './drawers';
 import { buildGraph } from './graph-builder';
 import { applyGraphSchema, replaceGraph } from './graph-store';
@@ -14,6 +14,30 @@ export function debounce(fn: () => void, ms: number): () => void {
     clearTimeout(timer);
     timer = setTimeout(fn, ms);
   };
+}
+
+/** Runs an async task one at a time; triggers that arrive while it runs collapse into a single rerun. */
+export function serialize(task: () => Promise<void>): () => void {
+  let running = false;
+  let pending = false;
+  async function run() {
+    running = true;
+    do {
+      pending = false;
+      await task();
+    } while (pending);
+    running = false;
+  }
+  return () => {
+    if (running) pending = true;
+    else void run();
+  };
+}
+
+/** Whether a watched path is hidden, judged only on its segments inside the vault (the vault itself may live under a dot-folder). */
+export function isHiddenInVault(vaultDir: string, absolutePath: string): boolean {
+  const rel = relative(vaultDir, absolutePath);
+  return rel !== '' && rel.split('/').some((segment) => segment.startsWith('.'));
 }
 
 export async function rebuildIndex(db: Database.Database, settings: VaultSettings): Promise<{ count: number; drawers: Drawer[] }> {
@@ -50,16 +74,17 @@ export async function startIndexing(): Promise<void> {
   holder[STATE_KEY] = state;
   console.log(`[tiroir] index ready: ${count} notes`);
 
-  const refresh = debounce(() => {
-    rebuildIndex(db, settings)
-      .then(({ drawers: next }) => {
-        state.drawers = next;
-      })
-      .catch((e) => console.error('[tiroir] rebuild failed', e));
-  }, 500);
+  const rebuild = serialize(async () => {
+    try {
+      state.drawers = (await rebuildIndex(db, settings)).drawers;
+    } catch (e) {
+      console.error('[tiroir] rebuild failed', e);
+    }
+  });
+  const refresh = debounce(rebuild, 500);
   watch(settings.vaultDir, {
     ignoreInitial: true,
-    ignored: (p: string) => p.split('/').some((segment) => segment.startsWith('.')),
+    ignored: (p: string) => isHiddenInVault(settings.vaultDir, p),
   }).on('all', (_event, path) => {
     if (path.endsWith('.md')) refresh();
   });

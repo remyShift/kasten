@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { debounce, rebuildIndex } from './index-service';
+import { debounce, isHiddenInVault, rebuildIndex, serialize } from './index-service';
 import { loadSettings } from '@/settings/settings';
 
 const CONFIG = fileURLToPath(new URL('../../test/fixtures/config.json', import.meta.url));
@@ -31,3 +31,30 @@ describe('debounce', () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('serialize', () => {
+  it('never runs two tasks at once and reruns once for changes that arrived meanwhile', async () => {
+    let finish: () => void = () => {};
+    const task = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const trigger = serialize(task);
+    trigger();
+    trigger();
+    trigger();
+    expect(task).toHaveBeenCalledTimes(1);
+    finish();
+    await vi.waitFor(() => expect(task).toHaveBeenCalledTimes(2));
+    finish();
+    await new Promise((r) => setTimeout(r, 10));
+    expect(task).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('isHiddenInVault', () => {
+  it('only looks at segments inside the vault', () => {
+    expect(isHiddenInVault('/home/me/.notes/vault', '/home/me/.notes/vault/Knowledge/CQRS.md')).toBe(false);
+    expect(isHiddenInVault('/home/me/.notes/vault', '/home/me/.notes/vault/.obsidian/app.json')).toBe(true);
+    expect(isHiddenInVault('/v', '/v/Knowledge/.draft.md')).toBe(true);
+    expect(isHiddenInVault('/v', '/v')).toBe(false);
+  });
+});
+
