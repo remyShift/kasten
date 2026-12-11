@@ -41,7 +41,7 @@ export const fr = {
     orphansStamp: (n: number) => `${n} ORPHELINES`,
     orphansText: (n: number) => `${n} fiches sans aucun ami. Adopte-en une ce matin, elle t'en sera reconnaissante.`,
     captured: (n: number) => `+ ${n} dans le dossier de capture`,
-    loanCard: (year: number) => `FICHE DE PRÊT · ${year}`,
+    loanCard: 'FICHE DE PRÊT · 12 DERNIERS MOIS',
     loanCaption: 'passages par mois · une fiche compte une fois par jour',
     pile: 'SUR LA PILE',
     mostCited: 'LES PLUS CITÉES',

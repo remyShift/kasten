@@ -6,11 +6,10 @@ const TILTS = ['-4deg', '3deg', '-2deg', '5deg', '-3deg', '2deg', '-5deg', '4deg
 
 export function LoanCard({ months, today }: { months: { month: string; files: number }[]; today: Date }) {
   const stamps = loanStamps(months, fr.locale, 12, today);
-  const year = today.getFullYear();
   return (
     <section className={styles.kraft}>
       <div className={styles.kraftHead}>
-        <span className="grotesk">{fr.desk.loanCard(year)}</span>
+        <span className="grotesk">{fr.desk.loanCard}</span>
         <span>{fr.desk.loanCaption}</span>
       </div>
       <div className={styles.loanScroll}>
