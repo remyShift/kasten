@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { noteView } from '@/features/note/note-data';
 import { backlinks, drawerStats, orphans, searchText } from './graph-queries';
-import { indexVault, type IndexedVault } from './temp-vault';
+import { indexVault, type IndexedVault } from '@/testing/temp-vault';
 
 const drawerOfNote = async ({ db, vaultDir }: IndexedVault, path: string) => (await noteView(db, vaultDir, path))?.drawer;
 const wordsIn = ({ db }: IndexedVault, drawer: string) => drawerStats(db).find((d) => d.drawer === drawer)?.words;

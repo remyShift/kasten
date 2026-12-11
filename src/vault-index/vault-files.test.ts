@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { noteView } from '@/features/note/note-data';
 import { backlinks, outgoing, searchText } from './graph-queries';
-import { indexFolder, indexVault, tempVault, type IndexedVault } from './temp-vault';
+import { indexFolder, indexVault, tempVault, type IndexedVault } from '@/testing/temp-vault';
 
 const isIndexed = async ({ db, vaultDir }: IndexedVault, path: string) => (await noteView(db, vaultDir, path)) !== null;
 

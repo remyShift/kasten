@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { VaultSettings } from '@/settings/settings';
 import { readVaultActivity } from './activity';
-import { indexFolder, indexVault, tempVault, writeFiles, type IndexedVault } from './temp-vault';
+import { indexFolder, indexVault, tempVault, writeFiles, type IndexedVault } from '@/testing/temp-vault';
 
 // Month totals of this activity (summed per month, oldest first) are covered by
 // src/features/registers/registers-data.test.ts, "sums the activity per month".

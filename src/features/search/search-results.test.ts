@@ -1,11 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { tempVault, type TempVault } from '../testing/temp-vault';
+import { indexVault, type IndexedVault } from '@/testing/temp-vault';
 import { searchResults } from './search-results';
 
-let vault: TempVault;
+let vault: IndexedVault;
 
 beforeAll(async () => {
-  vault = await tempVault({ 'K/Blind spots.md': 'Optimizing for writing [[time]] and write.' });
+  vault = await indexVault({ 'K/Blind spots.md': 'Optimizing for writing [[time]] and write.' });
 });
 
 describe('searchResults', () => {

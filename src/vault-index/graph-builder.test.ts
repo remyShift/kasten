@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { noteView, type NoteView } from '@/features/note/note-data';
 import { drawerStats, searchText } from './graph-queries';
-import { indexVault, type IndexedVault } from './temp-vault';
+import { indexVault, type IndexedVault } from '@/testing/temp-vault';
 
 let vault: IndexedVault;
 const view = async (path: string) => (await noteView(vault.db, vault.vaultDir, path)) as NoteView;

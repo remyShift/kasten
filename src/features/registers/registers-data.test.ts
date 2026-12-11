@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Drawer } from '@/vault-index/drawers';
 import { rebuildIndex } from '@/vault-index/index-service';
 import { loadSettings, type VaultSettings } from '@/settings/settings';
-import { tempVault } from '../testing/temp-vault';
+import { indexVault, TEMPLATES_FOLDER } from '@/testing/temp-vault';
 import { getRegistersData } from './registers-data';
 
 const CONFIG = fileURLToPath(new URL('../../../test/fixtures/config.json', import.meta.url));
@@ -64,7 +64,8 @@ describe('getRegistersData', () => {
   });
 
   it('leaves out of the missing notes the links to attachments and to excluded notes: they are no notes to write', async () => {
-    const vault = await tempVault({
+    const vault = await indexVault({
+      ...TEMPLATES_FOLDER,
       'Images/diagram.png': '',
       'Images/notes.txt': 'plain text',
       'Templates/Daily.md': '# {{date}}',

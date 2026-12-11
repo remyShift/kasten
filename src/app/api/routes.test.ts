@@ -211,6 +211,12 @@ describe('POST /api/drafts', () => {
     expect((await drafts.POST(new Request('http://127.0.0.1:3000/api/drafts', { method: 'POST', body: '{' }))).status).toBe(400);
     expect(existsSync(join(state.settings.vaultDir, 'Inbox', 'Answer.md'))).toBe(false);
   });
+
+  it('never replaces a note: a taken name answers 409, an unusable title 400', async () => {
+    expect((await drafts.POST(json('POST', '/api/drafts', { title: 'note', body: 'Replaced?' }))).status).toBe(409);
+    expect(readFileSync(join(state.settings.vaultDir, 'Inbox', 'Note.md'), 'utf8')).toBe('On disk');
+    expect((await drafts.POST(json('POST', '/api/drafts', { title: ' ?? ', body: 'x' }))).status).toBe(400);
+  });
 });
 
 describe('POST /api/daily/today', () => {

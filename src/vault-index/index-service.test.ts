@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadSettings } from '@/settings/settings';
 import { searchText } from './graph-queries';
 import { getIndex, getStartupError, rebuildIndex, serialize, startIndexing } from './index-service';
-import { settingsFor, tempVault, writeFiles } from './temp-vault';
+import { settingsFor, tempVault, writeFiles } from '@/testing/temp-vault';
 
 const CONFIG = fileURLToPath(new URL('../../test/fixtures/config.json', import.meta.url));
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

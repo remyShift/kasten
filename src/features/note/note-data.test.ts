@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadSettings, type VaultSettings } from '@/settings/settings';
 import { rebuildIndex } from '@/vault-index/index-service';
-import { tempVault } from '../testing/temp-vault';
+import { indexVault } from '@/testing/temp-vault';
 import { noteView } from './note-data';
 
 const CONFIG = fileURLToPath(new URL('../../../test/fixtures/config.json', import.meta.url));
@@ -32,12 +32,12 @@ describe('noteView', () => {
   });
 
   it('lists link targets that match no note, but not missing embeds', async () => {
-    const vault = await tempVault({ 'Inbox/idea.md': 'See [[Ghost]], [[Real]] and ![[missing.png]].', 'Real.md': 'here' });
+    const vault = await indexVault({ 'Inbox/idea.md': 'See [[Ghost]], [[Real]] and ![[missing.png]].', 'Real.md': 'here' });
     expect((await noteView(vault.db, vault.settings.vaultDir, 'Inbox/idea.md'))?.unresolved).toEqual(['Ghost']);
   });
 
   it('reads tags written as one string, split on commas and spaces', async () => {
-    const vault = await tempVault({ 'Tagged.md': '---\ntags: a, b c\n---\nBody' });
+    const vault = await indexVault({ 'Tagged.md': '---\ntags: a, b c\n---\nBody' });
     expect((await noteView(vault.db, vault.settings.vaultDir, 'Tagged.md'))?.tags).toEqual(['a', 'b', 'c']);
   });
 

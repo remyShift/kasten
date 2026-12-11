@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Drawer } from '@/vault-index/drawers';
-import { tempVault } from '../testing/temp-vault';
+import { indexVault } from '@/testing/temp-vault';
 import { getDeskData } from './desk-data';
 import { rebuildIndex } from '@/vault-index/index-service';
 import { loadSettings, type VaultSettings } from '@/settings/settings';
@@ -57,8 +57,8 @@ describe('getDeskData', () => {
   it('lists the four notes modified last, the most recent first', async () => {
     const day = (d: number) => new Date(2026, 11, d);
     const notes = ['Oldest', 'Newest', 'Middle', 'Older', 'Newer'];
-    const vault = await tempVault(Object.fromEntries(notes.map((n) => [`${n}.md`, n])), {
-      modified: { 'Oldest.md': day(1), 'Older.md': day(2), 'Middle.md': day(3), 'Newer.md': day(4), 'Newest.md': day(5) },
+    const vault = await indexVault(Object.fromEntries(notes.map((n) => [`${n}.md`, n])), {}, {
+      'Oldest.md': day(1), 'Older.md': day(2), 'Middle.md': day(3), 'Newer.md': day(4), 'Newest.md': day(5),
     });
     const data = getDeskData(vault.db, vault.settings, { today, activity, drawers: vault.drawers });
     expect(data.recent.map((n) => n.title)).toEqual(['Newest', 'Newer', 'Middle', 'Older']);

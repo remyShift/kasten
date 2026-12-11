@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { backlinks, drawerStats, HIT_END, HIT_START, hubs, neighbourhood, noIncoming, orphans, outgoing, searchAnyWord, searchText } from './graph-queries';
-import { indexVault } from './temp-vault';
+import { indexVault } from '@/testing/temp-vault';
 
 const K = 'Knowledge/';
 let db: Database.Database;

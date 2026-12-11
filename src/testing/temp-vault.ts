@@ -1,12 +1,15 @@
 import Database from 'better-sqlite3';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { loadSettings, type VaultSettings } from '@/settings/settings';
-import { rebuildIndex, type RebuildResult } from './index-service';
+import { rebuildIndex, type RebuildResult } from '@/vault-index/index-service';
 
 /** Vault-relative path to file content. */
-export type VaultFiles = Record<string, string>;
+export type VaultFiles = Record<string, string | Buffer>;
+
+/** An Obsidian setting that makes `Templates/` the templates folder, so the index leaves it out. */
+export const TEMPLATES_FOLDER: VaultFiles = { '.obsidian/templates.json': JSON.stringify({ folder: 'Templates' }) };
 
 /** Writes files into a folder, creating the folders they sit in. */
 export function writeFiles(dir: string, files: VaultFiles): void {
@@ -38,9 +41,11 @@ export interface IndexedVault extends RebuildResult {
   rebuild: () => Promise<RebuildResult>;
 }
 
-/** Writes a vault, loads its settings and indexes it in memory. */
-export function indexVault(files: VaultFiles, config: Record<string, unknown> = {}): Promise<IndexedVault> {
-  return indexFolder(tempVault(files), config);
+/** Writes a vault, loads its settings and indexes it in memory. `modified` sets when files were last changed. */
+export function indexVault(files: VaultFiles, config: Record<string, unknown> = {}, modified: Record<string, Date> = {}): Promise<IndexedVault> {
+  const vaultDir = tempVault(files);
+  for (const [path, date] of Object.entries(modified)) utimesSync(join(vaultDir, path), date, date);
+  return indexFolder(vaultDir, config);
 }
 
 /** Loads the settings of an existing vault folder and indexes it in memory. */
