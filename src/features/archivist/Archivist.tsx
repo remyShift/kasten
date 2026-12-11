@@ -29,7 +29,7 @@ export interface PastQuestion {
 }
 
 type Status = 'idle' | 'searching' | 'writing' | 'done' | 'error' | 'stopped';
-type Filing = { state: 'editing' } | { state: 'sending' } | { state: 'filed'; path: string; href: string } | { state: 'failed'; message: string };
+type Filing = { state: 'editing' } | { state: 'sending' } | { state: 'filed'; path: string; href: string } | { state: 'failed'; status: number | null };
 
 interface Props {
   modes: string[];
@@ -58,7 +58,9 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
   const [sources, setSources] = useState<Source[]>(entry?.sources ?? []);
   const [links, setLinks] = useState<Record<string, string>>(entry?.links ?? {});
   const [error, setError] = useState('');
-  const [history, setHistory] = useState(initialHistory);
+  // Questions asked here since the page came from the server; the server's list wins once it has them, in the current language.
+  const [askedHere, setAskedHere] = useState<Omit<PastQuestion, 'when'>[]>([]);
+  const history = [...askedHere.filter((a) => !initialHistory.some((h) => h.id === a.id)).map((a) => ({ ...a, when: t.archivist.justNow })), ...initialHistory];
   const [draft, setDraft] = useState<Draft | null>(null);
   const [filing, setFiling] = useState<Filing>({ state: 'editing' });
   const running = useRef<AbortController | null>(null);
@@ -93,7 +95,7 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
           setSources(event.sources);
           setLinks(event.links);
           setStatus('done');
-          setHistory((h) => [{ id: event.historyId, question: text, mode: withMode, when: t.archivist.justNow }, ...h]);
+          setAskedHere((h) => [{ id: event.historyId, question: text, mode: withMode }, ...h]);
           // Rereading the page shows this answer instead of asking again.
           window.history.replaceState(null, '', `/archivist?h=${event.historyId}`);
         } else {
@@ -126,8 +128,7 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
       const { path, href } = (await response.json()) as { path: string; href: string };
       setFiling({ state: 'filed', path, href });
     } else {
-      const message = response?.status === 409 ? t.archivist.exists : response?.status === 400 ? t.archivist.invalidTitle : t.archivist.fileFailed;
-      setFiling({ state: 'failed', message });
+      setFiling({ state: 'failed', status: response?.status ?? null });
     }
   }
 
@@ -251,7 +252,7 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
               )}
               {filing.state === 'failed' && (
                 <p role="alert" className={styles.error}>
-                  {filing.message}
+                  {filing.status === 409 ? t.archivist.exists : filing.status === 400 ? t.archivist.invalidTitle : t.archivist.fileFailed}
                 </p>
               )}
             </form>

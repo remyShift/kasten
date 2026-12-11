@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { resolveVaultPath } from './vault-path';
 
-const vault = mkdtempSync(join(tmpdir(), 'tiroir-vault-'));
+const vault = mkdtempSync(join(tmpdir(), 'kasten-vault-'));
 mkdirSync(join(vault, 'Knowledge'));
 writeFileSync(join(vault, 'Knowledge', 'CQRS.md'), 'x');
-const outside = mkdtempSync(join(tmpdir(), 'tiroir-outside-'));
+const outside = mkdtempSync(join(tmpdir(), 'kasten-outside-'));
 writeFileSync(join(outside, 'secret.md'), 'x');
 symlinkSync(outside, join(vault, 'Escape'));
 

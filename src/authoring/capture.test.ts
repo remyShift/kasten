@@ -10,7 +10,7 @@ let vault: string;
 let settings: CaptureSettings;
 
 beforeEach(() => {
-  vault = mkdtempSync(join(tmpdir(), 'tiroir-capture-'));
+  vault = mkdtempSync(join(tmpdir(), 'kasten-capture-'));
   mkdirSync(join(vault, 'Models'));
   writeFileSync(join(vault, 'Models', 'Capture.md'), '---\ncreated: {{date}} {{time}}\n---\n# {{title}}\n');
   settings = {

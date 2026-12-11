@@ -7,7 +7,7 @@ import { useMessages } from '@/shared/i18n/I18nProvider';
 import { filingError } from './filing';
 import styles from './capture.module.css';
 
-type Filing = { state: 'idle' } | { state: 'sending' } | { state: 'filed'; path: string; href: string } | { state: 'failed'; message: string };
+type Filing = { state: 'idle' } | { state: 'sending' } | { state: 'filed'; path: string; href: string } | { state: 'failed'; status: number | null };
 
 /** The header's "+ nouvelle fiche": a title and a text, filed into the Capture folder. */
 export function CaptureDialog({ className }: { className: string }) {
@@ -39,7 +39,7 @@ export function CaptureDialog({ className }: { className: string }) {
       setText('');
       router.refresh();
     } else {
-      setFiling({ state: 'failed', message: filingError(response?.status ?? null, t) });
+      setFiling({ state: 'failed', status: response?.status ?? null });
     }
   }
 
@@ -69,7 +69,7 @@ export function CaptureDialog({ className }: { className: string }) {
           )}
           {filing.state === 'failed' && (
             <p role="alert" className={styles.message}>
-              {filing.message}
+              {filingError(filing.status, t)}
             </p>
           )}
           <div className={styles.actions}>

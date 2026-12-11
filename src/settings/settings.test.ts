@@ -24,7 +24,7 @@ interface Setup {
 
 /** A temporary config file and the vault next to it; returns the config path. */
 function setup({ config = {}, obsidian, notes = {} }: Setup = {}): string {
-  const root = mkdtempSync(join(tmpdir(), 'tiroir-settings-'));
+  const root = mkdtempSync(join(tmpdir(), 'kasten-settings-'));
   const vault = join(root, 'vault');
   mkdirSync(vault);
   for (const [name, content] of Object.entries(obsidian ?? {})) {
@@ -56,28 +56,28 @@ describe('where the vault is', () => {
     expect((await loadSettings(configPath)).vaultDir).toBe(vaultOf(configPath));
   });
 
-  it('reads the config named by TIROIR_CONFIG when no path is given', async () => {
+  it('reads the config named by KASTEN_CONFIG when no path is given', async () => {
     const configPath = setup({ config: { owner: 'From env' } });
-    const previous = process.env.TIROIR_CONFIG;
-    process.env.TIROIR_CONFIG = configPath;
+    const previous = process.env.KASTEN_CONFIG;
+    process.env.KASTEN_CONFIG = configPath;
     try {
       expect((await loadSettings()).owner).toBe('From env');
     } finally {
-      if (previous === undefined) delete process.env.TIROIR_CONFIG;
-      else process.env.TIROIR_CONFIG = previous;
+      if (previous === undefined) delete process.env.KASTEN_CONFIG;
+      else process.env.KASTEN_CONFIG = previous;
     }
   });
 
-  it('keeps what it cannot rebuild in TIROIR_DATA_DIR, else under the home directory', () => {
-    const previous = process.env.TIROIR_DATA_DIR;
+  it('keeps what it cannot rebuild in KASTEN_DATA_DIR, else under the home directory', () => {
+    const previous = process.env.KASTEN_DATA_DIR;
     try {
-      process.env.TIROIR_DATA_DIR = '/tmp/tiroir-data';
-      expect(dataDir()).toBe('/tmp/tiroir-data');
-      delete process.env.TIROIR_DATA_DIR;
+      process.env.KASTEN_DATA_DIR = '/tmp/kasten-data';
+      expect(dataDir()).toBe('/tmp/kasten-data');
+      delete process.env.KASTEN_DATA_DIR;
       expect(dataDir().startsWith(homedir())).toBe(true);
-      expect(dataDir()).toMatch(/\.local\/share\/tiroir$/);
+      expect(dataDir()).toMatch(/\.local\/share\/kasten$/);
     } finally {
-      if (previous !== undefined) process.env.TIROIR_DATA_DIR = previous;
+      if (previous !== undefined) process.env.KASTEN_DATA_DIR = previous;
     }
   });
 });
@@ -285,12 +285,12 @@ describe('a broken config', () => {
   });
 
   it('names the config file when it does not exist', async () => {
-    await expect(loadSettings('/nonexistent/tiroir/config.json')).rejects.toThrow('/nonexistent/tiroir/config.json');
+    await expect(loadSettings('/nonexistent/kasten/config.json')).rejects.toThrow('/nonexistent/kasten/config.json');
   });
 });
 
 describe('archivist options', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'tiroir-archivist-options-'));
+  const dir = mkdtempSync(join(tmpdir(), 'kasten-archivist-options-'));
   mkdirSync(join(dir, 'vault'));
   const local = { url: 'http://127.0.0.1:11434/v1/chat/completions', model: 'qwen' };
   const load = async (archivist: object) => {

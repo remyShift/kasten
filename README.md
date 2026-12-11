@@ -1,4 +1,4 @@
-# Tiroir
+# Kasten
 
 A local companion to an Obsidian vault. It reads the vault, shows it as a drawer of index cards (a morning desk, folders, a corkboard graph, statistics) and answers questions about it through an archivist backed by a local model or Claude.
 
@@ -13,12 +13,12 @@ The app knows nothing about a specific vault: everything vault-specific lives in
 
 ```bash
 pnpm install
-mkdir -p ~/.config/tiroir
-cp config.example.json ~/.config/tiroir/config.json   # then edit vaultDir and the rest
+mkdir -p ~/.config/kasten
+cp config.example.json ~/.config/kasten/config.json   # then edit vaultDir and the rest
 pnpm dev
 ```
 
-`TIROIR_CONFIG` overrides the config path, `TIROIR_CACHE_DIR` the index location (default `~/.cache/tiroir`), `TIROIR_DATA_DIR` where the archivist's history is kept (default `~/.local/share/tiroir`).
+`KASTEN_CONFIG` overrides the config path, `KASTEN_CACHE_DIR` the index location (default `~/.cache/kasten`), `KASTEN_DATA_DIR` where the archivist's history is kept (default `~/.local/share/kasten`).
 
 ## Configuration
 

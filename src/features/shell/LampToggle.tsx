@@ -20,7 +20,7 @@ export function LampToggle() {
     if (dark) delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = 'dark';
     try {
-      localStorage.setItem('tiroir.theme', dark ? 'light' : 'dark');
+      localStorage.setItem('kasten.theme', dark ? 'light' : 'dark');
     } catch {}
   }
 

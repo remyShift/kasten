@@ -17,7 +17,7 @@ const FAKE_CLAUDE = fileURLToPath(new URL('../../../../test/fixtures/archivist/f
 const FAKE_MCP = fileURLToPath(new URL('../../../../test/fixtures/mcp/fake-search-server.mjs', import.meta.url));
 
 // The history lives in the data dir: point it at a fresh folder before the route opens it.
-process.env.TIROIR_DATA_DIR = mkdtempSync(join(tmpdir(), 'tiroir-archivist-data-'));
+process.env.KASTEN_DATA_DIR = mkdtempSync(join(tmpdir(), 'kasten-archivist-data-'));
 
 let index: { db: Database.Database; settings: VaultSettings };
 vi.mock('@/vault-index/index-service', async (importOriginal) => ({
@@ -250,7 +250,7 @@ describe('POST /api/archivist', () => {
     it('ends quietly, saves nothing and stops claude when the request is closed', async () => {
       await vault(KNOWLEDGE);
       const before = newestSaved();
-      const pidFile = join(mkdtempSync(join(tmpdir(), 'tiroir-claude-')), 'pid');
+      const pidFile = join(mkdtempSync(join(tmpdir(), 'kasten-claude-')), 'pid');
       process.env.FAKE_CLAUDE_PID_FILE = pidFile;
       const controller = new AbortController();
       const events: ArchivistEvent[] = [];
@@ -270,7 +270,7 @@ describe('POST /api/archivist', () => {
 
     it('stops claude when the response stream is cancelled', async () => {
       await vault(KNOWLEDGE);
-      const pidFile = join(mkdtempSync(join(tmpdir(), 'tiroir-claude-')), 'pid');
+      const pidFile = join(mkdtempSync(join(tmpdir(), 'kasten-claude-')), 'pid');
       process.env.FAKE_CLAUDE_PID_FILE = pidFile;
       const before = newestSaved();
       try {
@@ -347,7 +347,7 @@ describe('POST /api/archivist', () => {
 
     it('skips a note deleted since indexing, and one replaced by a link out of the vault', async () => {
       const settings = await vault({ 'Gone.md': 'ghost one', 'Escaped.md': 'ghost two', 'Kept.md': 'ghost three' });
-      const outside = mkdtempSync(join(tmpdir(), 'tiroir-outside-'));
+      const outside = mkdtempSync(join(tmpdir(), 'kasten-outside-'));
       writeFileSync(join(outside, 'secret.md'), 'ghost secret');
       unlinkSync(join(settings.vaultDir, 'Gone.md'));
       rmSync(join(settings.vaultDir, 'Escaped.md'));

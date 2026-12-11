@@ -35,7 +35,7 @@ describe('createMcpSemanticSearch', () => {
 
   it('gives up on a slow server without retrying or starting another one', async () => {
     const server = fileURLToPath(new URL('../../test/fixtures/mcp/fake-search-server.mjs', import.meta.url));
-    const pidFile = join(await mkdtemp(join(tmpdir(), 'tiroir-mcp-')), 'pids');
+    const pidFile = join(await mkdtemp(join(tmpdir(), 'kasten-mcp-')), 'pids');
     const search = createMcpSemanticSearch(
       { command: process.execPath, args: [server, '--slow', '--pid-file', pidFile], tool: 'search', queryArgument: 'query', limitArgument: 'limit' },
       () => notes,

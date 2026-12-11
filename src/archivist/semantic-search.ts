@@ -38,7 +38,7 @@ export function notePathsInText(text: string, notePaths: string[]): string[] {
 }
 
 // One connection per configured server for the whole process (Next bundles routes separately, hence globalThis).
-const CLIENTS_KEY = Symbol.for('tiroir.mcp-clients');
+const CLIENTS_KEY = Symbol.for('kasten.mcp-clients');
 const holder = globalThis as typeof globalThis & { [CLIENTS_KEY]?: Map<string, Promise<Client>> };
 const clients = (holder[CLIENTS_KEY] ??= new Map());
 
@@ -51,7 +51,7 @@ function connect(config: McpSearch): Promise<Client> {
   let client = clients.get(key);
   if (!client) {
     const pending = (async () => {
-      const c = new Client({ name: 'tiroir', version: '0.1.0' });
+      const c = new Client({ name: 'kasten', version: '0.1.0' });
       // A server that exits must not stay cached: the next search starts a new one.
       c.onclose = () => {
         if (clients.get(key) === pending) clients.delete(key);

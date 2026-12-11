@@ -40,7 +40,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# tiroir: local-only files (personal data never goes in the repository)
+# kasten: local-only files (personal data never goes in the repository)
 *.local.md
 *.local.json
 /.cache-e2e/

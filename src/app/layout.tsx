@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Applied before paint so a dark preference does not flash the light theme.
-const themeScript = `try{if(localStorage.getItem('tiroir.theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}`;
+const themeScript = `try{if(localStorage.getItem('kasten.theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}`;
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const language = await getLanguage();

@@ -2,7 +2,7 @@ export const fr = {
   /** Locale of the interface itself, for displayed dates and numbers. File names use the vault's locale from the settings. */
   locale: 'fr',
   meta: {
-    title: 'Tiroir',
+    title: 'Kasten',
     description: 'Le tiroir de ton vault.',
   },
   /** Display formats (dayjs tokens), in the order the language writes dates. */
@@ -32,7 +32,7 @@ export const fr = {
   },
   setup: {
     title: 'Le tiroir est vide.',
-    body: "Je n'ai pas pu ouvrir le vault. Vérifie ~/.config/tiroir/config.json (modèle : config.example.json), puis relance le site. Le détail :",
+    body: "Je n'ai pas pu ouvrir le vault. Vérifie ~/.config/kasten/config.json (modèle : config.example.json), puis relance le site. Le détail :",
   },
   desk: {
     askLabel: "FICHE QUESTION · POUR L'ARCHIVISTE",

@@ -1,4 +1,4 @@
-# Tiroir
+# Kasten
 
 A local companion to an Obsidian vault: it reads the vault, shows it as a drawer of index cards, and answers questions about it.
 

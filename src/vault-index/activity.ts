@@ -80,7 +80,7 @@ const SYSTEM_GIT: GitReaders = { head: readGitHead, log: (dir) => readGitActivit
 // A vault with auto-commits can hold tens of thousands of commits: read the history once per commit, not per page.
 // The read itself is kept, not only its result: pages asked together share it, and a history too slow to read
 // is not tried again (pages count modification times) until the vault gets a new commit.
-const CACHE_KEY = Symbol.for('tiroir.git-activity');
+const CACHE_KEY = Symbol.for('kasten.git-activity');
 const holder = globalThis as typeof globalThis & { [CACHE_KEY]?: Map<string, { head: string; days: Promise<Map<string, number> | null> }> };
 const cache = (holder[CACHE_KEY] ??= new Map());
 

@@ -7,7 +7,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 export const en: Messages = {
   locale: 'en',
   meta: {
-    title: 'Tiroir',
+    title: 'Kasten',
     description: 'The drawer your vault lives in.',
   },
   dates: {
@@ -36,7 +36,7 @@ export const en: Messages = {
   },
   setup: {
     title: 'The drawer is empty.',
-    body: "I couldn't open the vault. Check ~/.config/tiroir/config.json (template: config.example.json), then restart the site. The details:",
+    body: "I couldn't open the vault. Check ~/.config/kasten/config.json (template: config.example.json), then restart the site. The details:",
   },
   desk: {
     askLabel: 'QUESTION CARD · FOR THE ARCHIVIST',

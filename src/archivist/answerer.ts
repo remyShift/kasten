@@ -93,7 +93,7 @@ export function createClaudeAnswerer({ model, command, instructions = '' }: { mo
   return {
     async *answer(context, signal) {
       signal.throwIfAborted();
-      const cwd = await mkdtemp(join(tmpdir(), 'tiroir-archivist-'));
+      const cwd = await mkdtemp(join(tmpdir(), 'kasten-archivist-'));
       const env = { ...process.env };
       delete env.ANTHROPIC_API_KEY;
       const args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--model', model];

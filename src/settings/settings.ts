@@ -75,16 +75,16 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
 }
 
 export function defaultConfigPath(): string {
-  return process.env.TIROIR_CONFIG ?? join(homedir(), '.config', 'tiroir', 'config.json');
+  return process.env.KASTEN_CONFIG ?? join(homedir(), '.config', 'kasten', 'config.json');
 }
 
 export function cacheDir(): string {
-  return process.env.TIROIR_CACHE_DIR ?? join(homedir(), '.cache', 'tiroir');
+  return process.env.KASTEN_CACHE_DIR ?? join(homedir(), '.cache', 'kasten');
 }
 
 /** Where the app keeps what it cannot rebuild from the vault, such as the archivist's history. */
 export function dataDir(): string {
-  return process.env.TIROIR_DATA_DIR ?? join(homedir(), '.local', 'share', 'tiroir');
+  return process.env.KASTEN_DATA_DIR ?? join(homedir(), '.local', 'share', 'kasten');
 }
 
 /** Loads the user config (a relative vaultDir is resolved against the config file) and merges Obsidian settings. */

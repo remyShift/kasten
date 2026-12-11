@@ -28,6 +28,12 @@ describe('resolveLanguage', () => {
     expect(resolveLanguage(undefined, 'fr;q=0,en;q=0.5')).toBe('en');
   });
 
+  it('reads the q parameter whatever its case, and keeps qualities between 0 and 1', () => {
+    expect(resolveLanguage(undefined, 'fr;Q=0, en;q=0.5')).toBe('en');
+    expect(resolveLanguage(undefined, 'en;q=7, fr;q=1')).toBe('en');
+    expect(resolveLanguage(undefined, 'fr;q=-1, en;q=0.1')).toBe('en');
+  });
+
   it('defaults to English when neither the cookie nor the browser says French', () => {
     expect(resolveLanguage(undefined, null)).toBe('en');
     expect(resolveLanguage(undefined, '')).toBe('en');

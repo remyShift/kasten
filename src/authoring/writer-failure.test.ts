@@ -19,7 +19,7 @@ const { createNote } = await import('./writer');
 
 describe('createNote on a failing disk', () => {
   it('leaves no partial temporary file in the vault', async () => {
-    const vault = mkdtempSync(join(tmpdir(), 'tiroir-writer-fail-'));
+    const vault = mkdtempSync(join(tmpdir(), 'kasten-writer-fail-'));
     mkdirSync(join(vault, 'Inbox'));
     await expect(createNote(vault, 'Inbox/Answer.md', 'Body')).rejects.toThrow(/ENOSPC/);
     expect(readdirSync(join(vault, 'Inbox'))).toEqual([]);
@@ -30,7 +30,7 @@ describe('updateNote on a failing disk', () => {
   it('leaves the note untouched and no partial temporary file', async () => {
     const { contentVersion, updateNote } = await import('./writer');
     const { readFileSync, writeFileSync } = await import('node:fs');
-    const vault = mkdtempSync(join(tmpdir(), 'tiroir-update-fail-'));
+    const vault = mkdtempSync(join(tmpdir(), 'kasten-update-fail-'));
     mkdirSync(join(vault, 'Inbox'));
     writeFileSync(join(vault, 'Inbox', 'Note.md'), 'Before');
     await expect(updateNote(vault, 'Inbox/Note.md', 'After', contentVersion('Before'))).rejects.toThrow(/ENOSPC/);
