@@ -31,10 +31,15 @@ pnpm dev
 | `exclude` | Glob patterns of notes to ignore | Obsidian's templates |
 | `daily` | `{ folder, pathFormat }` for daily notes, in Obsidian date tokens | Periodic Notes or Daily notes settings |
 | `captureFolder` | Where captures and accepted drafts land | Obsidian's new note folder |
+| `captureTemplate` | Vault path of a template (Obsidian's `{{title}}`, `{{date}}`, `{{time}}` syntax) that captures and accepted drafts start from; the text follows it after a blank line | none |
 | `shelves` | Lists shown on the desk: `{ label, folder, dateFormat }` | none |
 | `activity` | `auto`, `git` (read-only `git log`) or `mtime` | `auto` |
 | `semanticSearch` | An MCP server exposing a search tool that returns text mentioning note paths: `{ command, args, tool, queryArgument, limitArgument }` (argument names default to `query` and `limit`) | disabled |
 | `archivist` | How the archivist answers: `defaultMode` (`search`, `local` or `claude`), `local: { url, model }` for any OpenAI-compatible chat completions endpoint, `claude: { model, command }` for `claude -p` on your own subscription (`command` defaults to `claude`). A mode without its block is not offered; `search` only shows the notes found, without a model | `search` only |
+
+## Writing to the vault
+
+The app writes only on an explicit action: a capture from the header, an accepted archivist draft, today's daily note from the desk, or an edit saved from a note page. New daily notes start from the template set in Obsidian's Daily notes (or Periodic Notes) settings and fill it as the Daily notes plugin does: `{{date}}` and `{{title}}` are the note's name (when the daily format includes folders, such as `YYYY/MMMM/YYYY-MM-DD`, only its last segment is used, so no folder path ends up in the note), `{{time}}` is `HH:mm`, `{{date:FORMAT}}` formats the note's date, and `{{yesterday}}`, `{{tomorrow}}`, `{{date+1d:FORMAT}}` or `{{date-1w:FORMAT}}` shift it. The capture template follows the Templates plugin instead: `{{date}}` and `{{time}}` use the formats of Obsidian's Templates settings. An edit is refused when the note changed on disk since it was opened (see `docs/adr/0007-edit-conflicts.md`): reload the note or copy your text, nothing is merged.
 
 ## Development
 

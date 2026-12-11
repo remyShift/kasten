@@ -23,6 +23,17 @@ _Avoid_: journal entry, day note
 A list of the **Notes** of one folder, shown on the **Desk**; a **Note** on a **Shelf** whose name starts with a past date is overdue.
 _Avoid_: queue, watchlist
 
+**Version**:
+The fingerprint of a **Note**'s content as read; an edit is saved only if the **Note** still has the **Version** it was read at.
+_Avoid_: revision, etag
+
+**Template**:
+A **Note** whose variables (`{{title}}`, `{{date}}`, `{{time}}`) are filled in, in Obsidian's syntax, to start a new **Note**: the daily template for a **Daily note**, the capture template for a quick capture or a **Draft**.
+
+**Capture**:
+A **Note** written quickly from the app, title and text, into the **Capture folder**.
+_Avoid_: quick note, fleeting note
+
 **Capture folder**:
 The folder where quick captures and accepted **Drafts** land.
 _Avoid_: inbox (unless the user's own folder is called that)

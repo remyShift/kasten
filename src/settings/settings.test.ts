@@ -14,13 +14,27 @@ describe('readObsidianSettings', () => {
     expect(await readObsidianSettings(`${FIXTURES}vault`)).toEqual({
       daily: { folder: 'Journal', format: 'DD-MM-YYYY', template: 'Templates/Daily.md' },
       templatesFolder: 'Templates',
+      templateFormats: { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' },
       newNoteFolder: 'Inbox',
       strictLineBreaks: false,
     });
   });
 
+  it("reads the date and time formats of Obsidian's Templates plugin", async () => {
+    const vault = mkdtempSync(join(tmpdir(), 'tiroir-templates-'));
+    mkdirSync(join(vault, '.obsidian'));
+    writeFileSync(join(vault, '.obsidian', 'templates.json'), JSON.stringify({ folder: 'T', dateFormat: 'DD/MM/YYYY', timeFormat: 'HH[h]mm' }));
+    expect((await readObsidianSettings(vault)).templateFormats).toEqual({ dateFormat: 'DD/MM/YYYY', timeFormat: 'HH[h]mm' });
+  });
+
   it('returns empty settings for a folder that is not an Obsidian vault', async () => {
-    expect(await readObsidianSettings(FIXTURES)).toEqual({ daily: null, templatesFolder: null, newNoteFolder: null, strictLineBreaks: false });
+    expect(await readObsidianSettings(FIXTURES)).toEqual({
+      daily: null,
+      templatesFolder: null,
+      templateFormats: { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' },
+      newNoteFolder: null,
+      strictLineBreaks: false,
+    });
   });
 });
 
@@ -43,7 +57,14 @@ describe('readObsidianSettings, older formats', () => {
 });
 
 describe('resolveSettings', () => {
-  const obsidian = { daily: { folder: 'Journal', format: 'DD-MM-YYYY', template: null }, templatesFolder: null, newNoteFolder: null, strictLineBreaks: true };
+  const templateFormats = { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' };
+  const obsidian = {
+    daily: { folder: 'Journal', format: 'DD-MM-YYYY', template: null },
+    templatesFolder: null,
+    templateFormats,
+    newNoteFolder: null,
+    strictLineBreaks: true,
+  };
 
   it('lets the user config override Obsidian settings', () => {
     const user = userConfigSchema.parse({ vaultDir: '.', daily: { folder: 'Days', pathFormat: 'YYYY/DD-MM-YYYY' } });
@@ -70,6 +91,22 @@ describe('resolveSettings', () => {
     expect(settings.shelves[0].folder).toBe('Writing/Next');
   });
 
+  it("keeps Obsidian's daily template and template formats", () => {
+    const user = userConfigSchema.parse({ vaultDir: '.' });
+    const settings = resolveSettings(user, '/v', { ...obsidian, daily: { ...obsidian.daily, template: 'Templates/Day' }, templateFormats: { dateFormat: 'L', timeFormat: 'LT' } });
+    expect(settings.dailyTemplate).toBe('Templates/Day');
+    expect(settings.templateFormats).toEqual({ dateFormat: 'L', timeFormat: 'LT' });
+    expect(resolveSettings(user, '/v', obsidian).dailyTemplate).toBeNull();
+  });
+
+  it('takes the capture template from the user config, normalized and kept out of the index', () => {
+    const user = userConfigSchema.parse({ vaultDir: '.', captureTemplate: '/Models/Capture' });
+    const settings = resolveSettings(user, '/v', obsidian);
+    expect(settings.captureTemplate).toBe('Models/Capture');
+    expect(settings.exclude).toContain('Models/Capture.md');
+    expect(resolveSettings(userConfigSchema.parse({ vaultDir: '.' }), '/v', obsidian).captureTemplate).toBeNull();
+  });
+
   it("follows Obsidian's line break setting", () => {
     const user = userConfigSchema.parse({ vaultDir: '.' });
     expect(resolveSettings(user, '/v', obsidian).strictLineBreaks).toBe(true);
@@ -91,8 +128,9 @@ describe('loadSettings', () => {
   it('resolves the vault next to the config file and excludes templates', async () => {
     const settings = await loadSettings(`${FIXTURES}config.json`);
     expect(settings.vaultDir).toBe(`${FIXTURES}vault`);
-    expect(settings.exclude).toEqual(['Templates/**', 'Templates/Daily.md']);
+    expect(settings.exclude).toEqual(['Templates/**', 'Templates/Daily.md', 'Templates/Capture.md']);
     expect(settings.captureFolder).toBe('Inbox');
+    expect(settings.captureTemplate).toBe('Templates/Capture');
     expect(settings.drawers).toBe('auto');
     expect(settings.strictLineBreaks).toBe(false);
     expect(settings.semanticSearch).toBeNull();
@@ -101,7 +139,13 @@ describe('loadSettings', () => {
 });
 
 describe('archivist settings', () => {
-  const obsidian = { daily: null, templatesFolder: null, newNoteFolder: null, strictLineBreaks: false };
+  const obsidian = {
+    daily: null,
+    templatesFolder: null,
+    templateFormats: { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' },
+    newNoteFolder: null,
+    strictLineBreaks: false,
+  };
 
   it('offers only the modes that have a config block, search always', () => {
     const user = userConfigSchema.parse({ vaultDir: '.', archivist: { defaultMode: 'claude', claude: {} } });

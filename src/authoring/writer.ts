@@ -1,11 +1,12 @@
-import { randomBytes } from 'node:crypto';
-import { link, mkdir, readdir, unlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { createHash, randomBytes } from 'node:crypto';
+import { chmod, link, lstat, mkdir, readdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { dirname, join, relative, sep } from 'node:path';
 import { isInsideVault, vaultSegments } from '@/shared/vault-path';
 
 /**
- * The single writer of the vault (ADR 0002). It only creates notes for now: it never overwrites,
- * never writes outside the vault or into a hidden folder, and a note appears whole or not at all.
+ * The single writer of the vault (ADR 0002). It never writes outside the vault or into a hidden
+ * folder, a note appears whole or not at all, a new note never overwrites another one, and an
+ * edit never replaces a change made elsewhere since the note was read (ADR 0007).
  */
 
 export class InvalidNotePathError extends Error {
@@ -17,6 +18,63 @@ export class InvalidNotePathError extends Error {
 export class NoteExistsError extends Error {
   constructor(path: string) {
     super(`A note already exists at ${path}`);
+  }
+}
+
+export class NoteNotFoundError extends Error {
+  constructor(path: string) {
+    super(`No note at ${path}`);
+  }
+}
+
+/** A note's content as read, with its version. */
+export interface EditableNote {
+  body: string;
+  version: string;
+}
+
+/** The note changed on disk since it was read: nothing was written, and this is what the disk holds now. */
+export class NoteConflictError extends Error {
+  constructor(
+    path: string,
+    readonly current: EditableNote,
+  ) {
+    super(`The note changed on disk since it was read: ${path}`);
+  }
+}
+
+/** The note is not valid UTF-8: editing it as text would silently damage it. */
+export class NoteEncodingError extends Error {
+  constructor(path: string) {
+    super(`Not a UTF-8 text note: ${path}`);
+  }
+}
+
+/** The version of a note: the sha-256 of its bytes on disk, so any change, from anyone, gives a new version. */
+export function contentVersion(content: string | Uint8Array): string {
+  return createHash('sha256').update(content).digest('hex');
+}
+
+// One write at a time per note in this process: two saves from the same version must not both pass
+// the version check. Kept on globalThis because Next bundles each route with its own module copy.
+const LOCKS_KEY = Symbol.for('tiroir.writer-locks');
+const locks = ((globalThis as Record<symbol, unknown>)[LOCKS_KEY] ??= new Map<string, Promise<unknown>>()) as Map<string, Promise<unknown>>;
+
+/**
+ * One lock per note whatever the spelling of its path: on a case-insensitive disk (macOS, Windows),
+ * `Inbox/Idea.md` and `inbox/idea.md` are the same file and must not be saved at the same time.
+ */
+export const noteLockKey = (absolutePath: string) => absolutePath.normalize('NFC').toLowerCase();
+
+async function withLock<T>(key: string, task: () => Promise<T>): Promise<T> {
+  const previous = locks.get(key) ?? Promise.resolve();
+  const run = previous.catch(() => {}).then(task);
+  const tail = run.catch(() => {});
+  locks.set(key, tail);
+  try {
+    return await run;
+  } finally {
+    if (locks.get(key) === tail) locks.delete(key);
   }
 }
 
@@ -62,8 +120,25 @@ async function existingEntry(dir: string, name: string, kind: 'dir' | 'any'): Pr
 
 const errorCode = (error: unknown) => (error as NodeJS.ErrnoException).code;
 
+/** The path of an existing note matching this one with any case in its folders and name, or null. */
+export async function findExistingNote(vaultDir: string, relativePath: string): Promise<string | null> {
+  const segments = vaultSegments(relativePath);
+  if (!segments) return null;
+  const found: string[] = [];
+  for (const [i, segment] of segments.entries()) {
+    const entry = await existingEntry(join(vaultDir, ...found), segment, i === segments.length - 1 ? 'any' : 'dir').catch(() => null);
+    if (!entry) return null;
+    found.push(entry);
+  }
+  return found.join('/');
+}
+
 /** Creates a note at a vault-relative path and returns the path it was written to. */
-export async function createNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
+export function createNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
+  return withLock(`create:${noteLockKey(join(vaultDir, relativePath))}`, () => writeNewNote(vaultDir, relativePath, body));
+}
+
+async function writeNewNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
   const segments = vaultSegments(relativePath);
   if (!segments || !segments.at(-1)?.toLowerCase().endsWith('.md')) throw new InvalidNotePathError(relativePath);
   if (segments.some((s) => Buffer.byteLength(s, 'utf8') > MAX_SEGMENT_BYTES || /\p{Cc}/u.test(s))) throw new InvalidNotePathError(relativePath);
@@ -100,4 +175,80 @@ export async function createNote(vaultDir: string, relativePath: string, body: s
     await unlink(temp).catch(() => {});
   }
   return notePath;
+}
+
+/** The real path of an existing note, symlinks resolved, refused unless it is a regular, visible file inside the vault. */
+async function locateNote(vaultDir: string, relativePath: string): Promise<string> {
+  const segments = vaultSegments(relativePath);
+  if (!segments || !segments.at(-1)?.toLowerCase().endsWith('.md') || /\p{Cc}/u.test(relativePath)) throw new InvalidNotePathError(relativePath);
+  const candidate = join(vaultDir, ...segments);
+  const refused = (error: unknown) => {
+    const code = errorCode(error);
+    if (code === 'ENOENT' || code === 'ENOTDIR') return new NoteNotFoundError(relativePath);
+    // A name too long for the disk or a symlink loop is the path's fault, not the server's.
+    if (code === 'ENAMETOOLONG' || code === 'ELOOP') return new InvalidNotePathError(relativePath);
+    return error;
+  };
+  await lstat(candidate).catch((error) => Promise.reject(refused(error)));
+  const real = await realpath(candidate).catch((error) => Promise.reject(refused(error)));
+  const inside = relative(await realpath(vaultDir), real);
+  // The resolved path must stay out of hidden folders too: a link may point into `.obsidian`.
+  if (!isInsideVault(vaultDir, real) || inside.split(sep).some((s) => s.startsWith('.'))) throw new InvalidNotePathError(relativePath);
+  if (!(await stat(real)).isFile()) throw new InvalidNotePathError(relativePath);
+  return real;
+}
+
+const BOM = Buffer.from([0xef, 0xbb, 0xbf]);
+
+interface CurrentNote extends EditableNote {
+  bom: boolean;
+}
+
+async function readCurrent(file: string, relativePath: string): Promise<CurrentNote> {
+  const bytes = await readFile(file).catch((error) =>
+    Promise.reject(errorCode(error) === 'ENOENT' ? new NoteNotFoundError(relativePath) : error),
+  );
+  let body: string;
+  try {
+    // The decoder drops a leading byte order mark; it is put back on save.
+    body = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    throw new NoteEncodingError(relativePath);
+  }
+  return { body, version: contentVersion(bytes), bom: bytes.subarray(0, 3).equals(BOM) };
+}
+
+/** Reads a note to edit it: its whole content, frontmatter included, and the version to give back on save. */
+export async function readForEdit(vaultDir: string, relativePath: string): Promise<EditableNote> {
+  const { body, version } = await readCurrent(await locateNote(vaultDir, relativePath), relativePath);
+  return { body, version };
+}
+
+const editable = ({ body, version }: CurrentNote): EditableNote => ({ body, version });
+
+/**
+ * Replaces a note's content, only if it is still at the version it was read at; otherwise throws a
+ * NoteConflictError with what the disk holds now. No merge is ever attempted (ADR 0007).
+ */
+export async function updateNote(vaultDir: string, relativePath: string, body: string, version: string): Promise<{ version: string }> {
+  const file = await locateNote(vaultDir, relativePath);
+  return withLock(`update:${noteLockKey(file)}`, async () => {
+    const before = await readCurrent(file, relativePath);
+    if (before.version !== version) throw new NoteConflictError(relativePath, editable(before));
+    const bytes = Buffer.concat([before.bom ? BOM : Buffer.alloc(0), Buffer.from(body, 'utf8')]);
+
+    // Write a hidden temporary file next to the note, check the note once more, then rename: the note
+    // is replaced whole or not at all, and the window for a change from outside the app is a few milliseconds.
+    const temp = join(dirname(file), `.tiroir-${randomBytes(4).toString('hex')}.tmp`);
+    try {
+      await writeFile(temp, bytes, { flag: 'wx' });
+      await chmod(temp, (await stat(file)).mode & 0o777);
+      const current = await readCurrent(file, relativePath);
+      if (current.version !== version) throw new NoteConflictError(relativePath, editable(current));
+      await rename(temp, file);
+    } finally {
+      await unlink(temp).catch(() => {});
+    }
+    return { version: contentVersion(bytes) };
+  });
 }

@@ -57,6 +57,8 @@ export const userConfigSchema = z.object({
   exclude: z.array(z.string()).default([]),
   daily: z.object({ folder: z.string().optional(), pathFormat: z.string().optional() }).default({}),
   captureFolder: z.string().optional(),
+  /** Vault path of a template (Obsidian's syntax) that captures and accepted Drafts start from. */
+  captureTemplate: z.string().optional(),
   shelves: z.array(shelfSchema).default([]),
   activity: z.enum(['auto', 'git', 'mtime']).default('auto'),
   semanticSearch: mcpSearchSchema.optional(),

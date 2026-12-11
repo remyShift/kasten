@@ -1,0 +1,31 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { VaultSettings } from '@/settings/settings';
+
+/** A small vault in a temporary folder and settings pointing at it, for route tests. */
+export function testVault(): VaultSettings {
+  const vaultDir = mkdtempSync(join(tmpdir(), 'tiroir-route-'));
+  mkdirSync(join(vaultDir, 'Inbox'));
+  mkdirSync(join(vaultDir, 'Templates'));
+  writeFileSync(join(vaultDir, 'Inbox', 'Note.md'), 'On disk');
+  writeFileSync(join(vaultDir, 'Templates', 'Capture.md'), '#capture\n');
+  writeFileSync(join(vaultDir, 'Templates', 'Day.md'), '# {{date}}\n');
+  return {
+    vaultDir,
+    owner: '',
+    locale: 'en',
+    drawers: 'auto',
+    exclude: [],
+    daily: { folder: 'Journal', pathFormat: 'YYYY/DD-MM-YYYY', locale: 'en' },
+    dailyTemplate: 'Templates/Day',
+    captureFolder: 'Inbox',
+    captureTemplate: 'Templates/Capture',
+    templateFormats: { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' },
+    shelves: [],
+    activity: 'mtime',
+    semanticSearch: null,
+    strictLineBreaks: false,
+    archivist: { defaultMode: 'search', local: null, claude: null },
+  };
+}
