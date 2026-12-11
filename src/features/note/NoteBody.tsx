@@ -1,16 +1,20 @@
-import Markdown, { defaultUrlTransform } from 'react-markdown';
+import Markdown from 'react-markdown';
+import rehypeSlug from 'rehype-slug';
+import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 import { fr } from '@/shared/i18n/fr';
+import { noteUrlTransform } from './url-transform';
 import { MISSING_HREF } from './wikilink-markdown';
 import styles from './note.module.css';
 
 /** Renders a note's markdown. Raw HTML is never rendered; links to missing notes become plain marks. */
-export function NoteBody({ markdown }: { markdown: string }) {
+export function NoteBody({ markdown, strictLineBreaks }: { markdown: string; strictLineBreaks: boolean }) {
   return (
     <div className={`serif ${styles.body}`}>
       <Markdown
-        remarkPlugins={[remarkGfm]}
-        urlTransform={(url) => defaultUrlTransform(url)}
+        remarkPlugins={strictLineBreaks ? [remarkGfm] : [remarkGfm, remarkBreaks]}
+        rehypePlugins={[rehypeSlug]}
+        urlTransform={noteUrlTransform}
         components={{
           a({ href, children }) {
             if (href === MISSING_HREF) {
@@ -20,7 +24,7 @@ export function NoteBody({ markdown }: { markdown: string }) {
                 </span>
               );
             }
-            const external = href !== undefined && /^https?:/.test(href);
+            const external = href !== undefined && /^(https?|obsidian):/.test(href);
             return (
               <a href={href} className={styles.link} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}>
                 {children}

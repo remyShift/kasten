@@ -15,11 +15,12 @@ describe('readObsidianSettings', () => {
       daily: { folder: 'Journal', format: 'DD-MM-YYYY', template: 'Templates/Daily.md' },
       templatesFolder: 'Templates',
       newNoteFolder: 'Inbox',
+      strictLineBreaks: false,
     });
   });
 
   it('returns empty settings for a folder that is not an Obsidian vault', async () => {
-    expect(await readObsidianSettings(FIXTURES)).toEqual({ daily: null, templatesFolder: null, newNoteFolder: null });
+    expect(await readObsidianSettings(FIXTURES)).toEqual({ daily: null, templatesFolder: null, newNoteFolder: null, strictLineBreaks: false });
   });
 });
 
@@ -42,7 +43,7 @@ describe('readObsidianSettings, older formats', () => {
 });
 
 describe('resolveSettings', () => {
-  const obsidian = { daily: { folder: 'Journal', format: 'DD-MM-YYYY', template: null }, templatesFolder: null, newNoteFolder: null };
+  const obsidian = { daily: { folder: 'Journal', format: 'DD-MM-YYYY', template: null }, templatesFolder: null, newNoteFolder: null, strictLineBreaks: true };
 
   it('lets the user config override Obsidian settings', () => {
     const user = userConfigSchema.parse({ vaultDir: '.', daily: { folder: 'Days', pathFormat: 'YYYY/DD-MM-YYYY' } });
@@ -69,6 +70,11 @@ describe('resolveSettings', () => {
     expect(settings.shelves[0].folder).toBe('Writing/Next');
   });
 
+  it("follows Obsidian's line break setting", () => {
+    const user = userConfigSchema.parse({ vaultDir: '.' });
+    expect(resolveSettings(user, '/v', obsidian).strictLineBreaks).toBe(true);
+  });
+
   it('normalizes the templates folder read from Obsidian', () => {
     const user = userConfigSchema.parse({ vaultDir: '.' });
     expect(resolveSettings(user, '/v', { ...obsidian, templatesFolder: 'Templates/' }).exclude).toEqual(['Templates/**']);
@@ -88,6 +94,7 @@ describe('loadSettings', () => {
     expect(settings.exclude).toEqual(['Templates/**', 'Templates/Daily.md']);
     expect(settings.captureFolder).toBe('Inbox');
     expect(settings.drawers).toBe('auto');
+    expect(settings.strictLineBreaks).toBe(false);
     expect(settings.semanticSearch).toBeNull();
   });
 });

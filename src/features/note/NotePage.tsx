@@ -80,7 +80,7 @@ export async function NotePage({ segments }: { segments: string[] }) {
               ))}
             </div>
           )}
-          <NoteBody markdown={markdown} />
+          <NoteBody markdown={markdown} strictLineBreaks={settings.strictLineBreaks} />
         </article>
 
         <aside className={styles.aside}>

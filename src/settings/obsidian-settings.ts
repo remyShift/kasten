@@ -5,6 +5,8 @@ export interface ObsidianSettings {
   daily: { folder: string; format: string; template: string | null } | null;
   templatesFolder: string | null;
   newNoteFolder: string | null;
+  /** Obsidian's "Strict line breaks": when off (the default), a single newline is shown as a line break. */
+  strictLineBreaks: boolean;
 }
 
 type Json = Record<string, unknown>;
@@ -46,5 +48,6 @@ export async function readObsidianSettings(vaultDir: string): Promise<ObsidianSe
     daily,
     templatesFolder: text(templates?.folder),
     newNoteFolder: app?.newFileLocation === 'folder' ? text(app.newFileFolderPath) : null,
+    strictLineBreaks: app?.strictLineBreaks === true,
   };
 }
