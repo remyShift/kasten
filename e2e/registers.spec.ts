@@ -7,7 +7,7 @@ test('the registers count the vault and their lists lead to notes', async ({ pag
   await expect(page.getByText('6 fiches · 30 mots · 3 liens entre fiches')).toBeVisible();
 
   const drawers = page.getByRole('region', { name: 'REGISTRE DES TIROIRS' });
-  await expect(drawers.getByRole('row', { name: /Knowledge 3 24/ })).toBeVisible();
+  await expect(drawers.getByRole('row', { name: /Knowledge 3 22/ })).toBeVisible();
 
   const missing = page.getByRole('region', { name: 'FICHES À CRÉER' });
   await expect(missing.getByText('Event sourcing')).toBeVisible();
