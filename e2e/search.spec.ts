@@ -2,9 +2,12 @@ import { expect, test } from '@playwright/test';
 
 test('⌘K finds a note by a word of its body and opens it', async ({ page }) => {
   await page.goto('/');
-  await page.keyboard.press('ControlOrMeta+k');
   const input = page.getByRole('combobox', { name: 'Chercher une fiche' });
-  await expect(input).toBeFocused();
+  // The shortcut listener exists once the page is hydrated: retry the key press until it is.
+  await expect(async () => {
+    await page.keyboard.press('ControlOrMeta+k');
+    await expect(input).toBeFocused({ timeout: 500 });
+  }).toPass();
   await input.fill('writ');
   await expect(page.getByRole('option', { name: /Blind spots/ })).toBeVisible();
   await input.press('Enter');
