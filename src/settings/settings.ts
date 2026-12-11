@@ -33,6 +33,8 @@ export interface ArchivistSettings {
   defaultMode: ArchivistMode;
   local: NonNullable<ArchivistConfig['local']> | null;
   claude: NonNullable<ArchivistConfig['claude']> | null;
+  /** The user's own instructions, added to the system prompt of every mode. */
+  instructions: string;
 }
 
 /** Vault-relative folder without leading or trailing slashes. */
@@ -67,6 +69,7 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
       defaultMode: user.archivist?.defaultMode ?? 'search',
       local: user.archivist?.local ?? null,
       claude: user.archivist?.claude ?? null,
+      instructions: user.archivist?.instructions ?? '',
     },
   };
 }

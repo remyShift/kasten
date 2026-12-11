@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import type { ArchivistSettings } from '@/settings/settings';
-import { promptFor, SYSTEM_PROMPT, type ArchivistContext } from './context';
+import { promptFor, systemPrompt, type ArchivistContext } from './context';
 
 /** Writes the answer to a question from its context, chunk by chunk. Aborting the signal stops the model and throws. */
 export interface Answerer {
@@ -27,18 +27,31 @@ async function* lines(body: ReadableStream<Uint8Array>): AsyncGenerator<string> 
 }
 
 /** Any OpenAI-compatible chat completions endpoint, streamed as server-sent events. */
-export function createLocalAnswerer({ url, model }: { url: string; model: string }): Answerer {
+export function createLocalAnswerer({
+  url,
+  model,
+  options = {},
+  instructions = '',
+}: {
+  url: string;
+  model: string;
+  options?: Record<string, unknown>;
+  instructions?: string;
+}): Answerer {
   return {
     async *answer(context, signal) {
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          ...(model ? { model } : {}),
-          stream: true,
           temperature: 0.2,
+          // The config's extra fields may change the defaults above, never the model, the streaming or the messages.
+          ...options,
+          // Only the config's `model` names the model: an empty one leaves the endpoint's default.
+          model: model || undefined,
+          stream: true,
           messages: [
-            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'system', content: systemPrompt(instructions) },
             { role: 'user', content: promptFor(context) },
           ],
         }),
@@ -76,7 +89,7 @@ interface StreamLine {
  * `claude -p` on the user's own subscription: the API key is removed from its environment, it gets
  * no tools and no MCP server, and runs from an empty folder so no project instructions are loaded.
  */
-export function createClaudeAnswerer({ model, command }: { model: string; command: string }): Answerer {
+export function createClaudeAnswerer({ model, command, instructions = '' }: { model: string; command: string; instructions?: string }): Answerer {
   return {
     async *answer(context, signal) {
       signal.throwIfAborted();
@@ -84,7 +97,7 @@ export function createClaudeAnswerer({ model, command }: { model: string; comman
       const env = { ...process.env };
       delete env.ANTHROPIC_API_KEY;
       const args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--model', model];
-      args.push('--tools', '', '--strict-mcp-config', '--append-system-prompt', SYSTEM_PROMPT);
+      args.push('--tools', '', '--strict-mcp-config', '--append-system-prompt', systemPrompt(instructions));
       const child = spawn(command, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
       const exited = new Promise<{ code: number | null; error?: Error }>((resolve) => {
         child.once('error', (error) => resolve({ code: null, error }));
@@ -131,7 +144,7 @@ export function createClaudeAnswerer({ model, command }: { model: string; comman
 
 /** The answerer of a mode, or null for `search` (no model) and for a mode that is not configured. */
 export function answererFor(mode: string, settings: ArchivistSettings): Answerer | null {
-  if (mode === 'local' && settings.local) return createLocalAnswerer(settings.local);
-  if (mode === 'claude' && settings.claude) return createClaudeAnswerer(settings.claude);
+  if (mode === 'local' && settings.local) return createLocalAnswerer({ ...settings.local, instructions: settings.instructions });
+  if (mode === 'claude' && settings.claude) return createClaudeAnswerer({ ...settings.claude, instructions: settings.instructions });
   return null;
 }
