@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { scanAttachments, scanVaultFiles } from './vault-files';
+import { scanAttachments, scanExcludedNotes, scanVaultFiles } from './vault-files';
 
 const VAULT = fileURLToPath(new URL('../../test/fixtures/vault', import.meta.url));
 
@@ -39,6 +39,14 @@ describe('scanVaultFiles and Unicode', () => {
 describe('scanAttachments', () => {
   it('lists the non-markdown files, skipping hidden folders and excluded paths', async () => {
     expect(await scanAttachments(VAULT, ['Templates/**'])).toEqual(['Images/diagram.png', 'Images/notes.txt']);
+  });
+});
+
+describe('scanExcludedNotes', () => {
+  it('lists the markdown notes the settings exclude, by folder or by file, still skipping hidden folders', async () => {
+    expect(await scanExcludedNotes(VAULT, ['Templates/**'])).toEqual(['Templates/Capture.md', 'Templates/Daily.md']);
+    expect(await scanExcludedNotes(VAULT, ['Templates/', 'Inbox/idea.md'])).toEqual(['Inbox/idea.md', 'Templates/Capture.md', 'Templates/Daily.md']);
+    expect(await scanExcludedNotes(VAULT, [])).toEqual([]);
   });
 });
 
