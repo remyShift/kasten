@@ -50,8 +50,8 @@ function Bar({ value, max }: { value: number; max: number }) {
 
 export async function RegistersPage() {
   await connection();
-  const { db, settings, drawers } = getIndex();
-  const data = getRegistersData(db, settings, { drawers, activity: await readVaultActivity(db, settings), today: new Date() });
+  const { db, settings, drawers, attachments } = getIndex();
+  const data = getRegistersData(db, settings, { drawers, attachments, activity: await readVaultActivity(db, settings), today: new Date() });
   const months = [...data.months].reverse();
   const busiest = Math.max(0, ...months.map((m) => m.files));
   const dailies = data.dailies ? [...data.dailies].reverse() : null;
