@@ -5,7 +5,7 @@ import { fr } from '@/shared/i18n/fr';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import { activityFromMtimes, readGitActivity } from '@/vault-index/activity';
-import { getIndex } from '@/vault-index/index-service';
+import { getIndex, getStartupError } from '@/vault-index/index-service';
 import type { VaultSettings } from '@/settings/settings';
 import type Database from 'better-sqlite3';
 import { AskCard } from './AskCard';
@@ -42,6 +42,7 @@ export async function DeskPage() {
         <section className={styles.card}>
           <h1 className="grotesk">{fr.setup.title}</h1>
           <p>{fr.setup.body}</p>
+          {getStartupError() && <pre className={styles.error}>{getStartupError()}</pre>}
         </section>
       </main>
     );

@@ -56,7 +56,13 @@ interface IndexState {
 
 // Next bundles instrumentation and routes separately, so module-level state would not be shared: keep it on globalThis.
 const STATE_KEY = Symbol.for('tiroir.index');
-const holder = globalThis as typeof globalThis & { [STATE_KEY]?: IndexState };
+const ERROR_KEY = Symbol.for('tiroir.index-error');
+const holder = globalThis as typeof globalThis & { [STATE_KEY]?: IndexState; [ERROR_KEY]?: string };
+
+/** Why the index could not start, if it could not. */
+export function getStartupError(): string | null {
+  return holder[ERROR_KEY] ?? null;
+}
 
 /** The live index, available once `startIndexing` has run. */
 export function getIndex(): IndexState {
@@ -66,6 +72,16 @@ export function getIndex(): IndexState {
 }
 
 export async function startIndexing(): Promise<void> {
+  try {
+    await start();
+    delete holder[ERROR_KEY];
+  } catch (error) {
+    holder[ERROR_KEY] = error instanceof Error ? error.message : String(error);
+    throw error;
+  }
+}
+
+async function start(): Promise<void> {
   const settings = await loadSettings();
   mkdirSync(cacheDir(), { recursive: true });
   const db = new Database(join(cacheDir(), 'graph.db'));

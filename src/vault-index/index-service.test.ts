@@ -1,7 +1,7 @@
 import Database from 'better-sqlite3';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { debounce, isHiddenInVault, rebuildIndex, serialize } from './index-service';
+import { debounce, getStartupError, isHiddenInVault, rebuildIndex, serialize, startIndexing } from './index-service';
 import { loadSettings } from '@/settings/settings';
 
 const CONFIG = fileURLToPath(new URL('../../test/fixtures/config.json', import.meta.url));
@@ -55,6 +55,15 @@ describe('isHiddenInVault', () => {
     expect(isHiddenInVault('/home/me/.notes/vault', '/home/me/.notes/vault/.obsidian/app.json')).toBe(true);
     expect(isHiddenInVault('/v', '/v/Knowledge/.draft.md')).toBe(true);
     expect(isHiddenInVault('/v', '/v')).toBe(false);
+  });
+});
+
+describe('startIndexing failures', () => {
+  it('keeps the reason so the app can show it', async () => {
+    process.env.TIROIR_CONFIG = '/nonexistent/tiroir/config.json';
+    await expect(startIndexing()).rejects.toThrow();
+    expect(getStartupError()).toContain('/nonexistent/tiroir/config.json');
+    delete process.env.TIROIR_CONFIG;
   });
 });
 

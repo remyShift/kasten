@@ -298,3 +298,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+.error {
+  white-space: pre-wrap;
+  font-size: 13px;
+  color: var(--stamp);
+  margin: 12px 0 0;
+}

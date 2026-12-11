@@ -25,7 +25,7 @@ export const fr = {
   },
   setup: {
     title: 'Le tiroir est vide.',
-    body: "Je n'ai pas trouvé de config. Crée ~/.config/tiroir/config.json à partir de config.example.json, puis relance le site.",
+    body: "Je n'ai pas pu ouvrir le vault. Vérifie ~/.config/tiroir/config.json (modèle : config.example.json), puis relance le site. Le détail :",
   },
   desk: {
     askLabel: "FICHE QUESTION · POUR L'ARCHIVISTE",
