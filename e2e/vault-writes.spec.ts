@@ -192,3 +192,33 @@ test('edits and captures are refused from another site and outside the vault', a
   expect((await request.put('/api/notes?path=..%2Fconfig.md', { data: { body: 'x', version } })).status()).toBe(400);
   expect(existsSync(`${VAULT}/Inbox/Planted.md`)).toBe(false);
 });
+
+test('a long title stays inside its card on the corkboard', async ({ page, request }) => {
+  const title = 'Wide Wandering Waterfalls of Wonderfully Wordy Memorable Headlines Without End';
+  const response = await request.post('/api/capture', { data: { title, text: 'Long.' } });
+  expect(response.status()).toBe(201);
+  const href = ((await response.json()) as { href: string }).href;
+  await page.goto(href.replace(/^\/notes\//, '/corkboard/'));
+
+  const card = page.getByRole('group', { name: /^Liège centré sur/ }).getByRole('link', { name: new RegExp(`^${title}, `) });
+  await expect(card).toBeVisible();
+  const overflow = await card.evaluate((a) => {
+    const paper = a.querySelector('rect')!.getBoundingClientRect();
+    return [...a.querySelectorAll('text, foreignObject, foreignObject *')]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.left < paper.left - 0.5 || r.right > paper.right + 0.5 || r.top < paper.top - 0.5 || r.bottom > paper.bottom + 0.5)
+      .map((r) => `${r.left}-${r.right} x ${r.top}-${r.bottom} outside ${paper.left}-${paper.right} x ${paper.top}-${paper.bottom}`);
+  });
+  expect(overflow).toEqual([]);
+});
+
+test('a note opens from a URL in decomposed Unicode, as macOS may write it', async ({ page, request }) => {
+  const response = await request.post('/api/capture', { data: { title: 'Café crème', text: 'Accents.' } });
+  expect(response.status()).toBe(201);
+  const decomposed = (path: string) => `/${path}/Inbox/${encodeURIComponent('Café crème'.normalize('NFD'))}`;
+  for (const route of ['notes', 'corkboard']) {
+    expect((await page.goto(decomposed(route)))?.status(), route).toBe(200);
+    await expect(page.getByRole('heading', { level: 1, name: 'Café crème' })).toBeVisible();
+  }
+  expect((await page.goto(`/drawer/${encodeURIComponent('Inbox'.normalize('NFD'))}`))?.status()).toBe(200);
+});

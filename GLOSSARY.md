@@ -44,6 +44,10 @@ _Avoid_: inbox (unless the user's own folder is called that)
 A wikilink written in a **Note**, pointing to a target name that may or may not match a **Note**.
 _Avoid_: reference, edge
 
+**Unresolved link**:
+A **Link** whose target matches no **Note**: the target is a **Note** still to write.
+_Avoid_: broken link, dead link
+
 **Backlink**:
 A **Link** from another **Note** to this one.
 _Avoid_: incoming reference, citation
@@ -69,7 +73,7 @@ The home page: what matters this morning across the **Vault**.
 _Avoid_: dashboard, home
 
 **Corkboard**:
-The graph view, centred on one **Note** and its **Links**.
+The graph view, centred on one **Note** and its **Links**: the **Notes** one **Link** away, or two at depth 2, the most linked first up to a cap.
 _Avoid_: graph, map
 
 **Registers**:

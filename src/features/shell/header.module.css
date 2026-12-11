@@ -101,11 +101,6 @@
   color: var(--on-accent);
 }
 
-.tabSoon {
-  color: var(--muted);
-  cursor: default;
-}
-
 @media (max-width: 760px) {
   .subtitle {
     display: none;

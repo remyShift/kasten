@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { toDrawers } from './drawers';
 import { buildGraph } from './graph-builder';
 import { applyGraphSchema, replaceGraph } from './graph-store';
-import { backlinks, drawerStats, HIT_END, HIT_START, hubs, noIncoming, orphans, outgoing, searchAnyWord, searchText } from './graph-queries';
+import { backlinks, drawerStats, HIT_END, HIT_START, hubs, neighbourhood, noIncoming, orphans, outgoing, searchAnyWord, searchText } from './graph-queries';
 
 const K = 'Knowledge/';
 const db = new Database(':memory:');
@@ -77,5 +77,77 @@ describe('searchAnyWord', () => {
   it('ignores words too short to mean anything and survives any input', () => {
     expect(searchAnyWord(db, 'a de "', 5)).toEqual([]);
     expect(() => searchAnyWord(db, 'NEAR(a b) AND OR * a:b', 5)).not.toThrow();
+  });
+});
+
+describe('neighbourhood', () => {
+  const G = 'Graph/';
+  const graph = new Database(':memory:');
+  const titles = (n: { nodes: { title: string }[] } | null) => n?.nodes.map((x) => x.title);
+  const pairs = (n: { links: { source: string; target: string }[] } | null) =>
+    n?.links.map((l) => [l.source, l.target].map((p) => p.slice(G.length, -3)).sort().join('-')).sort();
+
+  beforeAll(() => {
+    applyGraphSchema(graph);
+    replaceGraph(
+      graph,
+      buildGraph(
+        [
+          { relativePath: `${G}A.md`, raw: '[[B]] [[E]] [[A]] [[B]]', mtimeMs: 1 },
+          { relativePath: `${G}B.md`, raw: '[[C]] [[Ghost]] [[A]]', mtimeMs: 1 },
+          { relativePath: `${G}C.md`, raw: '[[A]] [[D]]', mtimeMs: 1 },
+          { relativePath: `${G}D.md`, raw: 'End of the line.', mtimeMs: 1 },
+          { relativePath: `${G}E.md`, raw: 'Leaf.', mtimeMs: 1 },
+          { relativePath: `${G}F.md`, raw: '[[A]] [[B]]', mtimeMs: 1 },
+          { relativePath: `${G}Lone.md`, raw: 'Nothing here.', mtimeMs: 1 },
+        ],
+        toDrawers([{ label: 'Graph', folder: 'Graph' }]),
+      ),
+    );
+  });
+
+  it('depth 1: the centre first, then its neighbours in both directions, most linked first', () => {
+    const n = neighbourhood(graph, `${G}A.md`, 1, 40);
+    expect(n?.nodes[0]).toEqual({ path: `${G}A.md`, title: 'A', drawer: 'Graph', backlinks: 3, distance: 0 });
+    expect(titles(n)).toEqual(['A', 'B', 'C', 'E', 'F']);
+    expect(n?.nodes.find((x) => x.title === 'B')).toMatchObject({ backlinks: 2, distance: 1 });
+    expect(n?.hidden).toBe(0);
+  });
+
+  it('links between shown notes, resolved only, once per pair, self-links left out', () => {
+    const n = neighbourhood(graph, `${G}A.md`, 1, 40);
+    expect(pairs(n)).toEqual(['A-B', 'A-C', 'A-E', 'A-F', 'B-C', 'B-F']);
+    expect(n?.links.find((l) => [l.source, l.target].sort().join() === `${G}A.md,${G}B.md`)?.mutual).toBe(true);
+    expect(n?.links.find((l) => l.source === `${G}C.md` && l.target === `${G}A.md`)?.mutual).toBe(false);
+  });
+
+  it('depth 2 reaches the neighbours of neighbours, through cycles without looping', () => {
+    const n = neighbourhood(graph, `${G}A.md`, 2, 40);
+    expect(titles(n)).toEqual(['A', 'B', 'C', 'E', 'F', 'D']);
+    expect(n?.nodes.find((x) => x.title === 'D')?.distance).toBe(2);
+    expect(pairs(n)).toContain('C-D');
+  });
+
+  it('keeps the closest and most linked notes under the cap and counts the others', () => {
+    const n = neighbourhood(graph, `${G}A.md`, 2, 3);
+    expect(titles(n)).toEqual(['A', 'B', 'C']);
+    expect(n?.hidden).toBe(3);
+    expect(pairs(n)).toEqual(['A-B', 'A-C', 'B-C']);
+  });
+
+  it('always keeps the centre', () => {
+    expect(titles(neighbourhood(graph, `${G}A.md`, 1, 0))).toEqual(['A']);
+  });
+
+  it('an isolated note is alone on its board', () => {
+    expect(neighbourhood(graph, `${G}Lone.md`, 2, 40)).toEqual({
+      nodes: [{ path: `${G}Lone.md`, title: 'Lone', drawer: 'Graph', backlinks: 0, distance: 0 }],
+      links: [],
+      hidden: 0,
+    });
+  });
+
+  it('an unknown note has no neighbourhood', () => {
+    expect(neighbourhood(graph, `${G}Nowhere.md`, 1, 40)).toBeNull();
   });
 });

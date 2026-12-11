@@ -7,7 +7,7 @@ import { EditableNote } from '@/features/editor/EditableNote';
 import { formatDate } from '@/shared/dates';
 import { fr } from '@/shared/i18n/fr';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
-import { folderHref, noteHref, notePathFromSegments } from '@/shared/routes';
+import { corkboardHref, folderHref, noteHref, notePathFromSegments } from '@/shared/routes';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { getIndex } from '@/vault-index/index-service';
@@ -90,6 +90,9 @@ export async function NotePage({ segments }: { segments: string[] }) {
           <a className={`grotesk ${styles.outlineButton}`} href={obsidianOpenUri(settings.vaultDir, note.path)}>
             {fr.note.openInObsidian}
           </a>
+          <Link className={`grotesk ${styles.outlineButton}`} href={corkboardHref(note.path)}>
+            {fr.note.seeOnCorkboard}
+          </Link>
           <section>
             <h2 className={styles.label}>{fr.note.backlinks(note.backlinks.length)}</h2>
             {note.backlinks.length === 0 ? (

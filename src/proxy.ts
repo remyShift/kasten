@@ -9,6 +9,12 @@ export function proxy(request: NextRequest) {
   if (!isLoopbackHost(host)) {
     return new NextResponse('Forbidden', { status: 403 });
   }
+  // Next's router answers 500 in production to a path it cannot decode: refuse it here as the client error it is.
+  try {
+    decodeURIComponent(request.nextUrl.pathname);
+  } catch {
+    return new NextResponse('Bad Request', { status: 400 });
+  }
   if (!SAFE_METHODS.has(request.method) && !isAllowedOrigin(request.headers.get('origin'), host)) {
     return new NextResponse('Forbidden', { status: 403 });
   }

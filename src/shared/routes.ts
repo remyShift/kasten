@@ -8,10 +8,17 @@ function decodeSegment(segment: string): string {
   }
 }
 
-const decodeSegments = (segments: string[]) => segments.map(decodeSegment).join('/');
+/** Composed (NFC), as note names are written: macOS may send a URL in decomposed form (NFD). */
+const decodeSegments = (segments: string[]) => segments.map(decodeSegment).join('/').normalize('NFC');
 
 export function noteHref(notePath: string): string {
   return `/notes/${encodePath(notePath.replace(/\.md$/, ''))}`;
+}
+
+/** The corkboard centred on a note; its route segments read back with `notePathFromSegments`. */
+export function corkboardHref(notePath: string, depth: 1 | 2 = 1): string {
+  const href = `/corkboard/${encodePath(notePath.replace(/\.md$/, ''))}`;
+  return depth === 1 ? href : `${href}?depth=${depth}`;
 }
 
 export function notePathFromSegments(segments: string[]): string {

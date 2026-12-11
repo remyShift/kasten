@@ -40,3 +40,10 @@ test('unknown notes and folders are 404', async ({ page }) => {
   expect((await page.goto('/drawer/Nowhere'))?.status()).toBe(404);
   expect((await page.goto('/notes/..%2F..%2Fetc%2Fpasswd'))?.status()).toBe(404);
 });
+
+test('a malformed path is a client error, never a server error', async ({ page }) => {
+  for (const url of ['/notes/Knowledge/%%', '/drawer/%%', '/corkboard/Knowledge/%%', '/notes/a%E0%A4%A', '/drawer/a%E0%A4%A', '/corkboard/a%E0%A4%A']) {
+    const status = (await page.goto(url))?.status() ?? 0;
+    expect([400, 404], `${url} answered ${status}`).toContain(status);
+  }
+});
