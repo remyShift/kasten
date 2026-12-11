@@ -1,0 +1,76 @@
+# Tiroir
+
+A local companion to an Obsidian vault: it reads the vault, shows it as a drawer of index cards, and answers questions about it.
+
+## Vault
+
+**Vault**:
+The folder of markdown files the user keeps with Obsidian, and the only source of truth.
+
+**Note**:
+One markdown file of the **Vault**, titled by its file name.
+_Avoid_: card, file, page, document
+
+**Drawer**:
+A top-level grouping of **Notes**, defined by a folder; every **Note** belongs to at most one.
+_Avoid_: territory, category, section
+
+**Daily note**:
+A **Note** whose name is a date in the vault's daily format.
+_Avoid_: journal entry, day note
+
+**Shelf**:
+A list of the **Notes** of one folder, shown on the **Desk**; a **Note** on a **Shelf** whose name starts with a past date is overdue.
+_Avoid_: queue, watchlist
+
+**Capture folder**:
+The folder where quick captures and accepted **Drafts** land.
+_Avoid_: inbox (unless the user's own folder is called that)
+
+## Links
+
+**Link**:
+A wikilink written in a **Note**, pointing to a target name that may or may not match a **Note**.
+_Avoid_: reference, edge
+
+**Backlink**:
+A **Link** from another **Note** to this one.
+_Avoid_: incoming reference, citation
+
+**Hub**:
+A **Note** with many **Backlinks**.
+
+**Orphan**:
+A **Note** with no **Backlink** and no resolved outgoing **Link**.
+_Avoid_: lonely note, dangling note
+
+**Unreferenced note**:
+A **Note** with no **Backlink**, whatever its outgoing **Links**.
+
+**Neighbour**:
+A **Note** close in meaning to another one, found by semantic search, with no **Link** between them.
+_Avoid_: related note, similar note
+
+## Pages and actors
+
+**Desk**:
+The home page: what matters this morning across the **Vault**.
+_Avoid_: dashboard, home
+
+**Corkboard**:
+The graph view, centred on one **Note** and its **Links**.
+_Avoid_: graph, map
+
+**Registers**:
+The statistics page.
+_Avoid_: stats, analytics
+
+**Archivist**:
+The assistant that answers questions from the **Vault** and proposes **Drafts**.
+_Avoid_: assistant, bot, Jarvis, AI
+
+**Draft**:
+A **Note** proposed by the **Archivist**, written to the **Capture folder** only once the user accepts it.
+
+**Activity**:
+How many **Notes** were touched on each day.

@@ -1,0 +1,46 @@
+# Tiroir
+
+A local companion to an Obsidian vault. It reads the vault, shows it as a drawer of index cards (a morning desk, folders, a corkboard graph, statistics) and answers questions about it through an archivist backed by a local model or Claude.
+
+The app knows nothing about a specific vault: everything vault-specific lives in a config file outside the repository, or is read from Obsidian's own settings.
+
+## Requirements
+
+- Node 22 (see `mise.toml`) and pnpm
+- An Obsidian vault on the same machine
+
+## Setup
+
+```bash
+pnpm install
+mkdir -p ~/.config/tiroir
+cp config.example.json ~/.config/tiroir/config.json   # then edit vaultDir and the rest
+pnpm dev
+```
+
+`TIROIR_CONFIG` overrides the config path, `TIROIR_CACHE_DIR` the index location (default `~/.cache/tiroir`).
+
+## Configuration
+
+| Key | Meaning | Default |
+|---|---|---|
+| `vaultDir` | Vault folder, relative to the config file or absolute | required |
+| `owner` | Name shown on the drawer plate | empty |
+| `locale` | Locale for dates (`en`, `fr`) | `en` |
+| `drawers` | `"auto"` (one per top-level folder) or a list of `{ label, folder, key }` | `"auto"` |
+| `exclude` | Glob patterns of notes to ignore | Obsidian's templates |
+| `daily` | `{ folder, pathFormat }` for daily notes, in Obsidian date tokens | Periodic Notes or Daily notes settings |
+| `captureFolder` | Where captures and accepted drafts land | Obsidian's new note folder |
+| `shelves` | Lists shown on the desk: `{ label, folder, dateFormat }` | none |
+| `activity` | `auto`, `git` (read-only `git log`) or `mtime` | `auto` |
+| `semanticSearch` | An MCP server exposing a search tool: `{ command, args, tool }` | disabled |
+
+## Development
+
+```bash
+pnpm test        # unit tests (Vitest)
+pnpm typecheck
+pnpm e2e         # end-to-end tests (Playwright) on the fixture vault
+```
+
+Architecture decisions live in `docs/adr/`, the project's vocabulary in `GLOSSARY.md`.

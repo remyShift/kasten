@@ -1,0 +1,9 @@
+{
+  "vaultDir": "/path/to/your/vault",
+  "owner": "",
+  "locale": "en",
+  "drawers": "auto",
+  "exclude": [],
+  "shelves": [],
+  "semanticSearch": { "command": "node", "args": ["/path/to/your/mcp-server.js"], "tool": "search_vault" }
+}
