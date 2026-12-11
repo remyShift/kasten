@@ -7,6 +7,15 @@ export interface Source {
   path: string;
   title: string;
   cited: boolean;
+  /** The start of the excerpt the archivist read, on one line. */
+  snippet: string;
+}
+
+export const SNIPPET_LENGTH = 240;
+
+function snippetOf(excerpt: string): string {
+  const line = excerpt.replace(/\s+/g, ' ').trim();
+  return line.length > SNIPPET_LENGTH ? `${line.slice(0, SNIPPET_LENGTH).trimEnd()}…` : line;
 }
 
 /**
@@ -21,8 +30,12 @@ export function answerSources(answer: string, notes: ContextNote[]): Source[] {
     if (path && !cited.includes(path)) cited.push(path);
   }
   const byPath = new Map(notes.map((n) => [n.path.normalize('NFC'), n]));
+  const source = (note: ContextNote, isCited: boolean): Source => ({ path: note.path, title: note.title, cited: isCited, snippet: snippetOf(note.excerpt) });
   return [
-    ...cited.map((path) => ({ path: byPath.get(path)?.path ?? path, title: byPath.get(path)?.title ?? path, cited: true })),
-    ...notes.filter((n) => !cited.includes(n.path.normalize('NFC'))).map((n) => ({ path: n.path, title: n.title, cited: false })),
+    ...cited.flatMap((path) => {
+      const note = byPath.get(path);
+      return note ? [source(note, true)] : [];
+    }),
+    ...notes.filter((n) => !cited.includes(n.path.normalize('NFC'))).map((n) => source(n, false)),
   ];
 }

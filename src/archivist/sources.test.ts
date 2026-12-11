@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerSources } from './sources';
+import { answerSources, SNIPPET_LENGTH } from './sources';
 
 const notes = [
   { path: 'Knowledge/Architecture/CQRS.md', title: 'CQRS', excerpt: '' },
@@ -10,7 +10,7 @@ const notes = [
 
 describe('answerSources', () => {
   it('lists the cited notes in order of citation, then the other notes consulted', () => {
-    expect(answerSources('See [[Blind spots]], then [[cqrs]] and [[Blind spots]] again.', notes)).toEqual([
+    expect(answerSources('See [[Blind spots]], then [[cqrs]] and [[Blind spots]] again.', notes).map(({ path, title, cited }) => ({ path, title, cited }))).toEqual([
       { path: 'Knowledge/Blind spots.md', title: 'Blind spots', cited: true },
       { path: 'Knowledge/Architecture/CQRS.md', title: 'CQRS', cited: true },
       { path: 'Knowledge/Architecture/Repository.md', title: 'Repository', cited: false },
@@ -25,6 +25,13 @@ describe('answerSources', () => {
 
   it('ignores citations of notes the archivist was not given', () => {
     expect(answerSources('[[Elsewhere]]', notes).every((s) => !s.cited)).toBe(true);
+  });
+
+  it('gives each source a short snippet of its excerpt on one line', () => {
+    const [source] = answerSources('', [{ path: 'A.md', title: 'A', excerpt: `# A\n\nfirst line\n${'word '.repeat(200)}` }]);
+    expect(source.snippet.startsWith('# A first line word')).toBe(true);
+    expect(source.snippet.length).toBeLessThanOrEqual(SNIPPET_LENGTH + 1);
+    expect(source.snippet.endsWith('…')).toBe(true);
   });
 
   it('has no sources without context', () => {

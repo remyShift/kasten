@@ -8,7 +8,7 @@ function history() {
   return db;
 }
 
-const sources = [{ path: 'Knowledge/CQRS.md', title: 'CQRS', cited: true }];
+const sources = [{ path: 'Knowledge/CQRS.md', title: 'CQRS', cited: true, snippet: 'Split reads.' }];
 
 describe('archivist history', () => {
   it('saves an answer and reads it back', () => {
