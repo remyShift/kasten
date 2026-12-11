@@ -19,10 +19,13 @@ export interface VaultSettings {
   semanticSearch: McpSearch | null;
 }
 
+/** Vault-relative folder without leading or trailing slashes. */
+const folder = (value: string) => value.trim().replace(/^\/+|\/+$/g, '');
+
 /** User config wins over Obsidian settings; Obsidian settings win over defaults. */
 export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: ObsidianSettings): VaultSettings {
-  const dailyFolder = user.daily.folder ?? obsidian.daily?.folder;
   const dailyFormat = user.daily.pathFormat ?? obsidian.daily?.format;
+  const dailyFolder = folder(user.daily.folder ?? obsidian.daily?.folder ?? '');
   const exclude = [...user.exclude];
   if (obsidian.templatesFolder) exclude.push(`${obsidian.templatesFolder}/**`);
   if (obsidian.daily?.template) exclude.push(obsidian.daily.template.endsWith('.md') ? obsidian.daily.template : `${obsidian.daily.template}.md`);
@@ -30,11 +33,11 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     vaultDir,
     owner: user.owner,
     locale: user.locale,
-    drawers: user.drawers,
+    drawers: user.drawers === 'auto' ? 'auto' : user.drawers.map((d) => ({ ...d, folder: folder(d.folder) })),
     exclude,
-    daily: dailyFolder !== undefined && dailyFormat ? { folder: dailyFolder, pathFormat: dailyFormat, locale: user.locale } : null,
-    captureFolder: user.captureFolder ?? obsidian.newNoteFolder ?? '',
-    shelves: user.shelves,
+    daily: dailyFormat ? { folder: dailyFolder, pathFormat: dailyFormat, locale: user.locale } : null,
+    captureFolder: folder(user.captureFolder ?? obsidian.newNoteFolder ?? ''),
+    shelves: user.shelves.map((s) => ({ ...s, folder: folder(s.folder) })),
     activity: user.activity,
     semanticSearch: user.semanticSearch ?? null,
   };

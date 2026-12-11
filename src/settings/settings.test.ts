@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { readObsidianSettings } from './obsidian-settings';
@@ -20,12 +23,41 @@ describe('readObsidianSettings', () => {
   });
 });
 
+describe('readObsidianSettings defaults', () => {
+  it('uses the core Daily notes defaults when the plugin is on but never configured', async () => {
+    const vault = mkdtempSync(join(tmpdir(), 'tiroir-core-'));
+    mkdirSync(join(vault, '.obsidian'));
+    writeFileSync(join(vault, '.obsidian', 'core-plugins.json'), JSON.stringify({ 'daily-notes': true }));
+    expect((await readObsidianSettings(vault)).daily).toEqual({ folder: '', format: 'YYYY-MM-DD', template: null });
+  });
+});
+
 describe('resolveSettings', () => {
   const obsidian = { daily: { folder: 'Journal', format: 'DD-MM-YYYY', template: null }, templatesFolder: null, newNoteFolder: null };
 
   it('lets the user config override Obsidian settings', () => {
     const user = userConfigSchema.parse({ vaultDir: '.', daily: { folder: 'Days', pathFormat: 'YYYY/DD-MM-YYYY' } });
     expect(resolveSettings(user, '/v', obsidian).daily).toEqual({ folder: 'Days', pathFormat: 'YYYY/DD-MM-YYYY', locale: 'en' });
+  });
+
+  it('accepts a daily path format without a folder', () => {
+    const user = userConfigSchema.parse({ vaultDir: '.', daily: { pathFormat: 'YYYY-MM-DD' } });
+    expect(resolveSettings(user, '/v', { ...obsidian, daily: null }).daily).toEqual({ folder: '', pathFormat: 'YYYY-MM-DD', locale: 'en' });
+  });
+
+  it('normalizes configured folders', () => {
+    const user = userConfigSchema.parse({
+      vaultDir: '.',
+      daily: { folder: '/Days/', pathFormat: 'YYYY-MM-DD' },
+      captureFolder: 'Inbox/',
+      drawers: [{ label: 'Code', folder: 'Notes/Code/' }],
+      shelves: [{ label: 'Next', folder: '/Writing/Next' }],
+    });
+    const settings = resolveSettings(user, '/v', obsidian);
+    expect(settings.daily?.folder).toBe('Days');
+    expect(settings.captureFolder).toBe('Inbox');
+    expect(settings.drawers).toEqual([{ label: 'Code', folder: 'Notes/Code' }]);
+    expect(settings.shelves[0].folder).toBe('Writing/Next');
   });
 
   it('falls back to Obsidian settings, then to no daily notes at all', () => {
