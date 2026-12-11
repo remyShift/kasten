@@ -1,5 +1,5 @@
 import { getIndex } from '@/vault-index/index-service';
-import { SiteHeader } from '@/shared/ui/SiteHeader';
+import { SiteHeader } from '@/features/shell/SiteHeader';
 
 function headerData(): { owner: string; noteCount: number | null } {
   try {

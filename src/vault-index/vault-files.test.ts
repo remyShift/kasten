@@ -1,9 +1,9 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { scanVaultFiles } from './vault-files';
+import { scanAttachments, scanVaultFiles } from './vault-files';
 
 const VAULT = fileURLToPath(new URL('../../test/fixtures/vault', import.meta.url));
 
@@ -33,6 +33,23 @@ describe('scanVaultFiles and Unicode', () => {
     writeFileSync(join(dir, 'Café.md'.normalize('NFD')), 'x');
     const [file] = await scanVaultFiles(dir, []);
     expect(file.relativePath).toBe('Café.md'.normalize('NFC'));
+  });
+});
+
+describe('scanAttachments', () => {
+  it('lists the non-markdown files, skipping hidden folders and excluded paths', async () => {
+    expect(await scanAttachments(VAULT, ['Templates/**'])).toEqual(['Images/diagram.png', 'Images/notes.txt']);
+  });
+});
+
+describe('scanVaultFiles and symbolic links', () => {
+  it('skips symlinked files, which could point outside the vault', async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'tiroir-outside-'));
+    writeFileSync(join(outside, 'secret.md'), 'x');
+    const dir = mkdtempSync(join(tmpdir(), 'tiroir-links-'));
+    writeFileSync(join(dir, 'real.md'), 'x');
+    symlinkSync(join(outside, 'secret.md'), join(dir, 'linked.md'));
+    expect((await scanVaultFiles(dir, [])).map((f) => f.relativePath)).toEqual(['real.md']);
   });
 });
 

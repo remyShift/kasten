@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { toDrawers } from './drawers';
 import { buildGraph } from './graph-builder';
 import { applyGraphSchema, replaceGraph } from './graph-store';
-import { backlinks, drawerStats, hubs, noIncoming, orphans, outgoing, searchText } from './graph-queries';
+import { backlinks, drawerStats, HIT_END, HIT_START, hubs, noIncoming, orphans, outgoing, searchText } from './graph-queries';
 
 const K = 'Knowledge/';
 const db = new Database(':memory:');
@@ -59,6 +59,13 @@ describe('graph queries', () => {
   it('full-text search ignores case and accents and matches prefixes', () => {
     const results = searchText(db, 'cafe', 5);
     expect(results.map((r) => r.title)).toEqual(['hot']);
-    expect(results[0].snippet).toContain('[Café]');
+    expect(results[0].snippet).toContain(`${HIT_START}Café${HIT_END}`);
+  });
+
+  it('full-text search survives any user input', () => {
+    for (const query of ['"', "c'est (un) test", 'AND OR NOT', '*', 'NEAR(a b)', '   ', 'a:b']) {
+      expect(() => searchText(db, query, 5)).not.toThrow();
+    }
   });
 });
+

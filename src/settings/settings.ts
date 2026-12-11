@@ -17,6 +17,7 @@ export interface VaultSettings {
   shelves: Shelf[];
   activity: 'auto' | 'git' | 'mtime';
   semanticSearch: McpSearch | null;
+  strictLineBreaks: boolean;
 }
 
 /** Vault-relative folder without leading or trailing slashes. */
@@ -40,6 +41,7 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     shelves: user.shelves.map((s) => ({ ...s, folder: folder(s.folder) })),
     activity: user.activity,
     semanticSearch: user.semanticSearch ?? null,
+    strictLineBreaks: obsidian.strictLineBreaks,
   };
 }
 
