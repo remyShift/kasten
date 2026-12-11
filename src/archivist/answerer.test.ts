@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createClaudeAnswerer, createLocalAnswerer } from './answerer';
-import { SYSTEM_PROMPT, type ArchivistContext } from './context';
+import { SYSTEM_PROMPT, systemPrompt, type ArchivistContext } from './context';
 
 const FAKE_CLAUDE = fileURLToPath(new URL('../../test/fixtures/archivist/fake-claude.mjs', import.meta.url));
 const context = (question: string): ArchivistContext => ({ question, notes: [{ path: 'Knowledge/CQRS.md', title: 'CQRS', excerpt: 'Split reads from writes.' }] });
@@ -63,6 +63,19 @@ describe('createClaudeAnswerer', () => {
     expect(existsSync(seen.cwd)).toBe(false); // a fresh folder, removed once answered
     expect(seen.prompt).toContain('What is CQRS?');
     expect(seen.prompt).toContain('Split reads from writes.');
+  });
+
+  it('adds the instructions of the config to the system prompt it hands claude', async () => {
+    const record = join(await mkdtemp(join(tmpdir(), 'tiroir-claude-')), 'record.json');
+    process.env.FAKE_CLAUDE_RECORD = record;
+    try {
+      const withInstructions = createClaudeAnswerer({ model: 'haiku', command: FAKE_CLAUDE, instructions: 'Tutoie-moi.' });
+      await collect(withInstructions.answer(context('What is CQRS?'), new AbortController().signal));
+    } finally {
+      delete process.env.FAKE_CLAUDE_RECORD;
+    }
+    const seen = JSON.parse(await readFile(record, 'utf8')) as { args: string[] };
+    expect(seen.args[seen.args.indexOf('--append-system-prompt') + 1]).toBe(systemPrompt('Tutoie-moi.'));
   });
 
   it('fails with the error claude reports', async () => {
@@ -161,18 +174,19 @@ describe('createLocalAnswerer', () => {
     expect(requests.at(-1)).toMatchObject({ model: 'qwen', stream: true, messages: [{ role: 'system' }, { role: 'user' }] });
   });
 
-  it('asks for the informal address and for citations by the exact titles given, never by section names', async () => {
-    const local = createLocalAnswerer({ url, model: 'qwen' });
+  it('adds the instructions of the config to the system prompt', async () => {
+    const local = createLocalAnswerer({ url, model: 'qwen', instructions: 'Tutoie-moi.' });
     await collect(local.answer(context('Qu’est-ce que CQRS ?'), new AbortController().signal));
     const system = (requests.at(-1) as { messages: { content: string }[] }).messages[0].content;
-    expect(system).toMatch(/informal/);
-    expect(system).toMatch(/only the titles of the \[\[Title\]\] headers/);
+    expect(system).toBe(systemPrompt('Tutoie-moi.'));
+    expect(system.startsWith(SYSTEM_PROMPT)).toBe(true);
+    expect(system.endsWith('Tutoie-moi.')).toBe(true);
   });
 
-  it('sends the extra request fields of the config, never overriding the ones it needs', async () => {
-    const local = createLocalAnswerer({ url, model: 'qwen', options: { reasoning_effort: 'none', stream: false, messages: [] } });
+  it('sends the extra request fields of the config, defaults included, never overriding model, stream or messages', async () => {
+    const local = createLocalAnswerer({ url, model: 'qwen', options: { reasoning_effort: 'none', temperature: 0.7, model: 'other', stream: false, messages: [] } });
     await collect(local.answer(context('What is CQRS?'), new AbortController().signal));
-    expect(requests.at(-1)).toMatchObject({ reasoning_effort: 'none', model: 'qwen', stream: true, messages: [{ role: 'system' }, { role: 'user' }] });
+    expect(requests.at(-1)).toMatchObject({ reasoning_effort: 'none', temperature: 0.7, model: 'qwen', stream: true, messages: [{ role: 'system' }, { role: 'user' }] });
   });
 
   it('fails with the error the endpoint reports', async () => {

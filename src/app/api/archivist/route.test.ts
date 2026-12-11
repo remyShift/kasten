@@ -63,7 +63,7 @@ async function vault(files: Record<string, string>): Promise<VaultSettings> {
     mkdirSync(dirname(join(settings.vaultDir, path)), { recursive: true });
     writeFileSync(join(settings.vaultDir, path), content);
   }
-  settings.archivist = { defaultMode: 'search', local: { url: localUrl, model: '', options: {} }, claude: { model: 'haiku', command: FAKE_CLAUDE } };
+  settings.archivist = { defaultMode: 'search', local: { url: localUrl, model: '', options: {} }, claude: { model: 'haiku', command: FAKE_CLAUDE }, instructions: '' };
   const db = new Database(':memory:');
   await rebuildIndex(db, settings);
   index = { db, settings };
@@ -368,7 +368,7 @@ describe('POST /api/archivist', () => {
 
     it('a mode whose model is not configured; search needs nothing', async () => {
       const settings = await vault(KNOWLEDGE);
-      settings.archivist = { defaultMode: 'search', local: null, claude: null };
+      settings.archivist = { defaultMode: 'search', local: null, claude: null, instructions: '' };
       expect(await statusOf(post({ question: 'q', mode: 'local' }))).toBe(400);
       expect(await statusOf(post({ question: 'q', mode: 'claude' }))).toBe(400);
       expect(await statusOf(post({ question: 'q', mode: 'other' }))).toBe(400);

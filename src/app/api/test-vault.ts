@@ -26,6 +26,6 @@ export function testVault(): VaultSettings {
     activity: 'mtime',
     semanticSearch: null,
     strictLineBreaks: false,
-    archivist: { defaultMode: 'search', local: null, claude: null },
+    archivist: { defaultMode: 'search', local: null, claude: null, instructions: '' },
   };
 }

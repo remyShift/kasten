@@ -29,12 +29,17 @@ const archivistSchema = z
   .object({
     /** Mode selected when a question comes without one; `search` launches no model. */
     defaultMode: z.enum(ARCHIVIST_MODES).default('search'),
+    /** The user's own instructions, added to the system prompt of every mode (tone, form of address...). */
+    instructions: z.string().default(''),
     /** Any OpenAI-compatible chat completions endpoint (llama.cpp, Ollama, LM Studio...). */
     local: z
       .object({
         url: z.url().default('http://127.0.0.1:8080/v1/chat/completions'),
         model: z.string().default(''),
-        /** Extra fields sent with every request, e.g. `{ "reasoning_effort": "none" }` to skip a model's thinking. */
+        /**
+         * Extra fields sent with every request, e.g. `{ "reasoning_effort": "none" }` to skip a model's thinking.
+         * They may change `temperature` (0.2 by default); `model`, `stream` and `messages` are always the app's.
+         */
         options: z.record(z.string(), z.unknown()).default({}),
       })
       .optional(),
