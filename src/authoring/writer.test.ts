@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkS
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createNote, InvalidNotePathError, NoteExistsError, noteFileName } from './writer';
+import { createNote, findExistingNote, InvalidNotePathError, NoteExistsError, noteFileName } from './writer';
 
 let vault: string;
 beforeEach(() => {
@@ -73,6 +73,18 @@ describe('createNote', () => {
   it('creates missing folders', async () => {
     expect(await createNote(vault, 'Drafts/2026/Answer.md', 'x')).toBe('Drafts/2026/Answer.md');
     expect(readFileSync(join(vault, 'Drafts', '2026', 'Answer.md'), 'utf8')).toBe('x');
+  });
+});
+
+describe('findExistingNote', () => {
+  it('finds a note whatever the case of its folders and name', async () => {
+    expect(await findExistingNote(vault, 'inbox/EXISTING.md')).toBe('Inbox/Existing.md');
+  });
+
+  it('returns null when nothing matches or the path is not a note path', async () => {
+    expect(await findExistingNote(vault, 'Inbox/Missing.md')).toBeNull();
+    expect(await findExistingNote(vault, 'Nowhere/Existing.md')).toBeNull();
+    expect(await findExistingNote(vault, '../Existing.md')).toBeNull();
   });
 });
 

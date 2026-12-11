@@ -90,6 +90,19 @@ async function existingEntry(dir: string, name: string, kind: 'dir' | 'any'): Pr
 
 const errorCode = (error: unknown) => (error as NodeJS.ErrnoException).code;
 
+/** The path of an existing note matching this one with any case in its folders and name, or null. */
+export async function findExistingNote(vaultDir: string, relativePath: string): Promise<string | null> {
+  const segments = vaultSegments(relativePath);
+  if (!segments) return null;
+  const found: string[] = [];
+  for (const [i, segment] of segments.entries()) {
+    const entry = await existingEntry(join(vaultDir, ...found), segment, i === segments.length - 1 ? 'any' : 'dir').catch(() => null);
+    if (!entry) return null;
+    found.push(entry);
+  }
+  return found.join('/');
+}
+
 /** Creates a note at a vault-relative path and returns the path it was written to. */
 export async function createNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
   const segments = vaultSegments(relativePath);
