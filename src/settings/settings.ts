@@ -1,0 +1,56 @@
+import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import type { DailySettings } from '@/vault-index/daily';
+import type { DrawerInput } from '@/vault-index/drawers';
+import { readObsidianSettings, type ObsidianSettings } from './obsidian-settings';
+import { userConfigSchema, type McpSearch, type Shelf, type UserConfig } from './user-config';
+
+export interface VaultSettings {
+  vaultDir: string;
+  owner: string;
+  locale: string;
+  drawers: DrawerInput[] | 'auto';
+  exclude: string[];
+  daily: DailySettings | null;
+  captureFolder: string;
+  shelves: Shelf[];
+  activity: 'auto' | 'git' | 'mtime';
+  semanticSearch: McpSearch | null;
+}
+
+/** User config wins over Obsidian settings; Obsidian settings win over defaults. */
+export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: ObsidianSettings): VaultSettings {
+  const dailyFolder = user.daily.folder ?? obsidian.daily?.folder;
+  const dailyFormat = user.daily.pathFormat ?? obsidian.daily?.format;
+  const exclude = [...user.exclude];
+  if (obsidian.templatesFolder) exclude.push(`${obsidian.templatesFolder}/**`);
+  if (obsidian.daily?.template) exclude.push(obsidian.daily.template.endsWith('.md') ? obsidian.daily.template : `${obsidian.daily.template}.md`);
+  return {
+    vaultDir,
+    owner: user.owner,
+    locale: user.locale,
+    drawers: user.drawers,
+    exclude,
+    daily: dailyFolder !== undefined && dailyFormat ? { folder: dailyFolder, pathFormat: dailyFormat, locale: user.locale } : null,
+    captureFolder: user.captureFolder ?? obsidian.newNoteFolder ?? '',
+    shelves: user.shelves,
+    activity: user.activity,
+    semanticSearch: user.semanticSearch ?? null,
+  };
+}
+
+export function defaultConfigPath(): string {
+  return process.env.TIROIR_CONFIG ?? join(homedir(), '.config', 'tiroir', 'config.json');
+}
+
+export function cacheDir(): string {
+  return process.env.TIROIR_CACHE_DIR ?? join(homedir(), '.cache', 'tiroir');
+}
+
+/** Loads the user config (a relative vaultDir is resolved against the config file) and merges Obsidian settings. */
+export async function loadSettings(configPath = defaultConfigPath()): Promise<VaultSettings> {
+  const user = userConfigSchema.parse(JSON.parse(await readFile(configPath, 'utf8')));
+  const vaultDir = resolve(dirname(configPath), user.vaultDir);
+  return resolveSettings(user, vaultDir, await readObsidianSettings(vaultDir));
+}
