@@ -4,20 +4,26 @@ test('the registers count the vault and their lists lead to notes', async ({ pag
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Les registres' }).click();
   await expect(page).toHaveURL('/registers');
-  await expect(page.getByText('6 fiches · 30 mots · 3 liens entre fiches')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Les registres' })).toBeVisible();
 
-  const drawers = page.getByRole('region', { name: 'REGISTRE DES TIROIRS' });
-  await expect(drawers.getByRole('row', { name: /Knowledge 3 22/ })).toBeVisible();
+  const figures = page.getByRole('region', { name: 'En chiffres' });
+  await expect(figures.getByRole('group', { name: 'Fiches' })).toContainText('6');
+  await expect(figures.getByRole('group', { name: 'Mots' })).toContainText('30');
+  await expect(figures.getByRole('group', { name: 'Liens' })).toContainText('3');
+  await expect(figures.getByRole('group', { name: 'Orphelines' })).toContainText('3');
+  await expect(figures.getByRole('group', { name: 'Sans renvoi' })).toContainText('4');
+
+  // The e2e vault is a fresh copy outside git: its notes count as touched the day the suite runs.
+  const calendar = page.getByRole('region', { name: /TAMPON DATEUR/ });
+  await expect(calendar.getByRole('img', { name: /Calendrier d’activité/ })).toBeVisible();
+
+  const drawers = page.getByRole('region', { name: 'Inventaire par tiroir' });
+  await expect(drawers.getByRole('row', { name: /K · Knowledge 3 22/ })).toBeVisible();
 
   const missing = page.getByRole('region', { name: 'FICHES À CRÉER' });
   await expect(missing.getByText('Event sourcing')).toBeVisible();
   await expect(missing.getByText('demandée par 2 fiches')).toBeVisible();
   await expect(missing.getByRole('link')).toHaveCount(0);
-
-  // The e2e vault is a fresh copy outside git: its notes count as touched in the month the suite runs.
-  const activity = page.getByRole('region', { name: 'REGISTRE DES PASSAGES' });
-  await expect(activity.getByRole('row', { name: /^\p{L}+ \d{4} \d+$/u })).not.toHaveCount(0);
-  await expect(activity.getByText('Aucun passage enregistré.')).toHaveCount(0);
 
   await expect(page.getByRole('region', { name: 'DAILIES TENUES' }).getByRole('row', { name: /juin 2026 1/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'SANS RENVOI · 4' }).getByRole('link', { name: 'Blind spots' })).toBeVisible();
@@ -27,6 +33,23 @@ test('the registers count the vault and their lists lead to notes', async ({ pag
   await expect(page.getByRole('heading', { level: 1, name: 'idea' })).toBeVisible();
 
   await page.goto('/registers');
-  await page.getByRole('region', { name: 'LES PLUS CITÉES' }).getByRole('link', { name: 'CQRS' }).click();
+  await page.getByRole('region', { name: 'Les plus citées' }).getByRole('link', { name: 'CQRS' }).click();
   await expect(page).toHaveURL('/notes/Knowledge/Architecture/CQRS');
+});
+
+test('the registers keep long names inside their cards at every desktop width', async ({ page }) => {
+  for (const width of [1440, 1100, 900]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/registers');
+    const overflowing = await page.evaluate(() =>
+      [...document.querySelectorAll('main section')].flatMap((section) => {
+        const box = section.getBoundingClientRect();
+        return [...section.querySelectorAll('*')]
+          .filter((el) => el.getBoundingClientRect().right > box.right + 1)
+          .map((el) => (el.textContent ?? '').trim().slice(0, 40));
+      }),
+    );
+    expect(overflowing, `at ${width}px`).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
 });

@@ -4,26 +4,79 @@ import { useId, type ReactNode } from 'react';
 import { formatDate } from '@/shared/dates';
 import { fr } from '@/shared/i18n/fr';
 import { folderHref, noteHref } from '@/shared/routes';
+import { drawerColor } from '@/shared/ui/drawer-colors';
 import { readVaultActivity } from '@/vault-index/activity';
 import type { NoteRef } from '@/vault-index/graph-queries';
 import { getIndex } from '@/vault-index/index-service';
+import type { ActivityCalendar } from './activity-calendar';
 import { getRegistersData } from './registers-data';
 import styles from './registers.module.css';
 
-const monthLabel = (month: string) => formatDate(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1), 'MMMM YYYY', fr.locale);
 const number = (n: number) => n.toLocaleString('fr-FR');
+const fromIso = (s: string) => new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)) || 1);
+const monthLabel = (month: string) => formatDate(fromIso(month), 'MMMM YYYY', fr.locale);
+const dayLabel = (day: string) => formatDate(fromIso(day), 'D MMMM YYYY', fr.locale);
+const shortDay = (day: string) => formatDate(fromIso(day), 'D MMMM', fr.locale);
+/** 281 210 → "281 k": the figure has to fit a card. */
+const compact = (n: number) => (n >= 10_000 ? `${number(Math.round(n / 1000))} k` : number(n));
+/** Cards beyond the drawers' palette take the stamp colour. */
+const PALETTE_BY_POSITION = ['var(--accent)', '#2f5fa8', '#3c8c5a', '#7650b8'];
 
-function Register({ title, caption, children }: { title: string; caption?: string; children: ReactNode }) {
+function Card({ title, caption, className, small, children }: { title: string; caption?: string; className?: string; small?: boolean; children: ReactNode }) {
   const id = useId();
   return (
-    <section aria-labelledby={id} className={styles.register}>
-      <div className={styles.margin} aria-hidden="true" />
-      <h2 id={id} className={`grotesk ${styles.title}`}>
+    <section aria-labelledby={id} className={`${styles.card} ${className ?? ''}`}>
+      <h2 id={id} className={small ? styles.label : `grotesk ${styles.cardTitle}`}>
         {title}
       </h2>
       {caption && <p className={styles.caption}>{caption}</p>}
       {children}
     </section>
+  );
+}
+
+function Kpi({ label, value, note, color, alert }: { label: string; value: string; note: string; color: string; alert?: boolean }) {
+  const id = useId();
+  return (
+    <div role="group" aria-labelledby={id} className={styles.kpi} style={{ borderTopColor: color }}>
+      <div id={id} className={styles.kpiLabel}>
+        {label}
+      </div>
+      <div className={`grotesk ${styles.kpiValue} ${alert ? styles.alert : ''}`}>{value}</div>
+      <div className={`hand ${styles.kpiNote}`}>{note}</div>
+    </div>
+  );
+}
+
+function Calendar({ calendar }: { calendar: ActivityCalendar }) {
+  const months = calendar.weeks.map((week, i) => {
+    const first = week.find((d) => d !== null);
+    const opensMonth = week.some((d) => d?.date.endsWith('-01'));
+    if (!first || (i > 0 && !opensMonth)) return '';
+    const day = week.find((d) => d?.date.endsWith('-01')) ?? first;
+    return formatDate(fromIso(day.date), 'MMM', fr.locale);
+  });
+  return (
+    <div className={styles.calendarScroll}>
+      <div role="img" aria-label={fr.registers.calendarLabel(calendar.activeDays, calendar.coveredDays)} className={styles.calendar}>
+        {calendar.weeks.map((week, i) => (
+          <div key={i} className={styles.week}>
+            {week.map((day, j) =>
+              day ? (
+                <span key={j} className={styles.day} data-level={day.level} title={fr.registers.calendarDay(dayLabel(day.date), day.count)} />
+              ) : (
+                <span key={j} className={styles.blank} />
+              ),
+            )}
+          </div>
+        ))}
+      </div>
+      <div className={styles.calendarMonths} aria-hidden="true">
+        {months.map((m, i) => (
+          <span key={i}>{m}</span>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -43,128 +96,182 @@ function NoteList({ list }: { list: { total: number; notes: NoteRef[] } }) {
   );
 }
 
-/** A ledger column of figures, its bar scaled to the largest. */
-function Bar({ value, max }: { value: number; max: number }) {
-  return <span className={styles.bar} style={{ width: `${max === 0 ? 0 : Math.round((value / max) * 100)}%` }} aria-hidden="true" />;
-}
-
 export async function RegistersPage() {
   await connection();
   const { db, settings, drawers, attachments, excludedNotes } = getIndex();
   const data = getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity: await readVaultActivity(db, settings), today: new Date() });
-  const months = [...data.months].reverse();
-  const busiest = Math.max(0, ...months.map((m) => m.files));
+  const ids = drawers.map((d) => d.id);
+  const keyOf = new Map(drawers.map((d) => [d.id, d.key]));
+  const { totals, calendar, records } = data;
+  const mostWords = Math.max(1, ...data.drawers.map((d) => d.words));
+  const mostCited = Math.max(1, ...data.hubs.map((h) => h.count));
+  const average = totals.notes === 0 ? 0 : totals.words / totals.notes;
+  const wordiest = [...data.drawers].filter((d) => d.notes > 0).sort((a, b) => b.words / b.notes - a.words / a.notes)[0];
+  const wordiestRatio = wordiest && average > 0 ? wordiest.words / wordiest.notes / average : 0;
   const dailies = data.dailies ? [...data.dailies].reverse() : null;
-  const mostDailies = Math.max(0, ...(dailies ?? []).map((d) => d.notes));
+  const mostDailies = Math.max(1, ...(dailies ?? []).map((d) => d.notes));
 
   return (
     <main className={styles.page}>
       <header className={styles.head}>
         <h1 className={`grotesk ${styles.pageTitle}`}>{fr.registers.title}</h1>
-        <p className={styles.totals}>{fr.registers.totals(data.totals.notes, data.totals.words, data.totals.links)}</p>
+        <p className={`serif ${styles.subtitle}`}>{fr.registers.subtitle}</p>
       </header>
 
-      <div className={styles.grid}>
-        <Register title={fr.registers.drawers}>
-          <table className={styles.ledger}>
-            <thead>
-              <tr>
-                <th scope="col">{fr.registers.drawer}</th>
-                <th scope="col">{fr.registers.notes}</th>
-                <th scope="col">{fr.registers.words}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.drawers.map((d) => (
-                <tr key={d.folder}>
-                  <th scope="row">
-                    <span className={styles.swatch} style={{ background: d.color }} aria-hidden="true" />
-                    <Link href={folderHref(d.folder)}>{d.label}</Link>
-                  </th>
-                  <td>{number(d.notes)}</td>
-                  <td>{number(d.words)}</td>
-                </tr>
+      <section aria-label={fr.registers.figures} className={styles.kpis}>
+        <Kpi label={fr.registers.kpi.notes} value={number(totals.notes)} note={data.captured === null ? fr.registers.kpiNote.filed : fr.registers.kpiNote.captured(data.captured)} color={PALETTE_BY_POSITION[0]} />
+        <Kpi label={fr.registers.kpi.words} value={compact(totals.words)} note={fr.registers.kpiNote.novels(totals.words)} color={PALETTE_BY_POSITION[1]} />
+        <Kpi label={fr.registers.kpi.links} value={number(totals.links)} note={fr.registers.kpiNote.perNote(totals.notes === 0 ? 0 : totals.links / totals.notes)} color={PALETTE_BY_POSITION[2]} />
+        <Kpi label={fr.registers.kpi.activeDays} value={number(calendar.activeDays)} note={fr.registers.kpiNote.outOf(calendar.coveredDays)} color={PALETTE_BY_POSITION[3]} />
+        <Kpi label={fr.registers.kpi.orphans} value={number(data.orphans.total)} note={fr.registers.kpiNote.orphans} color="var(--stamp)" alert />
+        <Kpi label={fr.registers.kpi.unreferenced} value={number(data.unreferenced.total)} note={fr.registers.kpiNote.unreferenced} color="var(--stamp)" alert />
+      </section>
+
+      <Card title={calendar.firstDay ? fr.registers.calendar(dayLabel(calendar.firstDay)) : fr.registers.calendarTitle} className={styles.kraft}>
+        {calendar.weeks.length === 0 ? (
+          <p className={styles.empty}>{fr.registers.noActivity}</p>
+        ) : (
+          <>
+            <p className={styles.kraftSummary}>{fr.registers.calendarSummary(calendar.activeDays, calendar.coveredDays)}</p>
+            <Calendar calendar={calendar} />
+            <div className={styles.legend} aria-hidden="true">
+              {fr.registers.legendLess}
+              {[0, 1, 2, 3, 4].map((level) => (
+                <span key={level} className={styles.day} data-level={level} />
               ))}
-              {data.outsideDrawers && (
-                <tr>
-                  <th scope="row">{fr.registers.outsideDrawers}</th>
-                  <td>{number(data.outsideDrawers.notes)}</td>
-                  <td>{number(data.outsideDrawers.words)}</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </Register>
+              {fr.registers.legendMore}
+            </div>
+            {calendar.longestSilence && (
+              <p className={`hand ${styles.silence}`}>
+                {fr.registers.silence(calendar.longestSilence.days, shortDay(calendar.longestSilence.from), shortDay(calendar.longestSilence.to))}
+              </p>
+            )}
+          </>
+        )}
+      </Card>
 
-        <Register title={fr.registers.hubs}>
-          {data.hubs.length === 0 ? (
-            <p className={styles.empty}>{fr.registers.noHubs}</p>
-          ) : (
-            <ol className={styles.ranked}>
-              {data.hubs.map((h) => (
-                <li key={h.path}>
-                  <Link href={noteHref(h.path)}>{h.title}</Link>
-                  <span className={styles.leader} aria-hidden="true" />
-                  <span className={styles.figure}>{fr.registers.citations(h.count)}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Register>
-
-        <Register title={fr.registers.unresolved} caption={fr.registers.unresolvedCaption}>
-          {data.unresolved.length === 0 ? (
-            <p className={styles.empty}>{fr.registers.noUnresolved}</p>
-          ) : (
-            <ul className={styles.ranked}>
-              {data.unresolved.map((u) => (
-                <li key={u.target}>
-                  <span className={styles.missing}>{u.target}</span>
-                  <span className={styles.leader} aria-hidden="true" />
-                  <span className={styles.figure}>{fr.registers.asked(u.count)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Register>
-
-        <Register title={fr.registers.orphans(data.orphans.total)} caption={fr.registers.orphansCaption}>
-          <NoteList list={data.orphans} />
-        </Register>
-
-        <Register title={fr.registers.unreferenced(data.unreferenced.total)} caption={fr.registers.unreferencedCaption}>
-          <NoteList list={data.unreferenced} />
-        </Register>
-
-        <Register title={fr.registers.activity} caption={fr.registers.activityCaption}>
-          {months.length === 0 ? (
-            <p className={styles.empty}>{fr.registers.noActivity}</p>
-          ) : (
+      <div className={styles.twoColumns}>
+        <Card title={fr.registers.inventory} className={styles.ruled}>
+          <div className={styles.tableScroll}>
             <table className={styles.ledger}>
               <thead>
                 <tr>
-                  <th scope="col">{fr.registers.month}</th>
-                  <th scope="col">{fr.registers.touched}</th>
-                  <td aria-hidden="true" />
+                  <th scope="col">{fr.registers.drawer}</th>
+                  <th scope="col">{fr.registers.notes}</th>
+                  <th scope="col">{fr.registers.words}</th>
+                  <th scope="col">{fr.registers.wordsPerNote}</th>
                 </tr>
               </thead>
               <tbody>
-                {months.map((m) => (
-                  <tr key={m.month}>
-                    <th scope="row">{monthLabel(m.month)}</th>
-                    <td>{number(m.files)}</td>
-                    <td className={styles.barCell}>
-                      <Bar value={m.files} max={busiest} />
+                {data.drawers.map((d) => (
+                  <tr key={d.folder}>
+                    <th scope="row">
+                      <span className={styles.swatch} style={{ background: d.color }} aria-hidden="true" />
+                      <Link href={folderHref(d.folder)}>{`${d.key} · ${d.label}`}</Link>
+                    </th>
+                    <td>{number(d.notes)}</td>
+                    <td>
+                      <span className={styles.wordsCell}>
+                        <span className={styles.bar} style={{ width: `${Math.round((d.words / mostWords) * 100)}%`, background: d.color }} aria-hidden="true" />
+                        <span>{compact(d.words)}</span>
+                      </span>
                     </td>
+                    <td>{d.notes === 0 ? '·' : number(Math.round(d.words / d.notes))}</td>
                   </tr>
                 ))}
+                {data.outsideDrawers && (
+                  <tr>
+                    <th scope="row">{fr.registers.outsideDrawers}</th>
+                    <td>{number(data.outsideDrawers.notes)}</td>
+                    <td>{compact(data.outsideDrawers.words)}</td>
+                    <td>{data.outsideDrawers.notes === 0 ? '·' : number(Math.round(data.outsideDrawers.words / data.outsideDrawers.notes))}</td>
+                  </tr>
+                )}
               </tbody>
             </table>
+          </div>
+          {wordiest && wordiestRatio >= 1.5 && (
+            <p className={`hand ${styles.note}`}>{fr.registers.longest(wordiest.label, wordiestRatio.toLocaleString('fr-FR', { maximumFractionDigits: 1 }))}</p>
           )}
-        </Register>
+        </Card>
+
+        <Card title={fr.registers.hubs} caption={fr.registers.hubsCaption}>
+          {data.hubs.length === 0 ? (
+            <p className={styles.empty}>{fr.registers.noHubs}</p>
+          ) : (
+            <ol className={styles.hubs}>
+              {data.hubs.map((h) => {
+                const color = drawerColor(ids, h.drawer);
+                return (
+                  <li key={h.path}>
+                    <span className={styles.hubName}>
+                      <b style={{ color }}>{h.drawer ? keyOf.get(h.drawer) : ''}</b> <Link href={noteHref(h.path)}>{h.title}</Link>
+                    </span>
+                    <span className={styles.ticks} aria-hidden="true">
+                      <span style={{ width: `${Math.round((h.count / mostCited) * 100)}%`, color }} />
+                    </span>
+                    <span className={styles.figure}>{h.count}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </Card>
+      </div>
+
+      <div className={styles.threeColumns}>
+        <Card title={fr.registers.linksState} small>
+          <dl className={styles.facts}>
+            <div>
+              <dt>{fr.registers.linksPerNote}</dt>
+              <dd>{(totals.notes === 0 ? 0 : totals.links / totals.notes).toLocaleString('fr-FR', { maximumFractionDigits: 1 })}</dd>
+            </div>
+            <div>
+              <dt>{fr.registers.orphansShare}</dt>
+              <dd className={styles.alert}>{fr.registers.share(data.orphans.total, totals.notes)}</dd>
+            </div>
+            <div>
+              <dt>{fr.registers.unreferencedShare}</dt>
+              <dd className={styles.alert}>{fr.registers.share(data.unreferenced.total, totals.notes)}</dd>
+            </div>
+            <div>
+              <dt>{fr.registers.toWrite}</dt>
+              <dd>{number(data.unresolved.length)}</dd>
+            </div>
+          </dl>
+        </Card>
+
+        <Card title={fr.registers.records} small>
+          <dl className={styles.records}>
+            {records.busiestMonth && (
+              <div>
+                <dt>{fr.registers.busiestMonth}</dt>
+                <dd>
+                  {monthLabel(records.busiestMonth.month)} · {fr.registers.passages(records.busiestMonth.files)}
+                </dd>
+              </div>
+            )}
+            {records.quietestMonth && (
+              <div>
+                <dt>{fr.registers.quietestMonth}</dt>
+                <dd>
+                  {monthLabel(records.quietestMonth.month)} · {fr.registers.passages(records.quietestMonth.files)}
+                </dd>
+              </div>
+            )}
+            {calendar.busiestDay && (
+              <div>
+                <dt>{fr.registers.busiestDay}</dt>
+                <dd>
+                  {dayLabel(calendar.busiestDay.date)} · {fr.registers.passages(calendar.busiestDay.count)}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </Card>
 
         {dailies && (
-          <Register title={fr.registers.dailies}>
+          <Card title={fr.registers.dailies} small>
             {dailies.length === 0 ? (
               <p className={styles.empty}>{fr.registers.noDailies}</p>
             ) : (
@@ -177,20 +284,43 @@ export async function RegistersPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {dailies.map((d) => (
+                  {dailies.slice(0, 6).map((d) => (
                     <tr key={d.month}>
                       <th scope="row">{monthLabel(d.month)}</th>
                       <td>{number(d.notes)}</td>
                       <td className={styles.barCell}>
-                        <Bar value={d.notes} max={mostDailies} />
+                        <span className={styles.bar} style={{ width: `${Math.round((d.notes / mostDailies) * 100)}%` }} aria-hidden="true" />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             )}
-          </Register>
+          </Card>
         )}
+      </div>
+
+      <div className={styles.threeColumns}>
+        <Card small title={fr.registers.orphans(data.orphans.total)} caption={fr.registers.orphansCaption}>
+          <NoteList list={data.orphans} />
+        </Card>
+        <Card small title={fr.registers.unreferenced(data.unreferenced.total)} caption={fr.registers.unreferencedCaption}>
+          <NoteList list={data.unreferenced} />
+        </Card>
+        <Card small title={fr.registers.unresolved} caption={fr.registers.unresolvedCaption}>
+          {data.unresolved.length === 0 ? (
+            <p className={styles.empty}>{fr.registers.noUnresolved}</p>
+          ) : (
+            <ul className={styles.asked}>
+              {data.unresolved.map((u) => (
+                <li key={u.target}>
+                  <span className={styles.missing}>{u.target}</span>
+                  <span className={styles.figure}>{fr.registers.asked(u.count)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
       </div>
     </main>
   );
