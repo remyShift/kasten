@@ -11,19 +11,18 @@ let settings: DailyAuthoringSettings;
 beforeEach(() => {
   vault = mkdtempSync(join(tmpdir(), 'tiroir-daily-'));
   mkdirSync(join(vault, 'Templates'));
-  writeFileSync(join(vault, 'Templates', 'Day.md'), '# {{date:dddd D MMMM}}\n\n{{title}} at {{time}}\n');
+  writeFileSync(join(vault, 'Templates', 'Day.md'), '# {{date:dddd D MMMM}}\n\n{{date}} at {{time}}, after {{yesterday}}\n');
   settings = {
     vaultDir: vault,
     daily: { folder: 'Journal', pathFormat: 'YYYY/MMMM/DD-MM-YYYY', locale: 'fr' },
     dailyTemplate: 'Templates/Day',
-    templateFormats: { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' },
   };
 });
 
 describe('openTodaysDaily', () => {
   it("creates today's daily note from the daily template, folders included", async () => {
     expect(await openTodaysDaily(settings, now)).toEqual({ path: 'Journal/2026/décembre/11-12-2026.md', created: true });
-    expect(readFileSync(join(vault, 'Journal', '2026', 'décembre', '11-12-2026.md'), 'utf8')).toBe('# vendredi 11 décembre\n\n11-12-2026 at 08:30\n');
+    expect(readFileSync(join(vault, 'Journal', '2026', 'décembre', '11-12-2026.md'), 'utf8')).toBe('# vendredi 11 décembre\n\n11-12-2026 at 08:30, after 10-12-2026\n');
   });
 
   it('returns the note already there without touching it', async () => {

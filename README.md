@@ -39,7 +39,7 @@ pnpm dev
 
 ## Writing to the vault
 
-The app writes only on an explicit action: a capture from the header, an accepted archivist draft, today's daily note from the desk, or an edit saved from a note page. New daily notes start from the template set in Obsidian's Daily notes (or Periodic Notes) settings, and `{{date}}` and `{{time}}` follow the formats of Obsidian's Templates settings. An edit is refused when the note changed on disk since it was opened (see `docs/adr/0007-edit-conflicts.md`): reload the note or copy your text, nothing is merged.
+The app writes only on an explicit action: a capture from the header, an accepted archivist draft, today's daily note from the desk, or an edit saved from a note page. New daily notes start from the template set in Obsidian's Daily notes (or Periodic Notes) settings and fill it as the Daily notes plugin does: `{{date}}` and `{{title}}` are the note's name, `{{time}}` is `HH:mm`, `{{date:FORMAT}}` formats the note's date, and `{{yesterday}}`, `{{tomorrow}}`, `{{date+1d:FORMAT}}` or `{{date-1w:FORMAT}}` shift it. The capture template follows the Templates plugin instead: `{{date}}` and `{{time}}` use the formats of Obsidian's Templates settings. An edit is refused when the note changed on disk since it was opened (see `docs/adr/0007-edit-conflicts.md`): reload the note or copy your text, nothing is merged.
 
 ## Development
 

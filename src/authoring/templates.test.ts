@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { readTemplate, renderTemplate, withTemplate } from './templates';
+import { readTemplate, renderDailyTemplate, renderTemplate, withTemplate } from './templates';
 
 const now = new Date(2026, 11, 11, 9, 5);
 const context = { title: 'Idea', now, locale: 'en', formats: { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' } };
@@ -28,6 +28,34 @@ describe('renderTemplate', () => {
 
   it('leaves unknown variables as they are', () => {
     expect(renderTemplate('{{foo}} {{ date:YYYY }} {{tp.date.now()}}', context)).toBe('{{foo}} 2026 {{tp.date.now()}}');
+  });
+});
+
+describe('renderDailyTemplate', () => {
+  // As Obsidian's Daily notes: the note's own date, in the daily format, with the time of creation.
+  const daily = { date: new Date(2026, 11, 11), now, format: 'DD-MM-YYYY', locale: 'en' };
+
+  it('writes the date and the title in the daily format, the time as HH:mm', () => {
+    expect(renderDailyTemplate('{{date}} {{title}} {{time}}', daily)).toBe('11-12-2026 11-12-2026 09:05');
+  });
+
+  it("formats the daily note's date and the time with a format given inside the variable", () => {
+    expect(renderDailyTemplate('{{date:dddd D MMMM}} {{time:HH[h]mm}}', daily)).toBe('Friday 11 December 09h05');
+    expect(renderDailyTemplate('{{date:dddd D MMMM}}', { ...daily, date: new Date(2026, 11, 10), locale: 'fr' })).toBe('jeudi 10 décembre');
+  });
+
+  it('writes yesterday and tomorrow in the daily format', () => {
+    expect(renderDailyTemplate('{{yesterday}} {{ tomorrow }}', daily)).toBe('10-12-2026 12-12-2026');
+  });
+
+  it('shifts the date by an offset, as the daily notes interface does', () => {
+    expect(renderDailyTemplate('{{date+1d:YYYY-MM-DD}} {{date-1w:DD/MM}} {{date+1d}} {{date+1M:MMMM}} {{time+2h:HH:mm}}', daily)).toBe(
+      '2026-12-12 04/12 12-12-2026 January 11:05',
+    );
+  });
+
+  it('leaves unknown variables as they are', () => {
+    expect(renderDailyTemplate('{{foo}} {{tp.date.now()}}', daily)).toBe('{{foo}} {{tp.date.now()}}');
   });
 });
 

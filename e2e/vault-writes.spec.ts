@@ -69,7 +69,8 @@ test("today's daily note is created from its template, then reopened without a d
   await page.goto('/');
   await page.getByRole('button', { name: 'Daily du jour' }).click();
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
-  expect(readFileSync(`${folder}/${name}.md`, 'utf8')).toBe(`# ${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}\n`);
+  // Daily notes semantics: `{{date}}` in the fixture's daily template is the note's own name.
+  expect(readFileSync(`${folder}/${name}.md`, 'utf8')).toBe(`# ${name}\n`);
 
   writeFileSync(`${folder}/${name}.md`, '# Started in Obsidian\n');
   await page.goto('/');
