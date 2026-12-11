@@ -78,6 +78,16 @@ test('no page can be framed by another site', async ({ request }) => {
   }
 });
 
+test('vault files keep their sandbox and cannot be framed either', async ({ request }) => {
+  const response = await request.get('/api/vault-file?path=Images/diagram.png');
+  expect(response.status()).toBe(200);
+  const csp = response.headers()['content-security-policy'];
+  expect(csp).toContain('sandbox');
+  expect(csp).toContain("default-src 'none'");
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(response.headers()['x-frame-options']).toBe('DENY');
+});
+
 test('an answer becomes a note in the capture folder once filed', async ({ page }) => {
   await page.goto('/archivist?q=How%20do%20reads%20work%3F');
   await page.getByRole('button', { name: 'Demander' }).click();
