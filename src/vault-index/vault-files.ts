@@ -3,7 +3,10 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import type { SourceFile } from './graph-builder';
 
-/** Visits every visible file of the vault. Hidden folders and files (.obsidian, .git, .trash...) are always skipped. */
+/**
+ * Visits every visible file of the vault. Hidden folders and files (.obsidian, .git, .trash...)
+ * are always skipped, and so are symbolic links, which could point outside the vault.
+ */
 async function walkVault(vaultDir: string, exclude: string[], visit: (relativePath: string, absolutePath: string) => Promise<void> | void) {
   const isExcluded = picomatch(exclude.length > 0 ? exclude : ['!**'], { dot: true });
   async function walk(dir: string): Promise<void> {

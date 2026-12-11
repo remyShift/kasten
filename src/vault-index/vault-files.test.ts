@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,3 +41,15 @@ describe('scanAttachments', () => {
     expect(await scanAttachments(VAULT, ['Templates/**'])).toEqual(['Images/diagram.png', 'Images/notes.txt']);
   });
 });
+
+describe('scanVaultFiles and symbolic links', () => {
+  it('skips symlinked files, which could point outside the vault', async () => {
+    const outside = mkdtempSync(join(tmpdir(), 'tiroir-outside-'));
+    writeFileSync(join(outside, 'secret.md'), 'x');
+    const dir = mkdtempSync(join(tmpdir(), 'tiroir-links-'));
+    writeFileSync(join(dir, 'real.md'), 'x');
+    symlinkSync(join(outside, 'secret.md'), join(dir, 'linked.md'));
+    expect((await scanVaultFiles(dir, [])).map((f) => f.relativePath)).toEqual(['real.md']);
+  });
+});
+
