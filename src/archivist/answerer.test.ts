@@ -161,6 +161,12 @@ describe('createLocalAnswerer', () => {
     expect(requests.at(-1)).toMatchObject({ model: 'qwen', stream: true, messages: [{ role: 'system' }, { role: 'user' }] });
   });
 
+  it('sends the extra request fields of the config, never overriding the ones it needs', async () => {
+    const local = createLocalAnswerer({ url, model: 'qwen', options: { reasoning_effort: 'none', stream: false, messages: [] } });
+    await collect(local.answer(context('What is CQRS?'), new AbortController().signal));
+    expect(requests.at(-1)).toMatchObject({ reasoning_effort: 'none', model: 'qwen', stream: true, messages: [{ role: 'system' }, { role: 'user' }] });
+  });
+
   it('fails with the error the endpoint reports', async () => {
     const local = createLocalAnswerer({ url, model: '' });
     await expect(collect(local.answer(context('FAKE_ERROR'), new AbortController().signal))).rejects.toThrow(/500.*model not loaded/);

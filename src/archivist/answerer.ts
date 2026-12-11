@@ -27,13 +27,15 @@ async function* lines(body: ReadableStream<Uint8Array>): AsyncGenerator<string> 
 }
 
 /** Any OpenAI-compatible chat completions endpoint, streamed as server-sent events. */
-export function createLocalAnswerer({ url, model }: { url: string; model: string }): Answerer {
+export function createLocalAnswerer({ url, model, options = {} }: { url: string; model: string; options?: Record<string, unknown> }): Answerer {
   return {
     async *answer(context, signal) {
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
+          // The config's extra fields first, so they never override the ones the answer needs.
+          ...options,
           ...(model ? { model } : {}),
           stream: true,
           temperature: 0.2,

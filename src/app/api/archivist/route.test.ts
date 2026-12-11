@@ -63,7 +63,7 @@ async function vault(files: Record<string, string>): Promise<VaultSettings> {
     mkdirSync(dirname(join(settings.vaultDir, path)), { recursive: true });
     writeFileSync(join(settings.vaultDir, path), content);
   }
-  settings.archivist = { defaultMode: 'search', local: { url: localUrl, model: '' }, claude: { model: 'haiku', command: FAKE_CLAUDE } };
+  settings.archivist = { defaultMode: 'search', local: { url: localUrl, model: '', options: {} }, claude: { model: 'haiku', command: FAKE_CLAUDE } };
   const db = new Database(':memory:');
   await rebuildIndex(db, settings);
   index = { db, settings };
@@ -232,7 +232,7 @@ describe('POST /api/archivist', () => {
     const settings = await vault(KNOWLEDGE);
     await ask('What is CQRS?', 'local');
     expect(requests.at(-1)).not.toHaveProperty('model');
-    settings.archivist.local = { url: localUrl, model: 'qwen' };
+    settings.archivist.local = { url: localUrl, model: 'qwen', options: {} };
     await ask('What is CQRS?', 'local');
     expect(requests.at(-1)).toMatchObject({ model: 'qwen', stream: true });
   });

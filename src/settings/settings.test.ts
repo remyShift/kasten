@@ -288,3 +288,17 @@ describe('a broken config', () => {
     await expect(loadSettings('/nonexistent/tiroir/config.json')).rejects.toThrow('/nonexistent/tiroir/config.json');
   });
 });
+
+describe('local archivist options', () => {
+  it('passes extra request fields to the local endpoint, none by default', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tiroir-local-options-'));
+    mkdirSync(join(dir, 'vault'));
+    const local = { url: 'http://127.0.0.1:11434/v1/chat/completions', model: 'qwen' };
+    const load = async (archivist: object) => {
+      writeFileSync(join(dir, 'config.json'), JSON.stringify({ vaultDir: './vault', archivist }));
+      return (await loadSettings(join(dir, 'config.json'))).archivist.local?.options;
+    };
+    expect(await load({ local })).toEqual({});
+    expect(await load({ local: { ...local, options: { reasoning_effort: 'none' } } })).toEqual({ reasoning_effort: 'none' });
+  });
+});

@@ -34,6 +34,8 @@ const archivistSchema = z
       .object({
         url: z.url().default('http://127.0.0.1:8080/v1/chat/completions'),
         model: z.string().default(''),
+        /** Extra fields sent with every request, e.g. `{ "reasoning_effort": "none" }` to skip a model's thinking. */
+        options: z.record(z.string(), z.unknown()).default({}),
       })
       .optional(),
     /** `claude -p` on the user's own subscription. */
