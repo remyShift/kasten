@@ -1,0 +1,50 @@
+import { z } from 'zod';
+import { answererFor } from '@/archivist/answerer';
+import { ask } from '@/archivist/ask';
+import { configuredSemanticSearch } from '@/archivist/configured-search';
+import { buildContext } from '@/archivist/context';
+import { openHistory } from '@/archivist/history';
+import { availableModes } from '@/archivist/modes';
+import { createLinkResolver } from '@/vault-index/link-resolver';
+import { searchAnyWord } from '@/vault-index/graph-queries';
+import { getIndex } from '@/vault-index/index-service';
+
+const bodySchema = z.object({ question: z.string().trim().min(1).max(4000), mode: z.string() });
+
+/** Answers a question as NDJSON events (see `ArchivistEvent`); closing the request stops the model. */
+export async function POST(request: Request) {
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: 'invalid question' }, { status: 400 });
+  const { db, settings } = getIndex();
+  const { question, mode } = parsed.data;
+  if (!(availableModes(settings.archivist) as string[]).includes(mode)) return Response.json({ error: 'mode not configured' }, { status: 400 });
+
+  const stop = new AbortController();
+  request.signal.addEventListener('abort', () => stop.abort(), { once: true });
+  const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
+  const events = ask(
+    question,
+    mode,
+    {
+      context: (q) =>
+        buildContext(q, { vaultDir: settings.vaultDir, semantic: configuredSemanticSearch(settings, db), fullText: (text, limit) => searchAnyWord(db, text, limit) }),
+      answerer: answererFor(mode, settings.archivist),
+      history: openHistory(),
+      resolveNote: (target) => resolve(target),
+    },
+    stop.signal,
+  );
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { value, done } = await events.next();
+      if (done) controller.close();
+      else controller.enqueue(encoder.encode(`${JSON.stringify(value)}\n`));
+    },
+    async cancel() {
+      stop.abort();
+      await events.return(undefined);
+    },
+  });
+  return new Response(stream, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' } });
+}

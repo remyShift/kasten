@@ -81,6 +81,14 @@ export function getIndex(): IndexState {
   return state;
 }
 
+/** Rebuilds the index now, for a page that must show a note the app has just written. */
+export async function refreshIndex(): Promise<void> {
+  const state = getIndex();
+  const next = await rebuildIndex(state.db, state.settings);
+  state.drawers = next.drawers;
+  state.attachments = next.attachments;
+}
+
 export async function startIndexing(): Promise<void> {
   try {
     await start();
