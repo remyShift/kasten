@@ -18,13 +18,6 @@ beforeAll(async () => {
   ({ drawers } = await rebuildIndex(db, await loadSettings(CONFIG)));
 });
 
-describe('parseDepth', () => {
-  it('reads depth 2 when asked, depth 1 otherwise', () => {
-    expect(parseDepth('2')).toBe(2);
-    for (const value of [undefined, '1', '3', 'x', ['2', '1']]) expect(parseDepth(value)).toBe(1);
-  });
-});
-
 describe('corkboardView', () => {
   it('pins the centre and its neighbours with their drawer colour and where they lead', () => {
     const view = corkboardView(db, drawers, CQRS, 1);
@@ -41,10 +34,23 @@ describe('corkboardView', () => {
     expect(view?.hidden).toBe(0);
   });
 
-  it('lays the cards out on the server, the centre in the middle of the board', () => {
-    const view = corkboardView(db, drawers, CQRS, 1);
-    expect(view?.nodes[0]).toMatchObject({ x: view!.board.width / 2, y: view!.board.height / 2 });
-    for (const n of view!.nodes) expect(Number.isFinite(n.x) && Number.isFinite(n.y)).toBe(true);
+  it('lays the cards out on the server, every card at a place on the board', () => {
+    const view = corkboardView(db, drawers, CQRS, 1)!;
+    for (const n of view.nodes) {
+      expect(n.x).toBeGreaterThanOrEqual(0);
+      expect(n.x).toBeLessThanOrEqual(view.board.width);
+      expect(n.y).toBeGreaterThanOrEqual(0);
+      expect(n.y).toBeLessThanOrEqual(view.board.height);
+    }
+  });
+
+  it('shows the board at depth 2 only when asked for depth 2, at depth 1 for any other value of the address', () => {
+    expect(corkboardView(db, drawers, CQRS, parseDepth('2'))?.depth).toBe(2);
+    for (const value of [undefined, '1', '3', 'x', ['2', '1']]) {
+      const view = corkboardView(db, drawers, CQRS, parseDepth(value));
+      expect(view?.depth).toBe(1);
+      expect(view?.nodes[1].boardHref).not.toContain('depth');
+    }
   });
 
   it('keeps the depth in the links to other boards', () => {

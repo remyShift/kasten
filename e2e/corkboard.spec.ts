@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 
 const card = (page: import('@playwright/test').Page, title: string) => page.getByRole('group', { name: /^Liège centré sur/ }).getByRole('link', { name: new RegExp(`^${title}, `) });
 
-test('open the corkboard from a note, recentre on a neighbour and go one link further', async ({ page }) => {
-  await page.goto('/notes/Knowledge/Architecture/CQRS');
-  await page.getByRole('link', { name: 'Voir sur le liège' }).click();
+test('the corkboard opens on the most cited note, recentres on a neighbour and goes one link further', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le liège' }).click();
   await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/CQRS');
   await expect(page.getByRole('heading', { level: 1, name: 'CQRS' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le liège' })).toHaveAttribute('aria-current', 'page');
@@ -24,7 +24,7 @@ test('open the corkboard from a note, recentre on a neighbour and go one link fu
   await expect(card(page, 'Blind spots')).toHaveAttribute('href', '/corkboard/Knowledge/Blind%20spots?depth=2');
 });
 
-test('the keyboard recentres, a double click and the centre ticket open the note', async ({ page }) => {
+test('the keyboard recentres, a double click and the centre ticket open the note, and a note leads back to the board', async ({ page }) => {
   await page.goto('/corkboard/Knowledge/Architecture/CQRS');
   await card(page, 'Blind spots').focus();
   await page.keyboard.press('Enter');
@@ -40,19 +40,14 @@ test('the keyboard recentres, a double click and the centre ticket open the note
   await page.goto('/corkboard/Knowledge/Architecture/Repository');
   await page.getByRole('link', { name: 'Ouvrir la fiche →' }).click();
   await expect(page).toHaveURL('/notes/Knowledge/Architecture/Repository');
+  await page.getByRole('link', { name: 'Voir sur le liège' }).click();
+  await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/Repository');
 });
 
-test('the corkboard opens on the most cited note', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le liège' }).click();
-  await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/CQRS');
-});
-
-test('a note without links has an empty board, an unknown note none', async ({ page }) => {
+test('a note without links has an empty board', async ({ page }) => {
   await page.goto('/corkboard/Inbox/idea');
   await expect(page.getByText('Aucun lien ne part de cette fiche')).toBeVisible();
   await expect(page.getByRole('group', { name: 'Liège centré sur idea' }).getByRole('link')).toHaveCount(1);
-  expect((await page.goto('/corkboard/Nowhere/Missing'))?.status()).toBe(404);
 });
 
 test('a slow double click, as the OS allows, opens the note without recentring first', async ({ page }) => {

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkS
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createNote, findExistingNote, InvalidNotePathError, NoteExistsError, noteFileName, noteLockKey } from './writer';
+import { createNote, InvalidNotePathError, NoteExistsError } from './writer';
 
 let vault: string;
 beforeEach(() => {
@@ -29,6 +29,13 @@ describe('createNote', () => {
     expect(results.find((r) => r.status === 'rejected')?.reason).toBeInstanceOf(NoteExistsError);
   });
 
+  it('lets only one of two simultaneous writes win when their names differ only by case or Unicode form, as on a case-insensitive disk', async () => {
+    const results = await Promise.allSettled([createNote(vault, 'Inbox/Idée.md', 'a'), createNote(vault, 'inbox/IDE\u0301E.md', 'b')]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find((r) => r.status === 'rejected')?.reason).toBeInstanceOf(NoteExistsError);
+    expect(readdirSync(join(vault, 'Inbox')).sort()).toHaveLength(2);
+  });
+
   it('leaves no temporary file behind', async () => {
     await createNote(vault, 'Inbox/Clean.md', 'x');
     await createNote(vault, 'Inbox/Clean.md', 'y').catch(() => {});
@@ -42,6 +49,8 @@ describe('createNote', () => {
     ['a hidden folder', '.obsidian/note.md'],
     ['a hidden file', 'Inbox/.note.md'],
     ['an empty segment', 'Inbox//note.md'],
+    ['a current-folder segment', 'Inbox/./note.md'],
+    ['a Windows traversal with backslashes', 'a\\..\\..\\outside.md'],
     ['an empty path', ''],
     ['a file that is not a note', 'Inbox/script.js'],
   ])('refuses %s', async (_case, path) => {
@@ -65,59 +74,13 @@ describe('createNote', () => {
     expect(existsSync(join(vault, 'inbox'))).toBe(false);
   });
 
-  it('writes a long accented title, its temporary file included', async () => {
-    const name = noteFileName('한'.repeat(300)) as string;
+  it('writes a long accented name, its temporary file included', async () => {
+    const name = `${'한'.repeat(80)}.md`;
     expect(await createNote(vault, `Inbox/${name}`, 'x')).toBe(`Inbox/${name}`);
   });
 
   it('creates missing folders', async () => {
     expect(await createNote(vault, 'Drafts/2026/Answer.md', 'x')).toBe('Drafts/2026/Answer.md');
     expect(readFileSync(join(vault, 'Drafts', '2026', 'Answer.md'), 'utf8')).toBe('x');
-  });
-});
-
-describe('findExistingNote', () => {
-  it('finds a note whatever the case of its folders and name', async () => {
-    expect(await findExistingNote(vault, 'inbox/EXISTING.md')).toBe('Inbox/Existing.md');
-  });
-
-  it('returns null when nothing matches or the path is not a note path', async () => {
-    expect(await findExistingNote(vault, 'Inbox/Missing.md')).toBeNull();
-    expect(await findExistingNote(vault, 'Nowhere/Existing.md')).toBeNull();
-    expect(await findExistingNote(vault, '../Existing.md')).toBeNull();
-  });
-});
-
-describe('noteFileName', () => {
-  it('strips the characters Obsidian refuses in file names and keeps accents', () => {
-    expect(noteFileName('Qu\'est-ce que CQRS ? [notes] #ddd a/b\\c:d*e"f<g>h|i^j')).toBe("Qu'est-ce que CQRS notes ddd abcdefghij.md");
-    expect(noteFileName('Café à Séoul')).toBe('Café à Séoul.md');
-  });
-
-  it('fits the file name in 255 bytes, cutting between characters', () => {
-    for (const title of ['é'.repeat(300), '한'.repeat(300), '😀'.repeat(300)]) {
-      const name = noteFileName(title) as string;
-      expect(Buffer.byteLength(name, 'utf8')).toBeLessThanOrEqual(255);
-      expect(name).not.toContain('\uFFFD');
-      expect([...name.replace(/\.md$/, '')].every((c) => c === title[0] || c === [...title][0])).toBe(true);
-    }
-  });
-
-  it('drops control characters and a trailing .md', () => {
-    expect(noteFileName('a\u0000b\u001fc\u007f')).toBe('abc.md');
-    expect(noteFileName('Foo.md')).toBe('Foo.md');
-    expect(noteFileName('Foo.MD')).toBe('Foo.md');
-  });
-
-  it('does not make a hidden file and needs something left', () => {
-    expect(noteFileName('...Notes')).toBe('Notes.md');
-    expect(noteFileName(' ?? ')).toBeNull();
-  });
-});
-
-describe('noteLockKey', () => {
-  it('is the same for paths that only differ by letter case or Unicode form, as on a case-insensitive disk', () => {
-    expect(noteLockKey('/vault/Inbox/Idée.md')).toBe(noteLockKey('/vault/inbox/IDÉE.md'));
-    expect(noteLockKey('/vault/Inbox/a.md')).not.toBe(noteLockKey('/vault/Inbox/b.md'));
   });
 });

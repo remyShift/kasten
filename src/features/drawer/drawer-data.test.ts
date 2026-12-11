@@ -1,29 +1,13 @@
-import Database from 'better-sqlite3';
+import type Database from 'better-sqlite3';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { toDrawers } from '@/vault-index/drawers';
-import { buildGraph } from '@/vault-index/graph-builder';
-import { applyGraphSchema, replaceGraph } from '@/vault-index/graph-store';
+import { indexVault } from '@/testing/temp-vault';
 import { folderView } from './drawer-data';
 
-const db = new Database(':memory:');
-const file = (relativePath: string) => ({ relativePath, raw: 'x', mtimeMs: 1 });
+let db: Database.Database;
 
-beforeAll(() => {
-  applyGraphSchema(db);
-  replaceGraph(
-    db,
-    buildGraph(
-      [
-        file('Index.md'),
-        file('Knowledge/Overview.md'),
-        file('Knowledge/Architecture/CQRS.md'),
-        file('Knowledge/Architecture/Patterns/Repository.md'),
-        file('Knowledge/Blind spots.md'),
-        file('Knowledge_old/a.md'),
-      ],
-      toDrawers([{ label: 'Knowledge', folder: 'Knowledge' }]),
-    ),
-  );
+beforeAll(async () => {
+  const notes = ['Index', 'Knowledge/Overview', 'Knowledge/Architecture/CQRS', 'Knowledge/Architecture/Patterns/Repository', 'Knowledge/Blind spots', 'Knowledge_old/a'];
+  ({ db } = await indexVault(Object.fromEntries(notes.map((n) => [`${n}.md`, 'x'])), { drawers: [{ label: 'Knowledge', folder: 'Knowledge' }] }));
 });
 
 describe('folderView', () => {
@@ -53,6 +37,10 @@ describe('folderView', () => {
 
   it('sorts notes by title regardless of case', () => {
     expect(folderView(db, 'Knowledge')?.notes.map((n) => n.title)).toEqual(['Blind spots', 'Overview']);
+  });
+
+  it('does not take a folder whose name only starts like a drawer for that drawer', () => {
+    expect(folderView(db, 'Knowledge_old')?.drawer).toBeNull();
   });
 
   it('returns null for a folder without notes', () => {

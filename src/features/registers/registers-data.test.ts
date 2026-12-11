@@ -2,9 +2,9 @@ import Database from 'better-sqlite3';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Drawer } from '@/vault-index/drawers';
-import { applyGraphSchema } from '@/vault-index/graph-store';
 import { rebuildIndex } from '@/vault-index/index-service';
 import { loadSettings, type VaultSettings } from '@/settings/settings';
+import { indexVault, TEMPLATES_FOLDER } from '@/testing/temp-vault';
 import { getRegistersData } from './registers-data';
 
 const CONFIG = fileURLToPath(new URL('../../../test/fixtures/config.json', import.meta.url));
@@ -63,21 +63,21 @@ describe('getRegistersData', () => {
     expect(getRegistersData(db, { ...settings, daily: null }, { drawers, attachments, excludedNotes, activity, today }).dailies).toBeNull();
   });
 
-  it('leaves out of the missing notes the links to attachments and to excluded notes: they are no notes to write', () => {
-    const links = new Database(':memory:');
-    applyGraphSchema(links);
-    const insert = links.prepare('INSERT INTO links (src, target, target_path, embed) VALUES (?, ?, NULL, 0)');
-    insert.run('Inbox/idea.md', 'diagram.png');
-    insert.run('Inbox/idea.md', 'Images/notes.txt');
-    insert.run('Inbox/idea.md', 'Templates/Daily');
-    insert.run('Inbox/idea.md', 'Templates/Capture.md');
-    insert.run('Inbox/idea.md', 'Daily');
-    insert.run('Inbox/idea.md', '/Templates/Capture');
-    insert.run('Inbox/idea.md', 'Next.js');
-    insert.run('Inbox/idea.md', 'missing.png');
-    insert.run('Inbox/idea.md', 'Board.canvas');
-    expect(getRegistersData(links, settings, { drawers, attachments, excludedNotes, activity, today }).unresolved).toEqual([
-      { target: 'Next.js', count: 1 },
-    ]);
+  it('leaves out of the missing notes the links to attachments and to excluded notes: they are no notes to write', async () => {
+    const vault = await indexVault({
+      ...TEMPLATES_FOLDER,
+      'Images/diagram.png': '',
+      'Images/notes.txt': 'plain text',
+      'Templates/Daily.md': '# {{date}}',
+      'Templates/Capture.md': '#capture',
+      'Inbox/idea.md': [
+        'An attachment by name [[diagram.png]] and by path [[Images/notes.txt]].',
+        'Templates by path [[Templates/Daily]], [[Templates/Capture.md]], [[/Templates/Capture]] and by name [[Daily]].',
+        'Missing files that are no notes: [[missing.png]] [[Board.canvas]].',
+        'A missing note with a dot in its name: [[Next.js]].',
+      ].join('\n'),
+    });
+    const data = getRegistersData(vault.db, vault.settings, { ...vault, activity, today });
+    expect(data.unresolved).toEqual([{ target: 'Next.js', count: 1 }]);
   });
 });

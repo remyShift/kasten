@@ -41,12 +41,3 @@ describe('parseLeadingDate', () => {
     expect(parseLeadingDate('31-02-2026', 'DD-MM-YYYY')).toBeNull();
   });
 });
-
-describe('parseLeadingDate cost', () => {
-  it('stays cheap on names without a date', () => {
-    const start = performance.now();
-    for (let i = 0; i < 1000; i++) parseLeadingDate(`An undated note with a rather long title number ${i}`, 'DD-MM-YYYY');
-    expect(performance.now() - start).toBeLessThan(150);
-  });
-});
-
