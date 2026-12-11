@@ -1,0 +1,57 @@
+export const fr = {
+  /** Locale of the interface itself, for displayed dates. File names use the vault's locale from the settings. */
+  locale: 'fr',
+  meta: {
+    title: 'Tiroir',
+    description: 'Le tiroir de ton vault.',
+  },
+  header: {
+    drawerPlate: (owner: string) => (owner ? `TIROIR 01 · ${owner.toUpperCase()}` : 'TIROIR 01'),
+    noteCount: (n: number) => `${n.toLocaleString('fr-FR')} fiches, classées.`,
+    noteCountJoke: 'Enfin, à peu près classées.',
+    search: 'Cherche une fiche…',
+    newNote: '+ nouvelle fiche',
+    comingSoon: 'Bientôt',
+    lampOff: 'Éteindre la lampe',
+    lampOn: 'Allumer la lampe',
+    sectionsLabel: 'Rubriques',
+  },
+  sections: {
+    desk: 'Le bureau',
+    drawer: 'Le tiroir',
+    corkboard: 'Le liège',
+    archivist: "L'archiviste",
+    registers: 'Les registres',
+  },
+  setup: {
+    title: 'Le tiroir est vide.',
+    body: "Je n'ai pas pu ouvrir le vault. Vérifie ~/.config/tiroir/config.json (modèle : config.example.json), puis relance le site. Le détail :",
+  },
+  desk: {
+    askLabel: "FICHE QUESTION · POUR L'ARCHIVISTE",
+    askTitle: 'Pose ta question, je fouille le tiroir.',
+    askPlaceholder: "qu'est-ce que j'ai noté sur…",
+    askComingSoon: "L'archiviste arrive bientôt.",
+    dailyLabel: (date: string) => `DAILY · ${date}`,
+    dailyMissing: 'Pas encore commencé',
+    dailyDone: 'Déjà commencé',
+    dailyNudge: (last: string) => `le dernier date du ${last}. trois lignes, ça suffit.`,
+    dailyOpen: 'Ouvrir dans Obsidian',
+    toFile: 'À CLASSER',
+    orphansStamp: (n: number) => `${n} ORPHELINES`,
+    orphansText: (n: number) => `${n} fiches sans aucun ami. Adopte-en une ce matin, elle t'en sera reconnaissante.`,
+    captured: (n: number) => `+ ${n} dans le dossier de capture`,
+    loanCard: 'FICHE DE PRÊT · 12 DERNIERS MOIS',
+    loanCaption: 'passages par mois · une fiche compte une fois par jour',
+    pile: 'SUR LA PILE',
+    mostCited: 'LES PLUS CITÉES',
+    citations: (n: number) => `${n} renvois`,
+    overdueNote: 'dates passées. publiés ? à ranger.',
+    emptyShelf: 'Rien sur cette étagère.',
+    onThisDay: 'CE JOUR-LÀ · IL Y A 6 MOIS',
+    onThisDayText: 'Ressortie du tiroir rien que pour toi.',
+    open: 'ouvrir →',
+  },
+};
+
+export type Messages = typeof fr;
