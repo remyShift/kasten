@@ -11,7 +11,6 @@ export const fr = {
     noteCountJoke: 'Enfin, à peu près classées.',
     search: 'Cherche une fiche…',
     newNote: '+ nouvelle fiche',
-    comingSoon: 'Bientôt',
     lampOff: 'Éteindre la lampe',
     lampOn: 'Allumer la lampe',
     sectionsLabel: 'Rubriques',
