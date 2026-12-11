@@ -4,9 +4,9 @@ import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createClaudeAnswerer, createLocalAnswerer } from './answerer';
-import type { ArchivistContext } from './context';
+import { SYSTEM_PROMPT, type ArchivistContext } from './context';
 
 const FAKE_CLAUDE = fileURLToPath(new URL('../../test/fixtures/archivist/fake-claude.mjs', import.meta.url));
 const context = (question: string): ArchivistContext => ({ question, notes: [{ path: 'Knowledge/CQRS.md', title: 'CQRS', excerpt: 'Split reads from writes.' }] });
@@ -50,13 +50,19 @@ describe('createClaudeAnswerer', () => {
     expect(seen.args).toContain('--tools');
     expect(valueOf('--tools')).toBe('');
     expect(seen.args).toContain('--strict-mcp-config');
+    // What the real CLI needs to stream an answer that cites notes: stream-json only works with
+    // --verbose, partial messages make it stream, and the system prompt asks for [[Title]] citations.
     expect(valueOf('--output-format')).toBe('stream-json');
+    expect(seen.args).toContain('--verbose');
+    expect(seen.args).toContain('--include-partial-messages');
+    expect(valueOf('--append-system-prompt')).toBe(SYSTEM_PROMPT);
     expect(valueOf('--model')).toBe('haiku');
     expect(seen.hasApiKey).toBe(false);
     expect(seen.cwd.startsWith(realpathSync(tmpdir()))).toBe(true);
     expect(seen.cwd).not.toBe(realpathSync(process.cwd()));
     expect(existsSync(seen.cwd)).toBe(false); // a fresh folder, removed once answered
     expect(seen.prompt).toContain('What is CQRS?');
+    expect(seen.prompt).toContain('Split reads from writes.');
   });
 
   it('fails with the error claude reports', async () => {
@@ -94,8 +100,7 @@ describe('createClaudeAnswerer', () => {
     }
     expect(chunks).toEqual(['CQRS splits reads ']);
     const pid = Number((await readFile(pidFile, 'utf8')).trim());
-    await new Promise((r) => setTimeout(r, 200));
-    expect(alive(pid)).toBe(false);
+    await vi.waitFor(() => expect(alive(pid)).toBe(false), { timeout: 3_000 });
   }, 10_000);
 });
 
