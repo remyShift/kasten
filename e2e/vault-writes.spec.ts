@@ -50,7 +50,7 @@ test('a capture from the header lands in the capture folder after the capture te
   const dialog = page.getByRole('dialog', { name: 'Nouvelle fiche' });
   await dialog.getByLabel('Titre').fill('Captured from the header');
   await dialog.getByLabel('Texte').fill('Three lines are enough.');
-  await dialog.getByRole('button', { name: 'Classer' }).click();
+  await andRefresh(page, () => dialog.getByRole('button', { name: 'Classer' }).click());
 
   await expect(dialog.getByRole('status')).toContainText('Fiche classée : Inbox/Captured from the header.md');
   expect(readFileSync(`${VAULT}/Inbox/Captured from the header.md`, 'utf8')).toMatch(new RegExp(`^${CAPTURE_TEMPLATE}Three lines are enough\\.$`));
@@ -68,14 +68,14 @@ test("today's daily note is created from its template, then reopened without a d
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Daily du jour' }).click();
-  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name }).first()).toBeVisible();
   // Daily notes semantics: `{{date}}` in the fixture's daily template is the note's own name.
   expect(readFileSync(`${folder}/${name}.md`, 'utf8')).toBe(`# ${name}\n`);
 
   writeFileSync(`${folder}/${name}.md`, '# Started in Obsidian\n');
   await page.goto('/');
   await page.getByRole('button', { name: 'Daily du jour' }).click();
-  await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name }).first()).toBeVisible();
   await expect(page.getByRole('article')).toContainText('Started in Obsidian');
   expect(readdirSync(folder).filter((f) => f.toLowerCase() === `${name}.md`)).toEqual([`${name}.md`]);
 });
@@ -84,6 +84,16 @@ async function captureForEdit(request: import('@playwright/test').APIRequestCont
   const response = await request.post('/api/capture', { data: { title, text: 'Before the edit.' } });
   expect(response.status()).toBe(201);
   return ((await response.json()) as { href: string }).href;
+}
+
+/**
+ * Runs an action that saves then refreshes the page, and waits until the refreshed page has fully
+ * arrived: closing the page mid-stream makes the dev server log a stream error.
+ */
+async function andRefresh(page: import('@playwright/test').Page, action: () => Promise<void>) {
+  const refreshed = page.waitForResponse((r) => r.request().method() === 'GET' && r.request().headers()['rsc'] === '1');
+  await action();
+  await (await refreshed).finished();
 }
 
 async function replaceText(page: import('@playwright/test').Page, text: string) {
@@ -98,11 +108,9 @@ test('an edit made in the app is saved to disk', async ({ page, request }) => {
   await page.goto(await captureForEdit(request, 'Edited in the app'));
   await page.getByRole('button', { name: 'Modifier' }).click();
   await replaceText(page, 'After the edit.');
-  await page.keyboard.press('ControlOrMeta+s');
+  await andRefresh(page, () => page.keyboard.press('ControlOrMeta+s'));
 
-  await expect(page.getByRole('button', { name: 'Modifier' })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Markdown de la fiche' })).toHaveCount(0);
-  await page.waitForLoadState('networkidle');
   await expect(page.getByRole('article')).toContainText('After the edit.');
   expect(readFileSync(`${VAULT}/Inbox/Edited in the app.md`, 'utf8')).toBe('After the edit.');
 });
@@ -130,11 +138,48 @@ test('an edit is refused when the note changed on disk meanwhile, and the disk c
   await expect(editor).toHaveText('Their version.');
   await expect(alert).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(page.getByRole('button', { name: 'Modifier' })).toBeVisible();
-  // The page refreshes after a save: let it finish before the test closes the page.
-  await page.waitForLoadState('networkidle');
+  await andRefresh(page, () => page.getByRole('button', { name: 'Enregistrer' }).click());
+  await expect(page.getByRole('article')).toContainText('Their version.');
+  await expect(editor).toHaveCount(0);
   expect(readFileSync(file, 'utf8')).toBe('Their version.');
+});
+
+test('a note with Windows line breaks keeps them, saved unchanged or edited', async ({ page, request }) => {
+  const href = await captureForEdit(request, 'Windows line breaks');
+  const file = `${VAULT}/Inbox/Windows line breaks.md`;
+  const original = '---\r\ntags: [windows]\r\n---\r\nFirst line\r\nSecond line\r\n';
+  writeFileSync(file, original);
+  await page.goto(href);
+  await expect(page.getByRole('article')).toContainText('Second line');
+  const editor = page.getByRole('textbox', { name: 'Markdown de la fiche' });
+
+  await page.getByRole('button', { name: 'Modifier' }).click();
+  await expect(editor).toContainText('Second line');
+  await andRefresh(page, () => page.getByRole('button', { name: 'Enregistrer' }).click());
+  await expect(editor).toHaveCount(0);
+  expect(readFileSync(file).equals(Buffer.from(original))).toBe(true);
+
+  await page.getByRole('button', { name: 'Modifier' }).click();
+  await expect(editor).toContainText('Second line');
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('Third line');
+  await page.keyboard.press('Enter');
+  await andRefresh(page, () => page.getByRole('button', { name: 'Enregistrer' }).click());
+  await expect(page.getByRole('article')).toContainText('Third line');
+  expect(readFileSync(file, 'utf8')).toBe(`${original}Third line\r\n`);
+});
+
+test('a note that is not UTF-8 text is not opened for editing', async ({ page, request }) => {
+  const href = await captureForEdit(request, 'Not UTF-8');
+  const file = `${VAULT}/Inbox/Not UTF-8.md`;
+  const bytes = Buffer.from([0x4f, 0x6c, 0xe9, 0x0a]);
+  writeFileSync(file, bytes);
+  await page.goto(href);
+  await page.getByRole('button', { name: 'Modifier' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: "n'est pas du texte UTF-8" })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Markdown de la fiche' })).toHaveCount(0);
+  expect(readFileSync(file).equals(bytes)).toBe(true);
 });
 
 test('edits and captures are refused from another site and outside the vault', async ({ request }) => {
