@@ -136,6 +136,7 @@ export const fr = {
     deleted: "La fiche a été supprimée du disque. Rien n'a été enregistré : copie ton texte avant de quitter.",
     failed: "L'enregistrement a échoué. Ton texte est toujours là.",
     loadFailed: "Impossible d'ouvrir la fiche pour la modifier.",
+    notText: "Cette fiche n'est pas du texte UTF-8 : la modifier ici l'abîmerait. Ouvre-la dans Obsidian.",
   },
   search: {
     label: 'Chercher une fiche',

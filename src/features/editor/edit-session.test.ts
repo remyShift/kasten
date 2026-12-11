@@ -13,8 +13,13 @@ describe('editSession', () => {
   });
 
   it('goes back to reading once saved or cancelled', () => {
-    expect(editSession({ ...editing, status: 'saving' }, { type: 'saved' })).toEqual({ mode: 'viewing' });
+    expect(editSession({ ...editing, status: 'saving' }, { type: 'saved', sent: 'Mine', version: 'v2' })).toEqual({ mode: 'viewing' });
     expect(editSession(editing, { type: 'cancelled' })).toEqual({ mode: 'viewing' });
+  });
+
+  it('stays in the editor, at the new version, when the text changed while it was being saved', () => {
+    const saving: EditState = { ...editing, text: 'Mine, typed during the save', status: 'saving' };
+    expect(editSession(saving, { type: 'saved', sent: 'Mine', version: 'v2' })).toEqual({ ...saving, version: 'v2', status: 'idle' });
   });
 
   it('keeps the text of the user on a conflict, with what the disk holds now', () => {
@@ -33,8 +38,9 @@ describe('editSession', () => {
   });
 
   it('stays on the note when it cannot be read for editing', () => {
-    expect(editSession({ mode: 'loading' }, { type: 'failed' })).toEqual({ mode: 'viewing', failed: true });
-    expect(editSession({ mode: 'loading' }, { type: 'deleted' })).toEqual({ mode: 'viewing', failed: true });
+    expect(editSession({ mode: 'loading' }, { type: 'failed' })).toEqual({ mode: 'viewing', failed: 'unreadable' });
+    expect(editSession({ mode: 'loading' }, { type: 'deleted' })).toEqual({ mode: 'viewing', failed: 'unreadable' });
+    expect(editSession({ mode: 'loading' }, { type: 'notText' })).toEqual({ mode: 'viewing', failed: 'notText' });
   });
 
   it('ignores a save while one is under way', () => {

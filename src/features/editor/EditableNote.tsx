@@ -2,9 +2,10 @@
 
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useReducer, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { fr } from '@/shared/i18n/fr';
 import { editSession } from './edit-session';
+import { lineSeparatorOf } from './line-separator';
 import styles from './editor.module.css';
 
 const MarkdownEditor = dynamic(() => import('./MarkdownEditor'), { ssr: false, loading: () => <p>{fr.editor.loading}</p> });
@@ -16,26 +17,40 @@ export function EditableNote({ path, children }: { path: string; children: React
   const router = useRouter();
   const [state, dispatch] = useReducer(editSession, { mode: 'viewing' });
   const [copied, setCopied] = useState(false);
+  const [lineSeparator, setLineSeparator] = useState('\n');
+  // A second ⌘S before the first save answered would send a stale version: one save at a time.
+  const saving = useRef(false);
 
   async function start() {
     dispatch({ type: 'started' });
     const response = await fetch(notesUrl(path), { cache: 'no-store' }).catch(() => null);
-    if (response?.ok) dispatch({ type: 'loaded', ...((await response.json()) as { body: string; version: string }) });
-    else dispatch({ type: 'failed' });
+    if (response?.ok) {
+      const note = (await response.json()) as { body: string; version: string };
+      setLineSeparator(lineSeparatorOf(note.body));
+      dispatch({ type: 'loaded', ...note });
+    } else {
+      dispatch({ type: response?.status === 422 ? 'notText' : 'failed' });
+    }
   }
 
   const editing = state.mode === 'editing' ? state : null;
   const save = useCallback(async () => {
-    if (!editing || editing.status === 'saving') return;
+    if (!editing || saving.current) return;
+    saving.current = true;
     dispatch({ type: 'saving' });
     setCopied(false);
+    const sent = editing.text;
     const response = await fetch(notesUrl(path), {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ body: editing.text, version: editing.version }),
-    }).catch(() => null);
+      body: JSON.stringify({ body: sent, version: editing.version }),
+    })
+      .catch(() => null)
+      .finally(() => {
+        saving.current = false;
+      });
     if (response?.ok) {
-      dispatch({ type: 'saved' });
+      dispatch({ type: 'saved', sent, ...((await response.json()) as { version: string }) });
       router.refresh();
     } else if (response?.status === 409) {
       dispatch({ type: 'conflict', ...((await response.json()) as { body: string; version: string }) });
@@ -75,7 +90,7 @@ export function EditableNote({ path, children }: { path: string; children: React
           <button type="button" className={`grotesk ${styles.button}`} onClick={start} disabled={state.mode === 'loading'}>
             {state.mode === 'loading' ? fr.editor.loading : fr.editor.edit}
           </button>
-          {state.mode === 'viewing' && state.failed && <span role="alert">{fr.editor.loadFailed}</span>}
+          {state.mode === 'viewing' && state.failed && <span role="alert">{state.failed === 'notText' ? fr.editor.notText : fr.editor.loadFailed}</span>}
         </div>
         {children}
       </>
@@ -121,7 +136,7 @@ export function EditableNote({ path, children }: { path: string; children: React
           {fr.editor.failed}
         </p>
       )}
-      <MarkdownEditor value={editing.text} label={fr.editor.label} onChange={onChange} />
+      <MarkdownEditor value={editing.text} label={fr.editor.label} lineSeparator={lineSeparator} readOnly={editing.status === 'saving'} onChange={onChange} />
     </div>
   );
 }
