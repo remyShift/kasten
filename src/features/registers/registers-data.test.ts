@@ -31,13 +31,6 @@ describe('getRegistersData', () => {
     expect(data.totals).toEqual({ notes: 6, words: 30, links: 3 });
   });
 
-  it('sums the activity per month', () => {
-    expect(getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity, today }).months).toEqual([
-      { month: '2026-11', files: 6 },
-      { month: '2026-12', files: 32 },
-    ]);
-  });
-
   it('lists the most cited notes, the orphans and the unreferenced notes', () => {
     const data = getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity, today });
     expect(data.hubs.map((h) => [h.title, h.count])).toEqual([['CQRS', 2], ['Repository', 1]]);
@@ -86,13 +79,29 @@ describe('getRegistersData', () => {
     expect(calendar).toMatchObject({ firstDay: '2026-11-02', activeDays: 3, busiestDay: { date: '2026-12-10', count: 30 } });
   });
 
-  it('names the busiest and the quietest month since the activity began, silent months included', () => {
-    expect(getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity, today }).records).toEqual({
-      busiestMonth: { month: '2026-12', files: 32 },
-      quietestMonth: { month: '2026-11', files: 6 },
+  const records = (days: [string, number][]) =>
+    getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity: new Map(days), today }).records;
+
+  it('names the busiest month, the quietest finished month and the busiest day of the whole history', () => {
+    expect(records([['2024-05-02', 500], ['2026-11-02', 6], ['2026-12-10', 30]])).toEqual({
+      busiestMonth: { month: '2024-05', files: 500 },
+      quietestMonth: { month: '2024-06', files: 0 },
+      busiestDay: { date: '2024-05-02', count: 500 },
     });
-    const gap = new Map([['2026-09-01', 4], ['2026-12-01', 9]]);
-    expect(getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity: gap, today }).records.quietestMonth).toEqual({ month: '2026-10', files: 0 });
+  });
+
+  it('leaves the current month out of the quietest: it is not over yet', () => {
+    expect(records([['2026-10-01', 50], ['2026-11-01', 40], ['2026-12-02', 2]]).quietestMonth).toEqual({ month: '2026-11', files: 40 });
+  });
+
+  it('names no quietest month when it would be the busiest one', () => {
+    expect(records([['2026-12-02', 1]])).toEqual({ busiestMonth: { month: '2026-12', files: 1 }, quietestMonth: null, busiestDay: { date: '2026-12-02', count: 1 } });
+  });
+
+  it('has no records without activity, nor for activity dated after today', () => {
+    const none = { busiestMonth: null, quietestMonth: null, busiestDay: null };
+    expect(records([])).toEqual(none);
+    expect(records([['2027-01-15', 3]])).toEqual(none);
   });
 
   it('counts the notes waiting in the capture folder', () => {

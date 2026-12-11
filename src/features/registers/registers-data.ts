@@ -1,6 +1,5 @@
 import type Database from 'better-sqlite3';
 import { drawerColor } from '@/shared/ui/drawer-colors';
-import { monthlyTotals } from '@/vault-index/activity';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { findDailyNotes } from '@/vault-index/daily';
 import type { Drawer } from '@/vault-index/drawers';
@@ -56,18 +55,34 @@ function dailiesPerMonth(paths: string[], settings: VaultSettings, today: Date):
   return [...months].sort(([a], [b]) => a.localeCompare(b)).map(([month, notes]) => ({ month, notes }));
 }
 
-/** Busiest and quietest calendar months from the first active month to this month, silent months counted as zero. */
-function monthRecords(months: { month: string; files: number }[], today: Date) {
-  const first = months.find((m) => m.files > 0);
-  if (!first) return { busiestMonth: null, quietestMonth: null };
-  const byMonth = new Map(months.map((m) => [m.month, m.files]));
+const monthOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+const isoDay = (d: Date) => `${monthOf(d)}-${String(d.getDate()).padStart(2, '0')}`;
+
+/**
+ * Records over the whole history up to today (later days are ignored): the busiest month, the
+ * quietest finished month (silent months count as zero, the current month is not over), and the
+ * busiest day. No quietest month when it would be the busiest one.
+ */
+function records(activity: Map<string, number>, today: Date) {
+  const days = [...activity].filter(([day, n]) => n > 0 && day <= isoDay(today));
+  if (days.length === 0) return { busiestMonth: null, quietestMonth: null, busiestDay: null };
+
+  const byMonth = new Map<string, number>();
+  for (const [day, n] of days) byMonth.set(day.slice(0, 7), (byMonth.get(day.slice(0, 7)) ?? 0) + n);
+  const first = [...byMonth.keys()].sort()[0];
   const all: { month: string; files: number }[] = [];
-  for (let d = new Date(Number(first.month.slice(0, 4)), Number(first.month.slice(5, 7)) - 1, 1); d <= today; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
-    const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    all.push({ month, files: byMonth.get(month) ?? 0 });
+  for (let d = new Date(Number(first.slice(0, 4)), Number(first.slice(5, 7)) - 1, 1); d <= today; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+    all.push({ month: monthOf(d), files: byMonth.get(monthOf(d)) ?? 0 });
   }
-  const pick = (better: (a: number, b: number) => boolean) => all.reduce((best, m) => (better(m.files, best.files) ? m : best));
-  return { busiestMonth: pick((a, b) => a > b), quietestMonth: pick((a, b) => a < b) };
+  const busiestMonth = all.reduce((best, m) => (m.files > best.files ? m : best));
+  const finished = all.filter((m) => m.month !== monthOf(today));
+  const quietest = finished.length === 0 ? null : finished.reduce((best, m) => (m.files < best.files ? m : best));
+  const [date, count] = days.reduce((best, d) => (d[1] > best[1] || (d[1] === best[1] && d[0] < best[0]) ? d : best));
+  return {
+    busiestMonth,
+    quietestMonth: quietest && quietest.month !== busiestMonth.month ? quietest : null,
+    busiestDay: { date, count },
+  };
 }
 
 /** Everything the registers show, from the index only. */
@@ -92,14 +107,13 @@ export function getRegistersData(db: Database.Database, settings: VaultSettings,
       words: stats.get(d.id)?.words ?? 0,
     })),
     outsideDrawers: stats.get(null) ?? null,
-    months: monthlyTotals(activity),
     hubs: hubs(db, HUBS),
     orphans: capped(orphans(db), listLimit),
     unreferenced: capped(noIncoming(db), listLimit),
     unresolved: unresolvedTargets(db, [...attachments, ...excludedNotes], UNRESOLVED),
     dailies: dailiesPerMonth(paths, settings, today),
     calendar: activityCalendar(activity, today),
-    records: monthRecords(monthlyTotals(activity), today),
+    records: records(activity, today),
     captured: settings.captureFolder
       ? (db.prepare('SELECT COUNT(*) FROM notes WHERE folder = ?').pluck().get(settings.captureFolder) as number)
       : null,
