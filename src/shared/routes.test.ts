@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { folderHref, folderFromSegments, noteHref, notePathFromSegments } from './routes';
+import { corkboardHref, folderHref, folderFromSegments, noteHref, notePathFromSegments } from './routes';
 
 describe('note routes', () => {
   it('builds a readable note URL without the .md extension', () => {
@@ -34,5 +34,17 @@ describe('folder routes', () => {
   it('turns route segments back into a folder', () => {
     expect(folderFromSegments(undefined)).toBe('');
     expect(folderFromSegments(['Knowledge', 'Arch%20itecture'])).toBe('Knowledge/Arch itecture');
+  });
+});
+
+describe('corkboard routes', () => {
+  it('centres the corkboard on a note, at depth 1 unless asked', () => {
+    expect(corkboardHref('Knowledge/Blind spots.md')).toBe('/corkboard/Knowledge/Blind%20spots');
+    expect(corkboardHref('Knowledge/Blind spots.md', 2)).toBe('/corkboard/Knowledge/Blind%20spots?depth=2');
+  });
+
+  it('round-trips through the note route segments', () => {
+    const path = 'Area/Ça & Là/x.md';
+    expect(notePathFromSegments(corkboardHref(path).split('/').slice(2))).toBe(path);
   });
 });
