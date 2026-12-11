@@ -1,40 +1,40 @@
-import { describe, expect, it } from 'vitest';
-import { toDrawers } from './drawers';
-import { buildGraph } from './graph-builder';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { noteView, type NoteView } from '@/features/note/note-data';
+import { drawerStats, searchText } from './graph-queries';
+import { indexVault, type IndexedVault } from './temp-vault';
 
-const files = [
-  { relativePath: 'Knowledge/Architecture/CQRS.md', mtimeMs: 2, raw: '---\ntags: [ddd]\n---\nSplit reads from writes. See [[Repository]] and [[Missing]].' },
-  { relativePath: 'Knowledge/Architecture/Repository.md', mtimeMs: 1, raw: 'Links back to [[CQRS]].' },
-];
-const drawers = toDrawers([{ label: 'Knowledge', folder: 'Knowledge' }]);
+let vault: IndexedVault;
+const view = async (path: string) => (await noteView(vault.db, vault.vaultDir, path)) as NoteView;
 
-describe('buildGraph', () => {
-  const graph = buildGraph(files, drawers);
-
-  it('creates one note per file, without the frontmatter in the body', () => {
-    const cqrs = graph.notes.find((n) => n.title === 'CQRS');
-    expect(cqrs).toMatchObject({ drawer: 'Knowledge', folder: 'Knowledge/Architecture', mtimeMs: 2, words: 8 });
-    expect(cqrs?.body.startsWith('Split')).toBe(true);
-  });
-
-  it('keeps resolved and unresolved links', () => {
-    expect(graph.links.get('Knowledge/Architecture/CQRS.md')).toEqual([
-      { target: 'Repository', targetPath: 'Knowledge/Architecture/Repository.md', embed: false },
-      { target: 'Missing', targetPath: null, embed: false },
-    ]);
+beforeAll(async () => {
+  vault = await indexVault({
+    'Knowledge/Architecture/CQRS.md': '---\ntags: [ddd]\nsummary: frontmatter words never count\n---\nSplit reads from writes. See [[Repository]] and [[Missing]].',
+    'Knowledge/Architecture/Repository.md': 'Links back to [[CQRS]].',
+    'A/B/Note.md': '[[../Other]]',
+    'A/Other.md': 'Reached from below.',
   });
 });
 
-describe('buildGraph with relative links', () => {
-  it('resolves links relative to the linking note', () => {
-    const graph = buildGraph(
-      [
-        { relativePath: 'A/B/Note.md', raw: '[[../Other]]', mtimeMs: 1 },
-        { relativePath: 'A/Other.md', raw: '', mtimeMs: 1 },
-      ],
-      [],
-    );
-    expect(graph.links.get('A/B/Note.md')?.[0].targetPath).toBe('A/Other.md');
+describe('indexing a note', () => {
+  it('counts the words of the body, not those of the frontmatter', async () => {
+    expect((await view('Knowledge/Architecture/CQRS.md')).words).toBe(8);
+    expect(drawerStats(vault.db).find((d) => d.drawer === 'Knowledge')?.words).toBe(12);
+  });
+
+  it('searches the body, not the frontmatter', () => {
+    expect(searchText(vault.db, 'ddd', 5)).toEqual([]);
+    expect(searchText(vault.db, 'frontmatter', 5)).toEqual([]);
+    expect(searchText(vault.db, 'split', 5).map((r) => r.title)).toEqual(['CQRS']);
+  });
+
+  it('keeps a link to a missing note, beside the links it could resolve', async () => {
+    const cqrs = await view('Knowledge/Architecture/CQRS.md');
+    expect(cqrs.outgoing.map((n) => n.path)).toEqual(['Knowledge/Architecture/Repository.md']);
+    expect(cqrs.unresolved).toEqual(['Missing']);
+  });
+
+  it('resolves a ../ link from the folder of the linking note', async () => {
+    expect((await view('A/B/Note.md')).outgoing.map((n) => n.path)).toEqual(['A/Other.md']);
+    expect((await view('A/Other.md')).backlinks.map((n) => n.path)).toEqual(['A/B/Note.md']);
   });
 });
-

@@ -1,40 +1,85 @@
 import Database from 'better-sqlite3';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { debounce, getStartupError, isHiddenInVault, rebuildIndex, serialize, startIndexing } from './index-service';
 import { loadSettings } from '@/settings/settings';
+import { searchText } from './graph-queries';
+import { getIndex, getStartupError, rebuildIndex, serialize, startIndexing } from './index-service';
+import { settingsFor, tempVault, writeFiles } from './temp-vault';
 
 const CONFIG = fileURLToPath(new URL('../../test/fixtures/config.json', import.meta.url));
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-describe('rebuildIndex', () => {
-  it('indexes the fixture vault with automatic drawers', async () => {
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe('indexing the fixture vault', () => {
+  it('reads its notes and attachments and gives it automatic drawers', async () => {
     const db = new Database(':memory:');
     const { count, drawers, attachments } = await rebuildIndex(db, await loadSettings(CONFIG));
     expect(count).toBe(6);
     expect(attachments).toEqual(['Images/diagram.png', 'Images/notes.txt']);
     expect(drawers.map((d) => d.label)).toEqual(['Knowledge', 'Inbox', 'Journal', 'Writing']);
-    expect(db.prepare("SELECT drawer FROM notes WHERE title = 'CQRS'").pluck().get()).toBe('Knowledge');
+    expect(searchText(db, 'CQRS', 5).find((r) => r.title === 'CQRS')?.drawer).toBe('Knowledge');
   });
 });
 
-describe('debounce', () => {
-  afterEach(() => vi.useRealTimers());
-
-  it('collapses a burst of changes into one call', () => {
-    vi.useFakeTimers();
-    const fn = vi.fn();
-    const trigger = debounce(fn, 500);
-    trigger();
-    trigger();
-    vi.advanceTimersByTime(499);
-    trigger();
-    vi.advanceTimersByTime(500);
-    expect(fn).toHaveBeenCalledTimes(1);
+describe('starting the index', () => {
+  it('keeps the reason it could not start, so the app can show it', async () => {
+    vi.stubEnv('TIROIR_CONFIG', '/nonexistent/tiroir/config.json');
+    await expect(startIndexing()).rejects.toThrow();
+    expect(getStartupError()).toContain('/nonexistent/tiroir/config.json');
   });
+
+  it('follows the vault: a burst of changes gives one rebuild, changes to hidden files none', async () => {
+    // The vault itself sits under a dot-folder: only what is hidden inside the vault is ignored.
+    const vaultDir = tempVault({ 'Anchor.md': 'Always there.', 'Knowledge/CQRS.md': 'Split reads from writes.' }, join(mkdtempSync(join(tmpdir(), 'tiroir-live-')), '.notes', 'vault'));
+    const { configPath } = await settingsFor(vaultDir);
+    vi.stubEnv('TIROIR_CONFIG', configPath);
+    vi.stubEnv('TIROIR_CACHE_DIR', mkdtempSync(join(tmpdir(), 'tiroir-cache-')));
+
+    await startIndexing();
+    expect(getStartupError()).toBeNull();
+    const { db } = getIndex();
+    expect(searchText(db, 'split', 5).map((r) => r.title)).toEqual(['CQRS']);
+
+    // Every rebuild rewrites every note once: count the rewrites of one of them.
+    db.exec(`CREATE TEMP TABLE rebuilds (at INTEGER);
+      CREATE TEMP TRIGGER count_rebuilds AFTER INSERT ON main.notes WHEN NEW.path = 'Anchor.md' BEGIN INSERT INTO rebuilds VALUES (1); END;`);
+    const rebuilds = () => db.prepare('SELECT COUNT(*) FROM rebuilds').pluck().get() as number;
+    const found = (word: string) => searchText(db, word, 20).length;
+
+    // The watcher gets ready in the background: wait until a first change is seen, then for things to settle.
+    let touches = 0;
+    await vi.waitFor(
+      () => {
+        writeFiles(vaultDir, { 'Warmup.md': `warmup ${touches++}` });
+        expect(found('warmup')).toBe(1);
+      },
+      { timeout: 6_000, interval: 1_000 },
+    );
+    await pause(800);
+    db.exec('DELETE FROM rebuilds');
+
+    for (let i = 0; i < 5; i++) writeFiles(vaultDir, { [`Burst/${i}.md`]: `burst number ${i}` });
+    await vi.waitFor(() => expect(found('burst')).toBe(5), { timeout: 5_000, interval: 50 });
+    await pause(800);
+    expect(rebuilds()).toBe(1);
+
+    writeFileSync(join(vaultDir, '.obsidian-probe.md'), 'hidden');
+    writeFiles(vaultDir, { '.obsidian/app.json': '{}', 'Knowledge/.draft.md': 'hidden draft' });
+    await pause(1_200);
+    expect(rebuilds()).toBe(1);
+  }, 15_000);
 });
 
-describe('serialize', () => {
-  it('never runs two tasks at once and reruns once for changes that arrived meanwhile', async () => {
+// Kept as a unit test: two rebuilds overlapping can only be provoked through the watcher by timing a change
+// inside a rebuild of a few milliseconds, which would make the test flaky.
+describe('rebuilds in a row', () => {
+  it('never run two at once, and changes that arrive meanwhile give one more rebuild', async () => {
     let finish: () => void = () => {};
     const task = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
     const trigger = serialize(task);
@@ -45,26 +90,7 @@ describe('serialize', () => {
     finish();
     await vi.waitFor(() => expect(task).toHaveBeenCalledTimes(2));
     finish();
-    await new Promise((r) => setTimeout(r, 10));
+    await pause(10);
     expect(task).toHaveBeenCalledTimes(2);
   });
 });
-
-describe('isHiddenInVault', () => {
-  it('only looks at segments inside the vault', () => {
-    expect(isHiddenInVault('/home/me/.notes/vault', '/home/me/.notes/vault/Knowledge/CQRS.md')).toBe(false);
-    expect(isHiddenInVault('/home/me/.notes/vault', '/home/me/.notes/vault/.obsidian/app.json')).toBe(true);
-    expect(isHiddenInVault('/v', '/v/Knowledge/.draft.md')).toBe(true);
-    expect(isHiddenInVault('/v', '/v')).toBe(false);
-  });
-});
-
-describe('startIndexing failures', () => {
-  it('keeps the reason so the app can show it', async () => {
-    process.env.TIROIR_CONFIG = '/nonexistent/tiroir/config.json';
-    await expect(startIndexing()).rejects.toThrow();
-    expect(getStartupError()).toContain('/nonexistent/tiroir/config.json');
-    delete process.env.TIROIR_CONFIG;
-  });
-});
-
