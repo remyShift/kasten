@@ -1,0 +1,48 @@
+import { connection } from 'next/server';
+import { answerLinks } from '@/archivist/ask';
+import { latestAnswers, openHistory, readAnswer } from '@/archivist/history';
+import { availableModes } from '@/archivist/modes';
+import { formatDate } from '@/shared/dates';
+import { fr } from '@/shared/i18n/fr';
+import { createLinkResolver } from '@/vault-index/link-resolver';
+import { getIndex } from '@/vault-index/index-service';
+import { Archivist, type PastQuestion, type ShownAnswer } from './Archivist';
+import styles from './archivist.module.css';
+
+const when = (date: Date) => formatDate(date, 'D MMM · HH:mm', fr.locale);
+
+/** `q` asks a new question with the default mode; `h` rereads an answer from the history. */
+export async function ArchivistPage({ question, historyId }: { question: string | null; historyId: number | null }) {
+  await connection();
+  let index;
+  try {
+    index = getIndex();
+  } catch {
+    return (
+      <main className={styles.page}>
+        <h1 className="grotesk">{fr.setup.title}</h1>
+      </main>
+    );
+  }
+  const { db, settings } = index;
+  const history = openHistory();
+  const entry = historyId !== null ? readAnswer(history, historyId) : null;
+  let shown: ShownAnswer | null = null;
+  if (entry) {
+    const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
+    shown = { ...entry, createdAt: when(entry.createdAt), links: answerLinks(entry.answer, (t) => resolve(t)) };
+  }
+  const past: PastQuestion[] = latestAnswers(history).map((e) => ({ id: e.id, question: e.question, mode: e.mode, when: when(e.createdAt) }));
+
+  return (
+    <Archivist
+      key={entry ? `h${entry.id}` : `q${question ?? ''}`}
+      modes={availableModes(settings.archivist)}
+      defaultMode={settings.archivist.defaultMode}
+      initialQuestion={entry ? null : question}
+      entry={shown}
+      history={past}
+      strictLineBreaks={settings.strictLineBreaks}
+    />
+  );
+}

@@ -9,7 +9,7 @@ const SECTIONS = [
   { href: '/', label: fr.sections.desk, ready: true, prefixes: [] },
   { href: '/drawer', label: fr.sections.drawer, ready: true, prefixes: ['/drawer', '/notes'] },
   { href: '/corkboard', label: fr.sections.corkboard, ready: false, prefixes: ['/corkboard'] },
-  { href: '/archivist', label: fr.sections.archivist, ready: false, prefixes: ['/archivist'] },
+  { href: '/archivist', label: fr.sections.archivist, ready: true, prefixes: ['/archivist'] },
   { href: '/registers', label: fr.sections.registers, ready: false, prefixes: ['/registers'] },
 ];
 
