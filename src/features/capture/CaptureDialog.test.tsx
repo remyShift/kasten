@@ -2,7 +2,9 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { en } from '@/shared/i18n/en';
 import { fr } from '@/shared/i18n/fr';
+import { I18nProvider } from '@/shared/i18n/I18nProvider';
 import { CaptureDialog } from './CaptureDialog';
 
 const refresh = vi.fn();
@@ -84,5 +86,23 @@ describe('CaptureDialog', () => {
     expect((await screen.findByRole('alert', { hidden: true })).textContent).toBe(message);
     expect(title.value).toBe('Idea');
     expect(text.value).toBe('Some text');
+  });
+
+  it('words a failure in the language now shown, after a switch', async () => {
+    fetchMock.mockResolvedValueOnce(answer(409));
+    const user = userEvent.setup();
+    const dialog = (language: 'fr' | 'en') => (
+      <I18nProvider language={language}>
+        <CaptureDialog className="new" />
+      </I18nProvider>
+    );
+    const { rerender } = render(dialog('fr'));
+    await user.click(screen.getByRole('button', { name: fr.header.newNote }));
+    await user.type(screen.getByLabelText(fr.capture.title), 'Idea');
+    await user.click(screen.getByRole('button', { name: fr.capture.file, hidden: true }));
+    expect((await screen.findByRole('alert', { hidden: true })).textContent).toBe(fr.capture.exists);
+
+    rerender(dialog('en'));
+    expect(screen.getByRole('alert', { hidden: true }).textContent).toBe(en.capture.exists);
   });
 });

@@ -1,5 +1,5 @@
 import { connection } from 'next/server';
-import { fr } from '@/shared/i18n/fr';
+import { getMessages } from '@/shared/i18n/server';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
 import { noteHref } from '@/shared/routes';
 import { drawerColor } from '@/shared/ui/drawer-colors';
@@ -17,6 +17,7 @@ import { ShelfCard } from './ShelfCard';
 import styles from './desk.module.css';
 
 export async function DeskPage() {
+  const t = await getMessages();
   await connection();
   let index;
   try {
@@ -25,8 +26,8 @@ export async function DeskPage() {
     return (
       <main className={styles.page}>
         <section className={styles.card}>
-          <h1 className="grotesk">{fr.setup.title}</h1>
-          <p>{fr.setup.body}</p>
+          <h1 className="grotesk">{t.setup.title}</h1>
+          <p>{t.setup.body}</p>
           {getStartupError() && <pre className={styles.error}>{getStartupError()}</pre>}
         </section>
       </main>

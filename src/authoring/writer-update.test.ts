@@ -6,7 +6,7 @@ import { contentVersion, InvalidNotePathError, NoteConflictError, NoteEncodingEr
 
 let vault: string;
 beforeEach(() => {
-  vault = mkdtempSync(join(tmpdir(), 'tiroir-update-'));
+  vault = mkdtempSync(join(tmpdir(), 'kasten-update-'));
   mkdirSync(join(vault, 'Inbox'));
   writeFileSync(join(vault, 'Inbox', 'Note.md'), '---\ntags: [a]\n---\nFirst');
 });
@@ -90,7 +90,7 @@ describe('updateNote', () => {
   });
 
   it('refuses a note reached through a symlink that leads out of the vault', async () => {
-    const outside = mkdtempSync(join(tmpdir(), 'tiroir-outside-'));
+    const outside = mkdtempSync(join(tmpdir(), 'kasten-outside-'));
     writeFileSync(join(outside, 'Secret.md'), 'secret');
     symlinkSync(outside, join(vault, 'Escape'));
     symlinkSync(join(outside, 'Secret.md'), join(vault, 'Inbox', 'Linked.md'));

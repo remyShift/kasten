@@ -1,24 +1,26 @@
 import Link from 'next/link';
 import { CaptureDialog } from '@/features/capture/CaptureDialog';
 import { SearchDialog } from '@/features/search/SearchDialog';
-import { fr } from '@/shared/i18n/fr';
+import { getMessages } from '@/shared/i18n/server';
 import { LampToggle } from './LampToggle';
+import { LanguageToggle } from './LanguageToggle';
 import { SectionTabs } from './SectionTabs';
 import styles from './header.module.css';
 
-export function SiteHeader({ owner, noteCount }: { owner: string; noteCount: number | null }) {
+export async function SiteHeader({ owner, noteCount }: { owner: string; noteCount: number | null }) {
+  const t = await getMessages();
   return (
     <header className={styles.header}>
       <div className={styles.top}>
         <Link href="/" className={styles.brand}>
           <span className={styles.plate}>
-            <span className="grotesk">{fr.header.drawerPlate(owner)}</span>
+            <span className="grotesk">{t.header.drawerPlate(owner)}</span>
           </span>
           {noteCount !== null && (
             <span className={styles.subtitle}>
-              {fr.header.noteCount(noteCount)}
+              {t.header.noteCount(noteCount)}
               <br />
-              {fr.header.noteCountJoke}
+              {t.header.noteCountJoke}
             </span>
           )}
         </Link>
@@ -26,6 +28,7 @@ export function SiteHeader({ owner, noteCount }: { owner: string; noteCount: num
           <SearchDialog />
           <CaptureDialog className={`grotesk ${styles.newNote}`} />
           <LampToggle />
+          <LanguageToggle />
         </div>
       </div>
       <SectionTabs />

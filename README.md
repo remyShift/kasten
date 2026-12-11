@@ -1,4 +1,4 @@
-# Tiroir
+# Kasten
 
 A local companion to an Obsidian vault. It reads the vault, shows it as a drawer of index cards (a morning desk, folders, a corkboard graph, statistics) and answers questions about it through an archivist backed by a local model or Claude.
 
@@ -13,12 +13,12 @@ The app knows nothing about a specific vault: everything vault-specific lives in
 
 ```bash
 pnpm install
-mkdir -p ~/.config/tiroir
-cp config.example.json ~/.config/tiroir/config.json   # then edit vaultDir and the rest
+mkdir -p ~/.config/kasten
+cp config.example.json ~/.config/kasten/config.json   # then edit vaultDir and the rest
 pnpm dev
 ```
 
-`TIROIR_CONFIG` overrides the config path, `TIROIR_CACHE_DIR` the index location (default `~/.cache/tiroir`), `TIROIR_DATA_DIR` where the archivist's history is kept (default `~/.local/share/tiroir`).
+`KASTEN_CONFIG` overrides the config path, `KASTEN_CACHE_DIR` the index location (default `~/.cache/kasten`), `KASTEN_DATA_DIR` where the archivist's history is kept (default `~/.local/share/kasten`).
 
 ## Configuration
 
@@ -26,7 +26,7 @@ pnpm dev
 |---|---|---|
 | `vaultDir` | Vault folder, relative to the config file or absolute | required |
 | `owner` | Name shown on the drawer plate | empty |
-| `locale` | Locale of the vault's file names, e.g. month names in daily note paths (`en`, `fr`) | `en` |
+| `locale` | Locale of the vault's file names, e.g. month names in daily note paths (`en`, `fr`); not the interface language | `en` |
 | `drawers` | `"auto"` (one per top-level folder) or a list of `{ label, folder, key }` | `"auto"` |
 | `exclude` | Glob patterns of notes to ignore | Obsidian's templates |
 | `daily` | `{ folder, pathFormat }` for daily notes, in Obsidian date tokens | Periodic Notes or Daily notes settings |
@@ -36,6 +36,8 @@ pnpm dev
 | `activity` | `auto`, `git` (read-only `git log`) or `mtime` | `auto` |
 | `semanticSearch` | An MCP server exposing a search tool that returns text mentioning note paths: `{ command, args, tool, queryArgument, limitArgument }` (argument names default to `query` and `limit`) | disabled |
 | `archivist` | How the archivist answers: `defaultMode` (`search`, `local` or `claude`), `local: { url, model, options }` for any OpenAI-compatible chat completions endpoint (`options` are extra request fields, e.g. `{ "reasoning_effort": "none" }` so a reasoning model served by Ollama answers without thinking first; they may change `temperature`, 0.2 by default, while `model`, `stream` and `messages` stay the app's), `claude: { model, command }` for `claude -p` on your own subscription (`command` defaults to `claude`). `instructions` is free text added to the system prompt of every mode, e.g. a tone or a form of address. A mode without its block is not offered; `search` only shows the notes found, without a model | `search` only |
+
+The interface is in French or English. It follows the browser (French if it prefers French over English, English otherwise) until the FR/EN toggle in the header picks one, which a cookie then keeps (see `docs/adr/0008-interface-language.md`).
 
 ## Writing to the vault
 

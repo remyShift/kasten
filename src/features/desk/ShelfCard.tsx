@@ -1,4 +1,4 @@
-import { fr } from '@/shared/i18n/fr';
+import { getMessages } from '@/shared/i18n/server';
 import styles from './desk.module.css';
 
 interface Item {
@@ -8,13 +8,14 @@ interface Item {
   href: string;
 }
 
-export function ShelfCard({ label, items }: { label: string; items: Item[] }) {
+export async function ShelfCard({ label, items }: { label: string; items: Item[] }) {
+  const t = await getMessages();
   const anyOverdue = items.some((i) => i.overdue);
   return (
     <section className={styles.card}>
       <div className={styles.label}>{label.toUpperCase()}</div>
       {items.length === 0 ? (
-        <p className={styles.text}>{fr.desk.emptyShelf}</p>
+        <p className={styles.text}>{t.desk.emptyShelf}</p>
       ) : (
         <ul className={styles.list}>
           {items.map((i) => (
@@ -26,7 +27,7 @@ export function ShelfCard({ label, items }: { label: string; items: Item[] }) {
           ))}
         </ul>
       )}
-      {anyOverdue && <p className={`hand ${styles.note}`}>{fr.desk.overdueNote}</p>}
+      {anyOverdue && <p className={`hand ${styles.note}`}>{t.desk.overdueNote}</p>}
     </section>
   );
 }

@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 
 export default defineConfig({
   testDir: 'e2e',
-  use: { baseURL: 'http://localhost:3100' },
+  // A French browser: the specs read the French interface, which a browser that prefers French gets by default.
+  use: { baseURL: 'http://localhost:3100', locale: 'fr-FR' },
   // Specs that write into the e2e vault run last, so the counts the other specs check never shift.
   projects: [
     { name: 'reads', testIgnore: /vault-writes\.spec\.ts/ },
@@ -16,9 +17,9 @@ export default defineConfig({
     timeout: 120_000,
     // e2e/prepare.mjs writes this config: a copy of the fixture vault, and a fake claude for the archivist.
     env: {
-      TIROIR_CONFIG: '.cache-e2e/config.json',
-      TIROIR_CACHE_DIR: '.cache-e2e/cache',
-      TIROIR_DATA_DIR: '.cache-e2e/data',
+      KASTEN_CONFIG: '.cache-e2e/config.json',
+      KASTEN_CACHE_DIR: '.cache-e2e/cache',
+      KASTEN_DATA_DIR: '.cache-e2e/data',
       // Absolute: the fake claude runs from an empty temporary folder.
       FAKE_CLAUDE_PID_FILE: resolve('.cache-e2e/fake-claude.pids'),
     },

@@ -69,8 +69,8 @@ interface IndexState {
 }
 
 // Next bundles instrumentation and routes separately, so module-level state would not be shared: keep it on globalThis.
-const STATE_KEY = Symbol.for('tiroir.index');
-const ERROR_KEY = Symbol.for('tiroir.index-error');
+const STATE_KEY = Symbol.for('kasten.index');
+const ERROR_KEY = Symbol.for('kasten.index-error');
 const holder = globalThis as typeof globalThis & { [STATE_KEY]?: IndexState; [ERROR_KEY]?: string };
 
 /** Why the index could not start, if it could not. */
@@ -111,7 +111,7 @@ async function start(): Promise<void> {
   const { count, drawers, attachments, excludedNotes } = await rebuildIndex(db, settings);
   const state: IndexState = { db, settings, drawers, attachments, excludedNotes };
   holder[STATE_KEY] = state;
-  console.log(`[tiroir] index ready: ${count} notes`);
+  console.log(`[kasten] index ready: ${count} notes`);
 
   const rebuild = serialize(async () => {
     try {
@@ -120,7 +120,7 @@ async function start(): Promise<void> {
       state.attachments = next.attachments;
       state.excludedNotes = next.excludedNotes;
     } catch (e) {
-      console.error('[tiroir] rebuild failed', e);
+      console.error('[kasten] rebuild failed', e);
     }
   });
   const refresh = debounce(rebuild, 500);

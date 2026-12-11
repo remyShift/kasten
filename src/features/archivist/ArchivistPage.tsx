@@ -3,16 +3,16 @@ import { answerLinks } from '@/archivist/ask';
 import { latestAnswers, openHistory, readAnswer } from '@/archivist/history';
 import { availableModes } from '@/archivist/modes';
 import { formatDate } from '@/shared/dates';
-import { fr } from '@/shared/i18n/fr';
+import { getMessages } from '@/shared/i18n/server';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { getIndex } from '@/vault-index/index-service';
 import { Archivist, type PastQuestion, type ShownAnswer } from './Archivist';
 import styles from './archivist.module.css';
 
-const when = (date: Date) => formatDate(date, 'D MMM · HH:mm', fr.locale);
-
 /** `q` prefills a question (never asked without the user's click); `h` rereads an answer from the history. */
 export async function ArchivistPage({ question, historyId }: { question: string | null; historyId: number | null }) {
+  const t = await getMessages();
+  const when = (date: Date) => formatDate(date, t.dates.stamp, t.locale);
   await connection();
   let index;
   try {
@@ -20,7 +20,7 @@ export async function ArchivistPage({ question, historyId }: { question: string 
   } catch {
     return (
       <main className={styles.page}>
-        <h1 className="grotesk">{fr.setup.title}</h1>
+        <h1 className="grotesk">{t.setup.title}</h1>
       </main>
     );
   }

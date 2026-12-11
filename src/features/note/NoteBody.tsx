@@ -2,7 +2,6 @@ import Markdown from 'react-markdown';
 import rehypeSlug from 'rehype-slug';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
-import { fr } from '@/shared/i18n/fr';
 import { noteUrlTransform } from './url-transform';
 import { MISSING_HREF } from './wikilink-markdown';
 import styles from './note.module.css';
@@ -13,8 +12,9 @@ const VAULT_FILE = /^\/api\/vault-file\?/;
  * Renders a note's markdown. Raw HTML is never rendered; links to missing notes become plain marks.
  * `imagesFromVaultOnly` is for text the app did not read from the vault (a model's answer): an image
  * loads without a click, so one pointing elsewhere could carry vault content out in its URL.
+ * `missingLinkTitle` comes from the caller's dictionary: this component renders on the server and in the client.
  */
-export function NoteBody({ markdown, strictLineBreaks, imagesFromVaultOnly = false }: { markdown: string; strictLineBreaks: boolean; imagesFromVaultOnly?: boolean }) {
+export function NoteBody({ markdown, strictLineBreaks, missingLinkTitle, imagesFromVaultOnly = false }: { markdown: string; strictLineBreaks: boolean; missingLinkTitle: string; imagesFromVaultOnly?: boolean }) {
   return (
     <div className={`serif ${styles.body}`}>
       <Markdown
@@ -25,7 +25,7 @@ export function NoteBody({ markdown, strictLineBreaks, imagesFromVaultOnly = fal
           a({ href, children }) {
             if (href === MISSING_HREF) {
               return (
-                <span className={styles.missing} title={fr.note.missingLink}>
+                <span className={styles.missing} title={missingLinkTitle}>
                   {children}
                 </span>
               );

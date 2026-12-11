@@ -1,9 +1,16 @@
 export const fr = {
-  /** Locale of the interface itself, for displayed dates. File names use the vault's locale from the settings. */
+  /** Locale of the interface itself, for displayed dates and numbers. File names use the vault's locale from the settings. */
   locale: 'fr',
   meta: {
-    title: 'Tiroir',
+    title: 'Kasten',
     description: 'Le tiroir de ton vault.',
+  },
+  /** Display formats (dayjs tokens), in the order the language writes dates. */
+  dates: {
+    day: 'D MMMM',
+    fullDay: 'D MMMM YYYY',
+    month: 'MMMM YYYY',
+    stamp: 'D MMM · HH:mm',
   },
   header: {
     drawerPlate: (owner: string) => (owner ? `TIROIR 01 · ${owner.toUpperCase()}` : 'TIROIR 01'),
@@ -14,6 +21,7 @@ export const fr = {
     lampOff: 'Éteindre la lampe',
     lampOn: 'Allumer la lampe',
     sectionsLabel: 'Rubriques',
+    language: 'Langue',
   },
   sections: {
     desk: 'Le bureau',
@@ -24,7 +32,7 @@ export const fr = {
   },
   setup: {
     title: 'Le tiroir est vide.',
-    body: "Je n'ai pas pu ouvrir le vault. Vérifie ~/.config/tiroir/config.json (modèle : config.example.json), puis relance le site. Le détail :",
+    body: "Je n'ai pas pu ouvrir le vault. Vérifie ~/.config/kasten/config.json (modèle : config.example.json), puis relance le site. Le détail :",
   },
   desk: {
     askLabel: "FICHE QUESTION · POUR L'ARCHIVISTE",

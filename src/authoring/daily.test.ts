@@ -10,7 +10,7 @@ let vault: string;
 let settings: DailyAuthoringSettings;
 
 beforeEach(() => {
-  vault = mkdtempSync(join(tmpdir(), 'tiroir-daily-'));
+  vault = mkdtempSync(join(tmpdir(), 'kasten-daily-'));
   mkdirSync(join(vault, 'Templates'));
   writeFileSync(join(vault, 'Templates', 'Day.md'), '# {{date:dddd D MMMM}}\n\n{{date}} at {{time}}, after {{yesterday}}\n');
   settings = {

@@ -20,7 +20,7 @@ export function writeFiles(dir: string, files: VaultFiles): void {
 }
 
 /** A vault in a fresh temporary folder (or under `root`, when the test needs it somewhere special). */
-export function tempVault(files: VaultFiles, root = mkdtempSync(join(tmpdir(), 'tiroir-vault-'))): string {
+export function tempVault(files: VaultFiles, root = mkdtempSync(join(tmpdir(), 'kasten-vault-'))): string {
   mkdirSync(root, { recursive: true });
   writeFiles(root, files);
   return root;
@@ -28,7 +28,7 @@ export function tempVault(files: VaultFiles, root = mkdtempSync(join(tmpdir(), '
 
 /** Writes a user config pointing at the vault and loads the settings from it, as the app does. */
 export async function settingsFor(vaultDir: string, config: Record<string, unknown> = {}): Promise<{ settings: VaultSettings; configPath: string }> {
-  const configPath = join(mkdtempSync(join(tmpdir(), 'tiroir-config-')), 'config.json');
+  const configPath = join(mkdtempSync(join(tmpdir(), 'kasten-config-')), 'config.json');
   writeFileSync(configPath, JSON.stringify({ vaultDir, ...config }));
   return { settings: await loadSettings(configPath), configPath };
 }

@@ -1,4 +1,4 @@
-import { fr } from '@/shared/i18n/fr';
+import { getMessages } from '@/shared/i18n/server';
 import styles from './desk.module.css';
 
 interface Hub {
@@ -10,10 +10,11 @@ interface Hub {
   key: string;
 }
 
-export function HubsCard({ hubs }: { hubs: Hub[] }) {
+export async function HubsCard({ hubs }: { hubs: Hub[] }) {
+  const t = await getMessages();
   return (
     <section className={styles.card}>
-      <div className={styles.label}>{fr.desk.mostCited}</div>
+      <div className={styles.label}>{t.desk.mostCited}</div>
       <ol className={styles.list}>
         {hubs.map((h) => (
           <li key={h.path} className={styles.listRow}>
@@ -21,7 +22,7 @@ export function HubsCard({ hubs }: { hubs: Hub[] }) {
             <a href={h.href} className={styles.grow}>
               {h.title}
             </a>
-            <span className={styles.small}>{fr.desk.citations(h.count)}</span>
+            <span className={styles.small}>{t.desk.citations(h.count)}</span>
           </li>
         ))}
       </ol>
