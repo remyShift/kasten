@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync,
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { contentVersion, InvalidNotePathError, NoteConflictError, NoteNotFoundError, readForEdit, updateNote } from './writer';
+import { contentVersion, InvalidNotePathError, NoteConflictError, NoteEncodingError, NoteNotFoundError, readForEdit, updateNote } from './writer';
 
 let vault: string;
 beforeEach(() => {
@@ -90,6 +90,59 @@ describe('updateNote', () => {
     await expect(updateNote(vault, 'Inbox/Linked.md', 'x', contentVersion('secret'))).rejects.toBeInstanceOf(InvalidNotePathError);
     await expect(readForEdit(vault, 'Inbox/Linked.md')).rejects.toBeInstanceOf(InvalidNotePathError);
     expect(readFileSync(join(outside, 'Secret.md'), 'utf8')).toBe('secret');
+  });
+
+  it('lets only one of simultaneous saves from the same version win, the others conflict', async () => {
+    const saves = Array.from({ length: 6 }, (_, i) => updateNote(vault, 'Inbox/Note.md', `Save ${i}`, contentVersion(original)));
+    const results = await Promise.allSettled(saves);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    for (const r of results.filter((r) => r.status === 'rejected')) expect((r as PromiseRejectedResult).reason).toBeInstanceOf(NoteConflictError);
+    expect(readdirSync(join(vault, 'Inbox'))).toEqual(['Note.md']);
+  });
+
+  it('refuses a note reached through a symlink that leads into a hidden folder', async () => {
+    mkdirSync(join(vault, '.obsidian'));
+    writeFileSync(join(vault, '.obsidian', 'workspace.md'), 'hidden');
+    symlinkSync('../.obsidian/workspace.md', join(vault, 'Inbox', 'ws.md'));
+    await expect(readForEdit(vault, 'Inbox/ws.md')).rejects.toBeInstanceOf(InvalidNotePathError);
+    await expect(updateNote(vault, 'Inbox/ws.md', 'x', contentVersion('hidden'))).rejects.toBeInstanceOf(InvalidNotePathError);
+    expect(readFileSync(join(vault, '.obsidian', 'workspace.md'), 'utf8')).toBe('hidden');
+  });
+
+  it.each([
+    ['a NUL character', 'Inbox/No\u0000te.md'],
+    ['a name too long for the file system', `Inbox/${'a'.repeat(300)}.md`],
+  ])('refuses %s as an invalid path', async (_case, path) => {
+    await expect(readForEdit(vault, path)).rejects.toBeInstanceOf(InvalidNotePathError);
+    await expect(updateNote(vault, path, 'x', contentVersion(''))).rejects.toBeInstanceOf(InvalidNotePathError);
+  });
+
+  it('refuses a symlink loop as an invalid path', async () => {
+    symlinkSync('Loop.md', join(vault, 'Inbox', 'Loop.md'));
+    await expect(readForEdit(vault, 'Inbox/Loop.md')).rejects.toBeInstanceOf(InvalidNotePathError);
+  });
+
+  it('refuses to edit a file that is not valid UTF-8, and leaves it untouched', async () => {
+    const bytes = Buffer.from([0x61, 0xff, 0xfe, 0x62]);
+    writeFileSync(join(vault, 'Inbox', 'Binary.md'), bytes);
+    await expect(readForEdit(vault, 'Inbox/Binary.md')).rejects.toBeInstanceOf(NoteEncodingError);
+    await expect(updateNote(vault, 'Inbox/Binary.md', 'a\uFFFD\uFFFDb', contentVersion('a\uFFFD\uFFFDb'))).rejects.toBeInstanceOf(NoteEncodingError);
+    expect(readFileSync(join(vault, 'Inbox', 'Binary.md')).equals(bytes)).toBe(true);
+  });
+
+  it('keeps a byte order mark out of the text but on disk', async () => {
+    writeFileSync(join(vault, 'Inbox', 'Bom.md'), '\uFEFFWith a BOM');
+    const read = await readForEdit(vault, 'Inbox/Bom.md');
+    expect(read.body).toBe('With a BOM');
+    const saved = await updateNote(vault, 'Inbox/Bom.md', 'Edited', read.version);
+    expect(readFileSync(join(vault, 'Inbox', 'Bom.md'), 'utf8')).toBe('\uFEFFEdited');
+    expect((await readForEdit(vault, 'Inbox/Bom.md')).version).toBe(saved.version);
+  });
+
+  it('versions the bytes on disk, so the version read is the one a save expects', async () => {
+    const read = await readForEdit(vault, 'Inbox/Note.md');
+    const saved = await updateNote(vault, 'Inbox/Note.md', 'Second', read.version);
+    expect((await readForEdit(vault, 'Inbox/Note.md')).version).toBe(saved.version);
   });
 
   it('writes through a symlink that stays inside the vault, keeping the link', async () => {

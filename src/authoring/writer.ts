@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { chmod, link, lstat, mkdir, readdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { isInsideVault, vaultSegments } from '@/shared/vault-path';
 
 /**
@@ -43,9 +43,33 @@ export class NoteConflictError extends Error {
   }
 }
 
-/** The version of a note: the sha-256 of its content, so any change, from anyone, gives a new version. */
-export function contentVersion(body: string): string {
-  return createHash('sha256').update(body, 'utf8').digest('hex');
+/** The note is not valid UTF-8: editing it as text would silently damage it. */
+export class NoteEncodingError extends Error {
+  constructor(path: string) {
+    super(`Not a UTF-8 text note: ${path}`);
+  }
+}
+
+/** The version of a note: the sha-256 of its bytes on disk, so any change, from anyone, gives a new version. */
+export function contentVersion(content: string | Uint8Array): string {
+  return createHash('sha256').update(content).digest('hex');
+}
+
+// One write at a time per note in this process: two saves from the same version must not both pass
+// the version check. Kept on globalThis because Next bundles each route with its own module copy.
+const LOCKS_KEY = Symbol.for('tiroir.writer-locks');
+const locks = ((globalThis as Record<symbol, unknown>)[LOCKS_KEY] ??= new Map<string, Promise<unknown>>()) as Map<string, Promise<unknown>>;
+
+async function withLock<T>(key: string, task: () => Promise<T>): Promise<T> {
+  const previous = locks.get(key) ?? Promise.resolve();
+  const run = previous.catch(() => {}).then(task);
+  const tail = run.catch(() => {});
+  locks.set(key, tail);
+  try {
+    return await run;
+  } finally {
+    if (locks.get(key) === tail) locks.delete(key);
+  }
 }
 
 /** Characters Obsidian refuses in file names, or that break its links, and control characters. */
@@ -104,7 +128,11 @@ export async function findExistingNote(vaultDir: string, relativePath: string): 
 }
 
 /** Creates a note at a vault-relative path and returns the path it was written to. */
-export async function createNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
+export function createNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
+  return withLock(`create:${join(vaultDir, relativePath).normalize('NFC').toLowerCase()}`, () => writeNewNote(vaultDir, relativePath, body));
+}
+
+async function writeNewNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
   const segments = vaultSegments(relativePath);
   if (!segments || !segments.at(-1)?.toLowerCase().endsWith('.md')) throw new InvalidNotePathError(relativePath);
   if (segments.some((s) => Buffer.byteLength(s, 'utf8') > MAX_SEGMENT_BYTES || /\p{Cc}/u.test(s))) throw new InvalidNotePathError(relativePath);
@@ -143,35 +171,54 @@ export async function createNote(vaultDir: string, relativePath: string, body: s
   return notePath;
 }
 
-/** The real path of an existing note, symlinks resolved, refused unless it is a regular file inside the vault. */
+/** The real path of an existing note, symlinks resolved, refused unless it is a regular, visible file inside the vault. */
 async function locateNote(vaultDir: string, relativePath: string): Promise<string> {
   const segments = vaultSegments(relativePath);
-  if (!segments || !segments.at(-1)?.toLowerCase().endsWith('.md')) throw new InvalidNotePathError(relativePath);
+  if (!segments || !segments.at(-1)?.toLowerCase().endsWith('.md') || /\p{Cc}/u.test(relativePath)) throw new InvalidNotePathError(relativePath);
   const candidate = join(vaultDir, ...segments);
-  try {
-    await lstat(candidate);
-  } catch (error) {
-    if (errorCode(error) === 'ENOENT' || errorCode(error) === 'ENOTDIR') throw new NoteNotFoundError(relativePath);
-    throw error;
-  }
-  const real = await realpath(candidate).catch((error) =>
-    Promise.reject(errorCode(error) === 'ENOENT' ? new NoteNotFoundError(relativePath) : error),
-  );
-  if (!isInsideVault(vaultDir, real) || !(await stat(real)).isFile()) throw new InvalidNotePathError(relativePath);
+  const refused = (error: unknown) => {
+    const code = errorCode(error);
+    if (code === 'ENOENT' || code === 'ENOTDIR') return new NoteNotFoundError(relativePath);
+    // A name too long for the disk or a symlink loop is the path's fault, not the server's.
+    if (code === 'ENAMETOOLONG' || code === 'ELOOP') return new InvalidNotePathError(relativePath);
+    return error;
+  };
+  await lstat(candidate).catch((error) => Promise.reject(refused(error)));
+  const real = await realpath(candidate).catch((error) => Promise.reject(refused(error)));
+  const inside = relative(await realpath(vaultDir), real);
+  // The resolved path must stay out of hidden folders too: a link may point into `.obsidian`.
+  if (!isInsideVault(vaultDir, real) || inside.split(sep).some((s) => s.startsWith('.'))) throw new InvalidNotePathError(relativePath);
+  if (!(await stat(real)).isFile()) throw new InvalidNotePathError(relativePath);
   return real;
 }
 
-async function readCurrent(file: string, relativePath: string): Promise<EditableNote> {
-  const body = await readFile(file, 'utf8').catch((error) =>
+const BOM = Buffer.from([0xef, 0xbb, 0xbf]);
+
+interface CurrentNote extends EditableNote {
+  bom: boolean;
+}
+
+async function readCurrent(file: string, relativePath: string): Promise<CurrentNote> {
+  const bytes = await readFile(file).catch((error) =>
     Promise.reject(errorCode(error) === 'ENOENT' ? new NoteNotFoundError(relativePath) : error),
   );
-  return { body, version: contentVersion(body) };
+  let body: string;
+  try {
+    // The decoder drops a leading byte order mark; it is put back on save.
+    body = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    throw new NoteEncodingError(relativePath);
+  }
+  return { body, version: contentVersion(bytes), bom: bytes.subarray(0, 3).equals(BOM) };
 }
 
 /** Reads a note to edit it: its whole content, frontmatter included, and the version to give back on save. */
 export async function readForEdit(vaultDir: string, relativePath: string): Promise<EditableNote> {
-  return readCurrent(await locateNote(vaultDir, relativePath), relativePath);
+  const { body, version } = await readCurrent(await locateNote(vaultDir, relativePath), relativePath);
+  return { body, version };
 }
+
+const editable = ({ body, version }: CurrentNote): EditableNote => ({ body, version });
 
 /**
  * Replaces a note's content, only if it is still at the version it was read at; otherwise throws a
@@ -179,20 +226,23 @@ export async function readForEdit(vaultDir: string, relativePath: string): Promi
  */
 export async function updateNote(vaultDir: string, relativePath: string, body: string, version: string): Promise<{ version: string }> {
   const file = await locateNote(vaultDir, relativePath);
-  const before = await readCurrent(file, relativePath);
-  if (before.version !== version) throw new NoteConflictError(relativePath, before);
+  return withLock(`update:${file}`, async () => {
+    const before = await readCurrent(file, relativePath);
+    if (before.version !== version) throw new NoteConflictError(relativePath, editable(before));
+    const bytes = Buffer.concat([before.bom ? BOM : Buffer.alloc(0), Buffer.from(body, 'utf8')]);
 
-  // Write a hidden temporary file next to the note, check the note once more, then rename: the note
-  // is replaced whole or not at all, and the window for a concurrent change is as short as it gets.
-  const temp = join(dirname(file), `.tiroir-${randomBytes(4).toString('hex')}.tmp`);
-  try {
-    await writeFile(temp, body, { flag: 'wx' });
-    await chmod(temp, (await stat(file)).mode & 0o777);
-    const current = await readCurrent(file, relativePath);
-    if (current.version !== version) throw new NoteConflictError(relativePath, current);
-    await rename(temp, file);
-  } finally {
-    await unlink(temp).catch(() => {});
-  }
-  return { version: contentVersion(body) };
+    // Write a hidden temporary file next to the note, check the note once more, then rename: the note
+    // is replaced whole or not at all, and the window for a change from outside the app is a few milliseconds.
+    const temp = join(dirname(file), `.tiroir-${randomBytes(4).toString('hex')}.tmp`);
+    try {
+      await writeFile(temp, bytes, { flag: 'wx' });
+      await chmod(temp, (await stat(file)).mode & 0o777);
+      const current = await readCurrent(file, relativePath);
+      if (current.version !== version) throw new NoteConflictError(relativePath, editable(current));
+      await rename(temp, file);
+    } finally {
+      await unlink(temp).catch(() => {});
+    }
+    return { version: contentVersion(bytes) };
+  });
 }
