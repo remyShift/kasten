@@ -7,14 +7,37 @@ export interface Source {
   path: string;
   title: string;
   cited: boolean;
-  /** The start of the excerpt the archivist read, on one line. */
+  /** The start of the excerpt the archivist read, as plain text on one line. */
   snippet: string;
 }
 
 export const SNIPPET_LENGTH = 240;
 
+/** Markdown as it reads: link and embed syntax, emphasis, code, heading, list, quote and table marks dropped. */
+function plainText(markdown: string): string {
+  return markdown
+    .replace(/!\[\[[^\]]*\]\]/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[\[([^\]|#]*)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, (_m, target: string, alias?: string) => alias || target)
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .split('\n')
+    .map((line) =>
+      /^\s*\|?\s*:?-{3,}/.test(line)
+        ? ''
+        : line
+            .replace(/^\s*(#{1,6}|>+|[-*+]|\d+[.)])\s+/, '')
+            .replace(/\|/g, ' '),
+    )
+    .join('\n')
+    .replace(/(\*\*|__)(.+?)\1/g, '$2')
+    .replace(/(^|[^\w*])\*(?!\s)([^*]+?)\*(?!\w)/g, '$1$2')
+    .replace(/(^|\W)_(?!\s)([^_]+?)_(?!\w)/g, '$1$2')
+    .replace(/~~(.+?)~~/g, '$1')
+    .replace(/`([^`]*)`/g, '$1');
+}
+
 function snippetOf(excerpt: string): string {
-  const line = excerpt.replace(/\s+/g, ' ').trim();
+  const line = plainText(excerpt).replace(/\s+/g, ' ').trim();
   return line.length > SNIPPET_LENGTH ? cut(line, SNIPPET_LENGTH).replace(/\s+…$/, '…') : line;
 }
 
