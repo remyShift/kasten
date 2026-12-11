@@ -8,7 +8,7 @@ import styles from './header.module.css';
 const SECTIONS = [
   { href: '/', label: fr.sections.desk, ready: true, prefixes: [] },
   { href: '/drawer', label: fr.sections.drawer, ready: true, prefixes: ['/drawer', '/notes'] },
-  { href: '/corkboard', label: fr.sections.corkboard, ready: false, prefixes: ['/corkboard'] },
+  { href: '/corkboard', label: fr.sections.corkboard, ready: true, prefixes: ['/corkboard'] },
   { href: '/archivist', label: fr.sections.archivist, ready: true, prefixes: ['/archivist'] },
   { href: '/registers', label: fr.sections.registers, ready: false, prefixes: ['/registers'] },
 ];
