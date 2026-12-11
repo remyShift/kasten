@@ -6,7 +6,7 @@ import { autoDrawers, toDrawers, type Drawer } from './drawers';
 import { buildGraph } from './graph-builder';
 import { applyGraphSchema, replaceGraph } from './graph-store';
 import { cacheDir, loadSettings, type VaultSettings } from '@/settings/settings';
-import { scanAttachments, scanVaultFiles } from './vault-files';
+import { scanAttachments, scanExcludedNotes, scanVaultFiles } from './vault-files';
 
 export function debounce(fn: () => void, ms: number): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -44,17 +44,19 @@ export interface RebuildResult {
   count: number;
   drawers: Drawer[];
   attachments: string[];
+  excludedNotes: string[];
 }
 
 export async function rebuildIndex(db: Database.Database, settings: VaultSettings): Promise<RebuildResult> {
   applyGraphSchema(db);
-  const [files, attachments] = await Promise.all([
+  const [files, attachments, excludedNotes] = await Promise.all([
     scanVaultFiles(settings.vaultDir, settings.exclude),
     scanAttachments(settings.vaultDir, settings.exclude),
+    scanExcludedNotes(settings.vaultDir, settings.exclude),
   ]);
   const drawers = settings.drawers === 'auto' ? autoDrawers(files.map((f) => f.relativePath)) : toDrawers(settings.drawers);
   replaceGraph(db, buildGraph(files, drawers));
-  return { count: files.length, drawers, attachments };
+  return { count: files.length, drawers, attachments, excludedNotes };
 }
 
 interface IndexState {
@@ -62,6 +64,8 @@ interface IndexState {
   settings: VaultSettings;
   drawers: Drawer[];
   attachments: string[];
+  /** Notes the settings exclude: never shown, but a link to one does not ask for a note. */
+  excludedNotes: string[];
 }
 
 // Next bundles instrumentation and routes separately, so module-level state would not be shared: keep it on globalThis.
@@ -87,6 +91,7 @@ export async function refreshIndex(): Promise<void> {
   const next = await rebuildIndex(state.db, state.settings);
   state.drawers = next.drawers;
   state.attachments = next.attachments;
+  state.excludedNotes = next.excludedNotes;
 }
 
 export async function startIndexing(): Promise<void> {
@@ -103,8 +108,8 @@ async function start(): Promise<void> {
   const settings = await loadSettings();
   mkdirSync(cacheDir(), { recursive: true });
   const db = new Database(join(cacheDir(), 'graph.db'));
-  const { count, drawers, attachments } = await rebuildIndex(db, settings);
-  const state: IndexState = { db, settings, drawers, attachments };
+  const { count, drawers, attachments, excludedNotes } = await rebuildIndex(db, settings);
+  const state: IndexState = { db, settings, drawers, attachments, excludedNotes };
   holder[STATE_KEY] = state;
   console.log(`[tiroir] index ready: ${count} notes`);
 
@@ -113,6 +118,7 @@ async function start(): Promise<void> {
       const next = await rebuildIndex(db, settings);
       state.drawers = next.drawers;
       state.attachments = next.attachments;
+      state.excludedNotes = next.excludedNotes;
     } catch (e) {
       console.error('[tiroir] rebuild failed', e);
     }
