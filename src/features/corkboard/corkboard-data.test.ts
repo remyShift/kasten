@@ -41,6 +41,12 @@ describe('corkboardView', () => {
     expect(view?.hidden).toBe(0);
   });
 
+  it('lays the cards out on the server, the centre in the middle of the board', () => {
+    const view = corkboardView(db, drawers, CQRS, 1);
+    expect(view?.nodes[0]).toMatchObject({ x: view!.board.width / 2, y: view!.board.height / 2 });
+    for (const n of view!.nodes) expect(Number.isFinite(n.x) && Number.isFinite(n.y)).toBe(true);
+  });
+
   it('keeps the depth in the links to other boards', () => {
     expect(corkboardView(db, drawers, CQRS, 2)?.nodes[1].boardHref).toBe('/corkboard/Knowledge/Architecture/Repository?depth=2');
   });

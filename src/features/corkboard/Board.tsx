@@ -1,10 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, type MouseEvent } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { fr } from '@/shared/i18n/fr';
 import type { BoardCard } from './corkboard-data';
-import { CARD, layoutBoard } from './layout';
+import { CARD } from './card';
 import styles from './corkboard.module.css';
 
 /** Long enough to tell a double click from a single one, short enough not to feel slow. */
@@ -14,9 +14,18 @@ const TILTS = [-2, 1.5, -1, 2, -1.5, 1, 0.5, -0.5];
 
 const shorten = (title: string) => (title.length > TITLE_CHARS ? `${title.slice(0, TITLE_CHARS - 1)}…` : title);
 
-export function Board({ cards, links, label }: { cards: BoardCard[]; links: { source: string; target: string; mutual: boolean }[]; label: string }) {
+export function Board({
+  cards,
+  links,
+  size,
+  label,
+}: {
+  cards: BoardCard[];
+  links: { source: string; target: string; mutual: boolean }[];
+  size: { width: number; height: number };
+  label: string;
+}) {
   const router = useRouter();
-  const board = useMemo(() => layoutBoard({ nodes: cards.map((c) => ({ id: c.path, distance: c.distance })), links }), [cards, links]);
   const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(pending.current), []);
 
@@ -35,9 +44,10 @@ export function Board({ cards, links, label }: { cards: BoardCard[]; links: { so
     router.push(card.noteHref);
   }
 
-  const at = (path: string) => board.positions.get(path) ?? { x: 0, y: 0 };
+  const byPath = new Map(cards.map((c) => [c.path, c]));
+  const at = (path: string) => byPath.get(path) ?? { x: 0, y: 0 };
   return (
-    <svg className={styles.board} viewBox={`0 0 ${board.width} ${board.height}`} role="group" aria-label={label}>
+    <svg className={styles.board} viewBox={`0 0 ${size.width} ${size.height}`} role="group" aria-label={label}>
       <g aria-hidden="true">
         {links.map((l) => {
           const a = at(l.source);
@@ -46,7 +56,7 @@ export function Board({ cards, links, label }: { cards: BoardCard[]; links: { so
         })}
       </g>
       {cards.map((card, i) => {
-        const { x, y } = at(card.path);
+        const { x, y } = card;
         const centre = card.distance === 0;
         return (
           <a

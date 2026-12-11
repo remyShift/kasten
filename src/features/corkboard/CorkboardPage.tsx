@@ -33,7 +33,7 @@ export async function CorkboardPage({ segments, depth }: { segments: string[]; d
     <main className={styles.page}>
       <div className={styles.layout}>
         <section className={styles.frame}>
-          <Board cards={view.nodes} links={view.links} label={fr.corkboard.board(view.centre.title)} />
+          <Board cards={view.nodes} links={view.links} size={view.board} label={fr.corkboard.board(view.centre.title)} />
           {alone && <p className={styles.alone}>{fr.corkboard.alone}</p>}
         </section>
 

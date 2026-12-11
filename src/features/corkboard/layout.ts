@@ -1,7 +1,8 @@
 import { forceCollide, forceLink, forceManyBody, forceRadial, forceSimulation, type SimulationNodeDatum } from 'd3-force';
 
-/** Size of an index card on the board, in board units. */
-export const CARD = { width: 168, height: 60 };
+import { CARD } from './card';
+
+export { CARD };
 
 /** Smallest board, so a lone note or a small neighbourhood is not blown up to fill the screen. */
 const MIN_BOARD = { width: 960, height: 560 };

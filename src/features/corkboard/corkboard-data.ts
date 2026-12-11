@@ -3,6 +3,7 @@ import { corkboardHref, noteHref } from '@/shared/routes';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import type { Drawer } from '@/vault-index/drawers';
 import { hubs, neighbourhood } from '@/vault-index/graph-queries';
+import { layoutBoard } from './layout';
 
 export type Depth = 1 | 2;
 
@@ -23,9 +24,12 @@ export function corkboardView(db: Database.Database, drawers: Drawer[], path: st
   const hood = neighbourhood(db, path, depth, MAX_CARDS);
   if (!hood) return null;
   const ids = drawers.map((d) => d.id);
+  // Laid out here, on the server: the client only draws, and never loads d3.
+  const board = layoutBoard({ nodes: hood.nodes.map((n) => ({ id: n.path, distance: n.distance })), links: hood.links });
   const byId = new Map(drawers.map((d) => [d.id, d]));
   const nodes = hood.nodes.map((n) => ({
     ...n,
+    ...(board.positions.get(n.path) ?? { x: 0, y: 0 }),
     key: n.drawer ? (byId.get(n.drawer)?.key ?? '') : '',
     color: drawerColor(ids, n.drawer),
     noteHref: noteHref(n.path),
@@ -36,6 +40,7 @@ export function corkboardView(db: Database.Database, drawers: Drawer[], path: st
     centre: nodes[0],
     nodes,
     links: hood.links,
+    board: { width: board.width, height: board.height },
     hidden: hood.hidden,
     depth,
     legend: [
