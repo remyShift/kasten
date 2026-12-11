@@ -19,6 +19,12 @@ describe('note routes', () => {
     expect(notePathFromSegments(['Knowledge', '100% done'])).toBe('Knowledge/100% done.md');
   });
 
+  it('reads decomposed Unicode (as macOS may send it) as the composed form the index holds', () => {
+    const nfd = encodeURIComponent('Café'.normalize('NFD'));
+    expect(notePathFromSegments(['Inbox', nfd])).toBe('Inbox/Café.md'.normalize('NFC'));
+    expect(folderFromSegments([nfd])).toBe('Café'.normalize('NFC'));
+  });
+
   it('round-trips', () => {
     const path = 'Area/Ça & Là/Sub folder/x.md';
     expect(notePathFromSegments(noteHref(path).split('/').slice(2))).toBe(path);

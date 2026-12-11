@@ -211,3 +211,14 @@ test('a long title stays inside its card on the corkboard', async ({ page, reque
   });
   expect(overflow).toEqual([]);
 });
+
+test('a note opens from a URL in decomposed Unicode, as macOS may write it', async ({ page, request }) => {
+  const response = await request.post('/api/capture', { data: { title: 'Café crème', text: 'Accents.' } });
+  expect(response.status()).toBe(201);
+  const decomposed = (path: string) => `/${path}/Inbox/${encodeURIComponent('Café crème'.normalize('NFD'))}`;
+  for (const route of ['notes', 'corkboard']) {
+    expect((await page.goto(decomposed(route)))?.status(), route).toBe(200);
+    await expect(page.getByRole('heading', { level: 1, name: 'Café crème' })).toBeVisible();
+  }
+  expect((await page.goto(`/drawer/${encodeURIComponent('Inbox'.normalize('NFD'))}`))?.status()).toBe(200);
+});
