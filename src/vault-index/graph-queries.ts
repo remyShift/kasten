@@ -86,3 +86,79 @@ export function searchAnyWord(db: Database.Database, question: string, limit: nu
     .pluck()
     .all(match, limit) as string[];
 }
+
+export interface NeighbourhoodNote extends NoteRef {
+  /** Distinct notes linking to this one. */
+  backlinks: number;
+  /** Number of links between this note and the centre (0 for the centre itself). */
+  distance: number;
+}
+
+export interface NeighbourhoodLink {
+  source: string;
+  target: string;
+  /** Whether each note links to the other. */
+  mutual: boolean;
+}
+
+export interface Neighbourhood {
+  /** The centre first, then the closest and most linked notes. */
+  nodes: NeighbourhoodNote[];
+  /** Resolved links between the notes shown, one per pair whatever its direction. */
+  links: NeighbourhoodLink[];
+  /** Notes within reach that the cap left out. */
+  hidden: number;
+}
+
+const BACKLINK_COUNT = '(SELECT COUNT(DISTINCT b.src) FROM links b WHERE b.target_path = n.path AND b.src <> n.path)';
+
+/**
+ * The notes within `depth` links of a note, in either direction, and the links between them.
+ * At most `limit` notes are kept (the centre always is): the closest first, then the most linked.
+ */
+export function neighbourhood(db: Database.Database, path: string, depth: number, limit: number): Neighbourhood | null {
+  const noteOf = db.prepare(`SELECT ${REF}, ${BACKLINK_COUNT} AS backlinks FROM notes n WHERE n.path = ?`);
+  const centre = noteOf.get(path) as (NoteRef & { backlinks: number }) | undefined;
+  if (!centre) return null;
+
+  const adjacent = db.prepare(
+    `SELECT target_path FROM links WHERE src = @p AND target_path IS NOT NULL AND target_path <> @p
+     UNION SELECT src FROM links WHERE target_path = @p AND src <> @p`,
+  ).pluck();
+  const reached = new Map<string, number>([[path, 0]]);
+  let frontier = [path];
+  for (let distance = 1; distance <= depth && frontier.length > 0; distance++) {
+    const next: string[] = [];
+    for (const p of frontier) {
+      for (const other of adjacent.all({ p }) as string[]) {
+        if (reached.has(other)) continue;
+        reached.set(other, distance);
+        next.push(other);
+      }
+    }
+    frontier = next;
+  }
+
+  const around = [...reached]
+    .filter(([p]) => p !== path)
+    .map(([p, distance]) => ({ ...(noteOf.get(p) as NoteRef & { backlinks: number }), distance }))
+    .sort((a, b) => a.distance - b.distance || b.backlinks - a.backlinks || a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
+  const nodes = [{ ...centre, distance: 0 }, ...around.slice(0, Math.max(0, limit - 1))];
+
+  const shown = new Set(nodes.map((n) => n.path));
+  const directed = new Set<string>();
+  const outgoingOf = db.prepare('SELECT DISTINCT target_path FROM links WHERE src = ? AND target_path IS NOT NULL AND target_path <> src').pluck();
+  for (const { path: src } of nodes) {
+    for (const target of outgoingOf.all(src) as string[]) if (shown.has(target)) directed.add(`${src}\0${target}`);
+  }
+  const links: NeighbourhoodLink[] = [];
+  const paired = new Set<string>();
+  for (const key of directed) {
+    const [source, target] = key.split('\0');
+    const pair = [source, target].sort().join('\0');
+    if (paired.has(pair)) continue;
+    paired.add(pair);
+    links.push({ source, target, mutual: directed.has(`${target}\0${source}`) });
+  }
+  return { nodes, links, hidden: around.length - (nodes.length - 1) };
+}
