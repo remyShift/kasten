@@ -1,3 +1,6 @@
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { closeMcpClients, createMcpSemanticSearch, notePathsInText } from './semantic-search';
@@ -28,6 +31,22 @@ describe('createMcpSemanticSearch', () => {
     expect(await search.search('a', 5)).toHaveLength(2);
     await new Promise((r) => setTimeout(r, 300));
     expect(await search.search('b', 5)).toHaveLength(2);
+  }, 20_000);
+
+  it('gives up on a slow server without retrying or starting another one', async () => {
+    const server = fileURLToPath(new URL('../../test/fixtures/mcp/fake-search-server.mjs', import.meta.url));
+    const pidFile = join(await mkdtemp(join(tmpdir(), 'tiroir-mcp-')), 'pids');
+    const search = createMcpSemanticSearch(
+      { command: process.execPath, args: [server, '--slow', '--pid-file', pidFile], tool: 'search', queryArgument: 'query', limitArgument: 'limit' },
+      () => notes,
+      { callTimeoutMs: 300 },
+    );
+    for (const q of ['a', 'b', 'c']) await expect(search.search(q, 5)).rejects.toThrow();
+    const pids = (await readFile(pidFile, 'utf8')).trim().split('\n').map(Number);
+    expect(pids).toHaveLength(1);
+    await closeMcpClients();
+    await new Promise((r) => setTimeout(r, 300));
+    expect(() => process.kill(pids[0], 0)).toThrow();
   }, 20_000);
 
   it('asks the configured MCP tool and returns the notes it mentions', async () => {

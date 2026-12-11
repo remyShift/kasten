@@ -1,5 +1,6 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import type { McpSearch } from '@/settings/user-config';
 
 /** Finds notes close in meaning to a query. Returns vault-relative note paths, best first. */
@@ -41,7 +42,7 @@ const CLIENTS_KEY = Symbol.for('tiroir.mcp-clients');
 const holder = globalThis as typeof globalThis & { [CLIENTS_KEY]?: Map<string, Promise<Client>> };
 const clients = (holder[CLIENTS_KEY] ??= new Map());
 
-const CALL_TIMEOUT_MS = 5000;
+const CALL_TIMEOUT_MS = 5000; // default, overridable per search
 
 const keyOf = (config: McpSearch) => JSON.stringify([config.command, config.args]);
 
@@ -65,6 +66,15 @@ function connect(config: McpSearch): Promise<Client> {
   return client;
 }
 
+/** Closes a connection that failed, and forgets it unless a newer one already replaced it. */
+async function evict(config: McpSearch, client: Promise<Client>): Promise<void> {
+  const key = keyOf(config);
+  if (clients.get(key) === client) clients.delete(key);
+  await client.then((c) => c.close()).catch(() => {});
+}
+
+const isTimeout = (error: unknown) => error instanceof McpError && error.code === ErrorCode.RequestTimeout;
+
 export async function closeMcpClients(): Promise<void> {
   const all = [...clients.values()];
   clients.clear();
@@ -72,24 +82,29 @@ export async function closeMcpClients(): Promise<void> {
 }
 
 /** Semantic search backed by any MCP server with a search tool; argument names come from the config. */
-export function createMcpSemanticSearch(config: McpSearch, notePaths: () => string[]): SemanticSearch {
+export function createMcpSemanticSearch(
+  config: McpSearch,
+  notePaths: () => string[],
+  { callTimeoutMs = CALL_TIMEOUT_MS }: { callTimeoutMs?: number } = {},
+): SemanticSearch {
   return {
     async search(query, limit) {
-      const call = async () => {
-        const client = await connect(config);
-        return client.callTool(
+      const ask = async (client: Promise<Client>) =>
+        (await client).callTool(
           { name: config.tool, arguments: { [config.queryArgument]: query, [config.limitArgument]: limit } },
           undefined,
-          { timeout: CALL_TIMEOUT_MS },
+          { timeout: callTimeoutMs },
         );
-      };
+      const client = connect(config);
       let result;
       try {
-        result = await call();
-      } catch {
-        // The server may have died between two searches: drop the connection and try once more.
-        clients.delete(keyOf(config));
-        result = await call();
+        result = await ask(client);
+      } catch (error) {
+        // A slow server is still alive: keep it and let this search fail rather than pile up servers.
+        if (isTimeout(error)) throw error;
+        // The server may have died between two searches: close that connection and try once more.
+        await evict(config, client);
+        result = await ask(connect(config));
       }
       const text = (result.content as { type: string; text?: string }[]).map((c) => c.text ?? '').join('\n');
       return notePathsInText(text, notePaths()).slice(0, limit);
