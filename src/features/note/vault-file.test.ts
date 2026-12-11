@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readVaultFile } from './vault-file';
 
 const VAULT = fileURLToPath(new URL('../../../test/fixtures/vault', import.meta.url));
-const attachments = ['Images/diagram.png'];
+const attachments = ['Images/diagram.png', 'Images/notes.txt'];
 
 describe('readVaultFile', () => {
   it('serves a known attachment with its content type', async () => {
@@ -17,4 +17,9 @@ describe('readVaultFile', () => {
     expect(await readVaultFile(VAULT, attachments, 'Images/other.png')).toBeNull();
     expect(await readVaultFile(VAULT, [...attachments, '../config.json'], '../config.json')).toBeNull();
   });
+
+  it('serves only media types, never other files of the vault', async () => {
+    expect(await readVaultFile(VAULT, attachments, 'Images/notes.txt')).toBeNull();
+  });
 });
+

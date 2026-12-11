@@ -38,6 +38,6 @@ describe('scanVaultFiles and Unicode', () => {
 
 describe('scanAttachments', () => {
   it('lists the non-markdown files, skipping hidden folders and excluded paths', async () => {
-    expect(await scanAttachments(VAULT, ['Templates/**'])).toEqual(['Images/diagram.png']);
+    expect(await scanAttachments(VAULT, ['Templates/**'])).toEqual(['Images/diagram.png', 'Images/notes.txt']);
   });
 });
