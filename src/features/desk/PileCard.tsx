@@ -1,4 +1,4 @@
-import { fr } from '@/shared/i18n/fr';
+import { getMessages } from '@/shared/i18n/server';
 import styles from './desk.module.css';
 
 interface PileNote {
@@ -11,10 +11,11 @@ interface PileNote {
 
 const TILTS = ['-1.2deg', '0.9deg', '-0.5deg', '1.1deg'];
 
-export function PileCard({ notes }: { notes: PileNote[] }) {
+export async function PileCard({ notes }: { notes: PileNote[] }) {
+  const t = await getMessages();
   return (
     <section className={styles.pile}>
-      <div className={styles.label}>{fr.desk.pile}</div>
+      <div className={styles.label}>{t.desk.pile}</div>
       {notes.map((n, i) => (
         <a key={n.path} href={n.href} className={styles.pileCard} style={{ borderTopColor: n.color, transform: `rotate(${TILTS[i % TILTS.length]})` }}>
           <div className={styles.pileMeta}>

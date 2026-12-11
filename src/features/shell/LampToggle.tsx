@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { fr } from '@/shared/i18n/fr';
+import { useMessages } from '@/shared/i18n/I18nProvider';
 import styles from './header.module.css';
 
 function subscribe(onChange: () => void) {
@@ -13,6 +13,7 @@ function subscribe(onChange: () => void) {
 const isDark = () => document.documentElement.dataset.theme === 'dark';
 
 export function LampToggle() {
+  const t = useMessages();
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
 
   function toggle() {
@@ -23,7 +24,7 @@ export function LampToggle() {
     } catch {}
   }
 
-  const label = dark ? fr.header.lampOn : fr.header.lampOff;
+  const label = dark ? t.header.lampOn : t.header.lampOff;
   return (
     <button type="button" className={styles.lamp} onClick={toggle} aria-label={label} title={label}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

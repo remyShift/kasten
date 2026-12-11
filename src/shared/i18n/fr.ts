@@ -1,9 +1,16 @@
 export const fr = {
-  /** Locale of the interface itself, for displayed dates. File names use the vault's locale from the settings. */
+  /** Locale of the interface itself, for displayed dates and numbers. File names use the vault's locale from the settings. */
   locale: 'fr',
   meta: {
     title: 'Tiroir',
     description: 'Le tiroir de ton vault.',
+  },
+  /** Display formats (dayjs tokens), in the order the language writes dates. */
+  dates: {
+    day: 'D MMMM',
+    fullDay: 'D MMMM YYYY',
+    month: 'MMMM YYYY',
+    stamp: 'D MMM · HH:mm',
   },
   header: {
     drawerPlate: (owner: string) => (owner ? `TIROIR 01 · ${owner.toUpperCase()}` : 'TIROIR 01'),
@@ -14,6 +21,7 @@ export const fr = {
     lampOff: 'Éteindre la lampe',
     lampOn: 'Allumer la lampe',
     sectionsLabel: 'Rubriques',
+    language: 'Langue',
   },
   sections: {
     desk: 'Le bureau',

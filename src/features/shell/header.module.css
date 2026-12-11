@@ -106,3 +106,28 @@
     display: none;
   }
 }
+
+.language {
+  display: flex;
+  height: 42px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+
+.languageOption {
+  min-width: 38px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.languageOption[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: default;
+}

@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 
 export default defineConfig({
   testDir: 'e2e',
-  use: { baseURL: 'http://localhost:3100' },
+  // A French browser: the specs read the French interface, which a browser that prefers French gets by default.
+  use: { baseURL: 'http://localhost:3100', locale: 'fr-FR' },
   // Specs that write into the e2e vault run last, so the counts the other specs check never shift.
   projects: [
     { name: 'reads', testIgnore: /vault-writes\.spec\.ts/ },

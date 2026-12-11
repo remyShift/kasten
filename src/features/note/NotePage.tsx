@@ -5,7 +5,7 @@ import { Suspense } from 'react';
 import { configuredSemanticSearch } from '@/archivist/configured-search';
 import { EditableNote } from '@/features/editor/EditableNote';
 import { formatDate } from '@/shared/dates';
-import { fr } from '@/shared/i18n/fr';
+import { getMessages } from '@/shared/i18n/server';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
 import { corkboardHref, folderHref, noteHref, notePathFromSegments } from '@/shared/routes';
 import { drawerColor } from '@/shared/ui/drawer-colors';
@@ -18,10 +18,11 @@ import { wikilinksToMarkdown } from './wikilink-markdown';
 import styles from './note.module.css';
 
 async function Neighbours({ note }: { note: NoteView }) {
+  const t = await getMessages();
   const { db, settings } = getIndex();
   const linked = new Set([...note.backlinks, ...note.outgoing].map((n) => n.path));
   const paths = await findNeighbours(configuredSemanticSearch(settings, db), note, linked, 3);
-  if (paths.length === 0) return <p className={styles.small}>{fr.note.noNeighbours}</p>;
+  if (paths.length === 0) return <p className={styles.small}>{t.note.noNeighbours}</p>;
   const titles = db.prepare(`SELECT path, title FROM notes WHERE path IN (${paths.map(() => '?').join(',')})`).all(...paths) as { path: string; title: string }[];
   const byPath = new Map(titles.map((t) => [t.path, t.title]));
   return (
@@ -36,6 +37,7 @@ async function Neighbours({ note }: { note: NoteView }) {
 }
 
 export async function NotePage({ segments }: { segments: string[] }) {
+  const t = await getMessages();
   await connection();
   const { db, settings, drawers, attachments } = getIndex();
   const note = await noteView(db, settings.vaultDir, notePathFromSegments(segments));
@@ -54,8 +56,8 @@ export async function NotePage({ segments }: { segments: string[] }) {
 
   return (
     <main className={styles.page}>
-      <nav aria-label={fr.note.pathLabel} className={styles.crumbs}>
-        <Link href={folderHref('')}>{fr.sections.drawer}</Link>
+      <nav aria-label={t.note.pathLabel} className={styles.crumbs}>
+        <Link href={folderHref('')}>{t.sections.drawer}</Link>
         {crumbs.map((name, i) => (
           <span key={i}>
             <span aria-hidden="true"> › </span>
@@ -69,7 +71,7 @@ export async function NotePage({ segments }: { segments: string[] }) {
           <div className={styles.margin} aria-hidden="true" />
           <div className={styles.meta}>
             <span>{drawer ? `${drawer.key} · ${note.folder}` : note.folder || '/'}</span>
-            <span>{fr.note.meta(note.words, formatDate(note.modifiedAt, 'D MMMM YYYY', fr.locale))}</span>
+            <span>{t.note.meta(note.words, formatDate(note.modifiedAt, t.dates.fullDay, t.locale))}</span>
           </div>
           <h1 className={`grotesk ${styles.title}`}>{note.title}</h1>
           {note.tags.length > 0 && (
@@ -82,21 +84,21 @@ export async function NotePage({ segments }: { segments: string[] }) {
             </div>
           )}
           <EditableNote path={note.path}>
-            <NoteBody markdown={markdown} strictLineBreaks={settings.strictLineBreaks} />
+            <NoteBody markdown={markdown} strictLineBreaks={settings.strictLineBreaks} missingLinkTitle={t.note.missingLink} />
           </EditableNote>
         </article>
 
         <aside className={styles.aside}>
           <a className={`grotesk ${styles.outlineButton}`} href={obsidianOpenUri(settings.vaultDir, note.path)}>
-            {fr.note.openInObsidian}
+            {t.note.openInObsidian}
           </a>
           <Link className={`grotesk ${styles.outlineButton}`} href={corkboardHref(note.path)}>
-            {fr.note.seeOnCorkboard}
+            {t.note.seeOnCorkboard}
           </Link>
           <section>
-            <h2 className={styles.label}>{fr.note.backlinks(note.backlinks.length)}</h2>
+            <h2 className={styles.label}>{t.note.backlinks(note.backlinks.length)}</h2>
             {note.backlinks.length === 0 ? (
-              <p className={styles.small}>{fr.note.noBacklinks}</p>
+              <p className={styles.small}>{t.note.noBacklinks}</p>
             ) : (
               <ul className={styles.refList}>
                 {note.backlinks.map((n) => (
@@ -109,7 +111,7 @@ export async function NotePage({ segments }: { segments: string[] }) {
           </section>
           {note.outgoing.length > 0 && (
             <section>
-              <h2 className={styles.label}>{fr.note.outgoing}</h2>
+              <h2 className={styles.label}>{t.note.outgoing}</h2>
               <ul className={styles.chips}>
                 {note.outgoing.map((n) => (
                   <li key={n.path}>
@@ -121,7 +123,7 @@ export async function NotePage({ segments }: { segments: string[] }) {
           )}
           {note.unresolved.length > 0 && (
             <section>
-              <h2 className={styles.label}>{fr.note.unresolved}</h2>
+              <h2 className={styles.label}>{t.note.unresolved}</h2>
               <ul className={styles.chips}>
                 {note.unresolved.map((t) => (
                   <li key={t} className={styles.missing}>
@@ -133,9 +135,9 @@ export async function NotePage({ segments }: { segments: string[] }) {
           )}
           {settings.semanticSearch && (
             <section className={styles.kraft}>
-              <h2 className={`grotesk ${styles.kraftTitle}`}>{fr.note.neighbours}</h2>
-              <p className={styles.small}>{fr.note.neighboursHint}</p>
-              <Suspense fallback={<p className={styles.small}>{fr.note.neighboursLoading}</p>}>
+              <h2 className={`grotesk ${styles.kraftTitle}`}>{t.note.neighbours}</h2>
+              <p className={styles.small}>{t.note.neighboursHint}</p>
+              <Suspense fallback={<p className={styles.small}>{t.note.neighboursLoading}</p>}>
                 <Neighbours note={note} />
               </Suspense>
             </section>

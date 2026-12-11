@@ -5,7 +5,7 @@ import { NoteBody } from './NoteBody';
 import { wikilinksToMarkdown } from './wikilink-markdown';
 import styles from './note.module.css';
 
-const render = (markdown: string, strictLineBreaks = false) => renderToStaticMarkup(<NoteBody markdown={markdown} strictLineBreaks={strictLineBreaks} />);
+const render = (markdown: string, strictLineBreaks = false) => renderToStaticMarkup(<NoteBody markdown={markdown} strictLineBreaks={strictLineBreaks} missingLinkTitle={fr.note.missingLink} />);
 
 describe('NoteBody', () => {
   it('keeps single line breaks like Obsidian, unless strict line breaks are on', () => {
@@ -51,7 +51,7 @@ describe('NoteBody', () => {
 });
 
 describe('NoteBody with vault images only', () => {
-  const answer = (markdown: string) => renderToStaticMarkup(<NoteBody markdown={markdown} strictLineBreaks={false} imagesFromVaultOnly />);
+  const answer = (markdown: string) => renderToStaticMarkup(<NoteBody markdown={markdown} strictLineBreaks={false} missingLinkTitle={fr.note.missingLink} imagesFromVaultOnly />);
 
   it('shows the alt text instead of an image from anywhere else, so loading it cannot leak anything', () => {
     for (const src of ['https://attacker.example/?d=secret', '//attacker.example/x.png', 'http://127.0.0.1:9/x.png', '/notes/x']) {

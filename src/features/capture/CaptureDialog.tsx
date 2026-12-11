@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
-import { fr } from '@/shared/i18n/fr';
+import { useMessages } from '@/shared/i18n/I18nProvider';
 import { filingError } from './filing';
 import styles from './capture.module.css';
 
@@ -11,6 +11,7 @@ type Filing = { state: 'idle' } | { state: 'sending' } | { state: 'filed'; path:
 
 /** The header's "+ nouvelle fiche": a title and a text, filed into the Capture folder. */
 export function CaptureDialog({ className }: { className: string }) {
+  const t = useMessages();
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [title, setTitle] = useState('');
@@ -38,29 +39,29 @@ export function CaptureDialog({ className }: { className: string }) {
       setText('');
       router.refresh();
     } else {
-      setFiling({ state: 'failed', message: filingError(response?.status ?? null) });
+      setFiling({ state: 'failed', message: filingError(response?.status ?? null, t) });
     }
   }
 
   return (
     <>
       <button type="button" className={className} onClick={open}>
-        {fr.header.newNote}
+        {t.header.newNote}
       </button>
-      <dialog ref={dialog} className={styles.dialog} aria-label={fr.capture.dialog}>
+      <dialog ref={dialog} className={styles.dialog} aria-label={t.capture.dialog}>
         <form className={styles.form} onSubmit={file}>
-          <div className={`grotesk ${styles.label}`}>{fr.capture.label}</div>
+          <div className={`grotesk ${styles.label}`}>{t.capture.label}</div>
           <label className={styles.fieldLabel} htmlFor="capture-title">
-            {fr.capture.title}
+            {t.capture.title}
           </label>
           <input id="capture-title" className={styles.title} value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
           <label className={styles.fieldLabel} htmlFor="capture-text">
-            {fr.capture.text}
+            {t.capture.text}
           </label>
           <textarea id="capture-text" className={styles.text} rows={8} value={text} onChange={(e) => setText(e.target.value)} />
           {filing.state === 'filed' && (
             <p role="status" className={styles.message}>
-              {fr.capture.filed}{' '}
+              {t.capture.filed}{' '}
               <Link href={filing.href} onClick={() => dialog.current?.close()}>
                 {filing.path}
               </Link>
@@ -73,10 +74,10 @@ export function CaptureDialog({ className }: { className: string }) {
           )}
           <div className={styles.actions}>
             <button type="submit" className={`grotesk ${styles.button} ${styles.primary}`} disabled={filing.state === 'sending' || !title.trim()}>
-              {fr.capture.file}
+              {t.capture.file}
             </button>
             <button type="button" className={`grotesk ${styles.button}`} onClick={() => dialog.current?.close()}>
-              {fr.capture.cancel}
+              {t.capture.cancel}
             </button>
           </div>
         </form>

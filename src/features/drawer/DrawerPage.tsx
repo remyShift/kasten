@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
-import { fr } from '@/shared/i18n/fr';
+import { getMessages } from '@/shared/i18n/server';
 import { folderFromSegments, folderHref, noteHref } from '@/shared/routes';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import { drawerStats } from '@/vault-index/graph-queries';
@@ -10,6 +10,7 @@ import { folderView } from './drawer-data';
 import styles from './drawer.module.css';
 
 export async function DrawerPage({ segments }: { segments: string[] | undefined }) {
+  const t = await getMessages();
   await connection();
   const { db, drawers } = getIndex();
   const folder = folderFromSegments(segments);
@@ -22,9 +23,9 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
 
   return (
     <main className={styles.page}>
-      <nav aria-label={fr.drawer.drawersLabel} className={styles.drawers}>
+      <nav aria-label={t.drawer.drawersLabel} className={styles.drawers}>
         <Link href={folderHref('')} aria-current={folder === '' ? 'page' : undefined} className={`grotesk ${styles.drawerTab}`}>
-          {fr.drawer.root}
+          {t.drawer.root}
         </Link>
         {drawers.map((d) => (
           <Link
@@ -40,7 +41,7 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
       </nav>
 
       {view.breadcrumb.length > 0 && (
-        <nav aria-label={fr.note.pathLabel} className={styles.crumbs}>
+        <nav aria-label={t.note.pathLabel} className={styles.crumbs}>
           {view.breadcrumb.map((c, i) => (
             <span key={c.folder}>
               {i > 0 && <span aria-hidden="true"> › </span>}
@@ -55,13 +56,13 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
       <div className={styles.layout}>
         {view.subfolders.length > 0 && (
           <section>
-            <h2 className={styles.label}>{fr.drawer.subfolders}</h2>
+            <h2 className={styles.label}>{t.drawer.subfolders}</h2>
             <ul className={styles.folders}>
               {view.subfolders.map((f) => (
                 <li key={f.folder}>
                   <Link href={folderHref(f.folder)} className={styles.folder}>
                     <span className="grotesk">{f.name}</span>
-                    <span className={styles.count}>{fr.drawer.notes(f.notes)}</span>
+                    <span className={styles.count}>{t.drawer.notes(f.notes)}</span>
                   </Link>
                 </li>
               ))}
@@ -70,9 +71,9 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
         )}
 
         <section>
-          <h2 className={styles.label}>{fr.drawer.notes(view.notes.length).toUpperCase()}</h2>
+          <h2 className={styles.label}>{t.drawer.notes(view.notes.length).toUpperCase()}</h2>
           {view.notes.length === 0 ? (
-            <p className={styles.small}>{fr.drawer.empty}</p>
+            <p className={styles.small}>{t.drawer.empty}</p>
           ) : (
             <ul className={styles.cards}>
               {view.notes.map((n) => (

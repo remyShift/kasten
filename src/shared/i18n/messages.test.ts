@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { en } from './en';
+import { fr } from './fr';
+import { messagesFor } from './messages';
+
+/** Every key path of a dictionary, functions noted with their arity, so both languages can be compared. */
+function shape(value: unknown, path = ''): string[] {
+  if (typeof value === 'function') return [`${path}()${value.length}`];
+  if (value && typeof value === 'object') return Object.entries(value).flatMap(([k, v]) => shape(v, path ? `${path}.${k}` : k));
+  return [path];
+}
+
+function strings(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (value && typeof value === 'object') return Object.values(value).flatMap(strings);
+  return [];
+}
+
+describe('dictionaries', () => {
+  it('give English every key French has, including the ones the type does not pin (Records), with the same arguments', () => {
+    expect(shape(en).sort()).toEqual(shape(fr).sort());
+  });
+
+  it('leave no English string empty', () => {
+    expect(strings(en).filter((s) => s.trim() === '')).toEqual([]);
+  });
+
+  it('pick the dictionary of a language', () => {
+    expect(messagesFor('fr')).toBe(fr);
+    expect(messagesFor('en')).toBe(en);
+  });
+});
+
+describe('English plurals', () => {
+  it('treat zero as plural and one as singular, unlike French', () => {
+    expect(en.drawer.notes(0)).toBe('0 cards');
+    expect(en.drawer.notes(1)).toBe('1 card');
+    expect(en.drawer.notes(2)).toBe('2 cards');
+    expect(en.corkboard.citations(1)).toBe('1 backlink');
+    expect(en.corkboard.citations(0)).toBe('0 backlinks');
+    expect(en.registers.passages(1)).toBe('1 visit');
+    expect(en.registers.passages(1200)).toBe('1,200 visits');
+    expect(en.registers.more(1)).toBe('and 1 more');
+  });
+
+  it('format numbers the English way', () => {
+    expect(en.header.noteCount(1234)).toBe('1,234 cards, filed.');
+    expect(en.registers.kpiNote.perNote(2.345)).toBe('2.3 per card');
+  });
+});

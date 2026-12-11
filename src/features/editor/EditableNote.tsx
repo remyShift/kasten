@@ -3,17 +3,22 @@
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { fr } from '@/shared/i18n/fr';
+import { useMessages } from '@/shared/i18n/I18nProvider';
 import { editSession } from './edit-session';
 import { lineSeparatorOf } from './line-separator';
 import styles from './editor.module.css';
 
-const MarkdownEditor = dynamic(() => import('./MarkdownEditor'), { ssr: false, loading: () => <p>{fr.editor.loading}</p> });
+function EditorLoading() {
+  return <p>{useMessages().editor.loading}</p>;
+}
+
+const MarkdownEditor = dynamic(() => import('./MarkdownEditor'), { ssr: false, loading: () => <EditorLoading /> });
 
 const notesUrl = (path: string) => `/api/notes?path=${encodeURIComponent(path)}`;
 
 /** The note's body, replaced by a markdown editor once the user clicks "Modifier". */
 export function EditableNote({ path, children }: { path: string; children: React.ReactNode }) {
+  const t = useMessages();
   const router = useRouter();
   const [state, dispatch] = useReducer(editSession, { mode: 'viewing' });
   const [copied, setCopied] = useState(false);
@@ -88,9 +93,9 @@ export function EditableNote({ path, children }: { path: string; children: React
       <>
         <div className={styles.toolbar}>
           <button type="button" className={`grotesk ${styles.button}`} onClick={start} disabled={state.mode === 'loading'}>
-            {state.mode === 'loading' ? fr.editor.loading : fr.editor.edit}
+            {state.mode === 'loading' ? t.editor.loading : t.editor.edit}
           </button>
-          {state.mode === 'viewing' && state.failed && <span role="alert">{state.failed === 'notText' ? fr.editor.notText : fr.editor.loadFailed}</span>}
+          {state.mode === 'viewing' && state.failed && <span role="alert">{state.failed === 'notText' ? t.editor.notText : t.editor.loadFailed}</span>}
         </div>
         {children}
       </>
@@ -101,42 +106,42 @@ export function EditableNote({ path, children }: { path: string; children: React
     <div className={styles.editor}>
       <div className={styles.toolbar}>
         <button type="button" className={`grotesk ${styles.button} ${styles.primary}`} onClick={() => void save()} disabled={editing.status === 'saving'}>
-          {editing.status === 'saving' ? fr.editor.saving : fr.editor.save}
+          {editing.status === 'saving' ? t.editor.saving : t.editor.save}
         </button>
         <button type="button" className={`grotesk ${styles.button}`} onClick={() => dispatch({ type: 'cancelled' })}>
-          {fr.editor.cancel}
+          {t.editor.cancel}
         </button>
-        <span className={styles.hint}>{fr.editor.shortcut}</span>
+        <span className={styles.hint}>{t.editor.shortcut}</span>
       </div>
       {editing.status === 'conflict' && (
         <div role="alert" className={styles.alert}>
-          <p>{fr.editor.conflict}</p>
+          <p>{t.editor.conflict}</p>
           <div className={styles.toolbar}>
             <button type="button" className={`grotesk ${styles.button}`} onClick={() => dispatch({ type: 'reloaded' })}>
-              {fr.editor.reload}
+              {t.editor.reload}
             </button>
             <button type="button" className={`grotesk ${styles.button}`} onClick={() => void copy()}>
-              {fr.editor.copy}
+              {t.editor.copy}
             </button>
-            {copied && <span role="status">{fr.editor.copied}</span>}
+            {copied && <span role="status">{t.editor.copied}</span>}
           </div>
         </div>
       )}
       {editing.status === 'deleted' && (
         <div role="alert" className={styles.alert}>
-          <p>{fr.editor.deleted}</p>
+          <p>{t.editor.deleted}</p>
           <button type="button" className={`grotesk ${styles.button}`} onClick={() => void copy()}>
-            {fr.editor.copy}
+            {t.editor.copy}
           </button>
-          {copied && <span role="status">{fr.editor.copied}</span>}
+          {copied && <span role="status">{t.editor.copied}</span>}
         </div>
       )}
       {editing.status === 'failed' && (
         <p role="alert" className={styles.alert}>
-          {fr.editor.failed}
+          {t.editor.failed}
         </p>
       )}
-      <MarkdownEditor value={editing.text} label={fr.editor.label} lineSeparator={lineSeparator} readOnly={editing.status === 'saving'} onChange={onChange} />
+      <MarkdownEditor value={editing.text} label={t.editor.label} lineSeparator={lineSeparator} readOnly={editing.status === 'saving'} onChange={onChange} />
     </div>
   );
 }
