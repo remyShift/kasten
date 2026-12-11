@@ -11,7 +11,7 @@ import styles from './archivist.module.css';
 
 const when = (date: Date) => formatDate(date, 'D MMM · HH:mm', fr.locale);
 
-/** `q` asks a new question with the default mode; `h` rereads an answer from the history. */
+/** `q` prefills a question (never asked without the user's click); `h` rereads an answer from the history. */
 export async function ArchivistPage({ question, historyId }: { question: string | null; historyId: number | null }) {
   await connection();
   let index;

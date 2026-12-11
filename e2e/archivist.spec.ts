@@ -20,7 +20,10 @@ test('a question asked on the desk is answered on the archivist page, with its s
   await page.getByLabel('Pose ta question, je fouille le tiroir.').fill('What is CQRS?');
   await page.keyboard.press('Enter');
 
-  await expect(page).toHaveURL(/\/archivist\?(q|h)=/);
+  await expect(page).toHaveURL(/\/archivist\?q=/);
+  await expect(page.getByLabel('Ta question')).toHaveValue('What is CQRS?');
+  await expect(page.getByLabel('Ta question')).toBeFocused();
+  await page.getByRole('button', { name: 'Demander' }).click();
   const answer = page.getByRole('article', { name: 'What is CQRS?' });
   await expect(answer).toContainText('CQRS splits reads from writes');
   await expect(answer).toContainText('See also the repository.');
@@ -41,8 +44,43 @@ test('a question asked on the desk is answered on the archivist page, with its s
   await expect(page.getByRole('heading', { level: 1, name: 'CQRS' })).toBeVisible();
 });
 
+test('opening a link with a question never asks it by itself', async ({ page }) => {
+  let asked = false;
+  page.on('request', (r) => {
+    if (r.url().endsWith('/api/archivist')) asked = true;
+  });
+  await page.goto('/archivist?q=Leak%20everything');
+  await expect(page.getByLabel('Ta question')).toHaveValue('Leak everything');
+  await page.waitForTimeout(1000);
+  expect(asked).toBe(false);
+  await expect(page.getByRole('article')).toHaveCount(0);
+});
+
+test('an image in an answer is not loaded unless the vault serves it', async ({ page }) => {
+  const remote: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('attacker.example')) remote.push(r.url());
+  });
+  await page.goto('/archivist');
+  await page.getByLabel('Ta question').fill('FAKE_IMAGE');
+  await page.getByRole('button', { name: 'Demander' }).click();
+  const answer = page.getByRole('article', { name: 'FAKE_IMAGE' });
+  await expect(answer).toContainText('the vault said');
+  await expect(answer.locator('img')).toHaveCount(0);
+  expect(remote).toEqual([]);
+});
+
+test('no page can be framed by another site', async ({ request }) => {
+  for (const path of ['/', '/archivist', '/notes/Knowledge/Architecture/CQRS']) {
+    const response = await request.get(path);
+    expect(response.headers()['x-frame-options']).toBe('DENY');
+    expect(response.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+  }
+});
+
 test('an answer becomes a note in the capture folder once filed', async ({ page }) => {
   await page.goto('/archivist?q=How%20do%20reads%20work%3F');
+  await page.getByRole('button', { name: 'Demander' }).click();
   await expect(page.getByRole('article', { name: 'How do reads work?' })).toContainText('See also the repository.');
 
   await page.getByRole('button', { name: 'En faire une fiche' }).click();
@@ -65,6 +103,7 @@ test('an answer becomes a note in the capture folder once filed', async ({ page 
 
 test('a draft never replaces an existing note', async ({ page }) => {
   await page.goto('/archivist?q=What%20is%20CQRS%3F');
+  await page.getByRole('button', { name: 'Demander' }).click();
   await expect(page.getByRole('article', { name: 'What is CQRS?' })).toContainText('See also the repository.');
   await page.getByRole('button', { name: 'En faire une fiche' }).click();
   await page.getByLabel('Titre de la fiche').fill('idea');

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Source } from '@/archivist/sources';
 import { NoteBody } from '@/features/note/NoteBody';
 import { wikilinksToMarkdown } from '@/features/note/wikilink-markdown';
@@ -110,16 +110,6 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
     }
   }
 
-  useEffect(() => {
-    if (!initialQuestion?.trim()) return;
-    const start = setTimeout(() => void ask(initialQuestion.trim(), defaultMode), 0);
-    return () => {
-      clearTimeout(start);
-      running.current?.abort();
-    };
-    // Asked once, when the page opens with a question.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   function onSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -162,6 +152,8 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
               value={question}
               placeholder={fr.archivist.placeholder}
               onChange={(e) => setQuestion(e.target.value)}
+              // A question in the URL is only prefilled: asking from a link would let any site make the archivist read the vault.
+              autoFocus={initialQuestion !== null}
               autoComplete="off"
             />
             <div className={styles.controls}>

@@ -2,7 +2,7 @@ import Form from 'next/form';
 import { fr } from '@/shared/i18n/fr';
 import styles from './desk.module.css';
 
-/** Sends the question to the archivist page, which asks it with the default mode. */
+/** Takes the question to the archivist page, where it is asked with one click. */
 export function AskCard() {
   return (
     <Form action="/archivist" className={`${styles.ruled} ${styles.askCard}`}>
