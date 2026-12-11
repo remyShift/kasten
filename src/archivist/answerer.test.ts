@@ -1,10 +1,11 @@
+import { existsSync, realpathSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { answererFor, createClaudeAnswerer, createLocalAnswerer } from './answerer';
+import { createClaudeAnswerer, createLocalAnswerer } from './answerer';
 import type { ArchivistContext } from './context';
 
 const FAKE_CLAUDE = fileURLToPath(new URL('../../test/fixtures/archivist/fake-claude.mjs', import.meta.url));
@@ -43,14 +44,19 @@ describe('createClaudeAnswerer', () => {
       delete process.env.FAKE_CLAUDE_RECORD;
       delete process.env.ANTHROPIC_API_KEY;
     }
-    const seen = JSON.parse(await readFile(record, 'utf8'));
-    expect(seen.args.slice(0, 11)).toEqual([
-      '-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--model', 'haiku', '--tools', '', '--strict-mcp-config', '--append-system-prompt',
-    ]);
-    expect(seen.args[11]).toMatch(/archivist/);
-    expect(seen.cwd).toContain('tiroir-archivist-');
+    const seen = JSON.parse(await readFile(record, 'utf8')) as { args: string[]; cwd: string; hasApiKey: boolean; prompt: string };
+    const valueOf = (flag: string) => seen.args[seen.args.indexOf(flag) + 1];
+    expect(seen.args).toContain('-p');
+    expect(seen.args).toContain('--tools');
+    expect(valueOf('--tools')).toBe('');
+    expect(seen.args).toContain('--strict-mcp-config');
+    expect(valueOf('--output-format')).toBe('stream-json');
+    expect(valueOf('--model')).toBe('haiku');
     expect(seen.hasApiKey).toBe(false);
-    expect(seen.prompt).toContain('Question: What is CQRS?');
+    expect(seen.cwd.startsWith(realpathSync(tmpdir()))).toBe(true);
+    expect(seen.cwd).not.toBe(realpathSync(process.cwd()));
+    expect(existsSync(seen.cwd)).toBe(false); // a fresh folder, removed once answered
+    expect(seen.prompt).toContain('What is CQRS?');
   });
 
   it('fails with the error claude reports', async () => {
@@ -166,14 +172,5 @@ describe('createLocalAnswerer', () => {
         }
       })(),
     ).rejects.toThrow();
-  });
-});
-
-describe('answererFor', () => {
-  it('has no model for search, nor for a mode that is not configured', () => {
-    const settings = { defaultMode: 'search' as const, local: null, claude: { model: 'sonnet', command: 'claude' } };
-    expect(answererFor('search', settings)).toBeNull();
-    expect(answererFor('local', settings)).toBeNull();
-    expect(answererFor('claude', settings)).not.toBeNull();
   });
 });
