@@ -10,7 +10,7 @@ const SECTIONS = [
   { href: '/drawer', label: fr.sections.drawer, ready: true, prefixes: ['/drawer', '/notes'] },
   { href: '/corkboard', label: fr.sections.corkboard, ready: true, prefixes: ['/corkboard'] },
   { href: '/archivist', label: fr.sections.archivist, ready: true, prefixes: ['/archivist'] },
-  { href: '/registers', label: fr.sections.registers, ready: false, prefixes: ['/registers'] },
+  { href: '/registers', label: fr.sections.registers, ready: true, prefixes: ['/registers'] },
 ];
 
 export function SectionTabs() {
