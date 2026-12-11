@@ -21,4 +21,9 @@ describe('findDailyNotes', () => {
     );
     expect(found.map((d) => d.path)).toEqual(['Journal/14-09-2026.md', 'Journal/2026/June/11-06-2026.md']);
   });
+
+  it('handles variable-length formats', () => {
+    const found = findDailyNotes(['Days/11 December 2026.md', 'Days/Notes.md'], { folder: 'Days', pathFormat: 'D MMMM YYYY', locale: 'en' });
+    expect(found).toEqual([{ path: 'Days/11 December 2026.md', date: new Date(2026, 11, 11) }]);
+  });
 });

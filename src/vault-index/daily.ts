@@ -1,4 +1,4 @@
-import { formatDate, parseLeadingDate } from '@/shared/dates';
+import { formatDate, parseDate } from '@/shared/dates';
 import { titleOf } from './note-meta';
 
 export interface DailySettings {
@@ -20,10 +20,8 @@ export function findDailyNotes(paths: string[], settings: DailySettings): { path
   return paths
     .filter((p) => p.startsWith(prefix))
     .map((path) => {
-      const title = titleOf(path);
-      const date = parseLeadingDate(title, nameFormat, settings.locale);
-      const exact = date !== null && formatDate(date, nameFormat, settings.locale) === title;
-      return exact ? { path, date } : null;
+      const date = parseDate(titleOf(path), nameFormat, settings.locale);
+      return date ? { path, date } : null;
     })
     .filter((d): d is { path: string; date: Date } => d !== null)
     .sort((a, b) => b.date.getTime() - a.date.getTime());
