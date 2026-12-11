@@ -1,0 +1,89 @@
+'use client';
+
+import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
+import { markdown } from '@codemirror/lang-markdown';
+import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { Annotation, Compartment, EditorState } from '@codemirror/state';
+import { EditorView, keymap } from '@codemirror/view';
+import { useEffect, useRef } from 'react';
+
+interface Props {
+  value: string;
+  label: string;
+  /** The note's own line break, kept when the text is read back. */
+  lineSeparator: string;
+  /** While a save is under way nothing can be typed, so nothing typed can be lost. */
+  readOnly: boolean;
+  onChange: (text: string) => void;
+}
+
+const theme = EditorView.theme({
+  '&': { backgroundColor: 'transparent', color: 'var(--ink)', fontSize: '16px' },
+  '.cm-content': { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', lineHeight: '32px', caretColor: 'var(--ink)' },
+  '&.cm-focused': { outline: '2px solid var(--accent)', outlineOffset: '4px' },
+  '.cm-scroller': { minHeight: '320px' },
+});
+
+// `sliceDoc` joins lines with the note's own separator, unlike `doc.toString()` which always uses `\n`.
+/** Marks a change that came from outside (a reload), so it is not reported as typed by the user. */
+const external = Annotation.define<boolean>();
+
+const editable = (readOnly: boolean) => [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)];
+
+/** A CodeMirror 6 markdown editor. Loaded only when the user starts editing, to keep it out of the page bundle. */
+export default function MarkdownEditor({ value, label, lineSeparator, readOnly, onChange }: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<EditorView | null>(null);
+  const changed = useRef(onChange);
+  const access = useRef(new Compartment());
+
+  useEffect(() => {
+    changed.current = onChange;
+  }, [onChange]);
+
+  useEffect(() => {
+    if (!host.current) return;
+    const editor = new EditorView({
+      parent: host.current,
+      state: EditorState.create({
+        doc: value,
+        extensions: [
+          EditorState.lineSeparator.of(lineSeparator),
+          access.current.of(editable(readOnly)),
+          history(),
+          keymap.of([...defaultKeymap, ...historyKeymap]),
+          markdown(),
+          syntaxHighlighting(defaultHighlightStyle),
+          EditorView.lineWrapping,
+          EditorView.contentAttributes.of({ 'aria-label': label }),
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged && !update.transactions.some((t) => t.annotation(external))) changed.current(update.state.sliceDoc());
+          }),
+          theme,
+        ],
+      }),
+    });
+    view.current = editor;
+    editor.focus();
+    return () => {
+      editor.destroy();
+      view.current = null;
+    };
+    // The editor is created once; later values arrive through the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: access.current.reconfigure(editable(readOnly)) });
+  }, [readOnly]);
+
+  // A value set from outside (the disk content after "Recharger") replaces the document.
+  useEffect(() => {
+    const editor = view.current;
+    if (editor && editor.state.sliceDoc() !== value) {
+      editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: value }, annotations: external.of(true) });
+    }
+  }, [value]);
+
+  return <div ref={host} />;
+}

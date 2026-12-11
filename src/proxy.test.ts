@@ -15,6 +15,12 @@ describe('proxy', () => {
     expect(proxy(request('POST', { origin: 'http://localhost:8080' })).status).toBe(403);
   });
 
+  it('refuses an edit sent by another site, as any other write', () => {
+    expect(proxy(request('PUT', { origin: 'https://evil.example' })).status).toBe(403);
+    expect(proxy(request('DELETE', { origin: 'https://evil.example' })).status).toBe(403);
+    expect(proxy(request('PUT', { origin: 'http://127.0.0.1:3000' })).headers.get('x-middleware-next')).toBe('1');
+  });
+
   it('lets the app post to itself', () => {
     expect(proxy(request('POST', { origin: 'http://127.0.0.1:3000' })).headers.get('x-middleware-next')).toBe('1');
     expect(proxy(request('POST', {})).headers.get('x-middleware-next')).toBe('1');

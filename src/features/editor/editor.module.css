@@ -1,0 +1,60 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  margin: 8px 0;
+}
+
+.button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--desk);
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.05);
+}
+
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.alert {
+  border: 2px solid var(--stamp);
+  color: var(--ink);
+  background: var(--card);
+  padding: 8px 14px;
+  margin: 8px 0;
+}
+
+.alert p {
+  margin: 0 0 4px;
+}
+
+.editor {
+  margin-top: 8px;
+}

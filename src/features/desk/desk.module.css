@@ -143,9 +143,27 @@
   font-size: 14px;
 }
 
+.dailyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+.primaryButton {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+
 .outlineButton:hover {
   text-decoration: none;
   background: var(--desk);
+}
+
+.primaryButton:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(1.05);
 }
 
 .stamp {

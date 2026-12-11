@@ -1,9 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { DEFAULT_TEMPLATE_FORMATS, type TemplateFormats } from '@/authoring/templates';
 
 export interface ObsidianSettings {
   daily: { folder: string; format: string; template: string | null } | null;
   templatesFolder: string | null;
+  /** Default formats of `{{date}}` and `{{time}}` in templates. */
+  templateFormats: TemplateFormats;
   newNoteFolder: string | null;
   /** Obsidian's "Strict line breaks": when off (the default), a single newline is shown as a line break. */
   strictLineBreaks: boolean;
@@ -47,6 +50,10 @@ export async function readObsidianSettings(vaultDir: string): Promise<ObsidianSe
   return {
     daily,
     templatesFolder: text(templates?.folder),
+    templateFormats: {
+      dateFormat: text(templates?.dateFormat) ?? DEFAULT_TEMPLATE_FORMATS.dateFormat,
+      timeFormat: text(templates?.timeFormat) ?? DEFAULT_TEMPLATE_FORMATS.timeFormat,
+    },
     newNoteFolder: app?.newFileLocation === 'folder' ? text(app.newFileFolderPath) : null,
     strictLineBreaks: app?.strictLineBreaks === true,
   };

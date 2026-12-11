@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CaptureDialog } from '@/features/capture/CaptureDialog';
 import { SearchDialog } from '@/features/search/SearchDialog';
 import { fr } from '@/shared/i18n/fr';
 import { LampToggle } from './LampToggle';
@@ -23,9 +24,7 @@ export function SiteHeader({ owner, noteCount }: { owner: string; noteCount: num
         </Link>
         <div className={styles.actions}>
           <SearchDialog />
-          <button type="button" className={`grotesk ${styles.newNote}`} disabled title={fr.header.comingSoon}>
-            {fr.header.newNote}
-          </button>
+          <CaptureDialog className={`grotesk ${styles.newNote}`} />
           <LampToggle />
         </div>
       </div>

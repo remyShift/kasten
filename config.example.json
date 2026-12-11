@@ -4,6 +4,7 @@
   "locale": "en",
   "drawers": "auto",
   "exclude": [],
+  "captureTemplate": "",
   "shelves": [],
   "semanticSearch": { "command": "node", "args": ["/path/to/your/mcp-server.js"], "tool": "search_vault" },
   "archivist": {
