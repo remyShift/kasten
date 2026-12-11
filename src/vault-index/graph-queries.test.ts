@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { toDrawers } from './drawers';
 import { buildGraph } from './graph-builder';
 import { applyGraphSchema, replaceGraph } from './graph-store';
-import { backlinks, drawerStats, HIT_END, HIT_START, hubs, noIncoming, orphans, outgoing, searchText } from './graph-queries';
+import { backlinks, drawerStats, HIT_END, HIT_START, hubs, noIncoming, orphans, outgoing, searchAnyWord, searchText } from './graph-queries';
 
 const K = 'Knowledge/';
 const db = new Database(':memory:');
@@ -69,3 +69,13 @@ describe('graph queries', () => {
   });
 });
 
+describe('searchAnyWord', () => {
+  it('finds notes matching any word of a question, best match first', () => {
+    expect(searchAnyWord(db, "qu'est-ce que j'ai noté sur transfer et writes ?", 5)).toEqual([`${K}DTO.md`, `${K}CQRS.md`]);
+  });
+
+  it('ignores words too short to mean anything and survives any input', () => {
+    expect(searchAnyWord(db, 'a de "', 5)).toEqual([]);
+    expect(() => searchAnyWord(db, 'NEAR(a b) AND OR * a:b', 5)).not.toThrow();
+  });
+});
