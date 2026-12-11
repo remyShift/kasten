@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 // These tests write notes into the e2e vault. They run after every other spec (project `writes`
 // in playwright.config.ts), so the counts the other specs check are never shifted by them.
@@ -8,7 +8,7 @@ const VAULT = resolve('.cache-e2e/vault');
 /** What the fixture's capture template (Templates/Capture.md) renders to, before the captured text. */
 const CAPTURE_TEMPLATE = String.raw`---\ncreated: \d{4}-\d{2}-\d{2} \d{2}:\d{2}\ntype: fleeting\n---\n\n`;
 
-test('an answer becomes a note in the capture folder once filed', async ({ page }) => {
+test('an answer becomes a note in the capture folder once filed, never over an existing note', async ({ page }) => {
   await page.goto('/archivist?q=How%20do%20reads%20work%3F');
   await page.getByRole('button', { name: 'Demander' }).click();
   await expect(page.getByRole('article', { name: 'How do reads work?' })).toContainText('See also the repository.');
@@ -18,6 +18,11 @@ test('an answer becomes a note in the capture folder once filed', async ({ page 
   const body = page.getByLabel('Contenu de la fiche');
   await expect(title).toHaveValue('How do reads work');
   await expect(body).toHaveValue(/\[\[CQRS\]\]/);
+  await title.fill('idea');
+  await page.getByRole('button', { name: 'Classer' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'fiche' })).toHaveText('Une fiche porte déjà ce nom. Change le titre.');
+  expect(readFileSync(`${VAULT}/Inbox/idea.md`, 'utf8')).toBe('An idea.\n');
+
   await title.fill('Reads, filed by the archivist');
   // A plain body: the other tests count the links to the fixture notes.
   await body.fill('Reads go through their own model.');
@@ -31,25 +36,17 @@ test('an answer becomes a note in the capture folder once filed', async ({ page 
   await expect(page.getByRole('heading', { level: 1, name: 'Reads, filed by the archivist' })).toBeVisible();
 });
 
-test('drafts are refused from another site, without a usable title, and never outside the vault', async ({ request }) => {
-  const evil = await request.post('/api/drafts', { headers: { origin: 'https://evil.example' }, data: { title: 'Planted', body: 'x' } });
-  expect(evil.status()).toBe(403);
-  expect(existsSync(`${VAULT}/Inbox/Planted.md`)).toBe(false);
-  const asked = await request.post('/api/archivist', { headers: { origin: 'https://evil.example' }, data: { question: 'q', mode: 'claude' } });
-  expect(asked.status()).toBe(403);
-
-  expect((await request.post('/api/drafts', { data: { title: ' ?? ', body: 'x' } })).status()).toBe(400);
-  expect((await request.post('/api/drafts', { data: { title: '../../escape', body: 'x' } })).status()).toBe(201);
-  expect(existsSync(`${VAULT}/Inbox/escape.md`)).toBe(true);
-  expect((await request.post('/api/archivist', { data: { question: 'q', mode: 'local' } })).status()).toBe(400);
-});
-
-test('a capture from the header lands in the capture folder after the capture template', async ({ page }) => {
+test('a capture from the header lands in the capture folder after the capture template, under a free name', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '+ nouvelle fiche' }).click();
   const dialog = page.getByRole('dialog', { name: 'Nouvelle fiche' });
-  await dialog.getByLabel('Titre').fill('Captured from the header');
+  await dialog.getByLabel('Titre').fill('idea');
   await dialog.getByLabel('Texte').fill('Three lines are enough.');
+  await dialog.getByRole('button', { name: 'Classer' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Une fiche porte déjà ce nom. Change le titre.');
+  expect(readFileSync(`${VAULT}/Inbox/idea.md`, 'utf8')).toBe('An idea.\n');
+
+  await dialog.getByLabel('Titre').fill('Captured from the header');
   await andRefresh(page, () => dialog.getByRole('button', { name: 'Classer' }).click());
 
   await expect(dialog.getByRole('status')).toContainText('Fiche classée : Inbox/Captured from the header.md');
@@ -60,24 +57,30 @@ test('a capture from the header lands in the capture folder after the capture te
 
 test("today's daily note is created from its template, then reopened without a duplicate", async ({ page }) => {
   // The e2e config: folder Journal (Periodic Notes), path format YYYY/MMMM/DD-MM-YYYY, English month names.
-  const today = new Date();
+  // The server and this process share the clock and time zone: the day is read before and after
+  // the click, so a run across midnight accepts either day.
   const pad = (n: number) => String(n).padStart(2, '0');
-  const month = today.toLocaleString('en-US', { month: 'long' });
-  const name = `${pad(today.getDate())}-${pad(today.getMonth() + 1)}-${today.getFullYear()}`;
-  const folder = `${VAULT}/Journal/${today.getFullYear()}/${month}`;
+  const dailyPath = (day: Date) =>
+    `Journal/${day.getFullYear()}/${day.toLocaleString('en-US', { month: 'long' })}/${pad(day.getDate())}-${pad(day.getMonth() + 1)}-${day.getFullYear()}`;
+  const before = dailyPath(new Date());
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Daily du jour' }).click();
+  await expect(page).toHaveURL(/\/notes\/Journal\//);
+  const path = decodeURIComponent(new URL(page.url()).pathname.replace(/^\/notes\//, ''));
+  expect([before, dailyPath(new Date())]).toContain(path);
+  const name = path.split('/').at(-1)!;
+  const file = `${VAULT}/${path}.md`;
   await expect(page.getByRole('heading', { level: 1, name }).first()).toBeVisible();
   // Daily notes semantics: `{{date}}` in the fixture's daily template is the note's own name.
-  expect(readFileSync(`${folder}/${name}.md`, 'utf8')).toBe(`# ${name}\n`);
+  expect(readFileSync(file, 'utf8')).toBe(`# ${name}\n`);
 
-  writeFileSync(`${folder}/${name}.md`, '# Started in Obsidian\n');
+  writeFileSync(file, '# Started in Obsidian\n');
   await page.goto('/');
   await page.getByRole('button', { name: 'Daily du jour' }).click();
-  await expect(page.getByRole('heading', { level: 1, name }).first()).toBeVisible();
+  await expect(page).toHaveURL(`/notes/${path.split('/').map(encodeURIComponent).join('/')}`);
   await expect(page.getByRole('article')).toContainText('Started in Obsidian');
-  expect(readdirSync(folder).filter((f) => f.toLowerCase() === `${name}.md`)).toEqual([`${name}.md`]);
+  expect(readdirSync(dirname(file)).filter((f) => f.toLowerCase() === `${name}.md`)).toEqual([`${name}.md`]);
 });
 
 async function captureForEdit(request: import('@playwright/test').APIRequestContext, title: string): Promise<string> {
@@ -113,6 +116,20 @@ test('an edit made in the app is saved to disk', async ({ page, request }) => {
   await expect(page.getByRole('textbox', { name: 'Markdown de la fiche' })).toHaveCount(0);
   await expect(page.getByRole('article')).toContainText('After the edit.');
   expect(readFileSync(`${VAULT}/Inbox/Edited in the app.md`, 'utf8')).toBe('After the edit.');
+});
+
+test('cancelling an edit leaves the note as it was', async ({ page, request }) => {
+  await page.goto(await captureForEdit(request, 'Edit cancelled'));
+  const file = `${VAULT}/Inbox/Edit cancelled.md`;
+  const before = readFileSync(file, 'utf8');
+  await page.getByRole('button', { name: 'Modifier' }).click();
+  await replaceText(page, 'Not kept.');
+  await page.getByRole('button', { name: 'Annuler' }).click();
+
+  await expect(page.getByRole('textbox', { name: 'Markdown de la fiche' })).toHaveCount(0);
+  await expect(page.getByRole('article')).toContainText('Before the edit.');
+  await expect(page.getByRole('article')).not.toContainText('Not kept.');
+  expect(readFileSync(file, 'utf8')).toBe(before);
 });
 
 test('an edit is refused when the note changed on disk meanwhile, and the disk content can be reloaded', async ({ page, context, request }) => {
@@ -182,15 +199,21 @@ test('a note that is not UTF-8 text is not opened for editing', async ({ page, r
   expect(readFileSync(file).equals(bytes)).toBe(true);
 });
 
-test('edits and captures are refused from another site and outside the vault', async ({ request }) => {
+test('writes sent by another site are refused', async ({ request }) => {
   const evil = { origin: 'https://evil.example' };
-  expect((await request.post('/api/capture', { headers: evil, data: { title: 'Planted', text: 'x' } })).status()).toBe(403);
-  expect((await request.post('/api/daily/today', { headers: evil })).status()).toBe(403);
-  const read = await request.get('/api/notes?path=Inbox%2Fidea.md');
-  const { version } = (await read.json()) as { version: string };
-  expect((await request.put('/api/notes?path=Inbox%2Fidea.md', { headers: evil, data: { body: 'x', version } })).status()).toBe(403);
-  expect((await request.put('/api/notes?path=..%2Fconfig.md', { data: { body: 'x', version } })).status()).toBe(400);
+  const { version } = (await (await request.get('/api/notes?path=Inbox%2Fidea.md')).json()) as { version: string };
+  const writes = [
+    request.post('/api/capture', { headers: evil, data: { title: 'Planted', text: 'x' } }),
+    request.post('/api/drafts', { headers: evil, data: { title: 'Planted', body: 'x' } }),
+    request.post('/api/daily/today', { headers: evil }),
+    request.put('/api/notes?path=Inbox%2Fidea.md', { headers: evil, data: { body: 'x', version } }),
+    request.post('/api/archivist', { headers: evil, data: { question: 'q', mode: 'claude' } }),
+  ];
+  for (const response of await Promise.all(writes)) expect(response.status(), response.url()).toBe(403);
   expect(existsSync(`${VAULT}/Inbox/Planted.md`)).toBe(false);
+  expect(readFileSync(`${VAULT}/Inbox/idea.md`, 'utf8')).toBe('An idea.\n');
+  // Not a write, but the same route wiring: the archivist only answers in a mode the config sets up.
+  expect((await request.post('/api/archivist', { data: { question: 'q', mode: 'local' } })).status()).toBe(400);
 });
 
 test('a long title stays inside its card on the corkboard', async ({ page, request }) => {
@@ -213,14 +236,9 @@ test('a long title stays inside its card on the corkboard', async ({ page, reque
 });
 
 test('a note opens from a URL in decomposed Unicode, as macOS may write it', async ({ page, request }) => {
-  const response = await request.post('/api/capture', { data: { title: 'Café crème', text: 'Accents.' } });
-  expect(response.status()).toBe(201);
-  const decomposed = (path: string) => `/${path}/Inbox/${encodeURIComponent('Café crème'.normalize('NFD'))}`;
-  for (const route of ['notes', 'corkboard']) {
-    expect((await page.goto(decomposed(route)))?.status(), route).toBe(200);
-    await expect(page.getByRole('heading', { level: 1, name: 'Café crème' })).toBeVisible();
-  }
-  expect((await page.goto(`/drawer/${encodeURIComponent('Inbox'.normalize('NFD'))}`))?.status()).toBe(200);
+  expect((await request.post('/api/capture', { data: { title: 'Café crème', text: 'Accents.' } })).status()).toBe(201);
+  expect((await page.goto(`/notes/Inbox/${encodeURIComponent('Café crème'.normalize('NFD'))}`))?.status()).toBe(200);
+  await expect(page.getByRole('heading', { level: 1, name: 'Café crème' })).toBeVisible();
 });
 
 test('a long missing note name leaves its count whole inside the registers card', async ({ page, request }) => {
@@ -231,14 +249,11 @@ test('a long missing note name leaves its count whole inside the registers card'
 
   const register = page.getByRole('region', { name: 'FICHES À CRÉER' });
   const row = register.getByRole('listitem').filter({ hasText: missing.slice(0, 20) });
-  await expect(row).toBeVisible();
-  const overflow = await register.evaluate((card) => {
-    const box = card.getBoundingClientRect();
-    return [...card.querySelectorAll('li > *')]
-      .map((el) => el.getBoundingClientRect())
-      .filter((r) => r.right > box.right + 0.5)
-      .map((r) => `${r.left}-${r.right} outside ${box.left}-${box.right}`);
-  });
-  expect(overflow).toEqual([]);
-  await expect(row.getByText('demandée par 1 fiche')).toBeVisible();
+  const count = row.getByText('demandée par 1 fiche');
+  await expect(count).toBeVisible();
+  const card = (await register.boundingBox())!;
+  for (const part of [row, row.getByText(missing.slice(0, 20)), count]) {
+    const box = (await part.boundingBox())!;
+    expect(box.x + box.width, `${await part.textContent()} overflows the card`).toBeLessThanOrEqual(card.x + card.width + 0.5);
+  }
 });

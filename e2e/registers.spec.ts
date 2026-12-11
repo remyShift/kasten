@@ -14,6 +14,11 @@ test('the registers count the vault and their lists lead to notes', async ({ pag
   await expect(missing.getByText('demandée par 2 fiches')).toBeVisible();
   await expect(missing.getByRole('link')).toHaveCount(0);
 
+  // The e2e vault is a fresh copy outside git: its notes count as touched in the month the suite runs.
+  const activity = page.getByRole('region', { name: 'REGISTRE DES PASSAGES' });
+  await expect(activity.getByRole('row', { name: /^\p{L}+ \d{4} \d+$/u })).not.toHaveCount(0);
+  await expect(activity.getByText('Aucun passage enregistré.')).toHaveCount(0);
+
   await expect(page.getByRole('region', { name: 'DAILIES TENUES' }).getByRole('row', { name: /juin 2026 1/ })).toBeVisible();
   await expect(page.getByRole('region', { name: 'SANS RENVOI · 4' }).getByRole('link', { name: 'Blind spots' })).toBeVisible();
 
