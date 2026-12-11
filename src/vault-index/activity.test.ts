@@ -71,6 +71,27 @@ describe('readVaultActivity', () => {
     expect(Object.fromEntries(await readVaultActivity(db, settings(), noRepo))).toEqual(fromMtimes);
   });
 
+  it('does not read a too slow history again until the vault gets a new commit', async () => {
+    let head = 'aaa';
+    let logs = 0;
+    const slow = { head: async () => head, log: () => (logs++, Promise.reject(new Error('timed out'))) };
+    const vault = settings();
+    await readVaultActivity(db, vault, slow);
+    expect(Object.fromEntries(await readVaultActivity(db, vault, slow))).toEqual(fromMtimes);
+    expect(logs).toBe(1);
+    head = 'bbb';
+    await readVaultActivity(db, vault, slow);
+    expect(logs).toBe(2);
+  });
+
+  it('shares one read of the history between pages asked at the same time', async () => {
+    let logs = 0;
+    const git = { head: async () => 'aaa', log: async () => (logs++, new Map([['2026-12-10', 1]])) };
+    const vault = settings();
+    await Promise.all([readVaultActivity(db, vault, git), readVaultActivity(db, vault, git), readVaultActivity(db, vault, git)]);
+    expect(logs).toBe(1);
+  });
+
   it('uses modification times when the settings say so, without asking git', async () => {
     const never = { head: () => Promise.reject(new Error('git was asked')), log: () => Promise.reject(new Error('git was asked')) };
     expect(Object.fromEntries(await readVaultActivity(db, { ...settings(), activity: 'mtime' }, never))).toEqual(fromMtimes);

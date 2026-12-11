@@ -78,15 +78,17 @@ export interface GitReaders {
 const SYSTEM_GIT: GitReaders = { head: readGitHead, log: (dir) => readGitActivity(dir) };
 
 // A vault with auto-commits can hold tens of thousands of commits: read the history once per commit, not per page.
+// The read itself is kept, not only its result: pages asked together share it, and a history too slow to read
+// is not tried again (pages count modification times) until the vault gets a new commit.
 const CACHE_KEY = Symbol.for('tiroir.git-activity');
-const holder = globalThis as typeof globalThis & { [CACHE_KEY]?: Map<string, { head: string; days: Map<string, number> }> };
+const holder = globalThis as typeof globalThis & { [CACHE_KEY]?: Map<string, { head: string; days: Promise<Map<string, number> | null> }> };
 const cache = (holder[CACHE_KEY] ??= new Map());
 
-async function cachedGitActivity(vaultDir: string, git: GitReaders): Promise<Map<string, number>> {
+async function cachedGitActivity(vaultDir: string, git: GitReaders): Promise<Map<string, number> | null> {
   const head = await git.head(vaultDir);
   const hit = cache.get(vaultDir);
   if (hit?.head === head) return hit.days;
-  const days = await git.log(vaultDir);
+  const days = git.log(vaultDir).catch(() => null);
   cache.set(vaultDir, { head, days });
   return days;
 }
@@ -96,7 +98,8 @@ export async function readVaultActivity(db: Database.Database, settings: VaultSe
   const useGit = settings.activity === 'git' || (settings.activity === 'auto' && existsSync(join(settings.vaultDir, '.git')));
   if (useGit) {
     try {
-      return await cachedGitActivity(settings.vaultDir, git);
+      const days = await cachedGitActivity(settings.vaultDir, git);
+      if (days) return days;
     } catch {
       // Not a usable git repository after all, or its history is too slow to read: fall back to modification times.
     }
