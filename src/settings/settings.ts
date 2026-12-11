@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
-import { prettifyError } from 'zod';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { prettifyError } from 'zod';
 import type { TemplateFormats } from '@/authoring/templates';
 import type { DailySettings } from '@/vault-index/daily';
 import type { DrawerInput } from '@/vault-index/drawers';
@@ -98,7 +98,7 @@ async function readUserConfig(configPath: string): Promise<UserConfig> {
   try {
     json = JSON.parse(text);
   } catch (error) {
-    throw new Error(`The config file ${configPath} is not valid JSON: ${(error as Error).message}`);
+    throw new Error(`The config file ${configPath} is not valid JSON: ${(error as Error).message}`, { cause: error });
   }
   const parsed = userConfigSchema.safeParse(json);
   if (!parsed.success) throw new Error(`The config file ${configPath} is invalid:\n${prettifyError(parsed.error)}`);

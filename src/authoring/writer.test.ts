@@ -49,6 +49,7 @@ describe('createNote', () => {
     ['a hidden folder', '.obsidian/note.md'],
     ['a hidden file', 'Inbox/.note.md'],
     ['an empty segment', 'Inbox//note.md'],
+    ['a current-folder segment', 'Inbox/./note.md'],
     ['a Windows traversal with backslashes', 'a\\..\\..\\outside.md'],
     ['an empty path', ''],
     ['a file that is not a note', 'Inbox/script.js'],
