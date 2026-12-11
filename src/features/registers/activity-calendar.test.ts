@@ -54,4 +54,16 @@ describe('activityCalendar', () => {
   it('is empty without activity', () => {
     expect(activityCalendar(new Map(), today)).toEqual({ weeks: [], activeDays: 0, coveredDays: 0, firstDay: null, longestSilence: null, busiestDay: null });
   });
+
+  it('ignores activity dated after today', () => {
+    expect(activityCalendar(days([['2027-01-15', 5]]), today)).toMatchObject({ weeks: [], activeDays: 0, firstDay: null });
+    const cal = activityCalendar(days([['2026-12-10', 1], ['2027-01-15', 50]]), today);
+    expect(cal).toMatchObject({ firstDay: '2026-12-10', activeDays: 1, busiestDay: { date: '2026-12-10', count: 1 } });
+  });
+
+  it('shows the busiest days at the darkest level, even when every busy day counts the same', () => {
+    const cal = activityCalendar(days([['2026-12-09', 3], ['2026-12-10', 3]]), today);
+    expect(cal.weeks[0].filter((d) => d && d.count > 0).map((d) => d?.level)).toEqual([4, 4]);
+  });
 });
+
