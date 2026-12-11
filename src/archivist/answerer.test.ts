@@ -161,6 +161,14 @@ describe('createLocalAnswerer', () => {
     expect(requests.at(-1)).toMatchObject({ model: 'qwen', stream: true, messages: [{ role: 'system' }, { role: 'user' }] });
   });
 
+  it('asks for the informal address and for citations by the exact titles given, never by section names', async () => {
+    const local = createLocalAnswerer({ url, model: 'qwen' });
+    await collect(local.answer(context('Qu’est-ce que CQRS ?'), new AbortController().signal));
+    const system = (requests.at(-1) as { messages: { content: string }[] }).messages[0].content;
+    expect(system).toMatch(/informal/);
+    expect(system).toMatch(/only the titles of the \[\[Title\]\] headers/);
+  });
+
   it('sends the extra request fields of the config, never overriding the ones it needs', async () => {
     const local = createLocalAnswerer({ url, model: 'qwen', options: { reasoning_effort: 'none', stream: false, messages: [] } });
     await collect(local.answer(context('What is CQRS?'), new AbortController().signal));
