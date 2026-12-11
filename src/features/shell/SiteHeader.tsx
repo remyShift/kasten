@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SearchDialog } from '@/features/search/SearchDialog';
 import { fr } from '@/shared/i18n/fr';
 import { LampToggle } from './LampToggle';
 import { SectionTabs } from './SectionTabs';
@@ -21,10 +22,7 @@ export function SiteHeader({ owner, noteCount }: { owner: string; noteCount: num
           )}
         </Link>
         <div className={styles.actions}>
-          <button type="button" className={styles.search} disabled title={fr.header.comingSoon}>
-            <span>{fr.header.search}</span>
-            <kbd>⌘K</kbd>
-          </button>
+          <SearchDialog />
           <button type="button" className={`grotesk ${styles.newNote}`} disabled title={fr.header.comingSoon}>
             {fr.header.newNote}
           </button>

@@ -9,8 +9,9 @@ const CONFIG = fileURLToPath(new URL('../../test/fixtures/config.json', import.m
 describe('rebuildIndex', () => {
   it('indexes the fixture vault with automatic drawers', async () => {
     const db = new Database(':memory:');
-    const { count, drawers } = await rebuildIndex(db, await loadSettings(CONFIG));
+    const { count, drawers, attachments } = await rebuildIndex(db, await loadSettings(CONFIG));
     expect(count).toBe(6);
+    expect(attachments).toEqual(['Images/diagram.png', 'Images/notes.txt']);
     expect(drawers.map((d) => d.label)).toEqual(['Knowledge', 'Inbox', 'Journal', 'Writing']);
     expect(db.prepare("SELECT drawer FROM notes WHERE title = 'CQRS'").pluck().get()).toBe('Knowledge');
   });
