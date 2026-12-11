@@ -47,7 +47,8 @@ export function createLocalAnswerer({
           temperature: 0.2,
           // The config's extra fields may change the defaults above, never the model, the streaming or the messages.
           ...options,
-          ...(model ? { model } : {}),
+          // Only the config's `model` names the model: an empty one leaves the endpoint's default.
+          model: model || undefined,
           stream: true,
           messages: [
             { role: 'system', content: systemPrompt(instructions) },

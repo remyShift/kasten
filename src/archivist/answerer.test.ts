@@ -174,6 +174,12 @@ describe('createLocalAnswerer', () => {
     expect(requests.at(-1)).toMatchObject({ model: 'qwen', stream: true, messages: [{ role: 'system' }, { role: 'user' }] });
   });
 
+  it('never takes the model from the extra fields, even when the config names none', async () => {
+    const local = createLocalAnswerer({ url, model: '', options: { model: 'from-options' } });
+    await collect(local.answer(context('What is CQRS?'), new AbortController().signal));
+    expect(requests.at(-1)).not.toHaveProperty('model');
+  });
+
   it('adds the instructions of the config to the system prompt', async () => {
     const local = createLocalAnswerer({ url, model: 'qwen', instructions: 'Tutoie-moi.' });
     await collect(local.answer(context('Qu’est-ce que CQRS ?'), new AbortController().signal));
