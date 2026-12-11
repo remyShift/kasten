@@ -16,9 +16,15 @@ const number = (n: number) => n.toLocaleString('fr-FR');
 const fromIso = (s: string) => new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)) || 1);
 const monthLabel = (month: string) => formatDate(fromIso(month), 'MMMM YYYY', fr.locale);
 const dayLabel = (day: string) => formatDate(fromIso(day), 'D MMMM YYYY', fr.locale);
-const shortDay = (day: string) => formatDate(fromIso(day), 'D MMMM', fr.locale);
+/** A silence's bounds: the year is given when they are not both in the current year. */
+const silenceBounds = (from: string, to: string) => {
+  const year = String(new Date().getFullYear());
+  const withYear = from.slice(0, 4) !== to.slice(0, 4) || to.slice(0, 4) !== year;
+  const label = (day: string) => formatDate(fromIso(day), withYear ? 'D MMMM YYYY' : 'D MMMM', fr.locale);
+  return [label(from), label(to)] as const;
+};
 /** 281 210 → "281 k": the figure has to fit a card. */
-const compact = (n: number) => (n >= 10_000 ? `${number(Math.round(n / 1000))} k` : number(n));
+const compact = (n: number) => (n >= 10_000 ? fr.registers.thousands(number(Math.round(n / 1000))) : number(n));
 /** Cards beyond the drawers' palette take the stamp colour. */
 const PALETTE_BY_POSITION = ['var(--accent)', '#2f5fa8', '#3c8c5a', '#7650b8'];
 
@@ -143,7 +149,7 @@ export async function RegistersPage() {
             </div>
             {calendar.longestSilence && (
               <p className={`hand ${styles.silence}`}>
-                {fr.registers.silence(calendar.longestSilence.days, shortDay(calendar.longestSilence.from), shortDay(calendar.longestSilence.to))}
+                {fr.registers.silence(calendar.longestSilence.days, ...silenceBounds(calendar.longestSilence.from, calendar.longestSilence.to))}
               </p>
             )}
           </>
@@ -176,7 +182,7 @@ export async function RegistersPage() {
                         <span>{compact(d.words)}</span>
                       </span>
                     </td>
-                    <td>{d.notes === 0 ? '·' : number(Math.round(d.words / d.notes))}</td>
+                    <td>{d.notes === 0 ? fr.registers.noValue : number(Math.round(d.words / d.notes))}</td>
                   </tr>
                 ))}
                 {data.outsideDrawers && (
@@ -184,7 +190,7 @@ export async function RegistersPage() {
                     <th scope="row">{fr.registers.outsideDrawers}</th>
                     <td>{number(data.outsideDrawers.notes)}</td>
                     <td>{compact(data.outsideDrawers.words)}</td>
-                    <td>{data.outsideDrawers.notes === 0 ? '·' : number(Math.round(data.outsideDrawers.words / data.outsideDrawers.notes))}</td>
+                    <td>{data.outsideDrawers.notes === 0 ? fr.registers.noValue : number(Math.round(data.outsideDrawers.words / data.outsideDrawers.notes))}</td>
                   </tr>
                 )}
               </tbody>
@@ -259,15 +265,16 @@ export async function RegistersPage() {
                 </dd>
               </div>
             )}
-            {calendar.busiestDay && (
+            {records.busiestDay && (
               <div>
                 <dt>{fr.registers.busiestDay}</dt>
                 <dd>
-                  {dayLabel(calendar.busiestDay.date)} · {fr.registers.passages(calendar.busiestDay.count)}
+                  {dayLabel(records.busiestDay.date)} · {fr.registers.passages(records.busiestDay.count)}
                 </dd>
               </div>
             )}
           </dl>
+          {!records.busiestMonth && <p className={styles.empty}>{fr.registers.noRecords}</p>}
         </Card>
 
         {dailies && (
