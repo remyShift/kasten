@@ -1,1 +1,1 @@
-Optimizing for writing time. [[CQRS]]
+Optimizing for writing time. [[CQRS]] [[Event sourcing]]
