@@ -30,6 +30,8 @@ describe('source snippets', () => {
   it.each([
     ['Pass `**kwargs` and `*ptr*` to `__init__`.', 'Pass **kwargs and *ptr* to __init__.'],
     ['snake_case, __init__.py and x__y__z stay whole', 'snake_case, __init__.py and x__y__z stay whole'],
+    ['Python dunders: __init__, __repr__ and __eq__', 'Python dunders: __init__, __repr__ and __eq__'],
+    ['A path in code: `C:\\_dir\\file`', 'A path in code: C:\\_dir\\file'],
     ['2 ** 3 and g(*args, **kwargs)', '2 ** 3 and g(*args, **kwargs)'],
     ['See [[#Part]] and [[Note#Part]].', 'See Part and Note.'],
     ['[wiki](https://en.wikipedia.org/wiki/Foo_(bar)) now', 'wiki now'],
@@ -37,6 +39,13 @@ describe('source snippets', () => {
     ['|:-:|---|\n---> next step', '---> next step'],
   ])('keeps code, identifiers and literal marks as written: %s', (markdown, expected) => {
     expect(snippet(markdown)).toBe(expected);
+  });
+
+  it('stays fast on a long line full of underscores', () => {
+    const start = performance.now();
+    snippet(' __a'.repeat(1000));
+    snippet('self.__x = 1; '.repeat(300));
+    expect(performance.now() - start).toBeLessThan(50);
   });
 });
 

@@ -21,7 +21,8 @@ const CODE = '\uE011';
 function withoutEmphasis(text: string): string {
   return text
     .replace(/\*\*(?=\S)(.+?)(?<=\S)\*\*/g, '$1')
-    .replace(/(^|\W)__(?=\S)(.*?\s.*?)(?<=\S)__(?!\w)/g, '$1$2')
+    // Linear scan: the inner text never crosses another `__`; a match without a space is a dunder name, kept.
+    .replace(/(^|\W)__(\S(?:(?!__).)*?\S)__(?!\w)/g, (match, before: string, inner: string) => (/\s/.test(inner) ? before + inner : match))
     .replace(/(^|[^\w*])\*(?=\S)([^*]+?)(?<=\S)\*(?![\w*])/g, '$1$2')
     .replace(/(^|\W)_(?=\S)([^_]+?)(?<=\S)_(?!\w)/g, '$1$2')
     .replace(/~~(.+?)~~/g, '$1');
@@ -32,8 +33,8 @@ function plainText(markdown: string): string {
   const code: string[] = [];
   const escaped: string[] = [];
   const text = markdown
-    .replace(/\\([*_`\[\]\\])/g, (_m, c: string) => `${ESCAPED}${escaped.push(c) - 1}${ESCAPED}`)
     .replace(/`([^`]*)`/g, (_m, c: string) => `${CODE}${code.push(c) - 1}${CODE}`)
+    .replace(/\\([*_`\[\]\\])/g, (_m, c: string) => `${ESCAPED}${escaped.push(c) - 1}${ESCAPED}`)
     .replace(/!\[\[[^\]]*\]\]/g, ' ')
     .replace(/!\[[^\]]*\]\((?:[^()]|\([^()]*\))*\)/g, ' ')
     .replace(/\[\[([^\]|#]*)(?:#([^\]|]*))?(?:\|([^\]]*))?\]\]/g, (_m, target: string, heading?: string, alias?: string) => alias || target || heading || '')
