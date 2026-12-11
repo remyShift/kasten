@@ -178,7 +178,7 @@ describe('POST /api/archivist', () => {
   it('gives each source a short snippet of its excerpt on one line', async () => {
     await vault({ 'A.md': `# A\n\nfirst line\n${'walrus '.repeat(200)}` });
     const [source] = doneOf((await ask('walrus', 'search')).events).sources;
-    expect(source.snippet.startsWith('# A first line walrus')).toBe(true);
+    expect(source.snippet.startsWith('A first line walrus')).toBe(true);
     expect(source.snippet.length).toBeLessThanOrEqual(241);
     expect(source.snippet.endsWith('…')).toBe(true);
   });
