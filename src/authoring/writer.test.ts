@@ -48,6 +48,11 @@ describe('createNote', () => {
     await expect(createNote(vault, path, 'x')).rejects.toBeInstanceOf(InvalidNotePathError);
   });
 
+  it('refuses a name too long for the file system as an invalid path', async () => {
+    await expect(createNote(vault, `Inbox/${'é'.repeat(200)}.md`, 'x')).rejects.toBeInstanceOf(InvalidNotePathError);
+    await expect(createNote(vault, `${'a'.repeat(300)}/note.md`, 'x')).rejects.toBeInstanceOf(InvalidNotePathError);
+  });
+
   it('refuses a folder that leads out of the vault through a symlink', async () => {
     const outside = mkdtempSync(join(tmpdir(), 'tiroir-outside-'));
     symlinkSync(outside, join(vault, 'Escape'));
@@ -60,6 +65,11 @@ describe('createNote', () => {
     expect(existsSync(join(vault, 'inbox'))).toBe(false);
   });
 
+  it('writes a long accented title, its temporary file included', async () => {
+    const name = noteFileName('한'.repeat(300)) as string;
+    expect(await createNote(vault, `Inbox/${name}`, 'x')).toBe(`Inbox/${name}`);
+  });
+
   it('creates missing folders', async () => {
     expect(await createNote(vault, 'Drafts/2026/Answer.md', 'x')).toBe('Drafts/2026/Answer.md');
     expect(readFileSync(join(vault, 'Drafts', '2026', 'Answer.md'), 'utf8')).toBe('x');
@@ -70,6 +80,21 @@ describe('noteFileName', () => {
   it('strips the characters Obsidian refuses in file names and keeps accents', () => {
     expect(noteFileName('Qu\'est-ce que CQRS ? [notes] #ddd a/b\\c:d*e"f<g>h|i^j')).toBe("Qu'est-ce que CQRS notes ddd abcdefghij.md");
     expect(noteFileName('Café à Séoul')).toBe('Café à Séoul.md');
+  });
+
+  it('fits the file name in 255 bytes, cutting between characters', () => {
+    for (const title of ['é'.repeat(300), '한'.repeat(300), '😀'.repeat(300)]) {
+      const name = noteFileName(title) as string;
+      expect(Buffer.byteLength(name, 'utf8')).toBeLessThanOrEqual(255);
+      expect(name).not.toContain('\uFFFD');
+      expect([...name.replace(/\.md$/, '')].every((c) => c === title[0] || c === [...title][0])).toBe(true);
+    }
+  });
+
+  it('drops control characters and a trailing .md', () => {
+    expect(noteFileName('a\u0000b\u001fc\u007f')).toBe('abc.md');
+    expect(noteFileName('Foo.md')).toBe('Foo.md');
+    expect(noteFileName('Foo.MD')).toBe('Foo.md');
   });
 
   it('does not make a hidden file and needs something left', () => {
