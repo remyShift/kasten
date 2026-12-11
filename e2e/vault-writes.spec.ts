@@ -100,6 +100,8 @@ test('an edit made in the app is saved to disk', async ({ page, request }) => {
   await page.keyboard.press('ControlOrMeta+s');
 
   await expect(page.getByRole('button', { name: 'Modifier' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Markdown de la fiche' })).toHaveCount(0);
+  await page.waitForLoadState('networkidle');
   await expect(page.getByRole('article')).toContainText('After the edit.');
   expect(readFileSync(`${VAULT}/Inbox/Edited in the app.md`, 'utf8')).toBe('After the edit.');
 });
@@ -129,6 +131,8 @@ test('an edit is refused when the note changed on disk meanwhile, and the disk c
 
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByRole('button', { name: 'Modifier' })).toBeVisible();
+  // The page refreshes after a save: let it finish before the test closes the page.
+  await page.waitForLoadState('networkidle');
   expect(readFileSync(file, 'utf8')).toBe('Their version.');
 });
 
