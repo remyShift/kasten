@@ -1,5 +1,9 @@
+import type Database from 'better-sqlite3';
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { promisify } from 'node:util';
+import type { VaultSettings } from '@/settings/settings';
 
 const DAY_MARKER = /^@\d{4}-\d{2}-\d{2}$/;
 
@@ -54,4 +58,17 @@ export async function readGitActivity(vaultDir: string): Promise<Map<string, num
     { maxBuffer: 64 * 1024 * 1024 },
   );
   return parseGitLog(stdout);
+}
+
+/** The vault's activity from its git history when it has one (or the settings say so), else from the index's modification times. */
+export async function readVaultActivity(db: Database.Database, settings: VaultSettings): Promise<Map<string, number>> {
+  const useGit = settings.activity === 'git' || (settings.activity === 'auto' && existsSync(join(settings.vaultDir, '.git')));
+  if (useGit) {
+    try {
+      return await readGitActivity(settings.vaultDir);
+    } catch {
+      // Not a usable git repository after all: fall back to modification times.
+    }
+  }
+  return activityFromMtimes(db.prepare('SELECT mtime_ms FROM notes').pluck().all() as number[]);
 }
