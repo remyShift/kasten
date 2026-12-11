@@ -54,3 +54,18 @@ test('a note without links has an empty board, an unknown note none', async ({ p
   await expect(page.getByRole('group', { name: 'Liège centré sur idea' }).getByRole('link')).toHaveCount(1);
   expect((await page.goto('/corkboard/Nowhere/Missing'))?.status()).toBe(404);
 });
+
+test('a slow double click, as the OS allows, opens the note without recentring first', async ({ page }) => {
+  await page.goto('/corkboard/Knowledge/Architecture/CQRS');
+  const repository = card(page, 'Repository');
+  // Wait until React owns the card, so the clicks reach the board's handlers.
+  await expect.poll(() => repository.evaluate((el) => Object.keys(el).some((k) => k.startsWith('__reactProps')))).toBe(true);
+  const visited: string[] = [];
+  page.on('framenavigated', (frame) => visited.push(frame.url()));
+
+  await repository.click();
+  await page.waitForTimeout(300);
+  await repository.click({ clickCount: 2 });
+  await expect(page).toHaveURL('/notes/Knowledge/Architecture/Repository');
+  expect(visited.filter((url) => url.includes('/corkboard/'))).toEqual([]);
+});

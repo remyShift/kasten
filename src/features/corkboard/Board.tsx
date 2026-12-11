@@ -7,8 +7,12 @@ import type { BoardCard } from './corkboard-data';
 import { CARD } from './card';
 import styles from './corkboard.module.css';
 
-/** Long enough to tell a double click from a single one, short enough not to feel slow. */
-const DOUBLE_CLICK_MS = 250;
+/**
+ * How long a single click waits before recentring, in case it is the first half of a double click.
+ * The browser gives no way to read the OS double-click delay: 500 ms is the usual default and maximum
+ * (Windows, macOS), so a slow double click still opens the note instead of recentring first.
+ */
+const DOUBLE_CLICK_MS = 500;
 const TITLE_CHARS = 19;
 const TILTS = [-2, 1.5, -1, 2, -1.5, 1, 0.5, -0.5];
 
