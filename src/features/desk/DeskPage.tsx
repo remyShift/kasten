@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { connection } from 'next/server';
 import { fr } from '@/shared/i18n/fr';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
+import { noteHref } from '@/shared/routes';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import { activityFromMtimes, readGitActivity } from '@/vault-index/activity';
 import { getIndex, getStartupError } from '@/vault-index/index-service';
@@ -54,7 +55,7 @@ export async function DeskPage() {
   const drawerIds = drawers.map((d) => d.id);
   const keyOf = new Map(drawers.map((d) => [d.id, d.key]));
   const note = (path: string, drawer: string | null) => ({
-    href: obsidianOpenUri(settings.vaultDir, path),
+    href: noteHref(path),
     color: drawerColor(drawerIds, drawer),
     key: drawer ? (keyOf.get(drawer) ?? '') : '',
   });
@@ -82,9 +83,9 @@ export async function DeskPage() {
         <PileCard notes={data.recent.map((n) => ({ ...n, ...note(n.path, n.drawer) }))} />
         <HubsCard hubs={data.hubs.map((h) => ({ ...h, ...note(h.path, h.drawer) }))} />
         {data.shelves.map((shelf) => (
-          <ShelfCard key={shelf.label} label={shelf.label} items={shelf.items.map((i) => ({ ...i, href: obsidianOpenUri(settings.vaultDir, i.path) }))} />
+          <ShelfCard key={shelf.label} label={shelf.label} items={shelf.items.map((i) => ({ ...i, href: noteHref(i.path) }))} />
         ))}
-        {data.onThisDay && <OnThisDayCard title={data.onThisDay.title} href={obsidianOpenUri(settings.vaultDir, data.onThisDay.path)} />}
+        {data.onThisDay && <OnThisDayCard title={data.onThisDay.title} href={noteHref(data.onThisDay.path)} />}
       </div>
     </main>
   );

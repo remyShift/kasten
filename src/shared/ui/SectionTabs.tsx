@@ -7,7 +7,7 @@ import styles from './header.module.css';
 
 const SECTIONS = [
   { href: '/', label: fr.sections.desk, ready: true },
-  { href: '/drawer', label: fr.sections.drawer, ready: false },
+  { href: '/drawer', label: fr.sections.drawer, ready: true },
   { href: '/corkboard', label: fr.sections.corkboard, ready: false },
   { href: '/archivist', label: fr.sections.archivist, ready: false },
   { href: '/registers', label: fr.sections.registers, ready: false },
