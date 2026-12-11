@@ -113,7 +113,7 @@ export const fr = {
     calendar: (since: string) => `TAMPON DATEUR · CHAQUE JOUR DEPUIS LE ${since.toUpperCase()}`,
     calendarSummary: (active: number, covered: number) =>
       `${active.toLocaleString('fr-FR')} jour${active > 1 ? 's' : ''} tamponné${active > 1 ? 's' : ''} sur ${covered.toLocaleString('fr-FR')}`,
-    calendarLabel: (active: number, covered: number) => `Calendrier d’activité : ${active} jours actifs sur ${covered}`,
+    calendarLabel: (active: number, covered: number) => `Calendrier d’activité : ${active} jour${active > 1 ? 's' : ''} actif${active > 1 ? 's' : ''} sur ${covered}`,
     calendarDay: (date: string, n: number) => `${date} : ${n} passage${n > 1 ? 's' : ''}`,
     silence: (days: number, from: string, to: string) => `${days} jours sans un passage, du ${from} au ${to}. on ne juge pas.`,
     legendLess: 'rien',
