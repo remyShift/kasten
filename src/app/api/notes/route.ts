@@ -1,6 +1,8 @@
 import { z } from 'zod';
-import { InvalidNotePathError, NoteConflictError, NoteNotFoundError, readForEdit, updateNote } from '@/authoring/writer';
-import { getIndex, refreshIndex } from '@/vault-index/index-service';
+import { NoteConflictError, readForEdit, updateNote } from '@/authoring/writer';
+import { getIndex } from '@/vault-index/index-service';
+import { refreshAfterWrite } from '../refresh-after-write';
+import { noteErrorStatus } from './note-errors';
 
 const MAX_BODY = 2_000_000;
 const bodySchema = z.object({ body: z.string().max(MAX_BODY), version: z.string().regex(/^[0-9a-f]{64}$/) });
@@ -8,9 +10,9 @@ const bodySchema = z.object({ body: z.string().max(MAX_BODY), version: z.string(
 const pathOf = (request: Request) => new URL(request.url).searchParams.get('path') ?? '';
 
 function failure(error: unknown): Response {
-  if (error instanceof NoteNotFoundError) return Response.json({ error: 'not found' }, { status: 404 });
-  if (error instanceof InvalidNotePathError) return Response.json({ error: 'invalid path' }, { status: 400 });
-  throw error;
+  const status = noteErrorStatus(error);
+  if (status === null) throw error;
+  return Response.json({ error: (error as Error).message }, { status });
 }
 
 /** A note's whole content and its Version, to edit it. */
@@ -30,7 +32,7 @@ export async function PUT(request: Request) {
   const { settings } = getIndex();
   try {
     const saved = await updateNote(settings.vaultDir, pathOf(request), parsed.data.body, parsed.data.version);
-    await refreshIndex();
+    await refreshAfterWrite();
     return Response.json(saved);
   } catch (error) {
     if (error instanceof NoteConflictError) return Response.json(error.current, { status: 409 });

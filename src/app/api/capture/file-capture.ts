@@ -1,14 +1,15 @@
 import { captureNote } from '@/authoring/capture';
 import { InvalidNotePathError, NoteExistsError } from '@/authoring/writer';
 import { noteHref } from '@/shared/routes';
-import { getIndex, refreshIndex } from '@/vault-index/index-service';
+import { getIndex } from '@/vault-index/index-service';
+import { refreshAfterWrite } from '../refresh-after-write';
 
 /** Files a Capture or an accepted Draft through the single writer, and answers where it landed. */
 export async function fileCapture(title: string, text: string): Promise<Response> {
   const { settings } = getIndex();
   try {
     const path = await captureNote(settings, { title, text }, new Date());
-    await refreshIndex();
+    await refreshAfterWrite();
     return Response.json({ path, href: noteHref(path) }, { status: 201 });
   } catch (error) {
     if (error instanceof NoteExistsError) return Response.json({ error: 'exists' }, { status: 409 });

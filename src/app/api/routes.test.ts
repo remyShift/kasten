@@ -29,6 +29,13 @@ describe('GET /api/notes', () => {
     expect(await response.json()).toEqual({ body: 'On disk', version: contentVersion('On disk') });
   });
 
+  it('answers 400 for a NUL character or a name too long, 422 for a note that is not UTF-8 text', async () => {
+    expect((await notes.GET(json('GET', '/api/notes?path=Inbox%2FNo%00te.md'))).status).toBe(400);
+    expect((await notes.GET(json('GET', `/api/notes?path=Inbox%2F${'a'.repeat(300)}.md`))).status).toBe(400);
+    writeFileSync(join(settings.vaultDir, 'Inbox', 'Binary.md'), Buffer.from([0xff, 0xfe]));
+    expect((await notes.GET(json('GET', '/api/notes?path=Inbox%2FBinary.md'))).status).toBe(422);
+  });
+
   it('answers 404 for a missing note and 400 for a path outside the vault', async () => {
     expect((await notes.GET(json('GET', '/api/notes?path=Inbox%2FMissing.md'))).status).toBe(404);
     expect((await notes.GET(json('GET', '/api/notes?path=..%2Fsecret.md'))).status).toBe(400);
@@ -54,6 +61,17 @@ describe('PUT /api/notes', () => {
     expect(await response.json()).toEqual({ body: 'From Obsidian', version: contentVersion('From Obsidian') });
   });
 
+  it('answers the new version even when the index could not be refreshed, so a retry does not conflict', async () => {
+    refreshIndex.mockRejectedValueOnce(new Error('index busy'));
+    const response = await put('Inbox/Note.md', { body: 'Edited', version: contentVersion('On disk') });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ version: contentVersion('Edited') });
+  });
+
+  it('answers 400 for a NUL character in the path', async () => {
+    expect((await put('Inbox/No\u0000te.md', { body: 'x', version: contentVersion('') })).status).toBe(400);
+  });
+
   it('answers 404 for a deleted note and 400 for a bad request', async () => {
     expect((await put('Inbox/Gone.md', { body: 'x', version: contentVersion('') })).status).toBe(404);
     expect((await put('../escape.md', { body: 'x', version: contentVersion('') })).status).toBe(400);
@@ -69,6 +87,13 @@ describe('POST /api/capture', () => {
     expect(await response.json()).toEqual({ path: 'Inbox/Quick.md', href: '/notes/Inbox/Quick' });
     expect(readFileSync(join(settings.vaultDir, 'Inbox', 'Quick.md'), 'utf8')).toBe('#capture\n\nThought.');
     expect(refreshIndex).toHaveBeenCalled();
+  });
+
+  it('answers 201 even when the index could not be refreshed', async () => {
+    refreshIndex.mockRejectedValueOnce(new Error('index busy'));
+    expect((await capture.POST(json('POST', '/api/capture', { title: 'Kept', text: 'x' }))).status).toBe(201);
+    refreshIndex.mockRejectedValueOnce(new Error('index busy'));
+    expect((await daily.POST()).status).toBe(201);
   });
 
   it('answers 409 when the name is taken and 400 for an unusable title', async () => {
