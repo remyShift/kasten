@@ -4,6 +4,11 @@ import { resolve } from 'node:path';
 export default defineConfig({
   testDir: 'e2e',
   use: { baseURL: 'http://localhost:3100' },
+  // Specs that write into the e2e vault run last, so the counts the other specs check never shift.
+  projects: [
+    { name: 'reads', testIgnore: /vault-writes\.spec\.ts/ },
+    { name: 'writes', testMatch: /vault-writes\.spec\.ts/, dependencies: ['reads'] },
+  ],
   webServer: {
     command: 'node e2e/prepare.mjs && pnpm next dev -H 127.0.0.1 -p 3100',
     url: 'http://127.0.0.1:3100',
