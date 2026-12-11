@@ -13,10 +13,7 @@ import styles from './corkboard.module.css';
  * (Windows, macOS), so a slow double click still opens the note instead of recentring first.
  */
 const DOUBLE_CLICK_MS = 500;
-const TITLE_CHARS = 19;
 const TILTS = [-2, 1.5, -1, 2, -1.5, 1, 0.5, -0.5];
-
-const shorten = (title: string) => (title.length > TITLE_CHARS ? `${title.slice(0, TITLE_CHARS - 1)}…` : title);
 
 export function Board({
   cards,
@@ -83,13 +80,16 @@ export function Board({
                 style={{ stroke: centre ? card.color : undefined }}
               />
               <rect x={-CARD.width / 2} y={-CARD.height / 2} width={CARD.width} height={5} style={{ fill: card.color }} />
-              <text className={`grotesk ${styles.cardTitle}`} x={-CARD.width / 2 + 10} y={-2}>
-                {shorten(card.title)}
-              </text>
-              <text className={styles.cardMeta} x={-CARD.width / 2 + 10} y={18}>
-                {card.key ? `${card.key} · ` : ''}
-                {fr.corkboard.citations(card.backlinks)}
-              </text>
+              {/* HTML inside the card, clipped by it: a long title wraps on two lines, then ends with an ellipsis. */}
+              <foreignObject x={-CARD.width / 2 + 10} y={-CARD.height / 2 + 9} width={CARD.width - 20} height={CARD.height - 14}>
+                <div className={styles.cardText}>
+                  <span className={`grotesk ${styles.cardTitle}`}>{card.title}</span>
+                  <span className={styles.cardMeta}>
+                    {card.key ? `${card.key} · ` : ''}
+                    {fr.corkboard.citations(card.backlinks)}
+                  </span>
+                </div>
+              </foreignObject>
               <circle className={styles.pin} cx={0} cy={-CARD.height / 2 + 2} r={6} style={{ fill: card.color }} />
             </g>
           </a>

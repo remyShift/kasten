@@ -74,15 +74,34 @@
   stroke-width: 3;
 }
 
+.cardText {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ink);
+}
+
 .cardTitle {
-  fill: var(--ink);
-  font-size: 16px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 16px;
   font-weight: 700;
 }
 
 .cardMeta {
-  fill: var(--muted);
-  font-size: 12px;
+  margin-top: auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted);
 }
 
 .pin {
