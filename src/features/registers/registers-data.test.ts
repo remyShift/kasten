@@ -80,4 +80,24 @@ describe('getRegistersData', () => {
     const data = getRegistersData(vault.db, vault.settings, { ...vault, activity, today });
     expect(data.unresolved).toEqual([{ target: 'Next.js', count: 1 }]);
   });
+
+  it('gives the day-by-day calendar of the activity', () => {
+    const { calendar } = getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity, today });
+    expect(calendar).toMatchObject({ firstDay: '2026-11-02', activeDays: 3, busiestDay: { date: '2026-12-10', count: 30 } });
+  });
+
+  it('names the busiest and the quietest month since the activity began, silent months included', () => {
+    expect(getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity, today }).records).toEqual({
+      busiestMonth: { month: '2026-12', files: 32 },
+      quietestMonth: { month: '2026-11', files: 6 },
+    });
+    const gap = new Map([['2026-09-01', 4], ['2026-12-01', 9]]);
+    expect(getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity: gap, today }).records.quietestMonth).toEqual({ month: '2026-10', files: 0 });
+  });
+
+  it('counts the notes waiting in the capture folder', () => {
+    expect(getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity, today }).captured).toBe(1);
+    expect(getRegistersData(db, { ...settings, captureFolder: '' }, { drawers, attachments, excludedNotes, activity, today }).captured).toBeNull();
+  });
 });
+

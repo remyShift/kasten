@@ -6,6 +6,7 @@ import { findDailyNotes } from '@/vault-index/daily';
 import type { Drawer } from '@/vault-index/drawers';
 import { drawerStats, hubs, noIncoming, orphans, type NoteRef } from '@/vault-index/graph-queries';
 import type { VaultSettings } from '@/settings/settings';
+import { activityCalendar } from './activity-calendar';
 
 export interface RegistersOptions {
   drawers: Drawer[];
@@ -55,6 +56,20 @@ function dailiesPerMonth(paths: string[], settings: VaultSettings, today: Date):
   return [...months].sort(([a], [b]) => a.localeCompare(b)).map(([month, notes]) => ({ month, notes }));
 }
 
+/** Busiest and quietest calendar months from the first active month to this month, silent months counted as zero. */
+function monthRecords(months: { month: string; files: number }[], today: Date) {
+  const first = months.find((m) => m.files > 0);
+  if (!first) return { busiestMonth: null, quietestMonth: null };
+  const byMonth = new Map(months.map((m) => [m.month, m.files]));
+  const all: { month: string; files: number }[] = [];
+  for (let d = new Date(Number(first.month.slice(0, 4)), Number(first.month.slice(5, 7)) - 1, 1); d <= today; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+    const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    all.push({ month, files: byMonth.get(month) ?? 0 });
+  }
+  const pick = (better: (a: number, b: number) => boolean) => all.reduce((best, m) => (better(m.files, best.files) ? m : best));
+  return { busiestMonth: pick((a, b) => a > b), quietestMonth: pick((a, b) => a < b) };
+}
+
 /** Everything the registers show, from the index only. */
 export function getRegistersData(db: Database.Database, settings: VaultSettings, { drawers, attachments, excludedNotes, activity, today, listLimit = LIST_LIMIT }: RegistersOptions) {
   const stats = new Map(drawerStats(db).map((s) => [s.drawer, s]));
@@ -83,6 +98,11 @@ export function getRegistersData(db: Database.Database, settings: VaultSettings,
     unreferenced: capped(noIncoming(db), listLimit),
     unresolved: unresolvedTargets(db, [...attachments, ...excludedNotes], UNRESOLVED),
     dailies: dailiesPerMonth(paths, settings, today),
+    calendar: activityCalendar(activity, today),
+    records: monthRecords(monthlyTotals(activity), today),
+    captured: settings.captureFolder
+      ? (db.prepare('SELECT COUNT(*) FROM notes WHERE folder = ?').pluck().get(settings.captureFolder) as number)
+      : null,
   };
 }
 
