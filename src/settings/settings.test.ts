@@ -32,6 +32,15 @@ describe('readObsidianSettings defaults', () => {
   });
 });
 
+describe('readObsidianSettings, older formats', () => {
+  it('accepts core-plugins.json as a list of enabled plugins', async () => {
+    const vault = mkdtempSync(join(tmpdir(), 'tiroir-core-list-'));
+    mkdirSync(join(vault, '.obsidian'));
+    writeFileSync(join(vault, '.obsidian', 'core-plugins.json'), JSON.stringify(['file-explorer', 'daily-notes']));
+    expect((await readObsidianSettings(vault)).daily).toEqual({ folder: '', format: 'YYYY-MM-DD', template: null });
+  });
+});
+
 describe('resolveSettings', () => {
   const obsidian = { daily: { folder: 'Journal', format: 'DD-MM-YYYY', template: null }, templatesFolder: null, newNoteFolder: null };
 
@@ -58,6 +67,11 @@ describe('resolveSettings', () => {
     expect(settings.captureFolder).toBe('Inbox');
     expect(settings.drawers).toEqual([{ label: 'Code', folder: 'Notes/Code' }]);
     expect(settings.shelves[0].folder).toBe('Writing/Next');
+  });
+
+  it('normalizes the templates folder read from Obsidian', () => {
+    const user = userConfigSchema.parse({ vaultDir: '.' });
+    expect(resolveSettings(user, '/v', { ...obsidian, templatesFolder: 'Templates/' }).exclude).toEqual(['Templates/**']);
   });
 
   it('falls back to Obsidian settings, then to no daily notes at all', () => {

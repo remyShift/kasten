@@ -27,7 +27,7 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
   const dailyFormat = user.daily.pathFormat ?? obsidian.daily?.format;
   const dailyFolder = folder(user.daily.folder ?? obsidian.daily?.folder ?? '');
   const exclude = [...user.exclude];
-  if (obsidian.templatesFolder) exclude.push(`${obsidian.templatesFolder}/**`);
+  if (obsidian.templatesFolder && folder(obsidian.templatesFolder)) exclude.push(`${folder(obsidian.templatesFolder)}/**`);
   if (obsidian.daily?.template) exclude.push(obsidian.daily.template.endsWith('.md') ? obsidian.daily.template : `${obsidian.daily.template}.md`);
   return {
     vaultDir,
