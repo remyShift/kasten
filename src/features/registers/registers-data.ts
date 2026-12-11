@@ -1,5 +1,4 @@
 import type Database from 'better-sqlite3';
-import picomatch from 'picomatch';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import { monthlyTotals } from '@/vault-index/activity';
 import { createLinkResolver } from '@/vault-index/link-resolver';
@@ -12,6 +11,8 @@ export interface RegistersOptions {
   drawers: Drawer[];
   /** The vault's non-markdown files, as the index found them. */
   attachments: string[];
+  /** The notes the settings exclude, as the index found them. */
+  excludedNotes: string[];
   activity: Map<string, number>;
   today: Date;
   /** Most notes listed per register; the total is always given. */
@@ -29,15 +30,11 @@ const ATTACHMENT = /\.(png|jpe?g|gif|bmp|svg|webp|avif|mp3|wav|m4a|ogg|3gp|flac|
 
 /**
  * Missing notes most linked to: the notes the vault keeps asking for. Embeds, links to attachments
- * and links to notes the settings exclude (templates) are not notes to write.
+ * and links to files the index leaves out (templates) are not notes to write.
  */
-function unresolvedTargets(db: Database.Database, settings: VaultSettings, attachments: string[], limit: number) {
-  const toAttachment = createLinkResolver(attachments);
-  const isExcluded = settings.exclude.length > 0 ? picomatch(settings.exclude, { dot: true, nocase: true }) : () => false;
-  const asked = (target: string) => {
-    const name = target.normalize('NFC').trim();
-    return !ATTACHMENT.test(name) && !toAttachment(name) && !isExcluded(/\.md$/i.test(name) ? name : `${name}.md`);
-  };
+function unresolvedTargets(db: Database.Database, existing: string[], limit: number) {
+  const toExistingFile = createLinkResolver(existing);
+  const asked = (target: string) => !ATTACHMENT.test(target.trim()) && !toExistingFile(target);
   const rows = db
     .prepare(
       `SELECT MIN(target) AS target, COUNT(DISTINCT src) AS count FROM links
@@ -59,7 +56,7 @@ function dailiesPerMonth(paths: string[], settings: VaultSettings, today: Date):
 }
 
 /** Everything the registers show, from the index only. */
-export function getRegistersData(db: Database.Database, settings: VaultSettings, { drawers, attachments, activity, today, listLimit = LIST_LIMIT }: RegistersOptions) {
+export function getRegistersData(db: Database.Database, settings: VaultSettings, { drawers, attachments, excludedNotes, activity, today, listLimit = LIST_LIMIT }: RegistersOptions) {
   const stats = new Map(drawerStats(db).map((s) => [s.drawer, s]));
   const ids = drawers.map((d) => d.id);
   const paths = db.prepare('SELECT path FROM notes').pluck().all() as string[];
@@ -84,7 +81,7 @@ export function getRegistersData(db: Database.Database, settings: VaultSettings,
     hubs: hubs(db, HUBS),
     orphans: capped(orphans(db), listLimit),
     unreferenced: capped(noIncoming(db), listLimit),
-    unresolved: unresolvedTargets(db, settings, attachments, UNRESOLVED),
+    unresolved: unresolvedTargets(db, [...attachments, ...excludedNotes], UNRESOLVED),
     dailies: dailiesPerMonth(paths, settings, today),
   };
 }
