@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkS
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createNote, findExistingNote, InvalidNotePathError, NoteExistsError, noteFileName } from './writer';
+import { createNote, findExistingNote, InvalidNotePathError, NoteExistsError, noteFileName, noteLockKey } from './writer';
 
 let vault: string;
 beforeEach(() => {
@@ -112,5 +112,12 @@ describe('noteFileName', () => {
   it('does not make a hidden file and needs something left', () => {
     expect(noteFileName('...Notes')).toBe('Notes.md');
     expect(noteFileName(' ?? ')).toBeNull();
+  });
+});
+
+describe('noteLockKey', () => {
+  it('is the same for paths that only differ by letter case or Unicode form, as on a case-insensitive disk', () => {
+    expect(noteLockKey('/vault/Inbox/Idée.md')).toBe(noteLockKey('/vault/inbox/IDÉE.md'));
+    expect(noteLockKey('/vault/Inbox/a.md')).not.toBe(noteLockKey('/vault/Inbox/b.md'));
   });
 });

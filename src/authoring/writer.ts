@@ -60,6 +60,12 @@ export function contentVersion(content: string | Uint8Array): string {
 const LOCKS_KEY = Symbol.for('tiroir.writer-locks');
 const locks = ((globalThis as Record<symbol, unknown>)[LOCKS_KEY] ??= new Map<string, Promise<unknown>>()) as Map<string, Promise<unknown>>;
 
+/**
+ * One lock per note whatever the spelling of its path: on a case-insensitive disk (macOS, Windows),
+ * `Inbox/Idea.md` and `inbox/idea.md` are the same file and must not be saved at the same time.
+ */
+export const noteLockKey = (absolutePath: string) => absolutePath.normalize('NFC').toLowerCase();
+
 async function withLock<T>(key: string, task: () => Promise<T>): Promise<T> {
   const previous = locks.get(key) ?? Promise.resolve();
   const run = previous.catch(() => {}).then(task);
@@ -129,7 +135,7 @@ export async function findExistingNote(vaultDir: string, relativePath: string): 
 
 /** Creates a note at a vault-relative path and returns the path it was written to. */
 export function createNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
-  return withLock(`create:${join(vaultDir, relativePath).normalize('NFC').toLowerCase()}`, () => writeNewNote(vaultDir, relativePath, body));
+  return withLock(`create:${noteLockKey(join(vaultDir, relativePath))}`, () => writeNewNote(vaultDir, relativePath, body));
 }
 
 async function writeNewNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
@@ -226,7 +232,7 @@ const editable = ({ body, version }: CurrentNote): EditableNote => ({ body, vers
  */
 export async function updateNote(vaultDir: string, relativePath: string, body: string, version: string): Promise<{ version: string }> {
   const file = await locateNote(vaultDir, relativePath);
-  return withLock(`update:${file}`, async () => {
+  return withLock(`update:${noteLockKey(file)}`, async () => {
     const before = await readCurrent(file, relativePath);
     if (before.version !== version) throw new NoteConflictError(relativePath, editable(before));
     const bytes = Buffer.concat([before.bom ? BOM : Buffer.alloc(0), Buffer.from(body, 'utf8')]);
