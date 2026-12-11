@@ -12,6 +12,7 @@ test('browse the drawer down to a note and follow a wikilink', async ({ page }) 
 
   await expect(page).toHaveURL('/notes/Knowledge/Architecture/CQRS');
   await expect(page.getByRole('heading', { level: 1, name: 'CQRS' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le tiroir' })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('#ddd')).toBeVisible();
   await expect(page.getByRole('img', { name: 'diagram.png' })).toHaveAttribute('src', '/api/vault-file?path=Images%2Fdiagram.png');
 
