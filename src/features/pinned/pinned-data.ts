@@ -7,7 +7,7 @@ import type { PropertyValue } from '@/vault-index/frontmatter';
 import { defaultColumns, folderBoard } from '@/vault-index/projects';
 import { followUpsDue, localDay, type DatedTask, type FollowUp } from './task-days';
 
-/** A project the config pins as a header tab (ADR 0011), with the address of its page. */
+/** A project the config pins as a header tab (ADR 0012), with the address of its page. */
 export interface PinnedTab extends PinnedProject {
   slug: string;
   href: string;

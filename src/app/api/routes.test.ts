@@ -363,7 +363,7 @@ describe('PATCH /api/tasks', () => {
     expect((await patch(null)).status).toBe(400);
   });
 
-  it('changes a task of a pinned folder outside the projects folder, and no other note outside it (ADR 0011)', async () => {
+  it('changes a task of a pinned folder outside the projects folder, and no other note outside it (ADR 0012)', async () => {
     const offers = join(state.settings.vaultDir, 'Routines', 'Offers');
     mkdirSync(offers, { recursive: true });
     writeFileSync(join(offers, 'Acme.md'), '---\nstatus: Found\n---\n');

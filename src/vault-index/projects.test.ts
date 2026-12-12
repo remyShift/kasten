@@ -83,7 +83,7 @@ describe('a project board', () => {
       'Projects/Site/Fix CI.md': task('Done', 'parent: "[[Projects/Site/Ship v1|the release]]"\n'),
       'Projects/Site/Orphan.md': task('Todo', 'parent: "[[Nowhere]]"\n'),
     });
-    const tasks = Object.fromEntries(projectBoard(vault.db, vault.settings, 'Projects/Site')!.tasks.map((t) => [t.title, t]));
+    const tasks = Object.fromEntries(projectBoard(vault.db, vault.settings, 'Projects/Site')!.tasks.map((projectTask) => [projectTask.title, projectTask]));
     expect(tasks['Write docs'].parent).toBe('Projects/Site/Ship v1.md');
     expect(tasks['Fix CI'].parent).toBe('Projects/Site/Ship v1.md');
     expect(tasks['Orphan'].parent).toBeNull();
@@ -96,8 +96,8 @@ describe('a project board', () => {
       'Projects/Site/B.md': task('Todo', 'parent: "[[A]]"\n'),
     });
     const tasks = projectBoard(vault.db, vault.settings, 'Projects/Site')!.tasks;
-    expect(tasks.some((t) => t.parent === null)).toBe(true);
-    for (const t of tasks) if (t.parent) expect(tasks.find((p) => p.path === t.parent)?.subtasks).toContain(t.path);
+    expect(tasks.some((task) => task.parent === null)).toBe(true);
+    for (const child of tasks) if (child.parent) expect(tasks.find((parent) => parent.path === child.parent)?.subtasks).toContain(child.path);
   });
 
   describe('columns', () => {
@@ -134,7 +134,7 @@ describe('a project board', () => {
   });
 });
 
-describe('any folder read as a project (ADR 0011)', () => {
+describe('any folder read as a project (ADR 0012)', () => {
   it('reads a folder outside the projects folder as a project: its note, its tasks at any depth, its columns', async () => {
     const vault = await indexVault({
       'Projects/Site/Plan.md': task('Todo'),

@@ -20,7 +20,7 @@ const TAB =
 /** A path as the router may give it, encoded or not, in one comparable form. */
 const decoded = (path: string) => decodeSegments(path.split('/'));
 
-/** The site's sections, then a tab for each project the config pins (ADR 0011), which the server passes in. */
+/** The site's sections, then a tab for each project the config pins (ADR 0012), which the server passes in. */
 export function SectionTabs({ pinned }: { pinned: { href: string; label: string }[] }) {
   const pathname = usePathname();
   const t = useMessages();

@@ -26,7 +26,7 @@ const mcpSearchSchema = z.object({
 
 export const PINNED_VIEWS = ['arrivals', 'history', 'followUps'] as const;
 
-/** A project given a header tab of its own: any folder of the vault, read as a project (ADR 0011). */
+/** A project given a header tab of its own: any folder of the vault, read as a project (ADR 0012). */
 const pinnedSchema = z
   .object({
     label: z.string().trim().min(1),

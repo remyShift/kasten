@@ -25,7 +25,7 @@ function Missing({ tab, data, t }: { tab: PinnedTab; data: PinnedData; t: Messag
   );
 }
 
-/** A project the config pins as a tab of its own (ADR 0011), in one of its day-by-day views. */
+/** A project the config pins as a tab of its own (ADR 0012), in one of its day-by-day views. */
 export async function PinnedPage({ slug, view: requested }: { slug: string; view: string | string[] | undefined }) {
   const t = await getMessages();
   await connection();

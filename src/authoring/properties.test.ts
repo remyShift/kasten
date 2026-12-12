@@ -120,66 +120,66 @@ describe('updateTask', () => {
   });
 
   it('sets properties when they still hold the values the user saw', async () => {
-    await updateTask(vault, 'Projects/Site/Plan.md', { set: { priority: 'high' }, expect: { priority: 'low' } }, today);
+    await updateTask(vault, 'Projects/Site/Plan.md', { set: { priority: 'high' }, expect: { priority: 'low' }, at: today });
     expect(read()).toBe('---\nstatus: To do\npriority: high\n---\nBody');
   });
 
   it('dates a status change in the history, oldest first', async () => {
-    await updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'In progress' }, expect: { status: 'To do' } }, today);
-    await updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'Done' }, expect: { status: 'In progress' } }, new Date(2026, 11, 14));
+    await updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'In progress' }, expect: { status: 'To do' }, at: today });
+    await updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'Done' }, expect: { status: 'In progress' }, at: new Date(2026, 11, 14) });
     expect(readProperties(read())).toMatchObject({ status: 'Done', history: ['2026-12-12 In progress', '2026-12-14 Done'] });
   });
 
   it('does not date a status set to the one it already has', async () => {
-    await updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'To do' }, expect: { status: 'To do' } }, today);
+    await updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'To do' }, expect: { status: 'To do' }, at: today });
     expect(readProperties(read()).history).toBeUndefined();
   });
 
   it('does not date a status that only loses its stray spaces', async () => {
     writeFileSync(file(), '---\nstatus: "Done "\n---\nBody');
-    await updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'Done' }, expect: { status: 'Done ' } }, today);
+    await updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'Done' }, expect: { status: 'Done ' }, at: today });
     expect(read()).toBe('---\nstatus: Done\n---\nBody');
   });
 
   it('adds the new status to the history without rewriting the entries already there', async () => {
     writeFileSync(file(), '---\nstatus: To do\nhistory:\n  - {when: 2026-12-01, what: Found}\n---\nBody');
-    await updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'Done' }, expect: { status: 'To do' } }, today);
+    await updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'Done' }, expect: { status: 'To do' }, at: today });
     expect(read()).toBe('---\nstatus: Done\nhistory:\n  - {when: 2026-12-01, what: Found}\n  - 2026-12-12 Done\n---\nBody');
   });
 
   it('refuses when a property changed since the user saw it, and gives the properties as they are now', async () => {
     writeFileSync(file(), '---\nstatus: Done\npriority: low\n---\nBody');
-    const error = await updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'In progress' }, expect: { status: 'To do' } }, today).catch((e) => e);
+    const error = await updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'In progress' }, expect: { status: 'To do' }, at: today }).catch((failure) => failure);
     expect(error).toBeInstanceOf(PropertyConflictError);
     expect(error.current).toEqual({ status: 'Done', priority: 'low' });
     expect(read()).toBe('---\nstatus: Done\npriority: low\n---\nBody');
   });
 
   it('treats a property expected empty as one the note does not have', async () => {
-    await updateTask(vault, 'Projects/Site/Plan.md', { set: { owner: 'me' }, expect: { owner: null } }, today);
+    await updateTask(vault, 'Projects/Site/Plan.md', { set: { owner: 'me' }, expect: { owner: null }, at: today });
     expect(readProperties(read()).owner).toBe('me');
   });
 
   it('refuses to change a property without the value the user saw for it', async () => {
-    await expect(updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'Done' }, expect: {} }, today)).rejects.toBeInstanceOf(UnexpectedChangeError);
+    await expect(updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'Done' }, expect: {}, at: today })).rejects.toBeInstanceOf(UnexpectedChangeError);
     expect(read()).toBe('---\nstatus: To do\npriority: low\n---\nBody');
   });
 
   it('refuses a note whose frontmatter it cannot read, rather than rebuild its history from nothing', async () => {
     const unreadable = '---\nstatus: Applied\ntitle: Offer: frontend\nhistory:\n  - 2026-12-01 Found\n---\nBody';
     writeFileSync(file(), unreadable);
-    await expect(updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'Interview' }, expect: { status: null } }, today)).rejects.toBeInstanceOf(UnreadablePropertiesError);
+    await expect(updateTask(vault, 'Projects/Site/Plan.md', { set: { status: 'Interview' }, expect: { status: null }, at: today })).rejects.toBeInstanceOf(UnreadablePropertiesError);
     expect(read()).toBe(unreadable);
   });
 
   it('refuses a write that would change properties it was not asked to change', async () => {
     const aliased = '---\nbase: &b To do\nstatus: *b\n---\nBody';
     writeFileSync(file(), aliased);
-    await expect(updateTask(vault, 'Projects/Site/Plan.md', { set: { base: 'Other' }, expect: { base: 'To do' } }, today)).rejects.toBeInstanceOf(PropertyWriteError);
+    await expect(updateTask(vault, 'Projects/Site/Plan.md', { set: { base: 'Other' }, expect: { base: 'To do' }, at: today })).rejects.toBeInstanceOf(PropertyWriteError);
     expect(read()).toBe(aliased);
   });
 
   it('says when the task is gone', async () => {
-    await expect(updateTask(vault, 'Projects/Site/Gone.md', { set: { status: 'Done' }, expect: { status: 'To do' } }, today)).rejects.toBeInstanceOf(NoteNotFoundError);
+    await expect(updateTask(vault, 'Projects/Site/Gone.md', { set: { status: 'Done' }, expect: { status: 'To do' }, at: today })).rejects.toBeInstanceOf(NoteNotFoundError);
   });
 });

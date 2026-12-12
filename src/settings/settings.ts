@@ -34,7 +34,7 @@ export interface ProjectsSettings {
   folder: string | null;
   /** Columns the config sets for every board, or null for the defaults. */
   columns: string[] | null;
-  /** Projects shown as header tabs of their own, in the config's order (ADR 0011). */
+  /** Projects shown as header tabs of their own, in the config's order (ADR 0012). */
   pinned: PinnedProject[];
 }
 
@@ -73,14 +73,14 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     vaultDir,
     owner: user.owner,
     locale: user.locale,
-    drawers: user.drawers === 'auto' ? 'auto' : user.drawers.map((d) => ({ ...d, folder: folder(d.folder) })),
+    drawers: user.drawers === 'auto' ? 'auto' : user.drawers.map((drawer) => ({ ...drawer, folder: folder(drawer.folder) })),
     exclude,
     daily: dailyFormat ? { folder: dailyFolder, pathFormat: dailyFormat, locale: user.locale } : null,
     dailyTemplate: obsidian.daily?.template ?? null,
     captureFolder: folder(user.captureFolder ?? obsidian.newNoteFolder ?? ''),
     captureTemplate,
     templateFormats: obsidian.templateFormats,
-    shelves: user.shelves.map((s) => ({ ...s, folder: folder(s.folder) })),
+    shelves: user.shelves.map((shelf) => ({ ...shelf, folder: folder(shelf.folder) })),
     activity: user.activity,
     semanticSearch: user.semanticSearch ?? null,
     strictLineBreaks: obsidian.strictLineBreaks,
@@ -92,9 +92,9 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     },
     projects: {
       folder: user.projects.folder ? folder(user.projects.folder) || null : null,
-      columns: user.projects.columns?.map((c) => c.trim()).filter(Boolean) ?? null,
+      columns: user.projects.columns?.map((column) => column.trim()).filter(Boolean) ?? null,
       // Composed (NFC), as the index writes paths: a folder typed or pasted decomposed still matches.
-      pinned: user.projects.pinned.map((p) => ({ ...p, folder: folder(p.folder).normalize('NFC') })),
+      pinned: user.projects.pinned.map((pinned) => ({ ...pinned, folder: folder(pinned.folder).normalize('NFC') })),
     },
   };
 }

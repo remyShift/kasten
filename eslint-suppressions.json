@@ -1,0 +1,817 @@
+{
+  "e2e/archivist.spec.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "e2e/corkboard.spec.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "e2e/search.spec.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "e2e/vault-writes.spec.ts": {
+    "id-length": {
+      "count": 7
+    }
+  },
+  "src/app/(site)/archivist/page.tsx": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/app/api/archivist/route.test.ts": {
+    "id-length": {
+      "count": 22
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/app/api/archivist/route.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/app/api/capture/route.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    }
+  },
+  "src/app/api/daily/today/route.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    }
+  },
+  "src/app/api/drafts/route.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    }
+  },
+  "src/app/api/notes/note-errors.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 5
+    }
+  },
+  "src/app/api/routes.test.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/app/layout.tsx": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/archivist/answerer.test.ts": {
+    "id-length": {
+      "count": 6
+    }
+  },
+  "src/archivist/answerer.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 4
+    },
+    "id-length": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 4
+    },
+    "max-lines-per-function": {
+      "count": 3
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "src/archivist/ask.ts": {
+    "max-depth": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/archivist/context.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/archivist/history.test.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/archivist/history.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/archivist/semantic-search.test.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/archivist/semantic-search.ts": {
+    "id-length": {
+      "count": 8
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/archivist/sources.test.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/archivist/sources.ts": {
+    "id-length": {
+      "count": 8
+    },
+    "max-params": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/authoring/capture.test.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/authoring/daily.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/authoring/templates.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/authoring/writer-update.test.ts": {
+    "id-length": {
+      "count": 6
+    }
+  },
+  "src/authoring/writer.test.ts": {
+    "id-length": {
+      "count": 4
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/authoring/writer.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 7
+    },
+    "id-length": {
+      "count": 8
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/features/archivist/Archivist.tsx": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 17
+    },
+    "max-depth": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/features/archivist/ArchivistPage.tsx": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/features/archivist/draft.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/features/archivist/draft.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/features/archivist/events.test.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/features/archivist/events.ts": {
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "src/features/capture/CaptureDialog.tsx": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/capture/filing.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/features/corkboard/Board.tsx": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 18
+    },
+    "id-length": {
+      "count": 7
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/corkboard/CorkboardPage.tsx": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 4
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/corkboard/corkboard-data.test.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/features/corkboard/corkboard-data.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 7
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/features/corkboard/layout.test.ts": {
+    "id-length": {
+      "count": 8
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "src/features/corkboard/layout.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 18
+    },
+    "id-length": {
+      "count": 7
+    }
+  },
+  "src/features/desk/AskCard.tsx": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/features/desk/DailyCard.tsx": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/features/desk/DeskPage.tsx": {
+    "id-length": {
+      "count": 6
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/features/desk/HubsCard.tsx": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/features/desk/LoanCard.test.tsx": {
+    "id-length": {
+      "count": 7
+    }
+  },
+  "src/features/desk/LoanCard.tsx": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 5
+    }
+  },
+  "src/features/desk/OnThisDayCard.tsx": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/features/desk/OrphansCard.tsx": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/features/desk/PileCard.tsx": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/features/desk/ShelfCard.tsx": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/features/desk/TodaysDailyButton.tsx": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/features/desk/desk-data.test.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/features/desk/desk-data.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/desk/loan-card.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 5
+    },
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/features/drawer/DrawerPage.tsx": {
+    "id-length": {
+      "count": 9
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/drawer/drawer-data.test.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/features/drawer/drawer-data.ts": {
+    "id-length": {
+      "count": 5
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/features/editor/EditableNote.tsx": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 3
+    },
+    "id-length": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/editor/MarkdownEditor.tsx": {
+    "@eslint-community/eslint-comments/require-description": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/features/editor/edit-session.ts": {
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "src/features/note/NoteBody.test.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/features/note/NotePage.tsx": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 12
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/note/neighbours.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
+  "src/features/note/note-data.test.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/features/note/wikilink-markdown.ts": {
+    "id-length": {
+      "count": 1
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "src/features/registers/RegistersPage.tsx": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 15
+    },
+    "id-length": {
+      "count": 26
+    },
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/features/registers/activity-calendar.test.ts": {
+    "id-length": {
+      "count": 6
+    }
+  },
+  "src/features/registers/activity-calendar.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 21
+    },
+    "id-length": {
+      "count": 17
+    },
+    "max-depth": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 3
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "src/features/registers/registers-data.test.ts": {
+    "id-length": {
+      "count": 3
+    },
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "src/features/registers/registers-data.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 8
+    },
+    "id-length": {
+      "count": 14
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/features/search/SearchDialog.tsx": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 8
+    },
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/search/search-results.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/features/shell/LampToggle.tsx": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/features/shell/LanguageToggle.tsx": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/features/shell/SectionTabs.tsx": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/features/shell/SiteHeader.tsx": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/settings/settings.test.ts": {
+    "id-length": {
+      "count": 8
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/settings/user-config.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/shared/dates.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 2
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/shared/i18n/actions.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 4
+    }
+  },
+  "src/shared/i18n/en.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 21
+    }
+  },
+  "src/shared/i18n/fr.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 2
+    },
+    "id-length": {
+      "count": 19
+    }
+  },
+  "src/shared/i18n/language.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 7
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/shared/i18n/messages.test.ts": {
+    "id-length": {
+      "count": 3
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/shared/routes.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    }
+  },
+  "src/shared/ui/drawer-colors.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 6
+    },
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/shared/vault-path.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/vault-index/activity.test.ts": {
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/vault-index/activity.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 6
+    },
+    "id-length": {
+      "count": 4
+    },
+    "max-depth": {
+      "count": 2
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/vault-index/drawers.ts": {
+    "id-length": {
+      "count": 7
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/vault-index/graph-builder.test.ts": {
+    "id-length": {
+      "count": 5
+    }
+  },
+  "src/vault-index/graph-builder.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/vault-index/graph-queries.test.ts": {
+    "id-length": {
+      "count": 23
+    },
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/vault-index/graph-queries.ts": {
+    "id-length": {
+      "count": 8
+    },
+    "max-depth": {
+      "count": 3
+    },
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "max-params": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
+    },
+    "sonarjs/cognitive-complexity": {
+      "count": 1
+    }
+  },
+  "src/vault-index/graph-store.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/vault-index/index-service.test.ts": {
+    "id-length": {
+      "count": 4
+    }
+  },
+  "src/vault-index/index-service.ts": {
+    "@typescript-eslint/no-magic-numbers": {
+      "count": 1
+    },
+    "id-length": {
+      "count": 3
+    }
+  },
+  "src/vault-index/indexing.test.ts": {
+    "id-length": {
+      "count": 7
+    }
+  },
+  "src/vault-index/link-resolver.ts": {
+    "id-length": {
+      "count": 3
+    },
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/vault-index/note-meta.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/vault-index/vault-files.test.ts": {
+    "id-length": {
+      "count": 2
+    }
+  },
+  "src/vault-index/vault-files.ts": {
+    "max-depth": {
+      "count": 2
+    },
+    "max-params": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "src/vault-index/wikilinks.test.ts": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "src/vault-index/wikilinks.ts": {
+    "id-length": {
+      "count": 1
+    },
+    "max-depth": {
+      "count": 1
+    }
+  },
+  "test/fixtures/archivist/fake-claude.mjs": {
+    "id-length": {
+      "count": 1
+    }
+  },
+  "test/fixtures/mcp/fake-search-server.mjs": {
+    "id-length": {
+      "count": 1
+    }
+  }
+}

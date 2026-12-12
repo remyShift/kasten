@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
 import type { VaultSettings } from '@/settings/settings';
 import type { Properties } from './frontmatter';
-import { createLinkResolver } from './link-resolver';
+import { createLinkResolver, type LinkResolver } from './link-resolver';
 
 /**
  * Projects and their tasks, read from the index (ADR 0010). A project is a subfolder of the
@@ -59,6 +59,8 @@ interface NoteRow {
   properties: string;
 }
 
+type ParsedRow = NoteRow & { props: Properties };
+
 const statusOf = (properties: Properties): string | null => {
   const status = properties.status;
   if (typeof status === 'number') return String(status);
@@ -67,7 +69,10 @@ const statusOf = (properties: Properties): string | null => {
 const columnsOf = (properties: Properties | undefined): string[] | null => {
   const columns = properties?.columns;
   if (!Array.isArray(columns)) return null;
-  const names = columns.filter((c): c is string | number => typeof c === 'string' || typeof c === 'number').map((c) => String(c).trim()).filter(Boolean);
+  const names = columns
+    .filter((column): column is string | number => typeof column === 'string' || typeof column === 'number')
+    .map((column) => String(column).trim())
+    .filter(Boolean);
   return names.length > 0 ? names : null;
 };
 /** `[[Folder/Note#Heading|alias]]` → `Folder/Note`. */
@@ -78,23 +83,30 @@ const linkTarget = (value: unknown): string | null => {
   return target || null;
 };
 
-/** Every folder that holds a note, and each of their ancestors. */
-function allFolders(db: Database.Database): string[] {
-  const folders = new Set<string>();
-  for (const folder of db.prepare('SELECT DISTINCT folder FROM notes').pluck().all() as string[]) {
-    const parts = folder.split('/');
-    for (let i = 1; i <= parts.length; i++) if (parts[0]) folders.add(parts.slice(0, i).join('/'));
-  }
-  return [...folders];
-}
-
 /** The folder the config names, else the shallowest folder called projects or projets, else null. */
 export function findProjectsFolder(db: Database.Database, settings: VaultSettings): string | null {
   if (settings.projects.folder) return settings.projects.folder;
   const found = allFolders(db)
-    .filter((f) => PROJECTS_FOLDER_NAMES.includes((f.split('/').pop() ?? '').normalize('NFC').toLowerCase()))
-    .sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
+    .filter(isProjectsFolder)
+    .toSorted((left, right) => depthOf(left) - depthOf(right) || left.localeCompare(right));
   return found[0] ?? null;
+}
+
+const isProjectsFolder = (folder: string) =>
+  PROJECTS_FOLDER_NAMES.includes((folder.split('/').pop() ?? '').normalize('NFC').toLowerCase());
+const depthOf = (folder: string) => folder.split('/').length;
+
+/** Every folder that holds a note, and each of their ancestors. */
+function allFolders(db: Database.Database): string[] {
+  const noteFolders = db.prepare('SELECT DISTINCT folder FROM notes').pluck().all() as string[];
+  return [...new Set(noteFolders.flatMap(folderAndAncestors))];
+}
+
+/** `a/b/c` → `a`, `a/b`, `a/b/c`; nothing for the vault root. */
+function folderAndAncestors(folder: string): string[] {
+  const parts = folder.split('/');
+  if (!parts[0]) return [];
+  return parts.map((_, depth) => parts.slice(0, depth + 1).join('/'));
 }
 
 function notesUnder(db: Database.Database, folder: string): NoteRow[] {
@@ -114,12 +126,12 @@ function summaries(db: Database.Database, root: string): { summary: ProjectSumma
     else byProject.set(name, [row]);
   }
   return [...byProject]
-    .sort(([a], [b]) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
+    .toSorted(([left], [right]) => left.localeCompare(right, undefined, { sensitivity: 'base' }))
     .map(([name, rows]) => {
       const folder = `${root}/${name}`;
       const notePath = `${folder}/${name}.md`;
-      const note = rows.some((r) => r.path === notePath) ? notePath : null;
-      const tasks = rows.filter((r) => r.path !== note && statusOf(JSON.parse(r.properties)) !== null).length;
+      const note = rows.some((row) => row.path === notePath) ? notePath : null;
+      const tasks = rows.filter((row) => row.path !== note && statusOf(JSON.parse(row.properties)) !== null).length;
       return { summary: { name, folder, note, tasks }, rows };
     });
 }
@@ -127,60 +139,82 @@ function summaries(db: Database.Database, root: string): { summary: ProjectSumma
 /** The projects of the vault, by name; none without a projects folder. */
 export function listProjects(db: Database.Database, settings: VaultSettings): ProjectSummary[] {
   const root = findProjectsFolder(db, settings);
-  return root ? summaries(db, root).map((p) => p.summary) : [];
+  return root ? summaries(db, root).map((project) => project.summary) : [];
 }
 
 /** One project's board, or null when the folder is not a project. */
 export function projectBoard(db: Database.Database, settings: VaultSettings, folder: string): ProjectBoard | null {
   const root = findProjectsFolder(db, settings);
   if (!root) return null;
-  const found = summaries(db, root).find((p) => p.summary.folder === folder);
+  const found = summaries(db, root).find((project) => project.summary.folder === folder);
   if (!found) return null;
   return boardOf(db, settings, found.summary, found.rows);
 }
 
 function boardOf(db: Database.Database, settings: VaultSettings, summary: ProjectSummary, rows: NoteRow[]): ProjectBoard {
 
-  const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
-  const parsed = rows.map((r) => ({ ...r, props: JSON.parse(r.properties) as Properties }));
-  const tasks: Task[] = parsed
-    .filter((r) => r.path !== summary.note && statusOf(r.props) !== null)
-    .map((r) => ({ path: r.path, title: r.title, status: statusOf(r.props)!, properties: r.props, parent: null, subtasks: [] }));
-  const byPath = new Map(tasks.map((t) => [t.path, t]));
-  for (const t of tasks) {
-    const target = linkTarget(t.properties.parent);
-    const parentPath = target ? resolve(target, t.path) : null;
-    const parent = parentPath && parentPath !== t.path ? byPath.get(parentPath) : undefined;
+  const parsed: ParsedRow[] = rows.map((row) => ({ ...row, props: JSON.parse(row.properties) as Properties }));
+  const tasks = tasksOf(parsed, summary.note);
+  attachToParents(tasks, createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]));
+
+  const projectProps = parsed.find((row) => row.path === summary.note)?.props;
+  const configured = columnsOf(projectProps) ?? settings.projects.columns ?? defaultColumns(settings.locale);
+  return { project: summary, columns: boardColumns(configured, tasks), tasks };
+}
+
+/** Every note of the project with a status, except the project note itself. */
+function tasksOf(rows: ParsedRow[], projectNote: string | null): Task[] {
+  return rows.flatMap((row) => {
+    const status = row.path === projectNote ? null : statusOf(row.props);
+    if (status === null) return [];
+    return [{ path: row.path, title: row.title, status, properties: row.props, parent: null, subtasks: [] }];
+  });
+}
+
+/** Links each task to the task its `parent` property names, then sorts every task's sub-tasks. */
+function attachToParents(tasks: Task[], resolve: LinkResolver): void {
+  const byPath = new Map(tasks.map((task) => [task.path, task]));
+  for (const task of tasks) {
+    const parent = parentTask(task, byPath, resolve);
     if (!parent) continue;
-    t.parent = parent.path;
-    parent.subtasks.push(t.path);
+    task.parent = parent.path;
+    parent.subtasks.push(task.path);
   }
   // A loop of parents (A under B under A) would leave no task of it at the top: cut it where it closes.
-  for (const t of tasks) {
-    const seen = new Set([t.path]);
-    for (let up = t.parent; up; up = byPath.get(up)?.parent ?? null) {
-      if (up === t.path || seen.has(up)) {
-        if (up === t.path) {
-          const parent = byPath.get(t.parent!)!;
-          parent.subtasks = parent.subtasks.filter((p) => p !== t.path);
-          t.parent = null;
-        }
-        break;
-      }
-      seen.add(up);
-    }
+  for (const task of tasks) {
+    if (!closesParentLoop(task, byPath)) continue;
+    const parent = task.parent ? byPath.get(task.parent) : undefined;
+    if (parent) parent.subtasks = parent.subtasks.filter((path) => path !== task.path);
+    task.parent = null;
   }
-  for (const t of tasks) t.subtasks.sort((a, b) => a.localeCompare(b));
+  for (const task of tasks) task.subtasks = task.subtasks.toSorted((left, right) => left.localeCompare(right));
+}
 
-  const projectProps = parsed.find((r) => r.path === summary.note)?.props;
-  const columns = [...(columnsOf(projectProps) ?? settings.projects.columns ?? defaultColumns(settings.locale))];
-  for (const t of tasks) if (!columns.includes(t.status)) columns.push(t.status);
+function parentTask(task: Task, byPath: Map<string, Task>, resolve: LinkResolver): Task | undefined {
+  const target = linkTarget(task.properties.parent);
+  const parentPath = target ? resolve(target, task.path) : null;
+  return parentPath && parentPath !== task.path ? byPath.get(parentPath) : undefined;
+}
 
-  return { project: summary, columns, tasks };
+/** Whether following the parents up from this task comes back to it. */
+function closesParentLoop(task: Task, byPath: Map<string, Task>): boolean {
+  const seen = new Set([task.path]);
+  for (let ancestor = task.parent; ancestor; ancestor = byPath.get(ancestor)?.parent ?? null) {
+    if (seen.has(ancestor)) return ancestor === task.path;
+    seen.add(ancestor);
+  }
+  return false;
+}
+
+/** The configured columns, then any status none of them names, in task order. */
+function boardColumns(configured: string[], tasks: Task[]): string[] {
+  const columns = [...configured];
+  for (const task of tasks) if (!columns.includes(task.status)) columns.push(task.status);
+  return columns;
 }
 
 /**
- * Any folder of the vault read as a project (ADR 0011): a pinned project may live outside the
+ * Any folder of the vault read as a project (ADR 0012): a pinned project may live outside the
  * projects folder. Its project note is `<folder>/<name>.md`; null when the folder holds no note.
  */
 export function folderBoard(db: Database.Database, settings: VaultSettings, folder: string): ProjectBoard | null {

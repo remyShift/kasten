@@ -1,7 +1,7 @@
 import type { Task } from '@/vault-index/projects';
 
 /**
- * A pinned project's tasks seen day by day, from their `history` (ADR 0010, 0011). A status
+ * A pinned project's tasks seen day by day, from their `history` (ADR 0010, 0012). A status
  * changed outside the app has no entry: it is dated by the day its note was last modified, and
  * marked as not dated (`dated: false`). Days are local `YYYY-MM-DD` strings, newest first.
  * No server import here: the list view groups the tasks it filters in the browser.
