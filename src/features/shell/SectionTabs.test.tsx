@@ -11,7 +11,7 @@ const PINNED = [
   { href: '/pinned/job-search', label: 'Job search' },
   { href: '/pinned/reading', label: 'Reading' },
 ];
-const tabs = () => screen.getAllByRole('link').map((l) => [l.textContent, l.getAttribute('aria-current')]);
+const tabs = () => screen.getAllByRole('link').map((link) => [link.textContent, link.getAttribute('aria-current')]);
 
 describe('SectionTabs', () => {
   it('shows only the sections when nothing is pinned', () => {

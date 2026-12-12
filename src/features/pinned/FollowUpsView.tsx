@@ -10,30 +10,30 @@ export function FollowUpsView({
   rules,
   columns,
   today,
-  t,
+  messages,
 }: {
   followUps: FollowUp<PinnedTask>[];
   rules: Record<string, number>;
   columns: string[];
   today: string;
-  t: Messages;
+  messages: Messages;
 }) {
   return (
     <div className="flex flex-col gap-4">
       <ul className="flex flex-wrap gap-x-5 gap-y-1 font-hand text-20 leading-tight text-accent-text">
         {Object.entries(rules).map(([status, days]) => (
-          <li key={status}>{t.pinned.rule(status, days)}</li>
+          <li key={status}>{messages.pinned.rule(status, days)}</li>
         ))}
       </ul>
       {followUps.length === 0 ? (
-        <p className="card px-5 py-4">{t.pinned.noFollowUps}</p>
+        <p className="card px-5 py-4">{messages.pinned.noFollowUps}</p>
       ) : (
         <ul className="card dotted-rows px-4 *:last:border-b-0">
-          {followUps.map((f) => (
-            <TaskLine key={f.task.path} task={f.task} columns={columns}>
+          {followUps.map((followUp) => (
+            <TaskLine key={followUp.task.path} task={followUp.task} columns={columns}>
               <p className="mt-0.5 text-14 text-stamp">
-                {t.pinned.waiting(f.days, f.task.status)} · {t.pinned.since(dayLabel(f.since, today, t))}
-                {!f.dated && <Undated />}
+                {messages.pinned.waiting(followUp.days, followUp.task.status)} · {messages.pinned.since(dayLabel(followUp.since, today, messages))}
+                {!followUp.dated && <Undated label={messages.pinned.undated} />}
               </p>
             </TaskLine>
           ))}

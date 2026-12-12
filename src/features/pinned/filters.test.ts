@@ -26,7 +26,7 @@ describe('filters of a pinned project', () => {
   });
 
   it('keeps the tasks with the status and the property value asked for, all of them when nothing is', () => {
-    const titles = (filter: Parameters<typeof filterTasks>[1]) => filterTasks(tasks, filter).map((t) => t.title);
+    const titles = (filter: Parameters<typeof filterTasks>[1]) => filterTasks(tasks, filter).map((task) => task.title);
     expect(titles({})).toEqual(['Acme', 'Globex', 'Initech']);
     expect(titles({ status: 'Found' })).toEqual(['Globex', 'Initech']);
     expect(titles({ property: 'category', value: 'Remote' })).toEqual(['Acme']);

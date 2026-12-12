@@ -148,11 +148,10 @@ export function projectBoard(db: Database.Database, settings: VaultSettings, fol
   if (!root) return null;
   const found = summaries(db, root).find((project) => project.summary.folder === folder);
   if (!found) return null;
-  return boardOf(db, settings, found.summary, found.rows);
+  return boardOf(db, settings, found);
 }
 
-function boardOf(db: Database.Database, settings: VaultSettings, summary: ProjectSummary, rows: NoteRow[]): ProjectBoard {
-
+function boardOf(db: Database.Database, settings: VaultSettings, { summary, rows }: { summary: ProjectSummary; rows: NoteRow[] }): ProjectBoard {
   const parsed: ParsedRow[] = rows.map((row) => ({ ...row, props: JSON.parse(row.properties) as Properties }));
   const tasks = tasksOf(parsed, summary.note);
   attachToParents(tasks, createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]));
@@ -219,11 +218,11 @@ function boardColumns(configured: string[], tasks: Task[]): string[] {
  */
 export function folderBoard(db: Database.Database, settings: VaultSettings, folder: string): ProjectBoard | null {
   // SQLite's LIKE ignores case: keep the folder as the config writes it, as shelves do and as the write guard does.
-  const rows = notesUnder(db, folder).filter((r) => r.folder === folder || r.folder.startsWith(`${folder}/`));
+  const rows = notesUnder(db, folder).filter((row) => row.folder === folder || row.folder.startsWith(`${folder}/`));
   if (rows.length === 0) return null;
   const name = folder.split('/').pop() ?? folder;
   const notePath = `${folder}/${name}.md`;
-  const note = rows.some((r) => r.path === notePath) ? notePath : null;
-  const tasks = rows.filter((r) => r.path !== note && statusOf(JSON.parse(r.properties)) !== null).length;
-  return boardOf(db, settings, { name, folder, note, tasks }, rows);
+  const note = rows.some((row) => row.path === notePath) ? notePath : null;
+  const tasks = rows.filter((row) => row.path !== note && statusOf(JSON.parse(row.properties)) !== null).length;
+  return boardOf(db, settings, { summary: { name, folder, note, tasks }, rows });
 }

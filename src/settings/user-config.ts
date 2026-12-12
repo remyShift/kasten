@@ -31,7 +31,7 @@ const pinnedSchema = z
   .object({
     label: z.string().trim().min(1),
     /** A folder the index reads: not hidden, no `.` or `..` segment. */
-    folder: z.string().refine((f) => vaultSegments(f.trim().replace(/^\/+|\/+$/g, '')) !== null, {
+    folder: z.string().refine((folder) => vaultSegments(folder.trim().replace(/^\/+|\/+$/g, '')) !== null, {
       message: 'folder names no folder the vault index reads (empty, hidden, or with a . or .. segment)',
     }),
     /** The view the tab opens on. */
@@ -39,7 +39,7 @@ const pinnedSchema = z
     /** Days a task may stay in a status before it is due for a follow-up, by status. */
     followUp: z.record(z.string().trim().min(1), z.number().int().positive()).default({}),
   })
-  .refine((p) => p.view !== 'followUps' || Object.keys(p.followUp).length > 0, {
+  .refine((pinned) => pinned.view !== 'followUps' || Object.keys(pinned.followUp).length > 0, {
     message: 'view "followUps" needs followUp, the days before a follow-up for at least one status',
     path: ['followUp'],
   });

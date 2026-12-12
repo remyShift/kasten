@@ -146,7 +146,7 @@ describe('any folder read as a project (ADR 0012)', () => {
     const board = folderBoard(vault.db, vault.settings, 'Routines/Offers');
     expect(board?.project).toEqual({ name: 'Offers', folder: 'Routines/Offers', note: 'Routines/Offers/Offers.md', tasks: 2 });
     expect(board?.columns).toEqual(['Found', 'Applied']);
-    expect(board?.tasks.map((t) => [t.path, t.status])).toEqual([
+    expect(board?.tasks.map((task) => [task.path, task.status])).toEqual([
       ['Routines/Offers/Acme.md', 'Found'],
       ['Routines/Offers/2026/Globex.md', 'Applied'],
     ]);

@@ -14,9 +14,6 @@ export interface TaskFilter {
 /** Properties the app reads itself, which are not the user's to filter on. */
 const OWN = new Set(['status', 'history', 'parent']);
 
-const sorted = (values: Iterable<string>) => [...values].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-const items = (value: PropertyValue | undefined): string[] => (value === undefined ? [] : Array.isArray(value) ? value.flatMap(items) : [String(value)]);
-
 /** A property value as the list shows it: a list's items joined. */
 export function propertyText(value: PropertyValue): string {
   return items(value).join(', ');
@@ -24,17 +21,33 @@ export function propertyText(value: PropertyValue): string {
 
 /** The properties the tasks have, but those the app reads itself. */
 export function filterableProperties(tasks: Filterable[]): string[] {
-  return sorted(new Set(tasks.flatMap((t) => Object.keys(t.properties).filter((key) => !OWN.has(key)))));
+  return sorted(new Set(tasks.flatMap((task) => Object.keys(task.properties).filter((key) => !OWN.has(key)))));
 }
 
 /** The values a property takes among the tasks, a list's items one by one. */
 export function propertyValues(tasks: Filterable[], property: string): string[] {
-  return sorted(new Set(tasks.flatMap((t) => items(t.properties[property]))));
+  return sorted(new Set(tasks.flatMap((task) => items(task.properties[property]))));
 }
 
 /** The tasks with the status and the property value asked for; a filter left empty keeps them all. */
 export function filterTasks<T extends Filterable>(tasks: T[], filter: TaskFilter): T[] {
-  return tasks.filter(
-    (t) => (!filter.status || t.status === filter.status) && (!filter.property || !filter.value || items(t.properties[filter.property]).includes(filter.value)),
-  );
+  return tasks.filter((task) => hasStatus(task, filter) && hasValue(task, filter));
+}
+
+function hasStatus(task: Filterable, { status }: TaskFilter): boolean {
+  return !status || task.status === status;
+}
+
+function hasValue(task: Filterable, { property, value }: TaskFilter): boolean {
+  return !property || !value || items(task.properties[property]).includes(value);
+}
+
+/** A value as text, a list's items one by one. */
+function items(value: PropertyValue | undefined): string[] {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value.flatMap(items) : [String(value)];
+}
+
+function sorted(values: Iterable<string>): string[] {
+  return [...values].toSorted((left, right) => left.localeCompare(right, undefined, { sensitivity: 'base' }));
 }

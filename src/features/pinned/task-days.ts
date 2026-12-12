@@ -1,3 +1,5 @@
+import { formatDate } from '@/shared/dates';
+import type { PropertyValue } from '@/vault-index/frontmatter';
 import type { Task } from '@/vault-index/projects';
 
 /**
@@ -17,84 +19,17 @@ export interface HistoryEntry {
   status: string;
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-
-export function localDay(date: Date): string {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/** Whole days from one day to a later one; days are calendar days, so a change of hour does not count. */
-export function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
-}
-
-const ENTRY = /^(\d{4})-(\d{2})-(\d{2})\s+(\S.*)$/;
-
-/** The dated entries of a task's history, `2026-12-12 Applied` as the app writes them; anything else is skipped. */
-export function historyEntries(task: Pick<Task, 'properties'>): HistoryEntry[] {
-  const history = task.properties.history;
-  const items = history === undefined ? [] : Array.isArray(history) ? history : [history];
-  return items.flatMap((item) => {
-    const match = typeof item === 'string' ? ENTRY.exec(item.trim()) : null;
-    if (!match) return [];
-    const [, year, month, day, status] = match;
-    const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
-    if (date.getUTCMonth() !== Number(month) - 1 || date.getUTCDate() !== Number(day)) return [];
-    return [{ day: `${year}-${month}-${day}`, status: status.trim() }];
-  });
-}
-
-/** Items grouped under their day, newest day first, each group in the items' order. */
-function groupByDay<T>(items: T[], dayOf: (item: T) => string): { day: string; items: T[] }[] {
-  const groups = new Map<string, T[]>();
-  for (const item of items) {
-    const day = dayOf(item);
-    const group = groups.get(day);
-    if (group) group.push(item);
-    else groups.set(day, [item]);
-  }
-  return [...groups].sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0)).map(([day, group]) => ({ day, items: group }));
-}
-
-const byTitle = (a: { title: string }, b: { title: string }) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
-
 export type ArrivedTask<T extends DatedTask = DatedTask> = T & {
   /** The day the task arrived. */
   arrived: string;
   dated: boolean;
 };
 
-/** Tasks grouped by the day they arrived: their first history entry, else the day their note was modified. */
-export function arrivalsByDay<T extends DatedTask>(tasks: T[]): { day: string; tasks: ArrivedTask<T>[] }[] {
-  const arrived = tasks.map((t): ArrivedTask<T> => {
-    const first = historyEntries(t)[0];
-    return { ...t, arrived: first?.day ?? t.modified, dated: first !== undefined };
-  });
-  return groupByDay(arrived, (t) => t.arrived).map(({ day, items }) => ({ day, tasks: items.sort(byTitle) }));
-}
-
 export interface StatusChange {
   path: string;
   title: string;
   status: string;
   dated: boolean;
-}
-
-/**
- * Every status change of every task, under its day. A task whose status is not its last entry
- * (changed in Obsidian), or that has no history, gets one more change on the day it was modified.
- */
-export function historyByDay(tasks: DatedTask[]): { day: string; entries: StatusChange[] }[] {
-  const changes = tasks.flatMap((t) => {
-    const entries = historyEntries(t);
-    const dated = entries.map((e, order) => ({ day: e.day, order, path: t.path, title: t.title, status: e.status, dated: true }));
-    if (entries.at(-1)?.status === t.status) return dated;
-    return [...dated, { day: t.modified, order: entries.length, path: t.path, title: t.title, status: t.status, dated: false }];
-  });
-  return groupByDay(changes, (c) => c.day).map(({ day, items }) => ({
-    day,
-    entries: items.sort((a, b) => byTitle(a, b) || a.path.localeCompare(b.path) || a.order - b.order).map(({ path, title, status, dated }) => ({ path, title, status, dated })),
-  }));
 }
 
 export interface FollowUp<T extends DatedTask = DatedTask> {
@@ -104,6 +39,48 @@ export interface FollowUp<T extends DatedTask = DatedTask> {
   /** Days since then. */
   days: number;
   dated: boolean;
+}
+
+const MS_PER_DAY = 86_400_000;
+const ENTRY = /^(\d{4})-(\d{2})-(\d{2})\s+(\S.*)$/;
+
+export function localDay(date: Date): string {
+  return formatDate(date, 'YYYY-MM-DD');
+}
+
+/** Whole days from one day to a later one; days are calendar days, so a change of hour does not count. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY);
+}
+
+/** The dated entries of a task's history, `2026-12-12 Applied` as the app writes them; anything else is skipped. */
+export function historyEntries(task: Pick<Task, 'properties'>): HistoryEntry[] {
+  return asList(task.properties.history).flatMap((item) => {
+    const entry = typeof item === 'string' ? parseEntry(item.trim()) : null;
+    return entry ? [entry] : [];
+  });
+}
+
+/** Tasks grouped by the day they arrived: their first history entry, else the day their note was modified. */
+export function arrivalsByDay<T extends DatedTask>(tasks: T[]): { day: string; tasks: ArrivedTask<T>[] }[] {
+  const arrived = tasks.map((task): ArrivedTask<T> => {
+    const first = historyEntries(task)[0];
+    return { ...task, arrived: first?.day ?? task.modified, dated: first !== undefined };
+  });
+  return groupByDay(arrived, (task) => task.arrived).map(({ day, items }) => ({ day, tasks: items.toSorted(byTitle) }));
+}
+
+/**
+ * Every status change of every task, under its day. A task whose status is not its last entry
+ * (changed in Obsidian), or that has no history, gets one more change on the day it was modified.
+ */
+export function historyByDay(tasks: DatedTask[]): { day: string; entries: StatusChange[] }[] {
+  return groupByDay(tasks.flatMap(statusChanges), (change) => change.day).map(({ day, items }) => ({
+    day,
+    entries: items
+      .toSorted((left, right) => byTitle(left, right) || left.path.localeCompare(right.path) || left.order - right.order)
+      .map(({ path, title, status, dated }) => ({ path, title, status, dated })),
+  }));
 }
 
 /**
@@ -122,5 +99,45 @@ export function followUpsDue<T extends DatedTask>(tasks: T[], rules: Record<stri
       const days = daysBetween(since, today);
       return days >= limit ? [{ task, since, days, dated }] : [];
     })
-    .sort((a, b) => b.days - a.days || byTitle(a.task, b.task));
+    .toSorted((left, right) => right.days - left.days || byTitle(left.task, right.task));
+}
+
+function asList(value: PropertyValue | undefined): PropertyValue[] {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+/** `2026-12-12 Applied` → its day and status, or null for text that is not one or a day that does not exist. */
+function parseEntry(text: string): HistoryEntry | null {
+  const match = ENTRY.exec(text);
+  if (!match) return null;
+  const [, year, month, day, status] = match;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (date.getUTCMonth() !== Number(month) - 1 || date.getUTCDate() !== Number(day)) return null;
+  return { day: `${year}-${month}-${day}`, status: status.trim() };
+}
+
+/** A task's dated changes, and one dated by its note's last change when its status is not its last entry. */
+function statusChanges(task: DatedTask) {
+  const entries = historyEntries(task);
+  const { path, title } = task;
+  const changes = entries.map((entry, order) => ({ day: entry.day, order, path, title, status: entry.status, dated: true }));
+  if (entries.at(-1)?.status === task.status) return changes;
+  return [...changes, { day: task.modified, order: entries.length, path, title, status: task.status, dated: false }];
+}
+
+/** Items grouped under their day, newest day first, each group in the items' order. */
+function groupByDay<T>(items: T[], dayOf: (item: T) => string): { day: string; items: T[] }[] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const day = dayOf(item);
+    const group = groups.get(day) ?? [];
+    group.push(item);
+    groups.set(day, group);
+  }
+  return [...groups].toSorted(([left], [right]) => (left < right ? 1 : -1)).map(([day, group]) => ({ day, items: group }));
+}
+
+function byTitle(left: { title: string }, right: { title: string }): number {
+  return left.title.localeCompare(right.title, undefined, { sensitivity: 'base' });
 }

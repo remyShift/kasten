@@ -33,8 +33,8 @@ function renderView(language: 'fr' | 'en' = 'fr') {
     </I18nProvider>,
   );
 }
-const days = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-const titles = () => screen.getAllByRole('link', { name: /Acme|Globex|Initech/ }).map((l) => l.textContent);
+const days = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
+const titles = () => screen.getAllByRole('link', { name: /Acme|Globex|Initech/ }).map((link) => link.textContent);
 
 describe('ArrivalsView', () => {
   it('lists the tasks under the day they arrived, newest first, the year given only when it is not this one', () => {
@@ -59,7 +59,7 @@ describe('ArrivalsView', () => {
     expect(screen.queryByRole('combobox', { name: 'Valeur' })).toBeNull();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Propriété' }), 'location');
     const value = screen.getByRole('combobox', { name: 'Valeur' });
-    expect([...value.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Toutes', 'Lyon', 'Paris', 'Remote']);
+    expect([...value.querySelectorAll('option')].map((option) => option.textContent)).toEqual(['Toutes', 'Lyon', 'Paris', 'Remote']);
     await user.selectOptions(value, 'Paris');
     expect(titles()).toEqual(['Initech']);
 

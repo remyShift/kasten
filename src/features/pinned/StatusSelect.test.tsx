@@ -32,7 +32,7 @@ describe('StatusSelect', () => {
     fetchMock.mockReturnValueOnce(answer(200, { version: 'v2' }));
     renderSelect(2);
     const select = screen.getByRole('combobox', { name: 'Statut de Acme' });
-    expect([...select.querySelectorAll('option')].map((o) => o.textContent)).toEqual(['Found', 'Applied', 'Interview', '2']);
+    expect([...select.querySelectorAll('option')].map((option) => option.textContent)).toEqual(['Found', 'Applied', 'Interview', '2']);
     await userEvent.setup().selectOptions(select, 'Applied');
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(fetchMock.mock.calls[0][0]).toBe('/api/tasks');

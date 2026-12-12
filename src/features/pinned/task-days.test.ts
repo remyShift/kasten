@@ -43,7 +43,7 @@ describe('tasks by the day they arrived', () => {
       task('Initech', { status: 'Found' }, '2026-12-08'),
       task('Hooli', { status: 'Found', history: ['2026-12-10 Found'] }),
     ];
-    expect(arrivalsByDay(tasks).map((d) => [d.day, d.tasks.map((t) => [t.title, t.dated])])).toEqual([
+    expect(arrivalsByDay(tasks).map((day) => [day.day, day.tasks.map((task) => [task.title, task.dated])])).toEqual([
       ['2026-12-10', [['Globex', true], ['Hooli', true]]],
       [
         '2026-12-08',
@@ -88,7 +88,7 @@ describe('the history of every task, day by day', () => {
 
   it('keeps several changes of one task on one day in their order', () => {
     const acme = task('Acme', { status: 'Applied', history: ['2026-12-09 Found', '2026-12-09 Applied'] });
-    expect(historyByDay([acme])[0].entries.map((e) => e.status)).toEqual(['Found', 'Applied']);
+    expect(historyByDay([acme])[0].entries.map((entry) => entry.status)).toEqual(['Found', 'Applied']);
   });
 });
 
@@ -104,7 +104,7 @@ describe('follow-ups due', () => {
       task('Hooli', { status: 'Followed up', history: ['2026-12-04 Followed up'] }),
       task('Umbrella', { status: 'Found', history: ['2026-11-01 Found'] }),
     ];
-    expect(followUpsDue(tasks, rules, today).map((f) => [f.task.title, f.since, f.days, f.dated])).toEqual([
+    expect(followUpsDue(tasks, rules, today).map((followUp) => [followUp.task.title, followUp.since, followUp.days, followUp.dated])).toEqual([
       ['Initech', '2026-12-01', 11, true],
       ['Hooli', '2026-12-04', 8, true],
       ['Acme', '2026-12-09', 3, true],

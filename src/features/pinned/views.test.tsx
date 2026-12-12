@@ -29,9 +29,9 @@ const COLUMNS = ['Found', 'Applied', 'Interview'];
 
 describe('HistoryView', () => {
   it('lists the status changes of every task under their day, newest first, linking each task', () => {
-    render(<HistoryView tasks={TASKS} today="2026-12-12" t={fr} />);
+    render(<HistoryView tasks={TASKS} today="2026-12-12" messages={fr} />);
     const days = screen.getAllByRole('region');
-    expect(days.map((d) => d.getAttribute('aria-label'))).toEqual(['vendredi 11 décembre', 'mercredi 9 décembre', 'mardi 8 décembre']);
+    expect(days.map((day) => day.getAttribute('aria-label'))).toEqual(['vendredi 11 décembre', 'mercredi 9 décembre', 'mardi 8 décembre']);
     expect(within(days[0]).getByRole('listitem').textContent).toMatch(/^Interview : Globex/);
     expect(within(days[0]).getByTitle(/hors de Kasten/)).toBeTruthy();
     expect(within(days[1]).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Applied : Acme', 'Found : Globex']);
@@ -39,7 +39,7 @@ describe('HistoryView', () => {
   });
 
   it('says when nothing has been dated yet', () => {
-    render(<HistoryView tasks={[]} today="2026-12-12" t={en} />);
+    render(<HistoryView tasks={[]} today="2026-12-12" messages={en} />);
     expect(screen.getByText('No dated status yet.')).toBeTruthy();
   });
 });
@@ -47,7 +47,7 @@ describe('HistoryView', () => {
 describe('FollowUpsView', () => {
   it('states the rules, then the tasks due with how long they have waited and their status to change', () => {
     const rules = { Applied: 3, Interview: 10 };
-    render(<FollowUpsView followUps={followUpsDue(TASKS, rules, '2026-12-12')} rules={rules} columns={COLUMNS} today="2026-12-12" t={fr} />);
+    render(<FollowUpsView followUps={followUpsDue(TASKS, rules, '2026-12-12')} rules={rules} columns={COLUMNS} today="2026-12-12" messages={fr} />);
     expect(screen.getByText('« Applied » : relance au bout de 3 jours')).toBeTruthy();
     expect(screen.getByText('« Interview » : relance au bout de 10 jours')).toBeTruthy();
     const acme = screen.getByRole('listitem', { name: 'Acme' });
@@ -57,7 +57,7 @@ describe('FollowUpsView', () => {
   });
 
   it('cheers when nobody is due', () => {
-    render(<FollowUpsView followUps={[]} rules={{ Applied: 3 }} columns={COLUMNS} today="2026-12-12" t={en} />);
+    render(<FollowUpsView followUps={[]} rules={{ Applied: 3 }} columns={COLUMNS} today="2026-12-12" messages={en} />);
     expect(screen.getByText('Nobody to chase today. Enjoy it.')).toBeTruthy();
   });
 });

@@ -32,7 +32,7 @@ function isInProject(path: string, projects: string): boolean {
 
 /** A note inside a folder the config pins as a project, wherever it is in the vault (ADR 0012). */
 function isInPinnedFolder(path: string, settings: VaultSettings): boolean {
-  return vaultSegments(path) !== null && settings.projects.pinned.some((p) => path.startsWith(`${p.folder}/`));
+  return vaultSegments(path) !== null && settings.projects.pinned.some((pinned) => path.startsWith(`${pinned.folder}/`));
 }
 
 /** Sets a task's properties, only if those the user saw are unchanged (ADR 0010). */

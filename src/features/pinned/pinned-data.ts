@@ -4,7 +4,7 @@ import type { PinnedProject, VaultSettings } from '@/settings/settings';
 import type { PinnedView } from '@/settings/user-config';
 import { decodeSegments, noteHref } from '@/shared/routes';
 import type { PropertyValue } from '@/vault-index/frontmatter';
-import { defaultColumns, folderBoard } from '@/vault-index/projects';
+import { defaultColumns, folderBoard, type Task } from '@/vault-index/projects';
 import { followUpsDue, localDay, type DatedTask, type FollowUp } from './task-days';
 
 /** A project the config pins as a header tab (ADR 0012), with the address of its page. */
@@ -16,17 +16,17 @@ export interface PinnedTab extends PinnedProject {
 /** The tabs the config pins, in its order; a tab's address is its label as a slug, unique among them. */
 export function pinnedTabs(settings: VaultSettings): PinnedTab[] {
   const slugger = new GithubSlugger();
-  return settings.projects.pinned.map((p, i) => {
+  return settings.projects.pinned.map((pinned, index) => {
     // Composed (NFC), as the router's address reads back (`decodeSegments`).
-    const slug = slugger.slug(p.label.normalize('NFC')) || slugger.slug(String(i + 1));
-    return { ...p, slug, href: `/pinned/${encodeURIComponent(slug)}` };
+    const slug = slugger.slug(pinned.label.normalize('NFC')) || slugger.slug(String(index + 1));
+    return { ...pinned, slug, href: `/pinned/${encodeURIComponent(slug)}` };
   });
 }
 
 /** The tab at this address, which the router may give encoded or not. */
 export function findPinnedTab(settings: VaultSettings, param: string): PinnedTab | null {
   const slug = decodeSegments([param]);
-  return pinnedTabs(settings).find((t) => t.slug === slug) ?? null;
+  return pinnedTabs(settings).find((tab) => tab.slug === slug) ?? null;
 }
 
 /** The views a tab offers: the follow-ups only once it sets days for a status. */
@@ -36,7 +36,7 @@ export function pinnedViews(tab: PinnedProject): PinnedView[] {
 
 /** The view an address asks for (`?view=`) when the tab offers it, else the one the tab opens on. */
 export function pickView(tab: PinnedProject, requested: string | string[] | undefined): PinnedView {
-  return pinnedViews(tab).find((v) => v === requested) ?? tab.view;
+  return pinnedViews(tab).find((view) => view === requested) ?? tab.view;
 }
 
 export interface PinnedTask extends DatedTask {
@@ -58,28 +58,34 @@ export interface PinnedData {
   followUps: FollowUp<PinnedTask>[];
 }
 
-export function getPinnedData(db: Database.Database, settings: VaultSettings, tab: PinnedTab, today: Date): PinnedData {
+/** A pinned tab's project as its page shows it, on the given day. */
+export function getPinnedData(db: Database.Database, settings: VaultSettings, { tab, today }: { tab: PinnedTab; today: Date }): PinnedData {
   const expectedNote = `${tab.folder}/${tab.folder.split('/').pop()}.md`;
   const board = folderBoard(db, settings, tab.folder);
   if (!board) return { project: null, expectedNote, columns: settings.projects.columns ?? defaultColumns(settings.locale), tasks: [], counts: [], followUps: [] };
 
-  const modifiedAt = db.prepare('SELECT mtime_ms FROM notes WHERE path = ?').pluck();
-  const tasks: PinnedTask[] = board.tasks.map((t) => ({
-    path: t.path,
-    title: t.title,
-    status: t.status,
-    properties: t.properties,
-    rawStatus: t.properties.status,
-    href: noteHref(t.path),
-    modified: localDay(new Date(modifiedAt.get(t.path) as number)),
-  }));
+  const tasks = datedTasks(db, board.tasks);
   const { project } = board;
   return {
     project: { name: project.name, folder: project.folder, note: project.note, noteHref: project.note ? noteHref(project.note) : null },
     expectedNote,
     columns: board.columns,
     tasks,
-    counts: board.columns.map((status) => ({ status, count: tasks.filter((t) => t.status === status).length })),
+    counts: board.columns.map((status) => ({ status, count: tasks.filter((task) => task.status === status).length })),
     followUps: followUpsDue(tasks, tab.followUp, localDay(today)),
   };
+}
+
+/** The board's tasks with what the views need: the day their note was modified, their raw status, their page. */
+function datedTasks(db: Database.Database, tasks: Task[]): PinnedTask[] {
+  const modifiedAt = db.prepare('SELECT mtime_ms FROM notes WHERE path = ?').pluck();
+  return tasks.map(({ path, title, status, properties }) => ({
+    path,
+    title,
+    status,
+    properties,
+    rawStatus: properties.status,
+    href: noteHref(path),
+    modified: localDay(new Date(modifiedAt.get(path) as number)),
+  }));
 }
