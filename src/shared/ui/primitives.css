@@ -169,6 +169,17 @@
     font-size: var(--text-14);
   }
 
+  /* A status stamped in its colour (`--status`, set inline): the border in the colour, the ink mixed
+     toward the page's ink so it reads on the card in both themes (ADR 0015). Size and tilt are the caller's.
+     Keep it after `.field`: a status select is `field status-stamp`. */
+  .status-stamp {
+    border: 2px solid var(--status, var(--color-line));
+    color: color-mix(in oklab, var(--status, var(--color-muted)) 70%, var(--color-ink));
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
   /* Modal dialog (search, capture): a card over a dimmed desk. Set its own top margin. */
   .dialog {
     width: min(640px, calc(100vw - 32px));

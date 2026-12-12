@@ -58,6 +58,8 @@
   --color-drawer-6: #b5832a;
   --color-drawer-7: #2a8a8a;
   --color-daily: var(--color-drawer-3);
+  /* The red of a refusal or an alarm, for a status the config colours red (ADR 0015). */
+  --color-alarm: #b3261e;
 
   /* Typefaces: the next/font variables set in src/app/layout.tsx. */
   --font-*: initial;

@@ -17,7 +17,7 @@ Components use utilities and primitives in `className`. There are no CSS modules
 
 Tailwind's default palette, type scale, shadows, radii, tracking, leading and breakpoints are removed (`--color-*: initial` and so on): only the names below exist, so `bg-red-500` or `text-sm` do not compile to anything. Spacing keeps Tailwind's 4px scale (`p-4.5` is 18px).
 
-- **Colours**: `desk` (the page), `card`, `ink`, `muted`, `line` (borders), `rule` (ruled lines), `accent` and `on-accent` (orange and the text on it), `accent-text` (orange text, readable on paper), `stamp`, `kraft`, `kraft-ink`, `kraft-line`, `placeholder`, `backdrop`, `paper-shade`. Materials: `metal-*` (name plate, paper clip), `cork`, `cork-frame`, `cork-frame-edge`, `cork-grain`, `cork-fleck`, `string`, `pin-edge`. Drawer colours: `drawer-1` to `drawer-7`, and `daily`. Which ones change with the lamp is set by the dark block in `globals.css` (see Dark mode), not by this list.
+- **Colours**: `desk` (the page), `card`, `ink`, `muted`, `line` (borders), `rule` (ruled lines), `accent` and `on-accent` (orange and the text on it), `accent-text` (orange text, readable on paper), `stamp`, `kraft`, `kraft-ink`, `kraft-line`, `placeholder`, `backdrop`, `paper-shade`. Materials: `metal-*` (name plate, paper clip), `cork`, `cork-frame`, `cork-frame-edge`, `cork-grain`, `cork-fleck`, `string`, `pin-edge`. Drawer colours: `drawer-1` to `drawer-7`, and `daily`; `alarm`, the red of a status the config colours red. Which ones change with the lamp is set by the dark block in `globals.css` (see Dark mode), not by this list.
 - **Fonts**: `font-typewriter` (body), `font-grotesk` (titles, buttons, tabs), `font-serif` (note text), `font-hand` (handwritten remarks), `font-code` (code, the editor).
 - **Type scale** in px: `text-11` to `text-48`. Sizes only; set the line height with `leading-*`: `leading-rule` (32px, one ruled line), `leading-none`, `tight`, `snug`, `cozy`, `normal`, `code`, or the spacing scale (`leading-10` is 40px).
 - **Tracking**: `tracking-tighter`, `tight`, `wide`, `wider`, `widest`, `plate`.
@@ -48,7 +48,8 @@ Primitives sit in the components layer: any utility on the same element wins ove
 | `btn`, `btn-primary`, `btn-sm`, `btn-lg` | Outline button, the orange one, sizes 36 and 42px | Every button or button-like link |
 | `line-input` | Text written on the paper's line | The question fields |
 | `field` | Boxed form field | Titles and texts of forms |
-| `dotted-rows` | A dotted rule under each child | Stacked lists: the registers' lists, a pinned project's days (`*:last:border-b-0` drops the last rule) |
+| `dotted-rows` | A dotted rule under each child | Stacked lists: the registers' lists, a pinned project's history (`*:last:border-b-0` drops the last rule) |
+| `status-stamp` | A stamp in its status colour (`--status`, set inline), its ink mixed toward `ink` to read in both themes | A pinned project's statuses: counts, the status select, the stamp across a card |
 | `ref-link` | A note link in a stacked list, coloured left edge | Backlinks, sources, neighbours (list with `*:-mt-px`) |
 | `dialog` | Modal `<dialog>` over a dimmed desk | Search, capture; set the top margin (`mt-[12vh]`) |
 | `bg-ticks` (utility) | One tick per unit in the current colour | Counts drawn as ticks |

@@ -5,6 +5,7 @@ import type { PinnedView } from '@/settings/user-config';
 import { decodeSegments, noteHref } from '@/shared/routes';
 import type { PropertyValue } from '@/vault-index/frontmatter';
 import { defaultColumns, folderBoard, type Task } from '@/vault-index/projects';
+import { statusColors } from './status-colors';
 import { followUpsDue, localDay, type DatedTask, type FollowUp } from './task-days';
 
 /** A project the config pins as a header tab (ADR 0012), with the address of its page. */
@@ -27,6 +28,8 @@ export interface PinnedData {
   /** The board's columns; those a new board would get when there is no project yet. */
   columns: string[];
   tasks: PinnedTask[];
+  /** Each column's colour, as a CSS value (ADR 0015). */
+  colors: Record<string, string>;
   /** Tasks per column, empty columns included. */
   counts: { status: string; count: number }[];
   followUps: FollowUp<PinnedTask>[];
@@ -68,15 +71,18 @@ export function getPinnedData(
 ): PinnedData {
   const expectedNote = `${tab.folder}/${tab.folder.split('/').pop()}.md`;
   const board = folderBoard(db, settings, tab.folder);
-  if (!board)
+  if (!board) {
+    const columns = settings.projects.columns ?? defaultColumns(settings.locale);
     return {
       project: null,
       expectedNote,
-      columns: settings.projects.columns ?? defaultColumns(settings.locale),
+      columns,
+      colors: statusColors(columns, tab.colors),
       tasks: [],
       counts: [],
       followUps: [],
     };
+  }
 
   const tasks = datedTasks(db, board.tasks);
   const { project } = board;
@@ -89,6 +95,7 @@ export function getPinnedData(
     },
     expectedNote,
     columns: board.columns,
+    colors: statusColors(board.columns, tab.colors),
     tasks,
     counts: board.columns.map((status) => ({ status, count: tasks.filter((task) => task.status === status).length })),
     followUps: followUpsDue(tasks, tab.followUp, localDay(today)),

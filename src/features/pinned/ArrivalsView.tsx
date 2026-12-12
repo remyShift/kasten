@@ -16,8 +16,16 @@ interface Filters {
   setFilter: (filter: TaskFilter) => void;
 }
 
+interface ArrivalsViewProps {
+  tasks: PinnedTask[];
+  columns: string[];
+  /** Each column's colour (ADR 0015). */
+  colors: Record<string, string>;
+  today: string;
+}
+
 /** Every task of a pinned project under the day it arrived, filtered by status and by one property. */
-export function ArrivalsView({ tasks, columns, today }: { tasks: PinnedTask[]; columns: string[]; today: string }) {
+export function ArrivalsView({ tasks, columns, colors, today }: ArrivalsViewProps) {
   const messages = useMessages();
   const filters = useFilters(tasks, columns);
   const shown = filterTasks(tasks, filters.filter);
@@ -27,7 +35,14 @@ export function ArrivalsView({ tasks, columns, today }: { tasks: PinnedTask[]; c
       <FilterBar filters={filters} columns={columns} shown={messages.pinned.shown(shown.length, tasks.length)} />
       {days.length === 0 && <p className="card px-5 py-4">{messages.pinned.noMatch}</p>}
       {days.map((day) => (
-        <ArrivalDay key={day.day} label={dayLabel(day.day, today, messages)} tasks={day.tasks} columns={columns} />
+        <ArrivalDay
+          key={day.day}
+          label={dayLabel(day.day, today, messages)}
+          tasks={day.tasks}
+          columns={columns}
+          colors={colors}
+          today={today}
+        />
       ))}
     </div>
   );
@@ -119,7 +134,19 @@ function Filter({
   );
 }
 
-function ArrivalDay({ label, tasks, columns }: { label: string; tasks: ArrivedTask<PinnedTask>[]; columns: string[] }) {
+function ArrivalDay({
+  label,
+  tasks,
+  columns,
+  colors,
+  today,
+}: {
+  label: string;
+  tasks: ArrivedTask<PinnedTask>[];
+  columns: string[];
+  colors: Record<string, string>;
+  today: string;
+}) {
   const messages = useMessages();
   return (
     <section aria-label={label}>
@@ -130,9 +157,9 @@ function ArrivalDay({ label, tasks, columns }: { label: string; tasks: ArrivedTa
           · {messages.pinned.arrivals(tasks.length)}
         </span>
       </h2>
-      <ul className="card dotted-rows mt-2 px-4 *:last:border-b-0">
+      <ul className="mt-2 flex flex-col gap-2">
         {tasks.map((task) => (
-          <TaskLine key={task.path} task={task} columns={columns}>
+          <TaskLine key={task.path} task={task} columns={columns} colors={colors} today={today}>
             {!task.dated && <Undated label={messages.pinned.undatedArrival} />}
           </TaskLine>
         ))}

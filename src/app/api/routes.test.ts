@@ -460,7 +460,7 @@ describe('PATCH /api/tasks', () => {
       ...state.settings,
       projects: {
         ...state.settings.projects,
-        pinned: [{ label: 'Offers', folder: 'Routines/Offers', view: 'arrivals', followUp: {} }],
+        pinned: [{ label: 'Offers', folder: 'Routines/Offers', view: 'arrivals', followUp: {}, colors: {} }],
       },
     });
     const move = { set: { status: 'Applied' }, expect: { status: 'Found' } };
@@ -489,7 +489,7 @@ describe('PATCH /api/tasks', () => {
       ...state.settings,
       projects: {
         ...state.settings.projects,
-        pinned: [{ label: 'Offers', folder: 'Routines/Offers', view: 'arrivals', followUp: {} }],
+        pinned: [{ label: 'Offers', folder: 'Routines/Offers', view: 'arrivals', followUp: {}, colors: {} }],
       },
     });
     const move = { set: { status: 'Applied' }, expect: { status: 'Found' } };
@@ -507,7 +507,7 @@ describe('PATCH /api/tasks', () => {
       ...settings,
       projects: {
         ...settings.projects,
-        pinned: [{ label: 'Offers', folder: 'Offers', view: 'arrivals', followUp: {} }],
+        pinned: [{ label: 'Offers', folder: 'Offers', view: 'arrivals', followUp: {}, colors: {} }],
       },
     });
     expect(

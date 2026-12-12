@@ -62,6 +62,7 @@ describe('FollowUpsView', () => {
         followUps={followUpsDue(TASKS, rules, '2026-12-12')}
         rules={rules}
         columns={COLUMNS}
+        colors={{}}
         today="2026-12-12"
         messages={fr}
       />,
@@ -76,7 +77,16 @@ describe('FollowUpsView', () => {
   });
 
   it('cheers when nobody is due', () => {
-    render(<FollowUpsView followUps={[]} rules={{ Applied: 3 }} columns={COLUMNS} today="2026-12-12" messages={en} />);
+    render(
+      <FollowUpsView
+        followUps={[]}
+        rules={{ Applied: 3 }}
+        columns={COLUMNS}
+        colors={{}}
+        today="2026-12-12"
+        messages={en}
+      />,
+    );
     expect(screen.getByText('Nobody to chase today. Enjoy it.')).toBeTruthy();
   });
 });
