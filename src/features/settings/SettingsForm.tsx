@@ -7,7 +7,7 @@ import { issuesAt, valueAt, withValueAt, type ConfigIssue, type RawConfig } from
 import { JsonField, LinesField, LongTextField, SelectField, TextField, type FieldKey } from './fields';
 import { useSettingsForm, type Outcome } from './use-settings-form';
 
-type Kind = 'text' | 'long' | 'lines' | 'json' | 'mode' | 'activity';
+type Kind = 'text' | 'folder' | 'long' | 'lines' | 'json' | 'mode' | 'activity';
 type Section = 'projects' | 'archivist' | 'vault';
 
 /** The fields of each section, in the order the page shows them. Lists of objects come with their own editors. */
@@ -16,7 +16,7 @@ const SECTIONS: { section: Section; fields: [FieldKey, Kind][] }[] = [
     section: 'projects',
     fields: [
       ['projects.folder', 'text'],
-      ['projects.tasksFolder', 'text'],
+      ['projects.tasksFolder', 'folder'],
       ['projects.template', 'text'],
       ['projects.columns', 'lines'],
       ['projects.timeline.start', 'text'],
@@ -110,7 +110,7 @@ export function SettingsForm(props: SettingsFormProps) {
         lockedKeys={props.lockedKeys}
         configPath={props.configPath}
       />
-      <SaveBar outcome={form.outcome} canSave={form.canSave} onReload={form.reload} issues={form.issues} />
+      <SaveBar {...form} />
     </form>
   );
 }
@@ -165,6 +165,9 @@ function ConfigField({
   const copy = useMessages().settings;
   const common = { name, value: valueAt(config, name), issues: issuesAt(issues, name) };
   const set = (value: unknown) => onChange(name, value);
+  // An empty folder is the root, which the field writes as "/": shown that way, it no longer reads as unset.
+  if (kind === 'folder')
+    return <TextField {...common} value={common.value === '' ? '/' : common.value} onChange={set} />;
   if (kind === 'long') return <LongTextField {...common} onChange={set} />;
   if (kind === 'lines') return <LinesField {...common} onChange={set} />;
   if (kind === 'json') return <JsonField {...common} onChange={set} onValidity={onJsonValidity} />;
@@ -210,43 +213,49 @@ function LockedKeys({ config, keys, configPath }: { config: RawConfig; keys: str
   );
 }
 
-/** The save button and what the last save answered, kept in view at the bottom of the sheet. */
-function SaveBar({
-  outcome,
-  canSave,
-  onReload,
-  issues,
-}: {
+interface SaveBarProps {
   outcome: Outcome;
   canSave: boolean;
-  onReload: () => void;
+  reload: () => void;
   issues: ConfigIssue[];
-}) {
+  restartNeeded: boolean;
+}
+
+/** The save button and what the last save answered, kept in view at the bottom of the sheet. */
+function SaveBar({ outcome, canSave, reload, issues, restartNeeded }: SaveBarProps) {
   const messages = useMessages();
-  const saving = outcome.state === 'saving';
   return (
     <div className="card sticky bottom-4 flex flex-wrap items-center gap-3 px-4 py-3 shadow-raised">
       <button type="submit" className="btn btn-primary" disabled={!canSave}>
-        {saving ? messages.editor.saving : messages.editor.save}
+        {outcome.state === 'saving' ? messages.editor.saving : messages.editor.save}
       </button>
-      {outcome.state === 'saved' && <p className="text-14">{messages.settings.saved}</p>}
-      {outcome.state === 'failed' && (
-        <p role="alert" className="text-14">
-          {outcome.message}
-        </p>
-      )}
+      <SaveOutcome outcome={outcome} restartNeeded={restartNeeded} reload={reload} />
       <Unplaced issues={issues} />
-      {outcome.state === 'conflict' && (
-        <>
-          <p role="alert" className="text-14">
-            {messages.settings.conflict}
-          </p>
-          <button type="button" className="btn btn-sm" onClick={onReload}>
-            {messages.editor.reload}
-          </button>
-        </>
-      )}
     </div>
+  );
+}
+
+/** What the last save answered: filed, refused, or in conflict with the disk. */
+function SaveOutcome({ outcome, restartNeeded, reload }: Omit<SaveBarProps, 'canSave' | 'issues'>) {
+  const messages = useMessages();
+  if (outcome.state === 'saved')
+    return <p className="text-14">{restartNeeded ? messages.settings.savedForRestart : messages.settings.saved}</p>;
+  if (outcome.state === 'failed')
+    return (
+      <p role="alert" className="text-14">
+        {outcome.message}
+      </p>
+    );
+  if (outcome.state !== 'conflict') return null;
+  return (
+    <>
+      <p role="alert" className="text-14">
+        {messages.settings.conflict}
+      </p>
+      <button type="button" className="btn btn-sm" onClick={reload}>
+        {messages.editor.reload}
+      </button>
+    </>
   );
 }
 

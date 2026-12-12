@@ -100,6 +100,12 @@ describe('SettingsForm', () => {
     expect(sent().config.projects).toEqual({});
   });
 
+  it('shows tasks kept at the root of their project as "/", and leaves the file as it is', () => {
+    renderForm({ config: { ...written, projects: { tasksFolder: '' } } });
+    expect(screen.getByLabelText(label('projects.tasksFolder'))).toHaveProperty('value', '/');
+    expect(screen.getByRole('button', { name: fr.editor.save })).toHaveProperty('disabled', true);
+  });
+
   it('reads a list one item per line', async () => {
     fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: false }));
     const { user, save, sent } = renderForm();
@@ -166,6 +172,8 @@ describe('SettingsForm', () => {
     await user.type(screen.getByLabelText(label('vaultDir')), '../other');
     await save();
     expect(await screen.findByText(copy.restartNeeded)).toBeTruthy();
+    expect(screen.getByText(copy.savedForRestart)).toBeTruthy();
+    expect(screen.queryByText(copy.saved)).toBeNull();
   });
 
   it('says the file changed on disk, keeps the edits, and reloads what the disk holds on demand', async () => {

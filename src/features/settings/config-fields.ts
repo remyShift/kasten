@@ -10,9 +10,6 @@ export interface ConfigIssue {
   message: string;
 }
 
-const isObject = (value: unknown): value is RawConfig =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /** The value at a dotted key, or undefined when a step is missing or not an object. */
 export function valueAt(config: RawConfig, key: string): unknown {
   return key.split('.').reduce<unknown>((node, segment) => (isObject(node) ? node[segment] : undefined), config);
@@ -76,3 +73,6 @@ export function parseJsonObject(text: string): { ok: true; value: RawConfig | un
     return { ok: false };
   }
 }
+
+const isObject = (value: unknown): value is RawConfig =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);

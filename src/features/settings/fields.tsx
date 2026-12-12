@@ -18,39 +18,6 @@ interface FieldProps<T> {
   issues: string[];
 }
 
-/** A field's label, its hint and what was refused, around the control. */
-function Field({
-  name,
-  issues,
-  extra,
-  children,
-}: {
-  name: FieldKey;
-  issues: string[];
-  extra?: ReactNode;
-  children: (id: string) => ReactNode;
-}) {
-  const { label, hint } = useMessages().settings.fields[name];
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-grotesk text-15 font-bold">
-        {label}
-      </label>
-      {children(id)}
-      <p className="text-13 leading-snug text-muted">{hint}</p>
-      {extra}
-      {issues.map((issue) => (
-        <p key={issue} className="text-13 leading-snug text-stamp">
-          {issue}
-        </p>
-      ))}
-    </div>
-  );
-}
-
-const asText = (value: unknown) => (typeof value === 'string' ? value : '');
-
 /** A line of text; emptied, the key leaves the file. */
 export function TextField({ name, value, onChange, issues }: FieldProps<string>) {
   return (
@@ -166,3 +133,36 @@ export function SelectField<T extends string>({
     </Field>
   );
 }
+
+/** A field's label, its hint and what was refused, around the control. */
+function Field({
+  name,
+  issues,
+  extra,
+  children,
+}: {
+  name: FieldKey;
+  issues: string[];
+  extra?: ReactNode;
+  children: (id: string) => ReactNode;
+}) {
+  const { label, hint } = useMessages().settings.fields[name];
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="font-grotesk text-15 font-bold">
+        {label}
+      </label>
+      {children(id)}
+      <p className="text-13 leading-snug text-muted">{hint}</p>
+      {extra}
+      {issues.map((issue) => (
+        <p key={issue} className="text-13 leading-snug text-stamp">
+          {issue}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+const asText = (value: unknown) => (typeof value === 'string' ? value : '');

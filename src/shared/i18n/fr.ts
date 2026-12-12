@@ -472,13 +472,15 @@ export const fr = {
       `Ces réglages lancent une commande ou envoient le vault ailleurs : ils ne se changent que dans ${path}.`,
     notSet: 'non défini',
     saved: 'Rangé. Le tiroir en tient déjà compte.',
+    savedForRestart: 'Rangé. Redémarre Kasten pour que ça prenne effet.',
     conflict:
       'config.json a changé sur le disque depuis que tu as ouvert la page. Rien n’a été enregistré : recharge pour repartir de ce qu’il contient.',
     invalid: 'Certains réglages ne passent pas : regarde les champs signalés.',
     locked: (key: string) => `${key} ne se change qu’à la main, dans le fichier.`,
     failed: 'L’enregistrement a échoué. Tes changements sont toujours là.',
     notJson: 'Ce n’est pas un objet JSON : corrige-le ou vide le champ pour enregistrer.',
-    restartNeeded: 'Le vault a changé : redémarre Kasten pour l’ouvrir. D’ici là, le tiroir reste sur l’ancien.',
+    restartNeeded:
+      'Ces réglages ne prendront effet qu’au prochain démarrage de Kasten : le vault a changé, ou l’app n’a pas pu démarrer.',
     unreadable: 'Le fichier de config ne se lit pas, alors la page ne peut pas l’afficher :',
   },
   search: {

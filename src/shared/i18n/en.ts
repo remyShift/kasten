@@ -470,13 +470,14 @@ export const en: Messages = {
     lockedHint: (path: string) => `These run a command or send the vault elsewhere: they only change in ${path}.`,
     notSet: 'not set',
     saved: 'Filed. The drawer already knows.',
+    savedForRestart: 'Filed. Restart Kasten for it to take effect.',
     conflict:
       'config.json changed on disk since you opened this page. Nothing was saved: reload to start again from what it holds.',
     invalid: 'Some settings don’t pass: see the flagged fields.',
     locked: (key: string) => `${key} only changes by hand, in the file.`,
     failed: 'Saving failed. Your changes are still here.',
     notJson: 'Not a JSON object: fix it, or empty the field, to save.',
-    restartNeeded: 'The vault changed: restart Kasten to open it. Until then, the drawer stays on the old one.',
+    restartNeeded: 'These settings take effect at Kasten’s next start: the vault changed, or the app could not start.',
     unreadable: 'The config file cannot be read, so this page cannot show it:',
   },
   search: {
