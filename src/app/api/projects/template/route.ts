@@ -3,11 +3,11 @@ import { PropertyConflictError } from '@/authoring/properties';
 import { createTaskTemplate } from '@/authoring/projects';
 import { getIndex } from '@/vault-index/index-service';
 import { refreshAfterWrite } from '../../refresh-after-write';
-import { findProject, projectWriteError } from '../project-ref';
+import { findProject, MAX_NAME_LENGTH, projectWriteError } from '../project-ref';
 
-/** Writes a task template for a project that has none, and links it from its project note (ADR 0012). */
+/** Writes a task template for a project that has none, and links it from its project note (ADR 0014). */
 export async function POST(request: Request) {
-  const parsed = z.object({ project: z.string().max(200) }).safeParse(await request.json().catch(() => null));
+  const parsed = z.object({ project: z.string().max(MAX_NAME_LENGTH) }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid request' }, { status: 400 });
   const found = findProject(parsed.data.project);
   if (!found) return Response.json({ error: 'no such project' }, { status: 404 });

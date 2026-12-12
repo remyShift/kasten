@@ -9,10 +9,12 @@ test('the projects tab lists each project, and a board shows its tasks by status
   await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Les projets' }).click();
   await expect(page).toHaveURL('/projects');
   await expect(page.getByRole('heading', { level: 1, name: 'Les projets' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /^Job search/ })).toContainText('3 tâches');
+  // The main content only: the fixture config also pins Job search as a header tab.
+  const list = page.getByRole('main');
+  await expect(list.getByRole('link', { name: /^Job search/ })).toContainText('3 tâches');
   await expect(page.getByRole('progressbar', { name: '1 tâche faite sur 3' })).toBeVisible();
 
-  await page.getByRole('link', { name: /^Website/ }).click();
+  await list.getByRole('link', { name: /^Website/ }).click();
   await expect(page).toHaveURL('/projects/Website');
   await expect(page.getByRole('heading', { level: 1, name: 'Website' })).toBeVisible();
   const board = page.getByRole('group', { name: 'Tableau du projet Website' });

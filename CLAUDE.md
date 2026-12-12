@@ -17,12 +17,21 @@ A new architectural decision gets its own ADR, next number, same shape as the ex
 
 ## Architecture
 
-CQRS with vertical slices, no tactical DDD (0004). Vault files are the write model, the SQLite index in `src/vault-index/` the read model, `src/authoring/` the write side, `src/archivist/` the question answering. Projects read their tasks from note properties in the index (`src/vault-index/projects.ts`) and change them through `src/authoring/properties.ts` (0010); projects, tasks, task templates and Bases files are created through `src/authoring/projects.ts` (0011, 0012). Each page is a slice in `src/features/<page>/` (data function, page component, its parts, their tests); `src/app/` routes stay thin and call into slices. Code shared by fewer than three slices stays duplicated; at three it moves to `src/shared/`.
+CQRS with vertical slices, no tactical DDD (0004). Vault files are the write model, the SQLite index in `src/vault-index/` the read model, `src/authoring/` the write side, `src/archivist/` the question answering. Projects read their tasks from note properties in the index (`src/vault-index/projects.ts`) and change them through `src/authoring/properties.ts` (0010); projects, tasks, task templates and Bases files are created through `src/authoring/projects.ts` (0013, 0014). Each page is a slice in `src/features/<page>/` (data function, page component, its parts, their tests); `src/app/` routes stay thin and call into slices. Code shared by fewer than three slices stays duplicated; at three it moves to `src/shared/`.
 
 ## Interface text and styling
 
 - Every string the site shows lives in both `src/shared/i18n/fr.ts` and `en.ts`; `en` is typed against `fr`, so a key added to one only compiles once added to the other. Server components use `getMessages()`, client components `useMessages()`, a component rendered on both sides takes its strings as props (0008). Write the English in the same playful tone, adapted rather than translated.
 - Styling is Tailwind v4 with the "Le Fichier" design system: read `docs/design-system.md` before styling anything. Tokens and primitives only, class strings as complete literals.
+
+## Clean code
+
+`eslint.config.mjs` enforces the owner's clean code rules; code written before them sits in `eslint-suppressions.json`, a baseline that only shrinks (0011).
+
+- New code passes every rule. When a rule blocks a change, say so in your answer and leave the call to the owner; an `eslint-disable` carries `-- reason`, and adding to the baseline is the owner's decision.
+- After fixing a baselined violation, `pnpm lint` fails on the stale entry: run `pnpm exec eslint --prune-suppressions` and keep the smaller baseline in the change. A moved or renamed file loses its entries, so its old violations come back.
+- Split a long function into functions you can each name in one sentence, each at one level of abstraction. Name a constant after its meaning (`SESSION_TIMEOUT_MS`), never after its value.
+- Beyond the linter: order a file top-down, callers above the functions they call (`no-use-before-define` stays off); talk to direct collaborators only, reaching through plain data structures is fine (Law of Demeter).
 
 ## Working
 

@@ -6,7 +6,7 @@ import { LampToggle } from './LampToggle';
 import { LanguageToggle } from './LanguageToggle';
 import { SectionTabs } from './SectionTabs';
 
-export async function SiteHeader({ owner, noteCount }: { owner: string; noteCount: number | null }) {
+export async function SiteHeader({ owner, noteCount, pinned }: { owner: string; noteCount: number | null; pinned: { href: string; label: string }[] }) {
   const t = await getMessages();
   return (
     <header className="mx-auto max-w-page px-gutter pt-4.5">
@@ -30,7 +30,7 @@ export async function SiteHeader({ owner, noteCount }: { owner: string; noteCoun
           <LanguageToggle />
         </div>
       </div>
-      <SectionTabs />
+      <SectionTabs pinned={pinned} />
     </header>
   );
 }

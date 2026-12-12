@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- one dictionary per language (ADR 0008): its length follows the text of the whole site. */
 export const fr = {
   /** Locale of the interface itself, for displayed dates and numbers. File names use the vault's locale from the settings. */
   locale: 'fr',
@@ -11,6 +12,8 @@ export const fr = {
     fullDay: 'D MMMM YYYY',
     month: 'MMMM YYYY',
     stamp: 'D MMM · HH:mm',
+    weekday: 'dddd D MMMM',
+    fullWeekday: 'dddd D MMMM YYYY',
   },
   header: {
     drawerPlate: (owner: string) => (owner ? `TIROIR 01 · ${owner.toUpperCase()}` : 'TIROIR 01'),
@@ -243,8 +246,8 @@ export const fr = {
   projects: {
     title: 'Les projets',
     subtitle: 'Un dossier par projet, une fiche par tâche, une colonne par statut.',
-    tasks: (n: number) => `${n} tâche${n > 1 ? 's' : ''}`,
-    done: (n: number) => `${n} faite${n > 1 ? 's' : ''}`,
+    tasks: (count: number) => `${count} tâche${count > 1 ? 's' : ''}`,
+    done: (count: number) => `${count} faite${count > 1 ? 's' : ''}`,
     progressLabel: (done: number, total: number) => `${done} tâche${done > 1 ? 's' : ''} faite${done > 1 ? 's' : ''} sur ${total}`,
     inviteTitle: 'Pas encore de projets.',
     inviteBody: (folder: string) =>
@@ -261,7 +264,7 @@ export const fr = {
     boardView: 'Tableau',
     timelineView: 'Frise',
     boardLabel: (name: string) => `Tableau du projet ${name}`,
-    columnLabel: (name: string, n: number) => `${name}, ${n} carte${n > 1 ? 's' : ''}`,
+    columnLabel: (name: string, count: number) => `${name}, ${count} carte${count > 1 ? 's' : ''}`,
     emptyColumn: 'Rien ici. Glisse une carte.',
     subtaskOf: (title: string) => `↳ sous-tâche de ${title}`,
     subtasks: (done: number, total: number) => `${done}/${total} sous-tâches faites`,
@@ -271,7 +274,7 @@ export const fr = {
     add: 'Ajouter',
     cancel: 'Annuler',
     taskExists: 'Une fiche porte déjà ce nom dans ce projet.',
-    invalidTaskTitle: 'Ce titre ne donne pas un nom de fiche valable.',
+    invalidTaskTitle: 'Ce titre ne donne pas un nom de tâche valable.',
     templateBroken: 'Le modèle de tâche a des propriétés illisibles. Corrige-le dans Obsidian.',
     createTaskFailed: "La tâche n'a pas pu être créée.",
     moveConflict: "Cette tâche a bougé dans Obsidian entre-temps. Rien n'a été écrit : le tableau est rechargé, refais ton geste.",
@@ -305,7 +308,7 @@ export const fr = {
     editColumns: 'Colonnes',
     columnsDialog: 'Colonnes du tableau',
     columnsHint: "Rangées dans la fiche du projet. Une tâche dont le statut ne correspond à aucune colonne ouvre la sienne : rien ne se perd.",
-    columnName: (n: number) => `Colonne ${n}`,
+    columnName: (count: number) => `Colonne ${count}`,
     moveColumnUp: (name: string) => `Monter ${name}`,
     moveColumnDown: (name: string) => `Descendre ${name}`,
     removeColumn: (name: string) => `Retirer ${name}`,
@@ -327,6 +330,43 @@ export const fr = {
     bar: (title: string, from: string, to: string) => (from === to ? `${title}, le ${from}` : `${title}, du ${from} au ${to}`),
     today: "aujourd'hui",
   },
+  pinned: {
+    folder: (folder: string) => `DOSSIER · ${folder}`,
+    tasks: (count: number) => `${count} tâche${count > 1 ? 's' : ''}`,
+    projectNote: 'Fiche du projet',
+    countsLabel: 'Tâches par statut',
+    viewsLabel: 'Vues',
+    views: { arrivals: 'Par jour d’arrivée', history: 'Historique', followUps: 'À relancer' },
+    noTasks: 'Aucune tâche ici : aucune fiche de ce dossier n’a de propriété status.',
+    missingTitle: 'Rien à suivre ici… pour l’instant.',
+    missing: (folder: string) => `Le dossier ${folder} n’a encore aucune fiche. Crée-le dans le vault, puis mets-y une fiche par tâche avec une propriété status :`,
+    missingColumns: (note: string, columns: string[]) => `Les colonnes, dans l’ordre, se règlent dans ${note} avec une propriété columns ; sans elle : ${columns.join(', ')}.`,
+    filtersLabel: 'Filtres',
+    statusFilter: 'Statut',
+    allStatuses: 'Tous',
+    propertyFilter: 'Propriété',
+    noProperty: 'Aucune',
+    valueFilter: 'Valeur',
+    allValues: 'Toutes',
+    shown: (count: number, total: number) => (count === total ? `${total} tâche${total > 1 ? 's' : ''}` : `${count} sur ${total}`),
+    noMatch: 'Rien ne passe ces filtres. Desserre un peu.',
+    arrivals: (count: number) => `${count} arrivée${count > 1 ? 's' : ''}`,
+    undated: 'daté par la dernière modification de la fiche : le statut a changé hors de Kasten',
+    undatedArrival: 'arrivée datée par la dernière modification de la fiche, faute d’historique',
+    field: (name: string) => `${name} :`,
+    noHistory: 'Aucun statut daté pour l’instant.',
+    rule: (status: string, days: number) => `« ${status} » : relance au bout de ${days} jour${days > 1 ? 's' : ''}`,
+    noFollowUps: 'Personne à relancer aujourd’hui. Savoure.',
+    waiting: (days: number, status: string) => `${days} jour${days > 1 ? 's' : ''} en « ${status} »`,
+    since: (date: string) => `depuis le ${date}`,
+    statusOf: (title: string) => `Statut de ${title}`,
+    conflict: (status: string) =>
+      status
+        ? `Le statut a changé entre-temps (dans Obsidian ?) : c’est maintenant « ${status} ». Rien n’a été écrasé, rechoisis si besoin.`
+        : 'Cette fiche n’a plus de statut. Rien n’a été écrasé.',
+    gone: 'Cette fiche n’est plus sur le disque.',
+    failed: 'Le statut n’a pas pu être changé.',
+  },
   search: {
     label: 'Chercher une fiche',
     placeholder: 'tape un mot, Entrée pour ouvrir',
@@ -336,3 +376,4 @@ export const fr = {
 };
 
 export type Messages = typeof fr;
+/* eslint-enable max-lines -- end of the dictionary, see the top of the file */

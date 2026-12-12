@@ -20,10 +20,10 @@ export interface ProjectsOverview {
 /** The projects of the vault, each with its count of tasks and of tasks done. */
 export function projectsOverview(db: Database.Database, settings: VaultSettings): ProjectsOverview {
   const root = findProjectsFolder(db, settings);
-  const projects = listProjects(db, settings).map((p) => {
-    const board = projectBoard(db, settings, p.folder);
-    const done = board ? board.tasks.filter((t) => t.status === board.doneColumn).length : 0;
-    return { name: p.name, folder: p.folder, href: projectHref(p.name), tasks: p.tasks, done };
+  const projects = listProjects(db, settings).map((project) => {
+    const board = projectBoard(db, settings, project.folder);
+    const done = board ? board.tasks.filter((task) => task.status === board.doneColumn).length : 0;
+    return { name: project.name, folder: project.folder, href: projectHref(project.name), tasks: project.tasks, done };
   });
   return { root, createIn: root ?? projectsFolderName(settings.locale), projects };
 }
@@ -52,12 +52,28 @@ export interface BoardView {
   doneColumn: string;
   /** The project note's `columns` as written, null when it sets none: what a change of columns expects. */
   columnsSetting: PropertyValue | null;
-  /** The template new tasks start from (ADR 0012), missing when the note it names cannot be read. */
+  /** The template new tasks start from (ADR 0014), missing when the note it names cannot be read. */
   template: { path: string; name: string; missing: boolean } | null;
-  /** The project's Obsidian view, its Bases file (ADR 0011), when it has one. */
+  /** The project's Obsidian view, its Bases file (ADR 0013), when it has one. */
   obsidianView: { path: string; uri: string } | null;
   /** Every task, for the timeline. */
   tasks: ProjectBoard['tasks'];
+}
+
+/** A task as its card shows it: the reminder of its parent, how far its own sub-tasks are. */
+function cardOf(task: ProjectBoard['tasks'][number], byPath: Map<string, ProjectBoard['tasks'][number]>, doneColumn: string): CardView {
+  const parent = task.parent ? byPath.get(task.parent) : undefined;
+  const subtasks = task.subtasks.map((path) => byPath.get(path)).filter((subtask) => subtask !== undefined);
+  return {
+    path: task.path,
+    title: task.title,
+    href: noteHref(task.path),
+    status: task.status,
+    rawStatus: task.properties.status,
+    properties: task.properties,
+    parent: parent ? { path: parent.path, title: parent.title } : null,
+    subtasks: subtasks.length > 0 ? { done: subtasks.filter((subtask) => subtask.status === doneColumn).length, total: subtasks.length } : null,
+  };
 }
 
 /** A project's board by its name, or null when there is no such project. */
@@ -68,32 +84,18 @@ export async function boardView(db: Database.Database, settings: VaultSettings, 
   if (!board) return null;
   const { project, tasks, doneColumn } = board;
 
-  const byPath = new Map(tasks.map((t) => [t.path, t]));
-  const cards: CardView[] = tasks.map((t) => {
-    const parent = t.parent ? byPath.get(t.parent) : undefined;
-    const subtasks = t.subtasks.map((p) => byPath.get(p)).filter((s) => s !== undefined);
-    return {
-      path: t.path,
-      title: t.title,
-      href: noteHref(t.path),
-      status: t.status,
-      rawStatus: t.properties.status,
-      properties: t.properties,
-      parent: parent ? { path: parent.path, title: parent.title } : null,
-      subtasks: subtasks.length > 0 ? { done: subtasks.filter((s) => s.status === doneColumn).length, total: subtasks.length } : null,
-    };
-  });
+  const byPath = new Map(tasks.map((task) => [task.path, task]));
+  const cards = tasks.map((task) => cardOf(task, byPath, doneColumn));
 
   const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
-  const template = await resolveTaskTemplate(settings, { name: project.name, folder: project.folder, root, properties: board.properties }, (target) =>
-    resolve(target, project.folder),
-  );
+  const findNote = (target: string) => resolve(target, project.folder);
+  const template = await resolveTaskTemplate(settings, { name: project.name, folder: project.folder, root, properties: board.properties, findNote });
   const viewPath = `${project.folder}/${project.name}.base`;
 
   return {
     name: project.name,
     folder: project.folder,
-    columns: board.columns.map((column) => ({ name: column, cards: cards.filter((c) => c.status === column) })),
+    columns: board.columns.map((column) => ({ name: column, cards: cards.filter((card) => card.status === column) })),
     ownColumns: board.columns.slice(0, board.columns.indexOf(doneColumn) + 1),
     doneColumn,
     columnsSetting: board.properties.columns ?? null,

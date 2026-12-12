@@ -154,6 +154,11 @@
     color: var(--color-ink);
   }
 
+  /* Dotted rows: a dotted rule under each child of a stacked list. Drop the last one with `*:last:border-b-0`. */
+  .dotted-rows > * {
+    border-bottom: 1px dotted var(--color-line);
+  }
+
   /* A link to a note in a stacked list: a card edge with a coloured left border. */
   .ref-link {
     display: block;

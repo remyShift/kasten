@@ -3,11 +3,12 @@ import { parseProperties, type Properties, type PropertyValue } from '@/vault-in
 import { defaultColumns, linkTarget } from '@/vault-index/projects';
 import { obsidianView } from './obsidian-view';
 import { appendListItem, PropertyConflictError, setProperties, UnreadablePropertiesError, updateTask, type PropertyChanges, type TaskUpdate } from './properties';
+import { formatDate } from '@/shared/dates';
 import { readTemplate, renderTemplate } from './templates';
 import { createBase, createNote, findExistingNote, InvalidNotePathError, NoteExistsError, NoteNotFoundError, noteFileName } from './writer';
 
 /**
- * Projects and tasks created from the site (ADR 0012): a project is a folder with its project
+ * Projects and tasks created from the site (ADR 0014): a project is a folder with its project
  * note and its Bases file, a task a note that starts from the project's task template.
  */
 
@@ -21,6 +22,8 @@ export interface ProjectRef {
   root: string;
   /** The project note's properties, none when it has no project note. */
   properties: Properties;
+  /** Finds a note by a link's target, as the vault's own links resolve from the project. */
+  findNote?: (target: string) => string | null;
 }
 
 /** A project (or any file or folder) already has this name in the projects folder. */
@@ -32,7 +35,7 @@ export class ProjectExistsError extends Error {
 
 const TEMPLATE_NAMES: Record<string, string> = { en: 'Task template', fr: 'Modèle de tâche' };
 const language = (locale: string) => locale.toLowerCase().split(/[-_]/)[0];
-const day = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const sameName = (left: string, right: string) => left.normalize('NFC').toLowerCase() === right.normalize('NFC').toLowerCase();
 const withoutMd = (path: string) => path.replace(/\.md$/i, '');
 const projectNotePath = (project: Pick<ProjectRef, 'folder' | 'name'>) => `${project.folder}/${project.name}.md`;
 
@@ -48,7 +51,7 @@ function noteFileNameOrThrow(title: string): string {
   return fileName;
 }
 
-/** Writes a project's Bases file next to its project note, never over an existing one (ADR 0011). */
+/** Writes a project's Bases file next to its project note, never over an existing one (ADR 0013). */
 export function writeObsidianView(settings: ProjectAuthoringSettings, project: Pick<ProjectRef, 'name' | 'folder'>, columns: string[]): Promise<string> {
   const body = obsidianView({ folder: project.folder, note: projectNotePath(project), columns, locale: settings.locale, timeline: settings.projects.timeline });
   return createBase(settings.vaultDir, `${project.folder}/${project.name}.base`, body);
@@ -112,20 +115,16 @@ export interface TaskTemplate {
 /**
  * The template a new task of this project starts from: the note its project note links to in a
  * `template` property, else the config's `projects.template`, else none. A link by name is looked
- * for in Obsidian's templates folder, the projects folder, the project, then through `findNote`.
+ * for in Obsidian's templates folder, the projects folder, the project, then among the vault's notes.
  */
-export async function resolveTaskTemplate(
-  settings: ProjectAuthoringSettings,
-  project: ProjectRef,
-  findNote: (target: string) => string | null = () => null,
-): Promise<TaskTemplate | null> {
+export async function resolveTaskTemplate(settings: ProjectAuthoringSettings, project: ProjectRef): Promise<TaskTemplate | null> {
   const setting = templateSetting(project.properties);
   if (setting !== undefined && templateTarget(setting) === null) return { path: `${String(setting)}.md`, content: null };
   const target = (setting !== undefined ? templateTarget(setting) : null) ?? settings.projects.template;
   if (!target) return null;
   const candidates = target.includes('/')
     ? [target]
-    : [settings.templatesFolder ? `${settings.templatesFolder}/${target}` : null, `${project.root}/${target}`, `${project.folder}/${target}`, findNote(target), target];
+    : [settings.templatesFolder ? `${settings.templatesFolder}/${target}` : null, `${project.root}/${target}`, `${project.folder}/${target}`, project.findNote?.(target) ?? null, target];
   for (const candidate of candidates) {
     if (!candidate) continue;
     const content = await readTemplate(settings.vaultDir, candidate);
@@ -158,22 +157,23 @@ export interface NewTask {
   status: string;
   /** Vault path of the task this one is a sub-task of. */
   parent?: string;
+  /** When it is created: dates its first status, fills the template's `{{date}}` and `{{time}}`. */
+  createdAt: Date;
 }
 
 /** Creates a task in its project from the task template, with its status dated in its history. */
-export async function createTask(settings: ProjectAuthoringSettings, project: ProjectRef, task: NewTask, now: Date, findNote?: (target: string) => string | null): Promise<string> {
+export async function createTask(settings: ProjectAuthoringSettings, project: ProjectRef, task: NewTask): Promise<string> {
   const fileName = noteFileNameOrThrow(task.title);
   const title = withoutMd(fileName);
   // The project note is never a task (ADR 0010): its name stays free for it, whether it exists yet or not.
-  const sameName = (a: string, b: string) => a.normalize('NFC').toLowerCase() === b.normalize('NFC').toLowerCase();
   if (sameName(title, project.name)) throw new NoteExistsError(projectNotePath(project));
-  const template = await resolveTaskTemplate(settings, project, findNote);
-  const rendered = template?.content ? renderTemplate(template.content, { title, now, locale: settings.locale, formats: settings.templateFormats }) : '';
+  const template = await resolveTaskTemplate(settings, project);
+  const rendered = template?.content ? renderTemplate(template.content, { title, now: task.createdAt, locale: settings.locale, formats: settings.templateFormats }) : '';
   if (template?.content && parseProperties(rendered) === null) throw new UnreadablePropertiesError(template.path);
 
   const status = task.status.trim();
   const parent: PropertyChanges = task.parent ? { parent: `[[${withoutMd(task.parent)}|${withoutMd(task.parent.split('/').pop() as string)}]]` } : {};
-  const entry = `${day(now)} ${status}`;
+  const entry = `${formatDate(task.createdAt, 'YYYY-MM-DD')} ${status}`;
   const body = appendListItem(setProperties(rendered, { status, ...parent }), 'history', entry);
 
   // The check that keeps a template honest: the new note must read back with the status it was given.

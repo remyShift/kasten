@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- one dictionary per language (ADR 0008): its length follows the text of the whole site. */
 import type { Messages } from './fr';
 
 const number = (n: number, options?: Intl.NumberFormatOptions) => n.toLocaleString('en-US', options);
@@ -15,6 +16,8 @@ export const en: Messages = {
     fullDay: 'MMMM D, YYYY',
     month: 'MMMM YYYY',
     stamp: 'MMM D · HH:mm',
+    weekday: 'dddd, MMMM D',
+    fullWeekday: 'dddd, MMMM D, YYYY',
   },
   header: {
     drawerPlate: (owner: string) => (owner ? `DRAWER 01 · ${owner.toUpperCase()}` : 'DRAWER 01'),
@@ -249,8 +252,8 @@ export const en: Messages = {
   projects: {
     title: 'The projects',
     subtitle: 'A folder per project, a card per task, a column per status.',
-    tasks: (n: number) => `${n} ${plural(n, 'task', 'tasks')}`,
-    done: (n: number) => `${n} done`,
+    tasks: (count: number) => `${count} ${plural(count, 'task', 'tasks')}`,
+    done: (count: number) => `${count} done`,
     progressLabel: (done: number, total: number) => `${done} of ${total} ${plural(total, 'task', 'tasks')} done`,
     inviteTitle: 'No projects yet.',
     inviteBody: (folder: string) =>
@@ -267,7 +270,7 @@ export const en: Messages = {
     boardView: 'Board',
     timelineView: 'Timeline',
     boardLabel: (name: string) => `Board of the ${name} project`,
-    columnLabel: (name: string, n: number) => `${name}, ${n} ${plural(n, 'card', 'cards')}`,
+    columnLabel: (name: string, count: number) => `${name}, ${count} ${plural(count, 'card', 'cards')}`,
     emptyColumn: 'Nothing here. Drag a card over.',
     subtaskOf: (title: string) => `↳ sub-task of ${title}`,
     subtasks: (done: number, total: number) => `${done}/${total} sub-tasks done`,
@@ -277,7 +280,7 @@ export const en: Messages = {
     add: 'Add',
     cancel: 'Cancel',
     taskExists: 'A card already goes by that name in this project.',
-    invalidTaskTitle: "That title doesn't make a usable card name.",
+    invalidTaskTitle: "That title doesn't make a usable task name.",
     templateBroken: "The task template's properties can't be read. Fix it in Obsidian.",
     createTaskFailed: "The task couldn't be created.",
     moveConflict: 'This task moved in Obsidian meanwhile. Nothing was written: the board reloads, try again.',
@@ -311,7 +314,7 @@ export const en: Messages = {
     editColumns: 'Columns',
     columnsDialog: 'Board columns',
     columnsHint: "Kept in the project card. A task whose status matches no column opens its own: nothing gets lost.",
-    columnName: (n: number) => `Column ${n}`,
+    columnName: (count: number) => `Column ${count}`,
     moveColumnUp: (name: string) => `Move ${name} up`,
     moveColumnDown: (name: string) => `Move ${name} down`,
     removeColumn: (name: string) => `Remove ${name}`,
@@ -333,6 +336,43 @@ export const en: Messages = {
     bar: (title: string, from: string, to: string) => (from === to ? `${title}, on ${from}` : `${title}, ${from} to ${to}`),
     today: 'today',
   },
+  pinned: {
+    folder: (folder: string) => `FOLDER · ${folder}`,
+    tasks: (count: number) => `${number(count)} ${plural(count, 'task', 'tasks')}`,
+    projectNote: 'Project card',
+    countsLabel: 'Tasks by status',
+    viewsLabel: 'Views',
+    views: { arrivals: 'By arrival day', history: 'History', followUps: 'Follow-ups' },
+    noTasks: 'No tasks here: no card in this folder has a status property.',
+    missingTitle: 'Nothing to follow here… yet.',
+    missing: (folder: string) => `The folder ${folder} has no card yet. Create it in the vault, then put one card per task in it, with a status property:`,
+    missingColumns: (note: string, columns: string[]) => `Columns, in order, live in ${note} as a columns property; without one: ${columns.join(', ')}.`,
+    filtersLabel: 'Filters',
+    statusFilter: 'Status',
+    allStatuses: 'All',
+    propertyFilter: 'Property',
+    noProperty: 'None',
+    valueFilter: 'Value',
+    allValues: 'All',
+    shown: (count: number, total: number) => (count === total ? `${number(total)} ${plural(total, 'task', 'tasks')}` : `${number(count)} of ${number(total)}`),
+    noMatch: 'Nothing gets through these filters. Loosen up a little.',
+    arrivals: (count: number) => `${number(count)} ${plural(count, 'arrival', 'arrivals')}`,
+    undated: "dated by the card's last change: the status moved outside Kasten",
+    undatedArrival: "arrival dated by the card's last change, for want of a history",
+    field: (name: string) => `${name}:`,
+    noHistory: 'No dated status yet.',
+    rule: (status: string, days: number) => `“${status}”: follow up after ${number(days)} ${plural(days, 'day', 'days')}`,
+    noFollowUps: 'Nobody to chase today. Enjoy it.',
+    waiting: (days: number, status: string) => `${number(days)} ${plural(days, 'day', 'days')} in “${status}”`,
+    since: (date: string) => `since ${date}`,
+    statusOf: (title: string) => `Status of ${title}`,
+    conflict: (status: string) =>
+      status
+        ? `The status changed meanwhile (in Obsidian?): it now reads “${status}”. Nothing was overwritten; pick again if you need to.`
+        : 'This card has no status any more. Nothing was overwritten.',
+    gone: 'This card is gone from the disk.',
+    failed: 'The status could not be changed.',
+  },
   search: {
     label: 'Find a card',
     placeholder: 'type a word, Enter to open',
@@ -340,3 +380,4 @@ export const en: Messages = {
     close: 'Close',
   },
 };
+/* eslint-enable max-lines -- end of the dictionary, see the top of the file */

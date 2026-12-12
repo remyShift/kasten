@@ -5,15 +5,17 @@ import { projectHref } from '@/shared/routes';
 import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder, listProjects, projectsFolderName } from '@/vault-index/projects';
 import { refreshAfterWrite } from '../refresh-after-write';
-import { findProject, projectWriteError } from './project-ref';
+import { findProject, MAX_NAME_LENGTH, projectWriteError } from './project-ref';
 
-const name = z.string().max(200);
-const columnName = z.string().trim().min(1).max(200);
+const MAX_COLUMNS = 50;
+
+const name = z.string().max(MAX_NAME_LENGTH);
+const columnName = z.string().trim().min(1).max(MAX_NAME_LENGTH);
 const columns = z
   .array(columnName)
   .min(1)
-  .max(50)
-  .refine((c) => new Set(c).size === c.length);
+  .max(MAX_COLUMNS)
+  .refine((names) => new Set(names).size === names.length);
 /** The project note setting the site changes: its columns. The task template is linked when it is created. */
 const settingsChanges = z.object({ columns }).strict();
 /** The columns the user saw, only compared: whatever the note holds, a text or a list of numbers included. */
@@ -27,7 +29,7 @@ export async function POST(request: Request) {
   const { db, settings } = getIndex();
   const root = findProjectsFolder(db, settings) ?? projectsFolderName(settings.locale);
   const wanted = parsed.data.name.trim().normalize('NFC').toLowerCase();
-  if (listProjects(db, settings).some((p) => p.name.normalize('NFC').toLowerCase() === wanted)) return Response.json({ error: 'exists' }, { status: 409 });
+  if (listProjects(db, settings).some((project) => project.name.normalize('NFC').toLowerCase() === wanted)) return Response.json({ error: 'exists' }, { status: 409 });
   try {
     const project = await createProject(settings, root, parsed.data.name);
     await refreshAfterWrite();

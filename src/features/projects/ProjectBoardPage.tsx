@@ -8,15 +8,15 @@ import { ProjectHeader } from './ProjectHeader';
 import { boardView } from './projects-data';
 
 export async function ProjectBoardPage({ segment }: { segment: string }) {
-  const t = await getMessages();
+  const messages = await getMessages();
   await connection();
   const { db, settings } = getIndex();
   const board = await boardView(db, settings, projectFromSegment(segment));
   if (!board) notFound();
   return (
     <main className="mx-auto max-w-page px-gutter pt-5 pb-16">
-      <ProjectHeader t={t} board={board} view="board" />
-      <div aria-label={t.projects.boardLabel(board.name)} role="group" className="mt-5">
+      <ProjectHeader messages={messages} board={board} view="board" />
+      <div aria-label={messages.projects.boardLabel(board.name)} role="group" className="mt-5">
         <Board project={board.name} columns={board.columns} />
       </div>
     </main>

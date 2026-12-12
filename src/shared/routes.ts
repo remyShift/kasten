@@ -9,7 +9,7 @@ function decodeSegment(segment: string): string {
 }
 
 /** Composed (NFC), as note names are written: macOS may send a URL in decomposed form (NFD). */
-const decodeSegments = (segments: string[]) => segments.map(decodeSegment).join('/').normalize('NFC');
+export const decodeSegments = (segments: string[]) => segments.map(decodeSegment).join('/').normalize('NFC');
 
 export function noteHref(notePath: string): string {
   return `/notes/${encodePath(notePath.replace(/\.md$/, ''))}`;

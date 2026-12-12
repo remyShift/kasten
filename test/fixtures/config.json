@@ -3,5 +3,11 @@
   "owner": "Test",
   "daily": { "pathFormat": "YYYY/MMMM/DD-MM-YYYY" },
   "captureTemplate": "Templates/Capture",
-  "shelves": [{ "label": "Scheduled", "folder": "Writing/Scheduled", "dateFormat": "DD-MM-YYYY" }]
+  "shelves": [{ "label": "Scheduled", "folder": "Writing/Scheduled", "dateFormat": "DD-MM-YYYY" }],
+  "projects": {
+    "pinned": [
+      { "label": "Job search", "folder": "Projects/Job search", "followUp": { "Applied": 2 } },
+      { "label": "Reading list", "folder": "Reading" }
+    ]
+  }
 }

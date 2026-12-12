@@ -6,11 +6,12 @@ import { createLinkResolver } from '@/vault-index/link-resolver';
 import { findProjectsFolder, projectBoard, type ProjectBoard } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
 
+/** The longest project, column or status name a request may carry. */
+export const MAX_NAME_LENGTH = 200;
+
 export interface FoundProject {
   ref: ProjectRef;
   board: ProjectBoard;
-  /** Finds a note by a link's target, as the vault's own links are resolved. */
-  findNote: (target: string) => string | null;
 }
 
 /** A project of the vault by its name (its folder's name), or null when there is none. */
@@ -21,11 +22,8 @@ export function findProject(name: string): FoundProject | null {
   const board = projectBoard(db, settings, `${root}/${name}`);
   if (!board) return null;
   const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
-  return {
-    ref: { name: board.project.name, folder: board.project.folder, root, properties: board.properties },
-    board,
-    findNote: (target) => resolve(target, board.project.folder),
-  };
+  const findNote = (target: string) => resolve(target, board.project.folder);
+  return { ref: { name: board.project.name, folder: board.project.folder, root, properties: board.properties, findNote }, board };
 }
 
 /** The answer to a project or task write that failed for a reason the request explains; rethrows the others. */

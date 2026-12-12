@@ -18,8 +18,10 @@ export function kindOf(value: PropertyValue): PropertyKind {
 }
 
 /** A list item as text; an unquoted `[[link]]`, which YAML reads as a list holding the link's name, as the link it was. */
-const itemText = (item: PropertyValue): string =>
-  Array.isArray(item) ? (item.length === 1 && typeof item[0] === 'string' ? `[[${item[0]}]]` : JSON.stringify(item)) : String(item);
+function itemText(item: PropertyValue): string {
+  if (!Array.isArray(item)) return String(item);
+  return item.length === 1 && typeof item[0] === 'string' ? `[[${item[0]}]]` : JSON.stringify(item);
+}
 
 /** What a property's field shows: a checkbox's state, else text (a list one item per line). */
 export function toInput(value: PropertyValue, kind: PropertyKind): string | boolean {
@@ -42,7 +44,7 @@ export function fromInput(kind: PropertyKind, input: string | boolean): { ok: tr
   return { ok: true, value: text };
 }
 
-const same = (a: PropertyValue | null | undefined, b: PropertyValue | null | undefined) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const same = (before: PropertyValue | null | undefined, after: PropertyValue | null | undefined) => JSON.stringify(before ?? null) === JSON.stringify(after ?? null);
 
 /** The changes from one set of properties to another, each with the value the user saw; null when nothing changed. */
 export function changedProperties(before: Properties, after: Record<string, PropertyValue | null>): { set: Record<string, PropertyValue | null>; expect: Record<string, PropertyValue | null> } | null {

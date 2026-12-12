@@ -45,7 +45,7 @@ describe('a board', () => {
   it('puts each card in the column of its status, with the status as written for the next change', async () => {
     const vault = await indexVault(files);
     const board = (await boardView(vault.db, vault.settings, 'Site'))!;
-    expect(board.columns.map((c) => [c.name, c.cards.map((card) => card.title)])).toEqual([
+    expect(board.columns.map((column) => [column.name, column.cards.map((card) => card.title)])).toEqual([
       ['To do', ['Tests']],
       ['In progress', ['Ship']],
       ['Done', ['Docs']],
@@ -57,7 +57,7 @@ describe('a board', () => {
 
   it("reminds a sub-task of its parent, and shows a parent how far its sub-tasks are", async () => {
     const vault = await indexVault(files);
-    const cards = Object.fromEntries((await boardView(vault.db, vault.settings, 'Site'))!.columns.flatMap((c) => c.cards).map((c) => [c.title, c]));
+    const cards = Object.fromEntries((await boardView(vault.db, vault.settings, 'Site'))!.columns.flatMap((column) => column.cards).map((card) => [card.title, card]));
     expect(cards.Docs.parent).toEqual({ path: 'Projects/Site/Ship.md', title: 'Ship' });
     expect(cards.Ship.parent).toBeNull();
     expect(cards.Ship.subtasks).toEqual({ done: 1, total: 2 });

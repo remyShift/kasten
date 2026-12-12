@@ -6,7 +6,7 @@ import type { TemplateFormats } from '@/authoring/templates';
 import type { DailySettings } from '@/vault-index/daily';
 import type { DrawerInput } from '@/vault-index/drawers';
 import { readObsidianSettings, type ObsidianSettings } from './obsidian-settings';
-import { userConfigSchema, type ArchivistConfig, type ArchivistMode, type McpSearch, type Shelf, type UserConfig } from './user-config';
+import { userConfigSchema, type ArchivistConfig, type ArchivistMode, type McpSearch, type PinnedView, type Shelf, type UserConfig } from './user-config';
 
 export interface VaultSettings {
   vaultDir: string;
@@ -40,6 +40,17 @@ export interface ProjectsSettings {
   template: string | null;
   /** Names of the date properties that place a task on the timeline. */
   timeline: { start: string; end: string };
+  /** Projects shown as header tabs of their own, in the config's order (ADR 0012). */
+  pinned: PinnedProject[];
+}
+
+export interface PinnedProject {
+  label: string;
+  /** Any folder of the vault, read as a project. */
+  folder: string;
+  view: PinnedView;
+  /** Days a task may stay in a status before it is due for a follow-up, by status. */
+  followUp: Record<string, number>;
 }
 
 /** A mode with no config block is not offered; `search` needs none. */
@@ -64,13 +75,13 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
   if (obsidian.daily?.template) exclude.push(noteFile(obsidian.daily.template));
   const captureTemplate = user.captureTemplate ? folder(user.captureTemplate) || null : null;
   if (captureTemplate) exclude.push(noteFile(captureTemplate));
-  const taskTemplate = user.projects.template ? folder(user.projects.template) || null : null;
-  if (taskTemplate) exclude.push(noteFile(taskTemplate));
+  const projects = projectsSettings(user.projects);
+  if (projects.template) exclude.push(noteFile(projects.template));
   return {
     vaultDir,
     owner: user.owner,
     locale: user.locale,
-    drawers: user.drawers === 'auto' ? 'auto' : user.drawers.map((d) => ({ ...d, folder: folder(d.folder) })),
+    drawers: user.drawers === 'auto' ? 'auto' : user.drawers.map((drawer) => ({ ...drawer, folder: folder(drawer.folder) })),
     exclude,
     daily: dailyFormat ? { folder: dailyFolder, pathFormat: dailyFormat, locale: user.locale } : null,
     dailyTemplate: obsidian.daily?.template ?? null,
@@ -78,7 +89,7 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     captureFolder: folder(user.captureFolder ?? obsidian.newNoteFolder ?? ''),
     captureTemplate,
     templateFormats: obsidian.templateFormats,
-    shelves: user.shelves.map((s) => ({ ...s, folder: folder(s.folder) })),
+    shelves: user.shelves.map((shelf) => ({ ...shelf, folder: folder(shelf.folder) })),
     activity: user.activity,
     semanticSearch: user.semanticSearch ?? null,
     strictLineBreaks: obsidian.strictLineBreaks,
@@ -88,12 +99,18 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
       claude: user.archivist?.claude ?? null,
       instructions: user.archivist?.instructions ?? '',
     },
-    projects: {
-      folder: user.projects.folder ? folder(user.projects.folder) || null : null,
-      columns: user.projects.columns?.map((c) => c.trim()).filter(Boolean) ?? null,
-      template: taskTemplate,
-      timeline: { start: user.projects.timeline.start.trim(), end: user.projects.timeline.end.trim() },
-    },
+    projects,
+  };
+}
+
+function projectsSettings(projects: UserConfig['projects']): ProjectsSettings {
+  return {
+    folder: projects.folder ? folder(projects.folder) || null : null,
+    columns: projects.columns?.map((column) => column.trim()).filter(Boolean) ?? null,
+    template: projects.template ? folder(projects.template) || null : null,
+    timeline: { start: projects.timeline.start.trim(), end: projects.timeline.end.trim() },
+    // Composed (NFC), as the index writes paths: a folder typed or pasted decomposed still matches.
+    pinned: projects.pinned.map((pinned) => ({ ...pinned, folder: folder(pinned.folder).normalize('NFC') })),
   };
 }
 

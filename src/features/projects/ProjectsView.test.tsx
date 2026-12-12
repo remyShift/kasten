@@ -10,7 +10,7 @@ afterEach(cleanup);
 
 describe('ProjectsView', () => {
   it('invites a vault without a projects folder to create its first project, naming the folder it will make', () => {
-    render(<ProjectsView t={fr} overview={{ root: null, createIn: 'Projets', projects: [] }} />);
+    render(<ProjectsView messages={fr} overview={{ root: null, createIn: 'Projets', projects: [] }} />);
     expect(screen.getByRole('heading', { level: 2, name: fr.projects.inviteTitle })).toBeTruthy();
     expect(screen.getByText(fr.projects.inviteBody('Projets'))).toBeTruthy();
     expect(screen.getByRole('button', { name: fr.projects.createProject })).toBeTruthy();
@@ -19,7 +19,7 @@ describe('ProjectsView', () => {
   it('lists the projects, each linking to its board with its progress', () => {
     render(
       <ProjectsView
-        t={en}
+        messages={en}
         overview={{
           root: 'Projects',
           createIn: 'Projects',
@@ -38,7 +38,7 @@ describe('ProjectsView', () => {
   });
 
   it('says a projects folder is still empty, and offers to create a project in it', () => {
-    render(<ProjectsView t={fr} overview={{ root: 'Work/Projets', createIn: 'Work/Projets', projects: [] }} />);
+    render(<ProjectsView messages={fr} overview={{ root: 'Work/Projets', createIn: 'Work/Projets', projects: [] }} />);
     expect(screen.getByText(fr.projects.noProjects('Work/Projets'))).toBeTruthy();
     expect(screen.getByRole('button', { name: fr.projects.createProject })).toBeTruthy();
   });

@@ -3,12 +3,13 @@
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_CREATED, refusal, sendJson } from './responses';
 
-type Creating = { state: 'idle' } | { state: 'sending' } | { state: 'failed'; status: number | null };
+type Creating = { state: 'idle' } | { state: 'sending' } | { state: 'failed'; message: string };
 
 /** Names a new project: its folder, its project note and its Obsidian view are created, the projects folder too if needed. */
 export function NewProjectForm() {
-  const t = useMessages().projects;
+  const copy = useMessages().projects;
   const router = useRouter();
   const id = useId();
   const [name, setName] = useState('');
@@ -18,30 +19,30 @@ export function NewProjectForm() {
     event.preventDefault();
     if (creating.state === 'sending' || !name.trim()) return;
     setCreating({ state: 'sending' });
-    const response = await fetch('/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) }).catch(() => null);
-    if (response?.status === 201) {
+    const response = await sendJson('/api/projects', 'POST', { name });
+    if (response?.status === HTTP_CREATED) {
       const { href } = (await response.json()) as { href: string };
       router.push(href);
-    } else {
-      setCreating({ state: 'failed', status: response?.status ?? null });
+      return;
     }
+    const reasons = { [HTTP_CONFLICT]: copy.projectExists, [HTTP_BAD_REQUEST]: copy.invalidProjectName };
+    setCreating({ state: 'failed', message: refusal(response?.status, reasons, copy.createProjectFailed) });
   }
 
-  const failed = creating.state === 'failed' ? creating.status : undefined;
   return (
     <form className="flex flex-col gap-2" onSubmit={create}>
       <label className="eyebrow font-grotesk text-12 tracking-widest" htmlFor={id}>
-        {t.newProject}
+        {copy.newProject}
       </label>
       <div className="flex flex-wrap items-center gap-2.5">
-        <input id={id} aria-label={t.projectName} placeholder={t.projectName} className="field max-w-80 bg-card text-16" value={name} onChange={(e) => setName(e.target.value)} />
+        <input id={id} aria-label={copy.projectName} placeholder={copy.projectName} className="field max-w-80 bg-card text-16" value={name} onChange={(event) => setName(event.target.value)} />
         <button type="submit" className="btn btn-primary" disabled={creating.state === 'sending' || !name.trim()}>
-          {t.createProject}
+          {copy.createProject}
         </button>
       </div>
       {creating.state === 'failed' && (
         <p role="alert" className="text-14">
-          {failed === 409 ? t.projectExists : failed === 400 ? t.invalidProjectName : t.createProjectFailed}
+          {creating.message}
         </p>
       )}
     </form>

@@ -45,7 +45,7 @@ const columns = (): BoardColumn[] => [
 ];
 
 const column = (name: string) => screen.getByRole('region', { name: new RegExp(`^${name},`) });
-const titlesIn = (name: string) => within(column(name)).queryAllByRole('article').map((a) => a.getAttribute('aria-label'));
+const titlesIn = (name: string) => within(column(name)).queryAllByRole('article').map((article) => article.getAttribute('aria-label'));
 
 function drag(title: string, to: string) {
   fireEvent.dragStart(screen.getByRole('article', { name: title }));
@@ -56,7 +56,7 @@ function drag(title: string, to: string) {
 describe('Board', () => {
   it('shows a column per status, a sub-task with its parent and a parent with its progress', () => {
     render(<Board project="Site" columns={columns()} />);
-    expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['To do, 1 carte', 'In progress, 1 carte', 'Done, 0 carte']);
+    expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual(['To do, 1 carte', 'In progress, 1 carte', 'Done, 0 carte']);
     expect(within(screen.getByRole('article', { name: 'Docs' })).getByText(fr.projects.subtaskOf('Ship'))).toBeTruthy();
     expect(within(screen.getByRole('article', { name: 'Docs' })).getByText('high')).toBeTruthy();
     expect(within(screen.getByRole('article', { name: 'Ship' })).getByText(fr.projects.subtasks(1, 2))).toBeTruthy();

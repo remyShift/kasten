@@ -1,5 +1,5 @@
 /**
- * A project as an Obsidian Bases file (ADR 0011): the same notes as the board, shown by Obsidian
+ * A project as an Obsidian Bases file (ADR 0013): the same notes as the board, shown by Obsidian
  * as a kanban grouped by `status`, then as a table that lists every task whatever its status.
  */
 
@@ -37,7 +37,7 @@ export function obsidianView({ folder, note, columns, locale, timeline }: Obsidi
   return [
     'filters:',
     '  and:',
-    ...filters.map((f) => `    - ${expression(f)}`),
+    ...filters.map((filter) => `    - ${expression(filter)}`),
     'views:',
     '  - type: kanban',
     `    name: ${quoted(names.board)}`,
@@ -45,13 +45,13 @@ export function obsidianView({ folder, note, columns, locale, timeline }: Obsidi
     '      property: note.status',
     '      direction: ASC',
     '    groupOrder:',
-    ...columns.map((c) => `      - ${quoted(c)}`),
+    ...columns.map((column) => `      - ${quoted(column)}`),
     '    order:',
     '      - file.name',
     '  - type: table',
     `    name: ${quoted(names.table)}`,
     '    order:',
-    ...tableOrder.map((p) => `      - ${quoted(p)}`),
+    ...tableOrder.map((property) => `      - ${quoted(property)}`),
     '',
   ].join('\n');
 }

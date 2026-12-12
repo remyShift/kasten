@@ -14,6 +14,7 @@ export function dailyNotePath(date: Date, settings: DailySettings): string {
 }
 
 const YEARS_BACK = 30;
+const MAX_CACHED_NAME_TABLES = 4;
 const namesCache = new Map<string, Map<string, Date>>();
 
 /**
@@ -25,11 +26,11 @@ function dailyNames(nameFormat: string, locale: string, today: Date): Map<string
   let names = namesCache.get(key);
   if (!names) {
     // Each locale and format gets its table, for the current day: keep a few, then start over.
-    if (namesCache.size >= 4) namesCache.clear();
+    if (namesCache.size >= MAX_CACHED_NAME_TABLES) namesCache.clear();
     names = new Map();
     const end = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate());
-    for (let d = new Date(today.getFullYear() - YEARS_BACK, 0, 1); d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
-      names.set(formatDate(d, nameFormat, locale).normalize('NFC').toLowerCase(), d);
+    for (let day = new Date(today.getFullYear() - YEARS_BACK, 0, 1); day <= end; day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)) {
+      names.set(formatDate(day, nameFormat, locale).normalize('NFC').toLowerCase(), day);
     }
     namesCache.set(key, names);
   }
@@ -46,13 +47,13 @@ export function findDailyNotes(paths: string[], settings: DailySettings, today =
   const names = dailyNames(nameFormatOf(settings), settings.locale, today);
   const prefix = settings.folder ? `${settings.folder}/` : '';
   return paths
-    .filter((p) => p.startsWith(prefix))
+    .filter((path) => path.startsWith(prefix))
     .map((path) => {
       const date = names.get(titleOf(path).normalize('NFC').toLowerCase());
       return date && (settings.folder || inFoldersOfDate(path, date, settings)) ? { path, date } : null;
     })
-    .filter((d): d is { path: string; date: Date } => d !== null)
-    .sort((a, b) => b.date.getTime() - a.date.getTime());
+    .filter((daily): daily is { path: string; date: Date } => daily !== null)
+    .toSorted((left, right) => right.date.getTime() - left.date.getTime());
 }
 
 /**
@@ -74,9 +75,9 @@ function inFoldersOfDate(path: string, date: Date, settings: DailySettings): boo
   const folders = path.split('/').slice(0, -1);
   const formats = settings.pathFormat.split('/').slice(0, -1);
   if (folders.length !== formats.length) return false;
-  return formats.every((format, i) => {
+  return formats.every((format, index) => {
     if (WORDY_TOKENS.test(format.replace(/\[[^\]]*\]/g, ''))) return true;
-    return formatDate(date, format, settings.locale).normalize('NFC').toLowerCase() === folders[i].normalize('NFC').toLowerCase();
+    return formatDate(date, format, settings.locale).normalize('NFC').toLowerCase() === folders[index].normalize('NFC').toLowerCase();
   });
 }
 
@@ -86,6 +87,6 @@ function nameFormatOf(settings: DailySettings): string {
 
 /** Today's daily note among these paths, as findDailyNotes recognises it, or null. */
 export function findTodaysDaily(paths: string[], settings: DailySettings, today = new Date()): string | null {
-  const day = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-  return findDailyNotes(paths, settings, today).find((d) => day(d.date) === day(today))?.path ?? null;
+  const day = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+  return findDailyNotes(paths, settings, today).find((daily) => day(daily.date) === day(today))?.path ?? null;
 }

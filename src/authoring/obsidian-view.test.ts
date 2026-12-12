@@ -23,7 +23,7 @@ describe('a project as an Obsidian Bases file', () => {
 
   it('names the views in the language of the vault and uses the configured date properties', () => {
     const view = read(obsidianView({ ...website, locale: 'fr-FR', timeline: { start: 'début', end: 'échéance' } }));
-    expect(view.views.map((v: { name: string }) => v.name)).toEqual(['Tableau', 'Tâches']);
+    expect(view.views.map((viewOf: { name: string }) => viewOf.name)).toEqual(['Tableau', 'Tâches']);
     expect(view.views[1].order).toEqual(['file.name', 'note.status', 'note.début', 'note.échéance', 'note.parent']);
   });
 

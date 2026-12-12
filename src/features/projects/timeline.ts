@@ -43,7 +43,9 @@ function dayOf(value: PropertyValue | undefined): number | null {
   const date = new Date(time);
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? time / DAY : null;
 }
-const isoDay = (day: number) => new Date(day * DAY).toISOString().slice(0, 10);
+const ISO_DAY_LENGTH = 'YYYY-MM-DD'.length;
+const ISO_MONTH_LENGTH = 'YYYY-MM'.length;
+const isoDay = (day: number) => new Date(day * DAY).toISOString().slice(0, ISO_DAY_LENGTH);
 
 /** The tasks of a board placed by their dates, read-only: a task with one date is a one-day bar. */
 export function timelineView(tasks: TimelineTask[], dates: { start: string; end: string }, today: Date): TimelineView {
@@ -55,17 +57,17 @@ export function timelineView(tasks: TimelineTask[], dates: { start: string; end:
     if (start === null && end === null) unscheduled.push(task);
     else placed.push({ task, from: Math.min(start ?? end!, end ?? start!), to: Math.max(start ?? end!, end ?? start!) });
   }
-  unscheduled.sort((a, b) => a.title.localeCompare(b.title));
-  if (placed.length === 0) return { start: '', end: '', days: 0, rows: [], unscheduled, today: null, months: [] };
+  const undated = unscheduled.toSorted((left, right) => left.title.localeCompare(right.title));
+  if (placed.length === 0) return { start: '', end: '', days: 0, rows: [], unscheduled: undated, today: null, months: [] };
 
-  placed.sort((a, b) => a.from - b.from || a.to - b.to || a.task.title.localeCompare(b.task.title));
-  const first = Math.min(...placed.map((p) => p.from));
-  const last = Math.max(...placed.map((p) => p.to));
+  const ordered = placed.toSorted((left, right) => left.from - right.from || left.to - right.to || left.task.title.localeCompare(right.task.title));
+  const first = Math.min(...ordered.map((bar) => bar.from));
+  const last = Math.max(...ordered.map((bar) => bar.to));
   const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / DAY;
 
   const months: TimelineView['months'] = [];
   for (let day = first; day <= last; day++) {
-    const month = isoDay(day).slice(0, 7);
+    const month = isoDay(day).slice(0, ISO_MONTH_LENGTH);
     const current = months.at(-1);
     if (current?.month === month) current.length++;
     else months.push({ month, offset: day - first, length: 1 });
@@ -75,8 +77,8 @@ export function timelineView(tasks: TimelineTask[], dates: { start: string; end:
     start: isoDay(first),
     end: isoDay(last),
     days: last - first + 1,
-    rows: placed.map(({ task, from, to }) => ({ ...task, from: isoDay(from), to: isoDay(to), offset: from - first, length: to - from + 1 })),
-    unscheduled,
+    rows: ordered.map(({ task, from, to }) => ({ ...task, from: isoDay(from), to: isoDay(to), offset: from - first, length: to - from + 1 })),
+    unscheduled: undated,
     today: todayDay >= first && todayDay <= last ? todayDay - first : null,
     months,
   };
