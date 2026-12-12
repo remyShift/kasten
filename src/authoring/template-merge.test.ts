@@ -26,6 +26,21 @@ describe("merging the projects' template with a project's own", () => {
     );
   });
 
+  it("copies a property of the projects' template as written there: a nested map, quotes and comments kept", () => {
+    expect(
+      mergeTemplates(
+        '---\nmeta:\n  owner: me\n  team: web\ncreated: "12-12-2026" # when it was filed\n---\n',
+        '---\nstatus:\n---\n',
+      ),
+    ).toBe('---\nstatus:\nmeta:\n  owner: me\n  team: web\ncreated: "12-12-2026" # when it was filed\n---\n');
+  });
+
+  it("fills an empty property of the project's template with the projects' lines, under the project's spelling", () => {
+    expect(mergeTemplates('---\nCreated: "12-12-2026"\n---\n', '---\ncreated:\nowner: me\n---\n')).toBe(
+      '---\ncreated: "12-12-2026"\nowner: me\n---\n',
+    );
+  });
+
   it("keeps the project's body when it has one, else takes the projects' body", () => {
     expect(mergeTemplates('---\na: 1\n---\n## Notes\n', '---\nb: 2\n---\n# Offer\n')).toBe(
       '---\nb: 2\na: 1\n---\n# Offer\n',
