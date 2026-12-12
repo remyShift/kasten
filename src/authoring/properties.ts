@@ -1,0 +1,239 @@
+import { parseProperties, type Properties, type PropertyValue } from '@/vault-index/frontmatter';
+import { NoteConflictError, readForEdit, updateNote } from './writer';
+
+/**
+ * Changes to a note's properties (ADR 0010). Only the lines of the properties that change are
+ * rewritten: the rest of the frontmatter and the body stay byte for byte as Obsidian left them.
+ */
+
+export type PropertyChanges = Record<string, PropertyValue | null>;
+
+/** A property changed since the user saw it: nothing was written, and these are the properties now. */
+export class PropertyConflictError extends Error {
+  constructor(
+    path: string,
+    readonly current: Properties,
+  ) {
+    super(`A property changed on disk since it was read: ${path}`);
+  }
+}
+
+/** A change came without the value the user saw for that property, so it could not be checked. */
+export class UnexpectedChangeError extends Error {
+  constructor(keys: string[]) {
+    super(`No expected value for: ${keys.join(', ')}`);
+  }
+}
+
+/** The note's frontmatter is not valid YAML: changing it could only make things worse. */
+export class UnreadablePropertiesError extends Error {
+  constructor(path: string) {
+    super(`The frontmatter of this note cannot be read: ${path}`);
+  }
+}
+
+/** The rewritten note would not read back as the properties asked for: nothing was written. */
+export class PropertyWriteError extends Error {
+  constructor(path: string) {
+    super(`The change would alter other properties of this note: ${path}`);
+  }
+}
+
+const RESERVED = /^(true|false|yes|no|on|off|y|n|null|~)$/i;
+const NUMBER = /^[-+]?(\d[\d_]*(\.[\d_]*)?|\.\d+)([eE][-+]?\d+)?$|^0x[0-9a-f_]+$|^0o[0-7_]+$|^[-+]?0b[01_]+$|^[-+]?\.(inf|nan)$/i;
+/** Base 60 (`10:30`), which the YAML parser reads as a number. */
+const SEXAGESIMAL = /^[-+]?\d[\d_]*(:[0-5]?\d)+(\.[\d_]*)?$/;
+const CONTROL = /\p{Cc}/u;
+/** A date with a time, which the YAML parser reads as a timestamp; a date alone reads back as written. */
+const TIMESTAMP = /^\d{4}-\d\d?-\d\d?([Tt]|\s+)\d\d?:\d\d:\d\d/;
+
+/** A text as YAML reads it back: plain when it is unambiguous, double-quoted otherwise. */
+function yamlText(value: string): string {
+  const ambiguous =
+    value === '' ||
+    value !== value.trim() ||
+    RESERVED.test(value) ||
+    NUMBER.test(value) ||
+    SEXAGESIMAL.test(value) ||
+    TIMESTAMP.test(value) ||
+    CONTROL.test(value) ||
+    /^[[\]{}#&*!|>'"%@`,]/.test(value) ||
+    /^[-?:](\s|$)/.test(value) ||
+    /:(\s|$)|\s#/.test(value);
+  return ambiguous ? JSON.stringify(value) : value;
+}
+
+const yamlScalar = (value: PropertyValue): string =>
+  typeof value === 'string' ? yamlText(value) : Array.isArray(value) ? JSON.stringify(value) : String(value);
+
+function propertyLines(key: string, value: PropertyValue): string[] {
+  if (!Array.isArray(value)) return [`${key}: ${yamlScalar(value)}`];
+  if (value.length === 0) return [`${key}: []`];
+  return [`${key}:`, ...value.map((item) => `  - ${yamlScalar(item)}`)];
+}
+
+interface Line {
+  text: string;
+  /** The line's own break: `\n`, `\r\n`, or nothing for a last line without one. */
+  eol: string;
+}
+
+function splitLines(text: string): Line[] {
+  const lines: Line[] = [];
+  let start = 0;
+  while (start < text.length) {
+    const nl = text.indexOf('\n', start);
+    if (nl === -1) {
+      lines.push({ text: text.slice(start), eol: '' });
+      break;
+    }
+    const crlf = nl > start && text[nl - 1] === '\r';
+    lines.push({ text: text.slice(start, crlf ? nl - 1 : nl), eol: crlf ? '\r\n' : '\n' });
+    start = nl + 1;
+  }
+  return lines;
+}
+
+const join = (lines: Line[]) => lines.map((l) => l.text + l.eol).join('');
+const DELIMITER = /^---[ \t]*$/;
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+interface Frontmatter {
+  lines: Line[];
+  /** The frontmatter's lines, between the delimiters; null when the note has none. */
+  inner: Line[] | null;
+  /** Index of the closing delimiter in `lines`. */
+  end: number;
+  /** The break to give new lines. */
+  eol: string;
+}
+
+function frontmatterOf(text: string): Frontmatter {
+  const lines = splitLines(text);
+  const end = lines.length > 0 && DELIMITER.test(lines[0].text) ? lines.findIndex((l, i) => i > 0 && DELIMITER.test(l.text)) : -1;
+  const eol = lines[0]?.eol || '\n';
+  return { lines, inner: end === -1 ? null : lines.slice(1, end), end, eol };
+}
+
+/** Where a property's lines are in the frontmatter: its key line and its continuation lines, or null. */
+function locate(inner: Line[], key: string): { start: number; stop: number } | null {
+  const k = escapeRegExp(key);
+  const keyLine = new RegExp(`^(?:${k}|"${k}"|'${k}')[ \\t]*:(\\s|$)`);
+  const start = inner.findIndex((l) => keyLine.test(l.text));
+  if (start === -1) return null;
+  let stop = start + 1;
+  // Continuation lines are indented, or list items written at the left edge; blank lines and
+  // comments belong to the value only when a continuation line follows them.
+  for (let i = start + 1; i < inner.length; i++) {
+    const text = inner[i].text;
+    if (text.trim() === '' || /^\s*#/.test(text)) continue;
+    if (!/^(\s|-(\s|$))/.test(text)) break;
+    stop = i + 1;
+  }
+  return { start, stop };
+}
+
+const asLines = (texts: string[], eol: string): Line[] => texts.map((text) => ({ text, eol }));
+
+function rebuild(fm: Frontmatter, inner: Line[]): string {
+  return join([fm.lines[0], ...inner, ...fm.lines.slice(fm.end)]);
+}
+
+/** The note with these properties set (null removes one), everything else left as it was. */
+export function setProperties(raw: string, changes: PropertyChanges): string {
+  const fm = frontmatterOf(raw);
+  if (fm.inner === null) {
+    const added = Object.entries(changes).filter((entry): entry is [string, PropertyValue] => entry[1] !== null);
+    if (added.length === 0) return raw;
+    const lines = added.flatMap(([key, value]) => propertyLines(key, value));
+    return join(asLines(['---', ...lines, '---'], fm.eol)) + raw;
+  }
+  const inner = [...fm.inner];
+  for (const [key, value] of Object.entries(changes)) {
+    const found = locate(inner, key);
+    if (!found) {
+      if (value !== null) inner.push(...asLines(propertyLines(key, value), fm.eol));
+      continue;
+    }
+    const eol = inner[found.start].eol;
+    inner.splice(found.start, found.stop - found.start, ...(value === null ? [] : asLines(propertyLines(key, value), eol)));
+  }
+  return rebuild(fm, inner);
+}
+
+/** The note with an item added at the end of a list property, the items already there left as written. */
+export function appendListItem(raw: string, key: string, item: PropertyValue): string {
+  const fm = frontmatterOf(raw);
+  const found = fm.inner ? locate(fm.inner, key) : null;
+  if (!fm.inner || !found) return setProperties(raw, { [key]: [item] });
+  const inner = [...fm.inner];
+  const emptyValue = /:\s*(#.*)?$/.test(inner[found.start].text);
+  const items = inner.slice(found.start + 1, found.stop).filter((l) => /^\s*-(\s|$)/.test(l.text));
+  if (emptyValue && items.length > 0) {
+    const indent = /^(\s*)-/.exec(items[0].text)?.[1] ?? '  ';
+    const last = inner[found.stop - 1];
+    inner.splice(found.stop, 0, { text: `${indent}- ${yamlScalar(item)}`, eol: last.eol || fm.eol });
+    return rebuild(fm, inner);
+  }
+  const current = parseProperties(raw)?.[key];
+  const list = current === undefined ? [] : Array.isArray(current) ? current : [current];
+  return setProperties(raw, { [key]: [...list, item] });
+}
+
+const canonical = (properties: Properties) => JSON.stringify(Object.entries(properties).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+const sameValue = (a: PropertyValue | null | undefined, b: PropertyValue | null | undefined) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+/** A status as the board shows it: trimmed, a number as text. */
+const statusText = (value: PropertyValue | undefined) => (typeof value === 'number' ? String(value) : typeof value === 'string' ? value.trim() : '');
+const day = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const asList = (value: PropertyValue | undefined): PropertyValue[] => (value === undefined ? [] : Array.isArray(value) ? value : [value]);
+
+export interface TaskUpdate {
+  set: PropertyChanges;
+  /** The values the user saw for the properties they change, one for each of them; null for one the note did not have. */
+  expect: PropertyChanges;
+}
+
+async function attempt(vaultDir: string, relativePath: string, update: TaskUpdate, now: Date): Promise<{ version: string }> {
+  const note = await readForEdit(vaultDir, relativePath);
+  const current = parseProperties(note.body);
+  if (current === null) throw new UnreadablePropertiesError(relativePath);
+  if (Object.entries(update.expect).some(([key, value]) => !sameValue(current[key], value))) {
+    throw new PropertyConflictError(relativePath, current);
+  }
+
+  let body = setProperties(note.body, update.set);
+  const expected: Properties = { ...current };
+  for (const [key, value] of Object.entries(update.set)) {
+    if (value === null) delete expected[key];
+    else expected[key] = value;
+  }
+  const status = update.set.status;
+  if (typeof status === 'string' && status.trim() !== statusText(current.status)) {
+    const entry = `${day(now)} ${status.trim()}`;
+    body = appendListItem(body, 'history', entry);
+    expected.history = [...asList(current.history), entry];
+  }
+
+  // The check that keeps a rewrite honest: the note must read back as exactly what was asked.
+  const written = parseProperties(body);
+  if (written === null || canonical(written) !== canonical(expected)) throw new PropertyWriteError(relativePath);
+  if (body === note.body) return { version: note.version };
+  return updateNote(vaultDir, relativePath, body, note.version);
+}
+
+/**
+ * Sets a task's properties, only if the ones the user saw are unchanged, through the single writer.
+ * A new status is also dated at the end of the task's `history` list. A note that changed between
+ * the read and the write (a body edit landing in those milliseconds) is read again, once.
+ */
+export async function updateTask(vaultDir: string, relativePath: string, update: TaskUpdate, now = new Date()): Promise<{ version: string }> {
+  const unchecked = Object.keys(update.set).filter((key) => !(key in update.expect));
+  if (unchecked.length > 0) throw new UnexpectedChangeError(unchecked);
+  try {
+    return await attempt(vaultDir, relativePath, update, now);
+  } catch (error) {
+    if (!(error instanceof NoteConflictError)) throw error;
+    return attempt(vaultDir, relativePath, update, now);
+  }
+}

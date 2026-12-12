@@ -22,12 +22,13 @@ describe('getDeskData', () => {
   const activity = new Map([['2026-12-10', 30], ['2026-11-02', 6]]);
 
   it('counts notes, links, orphans and captured notes', () => {
-    expect(getDeskData(db, settings, { today, activity, drawers }).totals).toEqual({ notes: 6, links: 3, orphans: 3, capture: 1 });
+    expect(getDeskData(db, settings, { today, activity, drawers }).totals).toEqual({ notes: 15, links: 3, orphans: 12, capture: 1 });
   });
 
   it('reports drawers with their size and the most linked notes', () => {
     const data = getDeskData(db, settings, { today, activity, drawers });
-    expect(data.drawers[0]).toMatchObject({ label: 'Knowledge', key: 'K', notes: 3 });
+    expect(data.drawers[0]).toMatchObject({ label: 'Projects', key: 'P', notes: 9 });
+    expect(data.drawers[1]).toMatchObject({ label: 'Knowledge', key: 'K', notes: 3 });
     expect(data.hubs[0]).toMatchObject({ title: 'CQRS', count: 2 });
   });
 

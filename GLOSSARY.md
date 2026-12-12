@@ -38,6 +38,27 @@ _Avoid_: quick note, fleeting note
 The folder where quick captures and accepted **Drafts** land.
 _Avoid_: inbox (unless the user's own folder is called that)
 
+## Projects
+
+**Project**:
+A subfolder of the projects folder, shown as a **Board**; its **Project note** (named like the folder) holds its own settings.
+_Avoid_: workspace, space
+
+**Task**:
+A **Note** of a **Project** with a `status` property; its other properties are the user's own.
+_Avoid_: card (the shape a **Task** takes on the **Board**), ticket, issue, todo
+
+**Sub-task**:
+A **Task** whose `parent` property links to another **Task** of the same **Project**.
+
+**Board**:
+A **Project**'s **Tasks** in columns, one column per status.
+_Avoid_: kanban (the name of the view, not of the thing)
+
+**History**:
+The dated list of the statuses a **Task** went through, kept in its `history` property.
+_Avoid_: log, changelog
+
 ## Links
 
 **Link**:
