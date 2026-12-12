@@ -66,7 +66,7 @@ function PinnedHeader({ tab, pinned, messages }: PageParts) {
             <li
               key={status}
               className={count === 0 ? EMPTY_STATUS_COUNT : STATUS_COUNT}
-              style={statusInk(pinned.columns, status)}
+              style={{ borderColor: positionColor(pinned.columns, status) }}
             >
               {messages.pinned.field(status)} {count}
             </li>
@@ -75,12 +75,6 @@ function PinnedHeader({ tab, pinned, messages }: PageParts) {
       )}
     </header>
   );
-}
-
-/** A status count stamped in its status colour, the same as the edge of its tasks. */
-function statusInk(columns: string[], status: string) {
-  const color = positionColor(columns, status);
-  return { color, borderColor: color };
 }
 
 /** The view asked for; what to create when the folder holds no note; a word when it holds no task. */

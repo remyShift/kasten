@@ -30,13 +30,13 @@ export function TaskLine({ task, columns, children }: { task: PinnedTask; column
         {properties.length > 0 && (
           <FoldToggle title={task.title} open={open} controls={detailsId} onToggle={() => setOpen(!open)} />
         )}
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
+        <div className="min-w-0 flex-1 *:relative">
           {properties.length > 0 && <Chevron open={open} />}
-          <Link id={id} href={task.href} className="relative font-grotesk text-16 font-bold wrap-anywhere">
+          <Link id={id} href={task.href} className="font-grotesk text-16 font-bold wrap-anywhere">
             {task.title}
           </Link>
-          {children && <span className="relative">{children}</span>}
           <WebLinks task={task} properties={properties} />
+          {children}
         </div>
         <div className="relative">
           <StatusSelect
@@ -68,7 +68,7 @@ export function Undated({ label }: { label: string }) {
 
 /**
  * The button that folds the task, stretched over the whole row so a click anywhere on it unfolds;
- * the title, the links and the status sit above it and keep their own clicks.
+ * the title, the links, the status and what the list adds sit above it and keep their own clicks.
  */
 function FoldToggle(props: { title: string; open: boolean; controls: string; onToggle: () => void }) {
   const messages = useMessages();
@@ -89,7 +89,10 @@ function FoldToggle(props: { title: string; open: boolean; controls: string; onT
 function Chevron({ open }: { open: boolean }) {
   const turn = open ? 'rotate-90' : '';
   return (
-    <span aria-hidden="true" className={`-mr-1.5 inline-block text-13 text-muted transition-transform ${turn}`}>
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none mr-1.5 inline-block text-13 text-muted transition-transform ${turn}`}
+    >
       ▸
     </span>
   );
@@ -105,7 +108,7 @@ function WebLinks({ task, properties }: { task: PinnedTask; properties: string[]
       title={String(task.properties[key])}
       target="_blank"
       rel="noreferrer"
-      className="relative font-typewriter text-13"
+      className="ml-3 font-typewriter text-13"
     >
       {key} ↗
     </a>
