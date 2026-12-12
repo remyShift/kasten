@@ -24,7 +24,7 @@ function dailyNames(nameFormat: string, locale: string, today: Date): Map<string
   const key = `${locale}|${nameFormat}|${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
   let names = namesCache.get(key);
   if (!names) {
-    // A few formats are in use at once (the full path at the root, the name alone): keep a few, then start over.
+    // Each locale and format gets its table, for the current day: keep a few, then start over.
     if (namesCache.size >= 4) namesCache.clear();
     names = new Map();
     const end = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate());
@@ -37,19 +37,18 @@ function dailyNames(nameFormat: string, locale: string, today: Date): Map<string
 }
 
 /**
- * Daily notes, newest first: anywhere under the daily folder, or, with no folder to scope them,
- * only where the format puts them, so a dated note elsewhere in the vault is not taken for one.
+ * Daily notes, newest first, recognised by their name: anywhere under the daily folder, or, with no
+ * folder to scope them, only as deep as the format puts them, so a dated note filed in some folder is
+ * not taken for one. Folder names are not compared: they may be in another language than the config's.
  */
 export function findDailyNotes(paths: string[], settings: DailySettings, today = new Date()): { path: string; date: Date }[] {
+  const names = dailyNames(nameFormatOf(settings), settings.locale, today);
   const prefix = settings.folder ? `${settings.folder}/` : '';
-  const atRoot = !settings.folder;
-  const nameFormat = atRoot ? settings.pathFormat : (settings.pathFormat.split('/').pop() ?? settings.pathFormat);
-  const names = dailyNames(nameFormat, settings.locale, today);
+  const depth = settings.pathFormat.split('/').length;
   return paths
-    .filter((p) => p.startsWith(prefix))
+    .filter((p) => p.startsWith(prefix) && (settings.folder || p.split('/').length === depth))
     .map((path) => {
-      const key = atRoot ? path.replace(/\.md$/, '') : titleOf(path);
-      const date = names.get(key.normalize('NFC').toLowerCase());
+      const date = names.get(titleOf(path).normalize('NFC').toLowerCase());
       return date ? { path, date } : null;
     })
     .filter((d): d is { path: string; date: Date } => d !== null)
@@ -57,10 +56,16 @@ export function findDailyNotes(paths: string[], settings: DailySettings, today =
 }
 
 /**
- * Whether any note, wherever it sits, is named like a daily note: a sign its owner keeps dailies
- * even when none is where they are looked for (filed away from a vault-root setup, say).
+ * In a vault-root setup, whether any note, wherever it sits, is named like a daily note: a sign its
+ * owner keeps dailies even when none is as deep as the format says (filed away, say). A daily folder
+ * already says where dailies are, so with one this is always false.
  */
 export function hasDailyNamedNote(paths: string[], settings: DailySettings, today = new Date()): boolean {
-  const names = dailyNames(settings.pathFormat.split('/').pop() ?? settings.pathFormat, settings.locale, today);
+  if (settings.folder) return false;
+  const names = dailyNames(nameFormatOf(settings), settings.locale, today);
   return paths.some((path) => names.has(titleOf(path).normalize('NFC').toLowerCase()));
+}
+
+function nameFormatOf(settings: DailySettings): string {
+  return settings.pathFormat.split('/').pop() ?? settings.pathFormat;
 }

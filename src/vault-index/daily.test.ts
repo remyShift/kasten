@@ -22,13 +22,19 @@ describe('finding the daily notes', () => {
     expect(found.map((d) => d.path)).toEqual(['Journal/14-09-2026.md', 'Journal/2026/June/11-06-2026.md']);
   });
 
-  it('at the vault root, only takes notes sitting where the format puts them', () => {
+  it('at the vault root, only takes notes as deep as the format puts them', () => {
     const root: DailySettings = { folder: '', pathFormat: 'YYYY/MMMM/DD-MM-YYYY', locale: 'en' };
     const found = findDailyNotes(
       ['2026/June/11-06-2026.md', '2026/june/12-06-2026.md', 'Meetings/14-09-2026.md', '15-09-2026.md', '2026/July/notes.md'],
       root,
     );
     expect(found.map((d) => d.path)).toEqual(['2026/june/12-06-2026.md', '2026/June/11-06-2026.md']);
+  });
+
+  it('at the vault root, folder names do not have to be in the configured language', () => {
+    const root: DailySettings = { folder: '', pathFormat: 'YYYY/MMMM/DD-MM-YYYY', locale: 'fr' };
+    const found = findDailyNotes(['2026/December/11-12-2026.md', '2026/décembre/12-12-2026.md'], root);
+    expect(found.map((d) => d.path)).toEqual(['2026/décembre/12-12-2026.md', '2026/December/11-12-2026.md']);
   });
 
   it('a dated note elsewhere in the vault is not a daily note when dailies sit at the root', () => {
@@ -58,6 +64,10 @@ describe('a note named like a daily note', () => {
 
   it('is spotted anywhere in the vault, even where daily notes are not looked for', () => {
     expect(hasDailyNamedNote(['Archive/2025/2025-09-14.md', 'Knowledge/CQRS.md'], root)).toBe(true);
+  });
+
+  it('is only looked for in a vault-root setup, where a daily folder does not already say where dailies are', () => {
+    expect(hasDailyNamedNote(['Meetings/2026-03-14.md'], { folder: 'Journal', pathFormat: 'YYYY-MM-DD', locale: 'en' })).toBe(false);
   });
 
   it('is not spotted in a vault without one', () => {

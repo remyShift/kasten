@@ -4,8 +4,10 @@ import { TodaysDailyButton } from './TodaysDailyButton';
 
 interface Props {
   today: Date;
-  /** Null when the vault has no daily notes set up. */
-  /** `started`: some note in the vault is named like a daily, even outside where dailies are looked for. */
+  /**
+   * Null when the vault has no daily notes set up. `started`: today's or an earlier daily was found,
+   * or, in a vault-root setup, some note is named like one even where dailies are not looked for.
+   */
   daily: { exists: boolean; lastDate: Date | null; started: boolean; href: string } | null;
 }
 
