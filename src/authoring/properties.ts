@@ -1,3 +1,4 @@
+import { formatDate } from '@/shared/dates';
 import { parseProperties, type Properties, type PropertyValue } from '@/vault-index/frontmatter';
 import { NoteConflictError, readForEdit, updateNote } from './writer';
 
@@ -63,8 +64,10 @@ function yamlText(value: string): string {
   return ambiguous ? JSON.stringify(value) : value;
 }
 
-const yamlScalar = (value: PropertyValue): string =>
-  typeof value === 'string' ? yamlText(value) : Array.isArray(value) ? JSON.stringify(value) : String(value);
+function yamlScalar(value: PropertyValue): string {
+  if (typeof value === 'string') return yamlText(value);
+  return Array.isArray(value) ? JSON.stringify(value) : String(value);
+}
 
 function propertyLines(key: string, value: PropertyValue): string[] {
   if (!Array.isArray(value)) return [`${key}: ${yamlScalar(value)}`];
@@ -94,7 +97,7 @@ function splitLines(text: string): Line[] {
   return lines;
 }
 
-const join = (lines: Line[]) => lines.map((l) => l.text + l.eol).join('');
+const join = (lines: Line[]) => lines.map((line) => line.text + line.eol).join('');
 const DELIMITER = /^---[ \t]*$/;
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -110,25 +113,25 @@ interface Frontmatter {
 
 function frontmatterOf(text: string): Frontmatter {
   const lines = splitLines(text);
-  const end = lines.length > 0 && DELIMITER.test(lines[0].text) ? lines.findIndex((l, i) => i > 0 && DELIMITER.test(l.text)) : -1;
+  const end = lines.length > 0 && DELIMITER.test(lines[0].text) ? lines.findIndex((line, index) => index > 0 && DELIMITER.test(line.text)) : -1;
   const eol = lines[0]?.eol || '\n';
   return { lines, inner: end === -1 ? null : lines.slice(1, end), end, eol };
 }
 
 /** Where a property's lines are in the frontmatter: its key line and its continuation lines, or null. */
 function locate(inner: Line[], key: string): { start: number; stop: number } | null {
-  const k = escapeRegExp(key);
-  const keyLine = new RegExp(`^(?:${k}|"${k}"|'${k}')[ \\t]*:(\\s|$)`);
-  const start = inner.findIndex((l) => keyLine.test(l.text));
+  const escaped = escapeRegExp(key);
+  const keyLine = new RegExp(`^(?:${escaped}|"${escaped}"|'${escaped}')[ \\t]*:(\\s|$)`);
+  const start = inner.findIndex((line) => keyLine.test(line.text));
   if (start === -1) return null;
   let stop = start + 1;
   // Continuation lines are indented, or list items written at the left edge; blank lines and
   // comments belong to the value only when a continuation line follows them.
-  for (let i = start + 1; i < inner.length; i++) {
-    const text = inner[i].text;
+  for (let index = start + 1; index < inner.length; index++) {
+    const text = inner[index].text;
     if (text.trim() === '' || /^\s*#/.test(text)) continue;
     if (!/^(\s|-(\s|$))/.test(text)) break;
-    stop = i + 1;
+    stop = index + 1;
   }
   return { start, stop };
 }
@@ -151,12 +154,10 @@ export function setProperties(raw: string, changes: PropertyChanges): string {
   const inner = [...fm.inner];
   for (const [key, value] of Object.entries(changes)) {
     const found = locate(inner, key);
-    if (!found) {
-      if (value !== null) inner.push(...asLines(propertyLines(key, value), fm.eol));
-      continue;
-    }
-    const eol = inner[found.start].eol;
-    inner.splice(found.start, found.stop - found.start, ...(value === null ? [] : asLines(propertyLines(key, value), eol)));
+    const eol = found ? inner[found.start].eol : fm.eol;
+    const replacement = value === null ? [] : asLines(propertyLines(key, value), eol);
+    if (found) inner.splice(found.start, found.stop - found.start, ...replacement);
+    else inner.push(...replacement);
   }
   return rebuild(fm, inner);
 }
@@ -168,33 +169,41 @@ export function appendListItem(raw: string, key: string, item: PropertyValue): s
   if (!fm.inner || !found) return setProperties(raw, { [key]: [item] });
   const inner = [...fm.inner];
   const emptyValue = /:\s*(#.*)?$/.test(inner[found.start].text);
-  const items = inner.slice(found.start + 1, found.stop).filter((l) => /^\s*-(\s|$)/.test(l.text));
+  const items = inner.slice(found.start + 1, found.stop).filter((line) => /^\s*-(\s|$)/.test(line.text));
   if (emptyValue && items.length > 0) {
     const indent = /^(\s*)-/.exec(items[0].text)?.[1] ?? '  ';
     const last = inner[found.stop - 1];
     inner.splice(found.stop, 0, { text: `${indent}- ${yamlScalar(item)}`, eol: last.eol || fm.eol });
     return rebuild(fm, inner);
   }
-  const current = parseProperties(raw)?.[key];
-  const list = current === undefined ? [] : Array.isArray(current) ? current : [current];
-  return setProperties(raw, { [key]: [...list, item] });
+  return setProperties(raw, { [key]: [...asList(parseProperties(raw)?.[key]), item] });
 }
 
-const canonical = (properties: Properties) => JSON.stringify(Object.entries(properties).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
-const sameValue = (a: PropertyValue | null | undefined, b: PropertyValue | null | undefined) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const canonical = (properties: Properties) =>
+  JSON.stringify(Object.keys(properties).toSorted().map((key) => [key, properties[key]]));
+const sameValue = (actual: PropertyValue | null | undefined, expected: PropertyValue | null | undefined) =>
+  JSON.stringify(actual ?? null) === JSON.stringify(expected ?? null);
+
 /** A status as the board shows it: trimmed, a number as text. */
-const statusText = (value: PropertyValue | undefined) => (typeof value === 'number' ? String(value) : typeof value === 'string' ? value.trim() : '');
-const day = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-const asList = (value: PropertyValue | undefined): PropertyValue[] => (value === undefined ? [] : Array.isArray(value) ? value : [value]);
+function statusText(value: PropertyValue | undefined): string {
+  if (typeof value === 'number') return String(value);
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function asList(value: PropertyValue | undefined): PropertyValue[] {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value : [value];
+}
 
 export interface TaskUpdate {
   set: PropertyChanges;
   /** The values the user saw for the properties they change, one for each of them; null for one the note did not have. */
   expect: PropertyChanges;
+  /** When the change happens, to date a new status in `history`; now by default. */
+  at?: Date;
 }
 
-async function attempt(vaultDir: string, relativePath: string, update: TaskUpdate, now: Date): Promise<{ version: string }> {
+async function attempt(vaultDir: string, relativePath: string, update: Required<TaskUpdate>): Promise<{ version: string }> {
   const note = await readForEdit(vaultDir, relativePath);
   const current = parseProperties(note.body);
   if (current === null) throw new UnreadablePropertiesError(relativePath);
@@ -210,7 +219,7 @@ async function attempt(vaultDir: string, relativePath: string, update: TaskUpdat
   }
   const status = update.set.status;
   if (typeof status === 'string' && status.trim() !== statusText(current.status)) {
-    const entry = `${day(now)} ${status.trim()}`;
+    const entry = `${formatDate(update.at, 'YYYY-MM-DD')} ${status.trim()}`;
     body = appendListItem(body, 'history', entry);
     expected.history = [...asList(current.history), entry];
   }
@@ -227,13 +236,14 @@ async function attempt(vaultDir: string, relativePath: string, update: TaskUpdat
  * A new status is also dated at the end of the task's `history` list. A note that changed between
  * the read and the write (a body edit landing in those milliseconds) is read again, once.
  */
-export async function updateTask(vaultDir: string, relativePath: string, update: TaskUpdate, now = new Date()): Promise<{ version: string }> {
+export async function updateTask(vaultDir: string, relativePath: string, update: TaskUpdate): Promise<{ version: string }> {
   const unchecked = Object.keys(update.set).filter((key) => !(key in update.expect));
   if (unchecked.length > 0) throw new UnexpectedChangeError(unchecked);
+  const dated = { ...update, at: update.at ?? new Date() };
   try {
-    return await attempt(vaultDir, relativePath, update, now);
+    return await attempt(vaultDir, relativePath, dated);
   } catch (error) {
     if (!(error instanceof NoteConflictError)) throw error;
-    return attempt(vaultDir, relativePath, update, now);
+    return attempt(vaultDir, relativePath, dated);
   }
 }

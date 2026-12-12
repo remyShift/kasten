@@ -611,11 +611,6 @@
       "count": 1
     }
   },
-  "src/settings/settings.ts": {
-    "id-length": {
-      "count": 2
-    }
-  },
   "src/settings/user-config.ts": {
     "id-length": {
       "count": 1

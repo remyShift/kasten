@@ -6,23 +6,27 @@ import { findProjectsFolder } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
 import { refreshAfterWrite } from '../refresh-after-write';
 
+const MAX_TEXT_LENGTH = 10_000;
+const MAX_LIST_ITEMS = 500;
+const MAX_CHANGED_PROPERTIES = 50;
+
 /** Text YAML can hold as written: no control character but line breaks and tabs, no lone surrogate. */
 const text = z
   .string()
-  .max(10_000)
-  .refine((s) => !/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(s) && !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(s));
+  .max(MAX_TEXT_LENGTH)
+  .refine((candidate) => !/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(candidate) && !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(candidate));
 const scalar = z.union([text, z.number().finite(), z.boolean()]);
-const value = z.union([scalar, z.array(scalar).max(500), z.null()]);
+const value = z.union([scalar, z.array(scalar).max(MAX_LIST_ITEMS), z.null()]);
 /** A property name YAML reads back as written: starts with a letter or `_`, no colon, no trailing space. */
 const key = z.string().regex(/^[\p{L}_](?:[\p{L}\p{N} _.-]{0,98}[\p{L}\p{N}_.-])?$/u);
-const changes = z.record(key, value).refine((c) => Object.keys(c).length <= 50);
+const changes = z.record(key, value).refine((changed) => Object.keys(changed).length <= MAX_CHANGED_PROPERTIES);
 const bodySchema = z.object({ path: z.string().min(1), set: changes, expect: changes });
 
 /** A note inside a project, the project note included; not a loose note of the projects folder. */
 function isInProject(path: string, projects: string): boolean {
   const segments = vaultSegments(path);
   if (!segments || !path.startsWith(`${projects}/`)) return false;
-  return path.slice(projects.length + 1).split('/').length >= 2;
+  return path.slice(projects.length + 1).includes('/');
 }
 
 /** Sets a task's properties, only if those the user saw are unchanged (ADR 0010). */

@@ -62,14 +62,14 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     vaultDir,
     owner: user.owner,
     locale: user.locale,
-    drawers: user.drawers === 'auto' ? 'auto' : user.drawers.map((d) => ({ ...d, folder: folder(d.folder) })),
+    drawers: user.drawers === 'auto' ? 'auto' : user.drawers.map((drawer) => ({ ...drawer, folder: folder(drawer.folder) })),
     exclude,
     daily: dailyFormat ? { folder: dailyFolder, pathFormat: dailyFormat, locale: user.locale } : null,
     dailyTemplate: obsidian.daily?.template ?? null,
     captureFolder: folder(user.captureFolder ?? obsidian.newNoteFolder ?? ''),
     captureTemplate,
     templateFormats: obsidian.templateFormats,
-    shelves: user.shelves.map((s) => ({ ...s, folder: folder(s.folder) })),
+    shelves: user.shelves.map((shelf) => ({ ...shelf, folder: folder(shelf.folder) })),
     activity: user.activity,
     semanticSearch: user.semanticSearch ?? null,
     strictLineBreaks: obsidian.strictLineBreaks,
@@ -81,7 +81,7 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     },
     projects: {
       folder: user.projects.folder ? folder(user.projects.folder) || null : null,
-      columns: user.projects.columns?.map((c) => c.trim()).filter(Boolean) ?? null,
+      columns: user.projects.columns?.map((column) => column.trim()).filter(Boolean) ?? null,
     },
   };
 }
