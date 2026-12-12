@@ -1,10 +1,95 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import eslintComments from "@eslint-community/eslint-plugin-eslint-comments/configs";
+import sonarjs from "eslint-plugin-sonarjs";
+
+// Clean code rules, ADR 0011. Code written before them is frozen in
+// eslint-suppressions.json, so a rule only stops new violations.
+
+const TEST_AND_TOOLING_FILES = [
+  "**/*.test.ts",
+  "**/*.test.tsx",
+  "e2e/**",
+  "test/**",
+  "**/*.config.*",
+];
+
+const FLAG_ARGUMENT_MESSAGE =
+  "Flag argument: the function does two things, split it into two functions with explicit names.";
+const MUTATING_SORT_MESSAGE =
+  "sort() and reverse() mutate the array in place: use toSorted() or toReversed().";
+
+const cleanCodeRules = {
+  "max-lines-per-function": ["error", { max: 40, skipBlankLines: true, skipComments: true }],
+  "max-params": ["error", 3],
+  "max-depth": ["error", 2],
+  "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }],
+  "no-nested-ternary": "error",
+  "sonarjs/cognitive-complexity": ["error", 15],
+
+  "id-length": ["error", { min: 2, exceptions: ["_"], properties: "never" }],
+  "id-denylist": ["error", "data", "info", "manager", "helper", "util", "utils", "tmp", "temp", "obj"],
+
+  "@typescript-eslint/no-magic-numbers": [
+    "error",
+    {
+      ignore: [-1, 0, 1, 100],
+      ignoreArrayIndexes: true,
+      ignoreDefaultValues: true,
+      ignoreClassFieldInitialValues: true,
+      ignoreEnums: true,
+      ignoreNumericLiteralTypes: true,
+      ignoreReadonlyClassProperties: true,
+      ignoreTypeIndexes: true,
+    },
+  ],
+  "sonarjs/no-duplicate-string": "error",
+  "sonarjs/no-identical-functions": "error",
+
+  "@typescript-eslint/no-unused-vars": "error",
+  "sonarjs/no-dead-store": "error",
+  "sonarjs/no-commented-code": "error",
+
+  "no-param-reassign": ["error", { props: true }],
+  "no-new-wrappers": "error",
+  "no-restricted-syntax": [
+    "error",
+    {
+      selector: ":function > Identifier.params[typeAnnotation.typeAnnotation.type='TSBooleanKeyword']",
+      message: FLAG_ARGUMENT_MESSAGE,
+    },
+    {
+      selector: ":function > AssignmentPattern.params[right.raw=/^(true|false)$/]",
+      message: FLAG_ARGUMENT_MESSAGE,
+    },
+    {
+      selector: "CallExpression[callee.property.name=/^(sort|reverse)$/]",
+      message: MUTATING_SORT_MESSAGE,
+    },
+  ],
+
+  "@eslint-community/eslint-comments/require-description": "error",
+};
 
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  eslintComments.recommended,
+  {
+    linterOptions: { reportUnusedDisableDirectives: "error" },
+    plugins: { sonarjs },
+    rules: cleanCodeRules,
+  },
+  {
+    files: TEST_AND_TOOLING_FILES,
+    rules: {
+      "max-lines-per-function": "off",
+      "max-lines": "off",
+      "@typescript-eslint/no-magic-numbers": "off",
+      "sonarjs/no-duplicate-string": "off",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
@@ -12,6 +97,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent worktrees are full copies of the repository, linted in their own checkout.
+    ".claude/worktrees/**",
   ]),
 ]);
 
