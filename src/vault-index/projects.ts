@@ -136,7 +136,10 @@ export function projectBoard(db: Database.Database, settings: VaultSettings, fol
   if (!root) return null;
   const found = summaries(db, root).find((p) => p.summary.folder === folder);
   if (!found) return null;
-  const { summary, rows } = found;
+  return boardOf(db, settings, found.summary, found.rows);
+}
+
+function boardOf(db: Database.Database, settings: VaultSettings, summary: ProjectSummary, rows: NoteRow[]): ProjectBoard {
 
   const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
   const parsed = rows.map((r) => ({ ...r, props: JSON.parse(r.properties) as Properties }));
@@ -174,4 +177,18 @@ export function projectBoard(db: Database.Database, settings: VaultSettings, fol
   for (const t of tasks) if (!columns.includes(t.status)) columns.push(t.status);
 
   return { project: summary, columns, tasks };
+}
+
+/**
+ * Any folder of the vault read as a project (ADR 0011): a pinned project may live outside the
+ * projects folder. Its project note is `<folder>/<name>.md`; null when the folder holds no note.
+ */
+export function folderBoard(db: Database.Database, settings: VaultSettings, folder: string): ProjectBoard | null {
+  const rows = notesUnder(db, folder);
+  if (rows.length === 0) return null;
+  const name = folder.split('/').pop() ?? folder;
+  const notePath = `${folder}/${name}.md`;
+  const note = rows.some((r) => r.path === notePath) ? notePath : null;
+  const tasks = rows.filter((r) => r.path !== note && statusOf(JSON.parse(r.properties)) !== null).length;
+  return boardOf(db, settings, { name, folder, note, tasks }, rows);
 }

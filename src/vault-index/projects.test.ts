@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { indexVault } from '@/testing/temp-vault';
-import { defaultColumns, findProjectsFolder, listProjects, projectBoard, projectsFolderName } from './projects';
+import { defaultColumns, findProjectsFolder, folderBoard, listProjects, projectBoard, projectsFolderName } from './projects';
 
 const task = (status: string, extra = '') => `---\nstatus: ${status}\n${extra}---\nBody`;
 
@@ -131,5 +131,44 @@ describe('a project board', () => {
       const vault = await indexVault({ 'Projects/Site/A.md': task('Blocked'), 'Projects/Site/B.md': task('To do'), 'Projects/Site/C.md': task('Waiting') });
       expect(projectBoard(vault.db, vault.settings, 'Projects/Site')?.columns).toEqual(['To do', 'In progress', 'Done', 'Blocked', 'Waiting']);
     });
+  });
+});
+
+describe('any folder read as a project (ADR 0011)', () => {
+  it('reads a folder outside the projects folder as a project: its note, its tasks at any depth, its columns', async () => {
+    const vault = await indexVault({
+      'Projects/Site/Plan.md': task('Todo'),
+      'Routines/Offers/Offers.md': '---\ncolumns:\n  - Found\n  - Applied\n---\nThe offers.',
+      'Routines/Offers/Acme.md': task('Found', 'company: Acme\n'),
+      'Routines/Offers/2026/Globex.md': task('Applied'),
+      'Routines/Offers/Readme.md': 'a doc, not a task',
+    });
+    const board = folderBoard(vault.db, vault.settings, 'Routines/Offers');
+    expect(board?.project).toEqual({ name: 'Offers', folder: 'Routines/Offers', note: 'Routines/Offers/Offers.md', tasks: 2 });
+    expect(board?.columns).toEqual(['Found', 'Applied']);
+    expect(board?.tasks.map((t) => [t.path, t.status])).toEqual([
+      ['Routines/Offers/Acme.md', 'Found'],
+      ['Routines/Offers/2026/Globex.md', 'Applied'],
+    ]);
+  });
+
+  it('gives a project of the projects folder the same board as the projects page', async () => {
+    const vault = await indexVault({
+      'Projects/Site/Site.md': 'the project note',
+      'Projects/Site/Ship.md': task('In progress'),
+      'Projects/Site/Docs.md': task('To do', 'parent: "[[Ship]]"\n'),
+    });
+    expect(folderBoard(vault.db, vault.settings, 'Projects/Site')).toEqual(projectBoard(vault.db, vault.settings, 'Projects/Site'));
+  });
+
+  it('is null for a folder that holds no note, even one whose name starts the same', async () => {
+    const vault = await indexVault({ 'Routines/Offers 2/Acme.md': task('Found'), 'Inbox/Idea.md': 'x' });
+    expect(folderBoard(vault.db, vault.settings, 'Routines/Offers')).toBeNull();
+    expect(folderBoard(vault.db, vault.settings, 'Nowhere')).toBeNull();
+  });
+
+  it('is an empty board for a folder of notes without a status', async () => {
+    const vault = await indexVault({ 'Reading/Reading.md': 'the list', 'Reading/Notes.md': 'x' });
+    expect(folderBoard(vault.db, vault.settings, 'Reading')).toMatchObject({ project: { tasks: 0 }, tasks: [], columns: ['To do', 'In progress', 'Done'] });
   });
 });
