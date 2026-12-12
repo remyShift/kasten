@@ -18,7 +18,7 @@ cp config.example.json ~/.config/kasten/config.json   # then edit vaultDir and t
 pnpm dev
 ```
 
-`KASTEN_CONFIG` overrides the config path, `KASTEN_CACHE_DIR` the index location (default `~/.cache/kasten`), `KASTEN_DATA_DIR` where the archivist's history is kept (default `~/.local/share/kasten`).
+`KASTEN_CONFIG` overrides the config path, `KASTEN_CACHE_DIR` the index location (default `~/.cache/kasten`), `KASTEN_DATA_DIR` where the archivist's history is kept (default `~/.local/share/kasten`). `KASTEN_TODAY` (`YYYY-MM-DD`) sets the day a project's timeline is drawn around instead of today; the e2e suite sets it so the timeline of its fixture vault stays the same as time passes.
 
 ## Configuration
 
