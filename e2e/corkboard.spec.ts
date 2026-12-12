@@ -1,6 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
-const card = (page: import('@playwright/test').Page, title: string) => page.getByRole('group', { name: /^Liège centré sur/ }).getByRole('link', { name: new RegExp(`^${title}, `) });
+const card = (page: Page, title: string) => page.getByRole('group', { name: /^Liège centré sur/ }).getByRole('link', { name: new RegExp(`^${title}, `) });
+/** Waits until React owns the card, so clicks reach the board's handlers instead of following the plain link. */
+const hydrated = (link: Locator) =>
+  expect.poll(() => link.evaluate((element) => Object.keys(element).some((key) => key.startsWith('__reactProps')))).toBe(true);
 
 test('the corkboard opens on the most cited note, recentres on a neighbour and goes one link further', async ({ page }) => {
   await page.goto('/');
@@ -26,15 +29,15 @@ test('the corkboard opens on the most cited note, recentres on a neighbour and g
 
 test('the keyboard recentres, a double click and the centre ticket open the note, and a note leads back to the board', async ({ page }) => {
   await page.goto('/corkboard/Knowledge/Architecture/CQRS');
+  await hydrated(card(page, 'Blind spots'));
   await card(page, 'Blind spots').focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/corkboard/Knowledge/Blind%20spots');
 
-  // Before hydration a double click is two plain link clicks that recentre: retry until the board handles it.
-  await expect(async () => {
-    await card(page, 'CQRS').dblclick();
-    await expect(page).toHaveURL('/notes/Knowledge/Architecture/CQRS', { timeout: 1500 });
-  }).toPass();
+  // One double click, waited on: a retry would restart a navigation a slow dev server is still
+  // compiling, which kept CI on this board until the test timed out.
+  await card(page, 'CQRS').dblclick();
+  await expect(page).toHaveURL('/notes/Knowledge/Architecture/CQRS', { timeout: 15_000 });
   await expect(page.getByRole('heading', { level: 1, name: 'CQRS' })).toBeVisible();
 
   await page.goto('/corkboard/Knowledge/Architecture/Repository');
@@ -51,16 +54,57 @@ test('a note without links has an empty board', async ({ page }) => {
 });
 
 test('a slow double click, as the OS allows, opens the note without recentring first', async ({ page }) => {
-  await page.goto('/corkboard/Knowledge/Architecture/CQRS');
-  const repository = card(page, 'Repository');
-  // Wait until React owns the card, so the clicks reach the board's handlers.
-  await expect.poll(() => repository.evaluate((el) => Object.keys(el).some((k) => k.startsWith('__reactProps')))).toBe(true);
-  const visited: string[] = [];
-  page.on('framenavigated', (frame) => visited.push(frame.url()));
+  const recentres = recentresTo(page, '/corkboard/Knowledge/Architecture/Repository');
+  await pausedOn(page, 'Repository');
 
-  await repository.click();
-  await page.waitForTimeout(300);
-  await repository.click({ clickCount: 2 });
-  await expect(page).toHaveURL('/notes/Knowledge/Architecture/Repository');
-  expect(visited.filter((url) => url.includes('/corkboard/'))).toEqual([]);
+  // The second press, counted as a double click, comes 499 ms after the first: the longest double
+  // click an OS reports. The page's clock stands still in between, whatever the runner's speed.
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.clock.runFor(499);
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await page.clock.resume();
+  await expect(page).toHaveURL('/notes/Knowledge/Architecture/Repository', { timeout: 15_000 });
+  expect(recentres).toEqual([]);
 });
+
+test('a single click recentres once no double click can follow it', async ({ page }) => {
+  const recentres = recentresTo(page, '/corkboard/Knowledge/Architecture/Repository');
+  await pausedOn(page, 'Repository');
+
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.clock.runFor(499);
+  expect(recentres).toEqual([]);
+  await page.clock.runFor(1);
+  await expect.poll(() => recentres.length).toBe(1);
+  await page.clock.resume();
+  await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/Repository');
+});
+
+/**
+ * The requests a recentre on this board sends, from now on. A recentre asks the server for the
+ * board even when a navigation to the note replaces it before it shows, which the URL alone would
+ * miss. Prefetches, which only a production server makes, are left out.
+ */
+function recentresTo(page: Page, pathname: string): string[] {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === pathname && !request.headers()['next-router-prefetch']) requests.push(request.url());
+  });
+  return requests;
+}
+
+/**
+ * The CQRS board, hydrated, the mouse over a card and the page's clock paused, so the test decides
+ * when the board's timers run. The clock is installed before the page loads, as Playwright advises.
+ */
+async function pausedOn(page: Page, title: string): Promise<void> {
+  await page.clock.install();
+  await page.goto('/corkboard/Knowledge/Architecture/CQRS');
+  const target = card(page, title);
+  await hydrated(target);
+  await target.hover();
+  await page.clock.pauseAt(Date.now() + 1000);
+}
