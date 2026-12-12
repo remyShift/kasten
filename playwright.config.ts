@@ -23,6 +23,8 @@ export default defineConfig({
       KASTEN_CONFIG: '.cache-e2e/config.json',
       KASTEN_CACHE_DIR: '.cache-e2e/cache',
       KASTEN_DATA_DIR: '.cache-e2e/data',
+      // The day the timeline is drawn around, so the fixture's dates stay within its reach as time passes.
+      KASTEN_TODAY: '2026-12-12',
       // Absolute: the fake claude runs from an empty temporary folder.
       FAKE_CLAUDE_PID_FILE: resolve('.cache-e2e/fake-claude.pids'),
     },

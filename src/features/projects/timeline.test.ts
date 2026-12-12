@@ -115,6 +115,14 @@ describe('the timeline', () => {
     ]);
   });
 
+  it('still runs around today when every dated task is beyond its reach, so the project is not taken for one without dates', () => {
+    const view = timelineView([task('Typo', { start: '2062-12-01' })], dates, today);
+    expect(view.rows).toEqual([]);
+    expect(view.farOff.map((far) => far.title)).toEqual(['Typo']);
+    expect(view.days).toBeGreaterThan(0);
+    expect(view.today).toBe(7);
+  });
+
   it('is empty when no task has a date', () => {
     const view = timelineView([task('None', {})], dates, today);
     expect(view.rows).toEqual([]);
