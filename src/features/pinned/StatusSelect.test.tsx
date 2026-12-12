@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { StatusSelect } from './StatusSelect';
 
@@ -84,4 +85,34 @@ describe('StatusSelect', () => {
     expect(select.value).toBe('Found');
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  describe('after the page refreshes', () => {
+    const rerendered = (rerender: (ui: ReactElement) => void, status: string) =>
+      rerender(<StatusSelect path="Jobs/Acme.md" title="Acme" status={status} rawStatus={status} columns={COLUMNS} />);
+
+    it('expects the status the refreshed page brings', async () => {
+      fetchMock.mockReturnValueOnce(answer(200)).mockReturnValueOnce(answer(200));
+      const { rerender } = renderSelect();
+      const select = screen.getByRole('combobox', { name: 'Statut de Acme' });
+      const user = userEvent.setup();
+      await user.selectOptions(select, 'Applied');
+      rerendered(rerender, 'Applied');
+      await user.selectOptions(select, 'Interview');
+      expect(sent(1)).toEqual({ path: 'Jobs/Acme.md', set: { status: 'Interview' }, expect: { status: 'Applied' } });
+    });
+
+    it('keeps the status found on disk when the refresh still brings the old one, then follows a newer one', async () => {
+      fetchMock.mockReturnValueOnce(answer(409, { properties: { status: 'Rejected' } }));
+      const { rerender } = renderSelect();
+      const select = screen.getByRole('combobox', { name: 'Statut de Acme' }) as HTMLSelectElement;
+      await userEvent.setup().selectOptions(select, 'Applied');
+      // The index has not seen the change on disk yet: the page still says Found.
+      rerendered(rerender, 'Found');
+      expect(select.value).toBe('Rejected');
+      expect(screen.getByRole('alert').textContent).toContain('« Rejected »');
+      rerendered(rerender, 'Interview');
+      expect(select.value).toBe('Interview');
+    });
+  });
 });
+

@@ -48,6 +48,7 @@ Primitives sit in the components layer: any utility on the same element wins ove
 | `btn`, `btn-primary`, `btn-sm`, `btn-lg` | Outline button, the orange one, sizes 36 and 42px | Every button or button-like link |
 | `line-input` | Text written on the paper's line | The question fields |
 | `field` | Boxed form field | Titles and texts of forms |
+| `dotted-rows` | A dotted rule under each child | Stacked lists: the registers' lists, a pinned project's days (`*:last:border-b-0` drops the last rule) |
 | `ref-link` | A note link in a stacked list, coloured left edge | Backlinks, sources, neighbours (list with `*:-mt-px`) |
 | `dialog` | Modal `<dialog>` over a dimmed desk | Search, capture; set the top margin (`mt-[12vh]`) |
 | `bg-ticks` (utility) | One tick per unit in the current colour | Counts drawn as ticks |

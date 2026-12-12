@@ -274,6 +274,17 @@ describe('pinned projects', () => {
     await expect(loadSettings(setup({ config: { projects: { pinned: [{ ...tab, view: 'board' }] } } }))).rejects.toThrow(/view/);
     await expect(loadSettings(setup({ config: { projects: { pinned: [{ label: 'Jobs', folder: '/' }] } } }))).rejects.toThrow(/folder/);
   });
+
+  it('refuses a folder the index never reads: hidden, or with `.` or `..` segments', async () => {
+    for (const folder of ['.private/Offers', 'Notes/.hidden', 'Real/../Real/Offers', 'Real/./Offers', 'A//B']) {
+      await expect(loadSettings(setup({ config: { projects: { pinned: [{ label: 'Jobs', folder }] } } })), folder).rejects.toThrow(/folder/);
+    }
+  });
+
+  it('writes the folder composed (NFC), as the index writes paths', async () => {
+    const config = { projects: { pinned: [{ label: 'Jobs', folder: 'Candidatures/Repérées'.normalize('NFD') }] } };
+    expect((await loadSettings(setup({ config }))).projects.pinned[0].folder).toBe('Candidatures/Repérées'.normalize('NFC'));
+  });
 });
 
 describe('semantic search', () => {

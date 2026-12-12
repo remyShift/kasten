@@ -48,13 +48,17 @@ export function TaskLine({ task, columns, children }: { task: PinnedTask; column
   );
 }
 
-/** The mark of a day read from the note's last change, since its status moved outside the app. */
-export function Undated() {
+/**
+ * The mark of a day read from the note's last change: an arrival without any history, or a status
+ * that moved outside the app.
+ */
+export function Undated({ arrival = false }: { arrival?: boolean }) {
   const t = useMessages();
+  const label = arrival ? t.pinned.undatedArrival : t.pinned.undated;
   return (
-    <span title={t.pinned.undated} className="ml-1.5 text-13 text-muted">
+    <span title={label} className="ml-1.5 text-13 text-muted">
       <span aria-hidden="true">≈</span>
-      <span className="sr-only">{t.pinned.undated}</span>
+      <span className="sr-only">{label}</span>
     </span>
   );
 }

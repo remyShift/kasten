@@ -28,7 +28,7 @@ export function FollowUpsView({
       {followUps.length === 0 ? (
         <p className="card px-5 py-4">{t.pinned.noFollowUps}</p>
       ) : (
-        <ul className="card px-4 *:border-b *:border-dotted *:border-line *:last:border-b-0">
+        <ul className="card dotted-rows px-4 *:last:border-b-0">
           {followUps.map((f) => (
             <TaskLine key={f.task.path} task={f.task} columns={columns}>
               <p className="mt-0.5 text-14 text-stamp">

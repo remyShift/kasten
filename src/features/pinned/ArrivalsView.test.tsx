@@ -45,7 +45,8 @@ describe('ArrivalsView', () => {
     expect(within(acme).getByRole('combobox', { name: 'Statut de Acme' })).toBeTruthy();
     expect(within(acme).getByRole('link', { name: 'https://example.com/acme' }).getAttribute('href')).toBe('https://example.com/acme');
     expect(acme.textContent).toContain('location : Remote');
-    expect(within(screen.getByRole('listitem', { name: 'Initech' })).getByTitle(/hors de Kasten/)).toBeTruthy();
+    expect(within(screen.getByRole('listitem', { name: 'Initech' })).getByTitle('arrivée datée par la dernière modification de la fiche, faute d’historique')).toBeTruthy();
+    expect(within(screen.getByRole('listitem', { name: 'Acme' })).queryByTitle(/modification/)).toBeNull();
   });
 
   it('filters by status, then by the value of a property chosen among the tasks', async () => {
@@ -69,6 +70,40 @@ describe('ArrivalsView', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Propriété' }), 'link');
     expect((screen.getByRole('combobox', { name: 'Valeur' }) as HTMLSelectElement).value).toBe('');
     expect(titles()).toEqual(['Globex', 'Initech']);
+  });
+
+  it('drops a filter the refreshed data no longer offers, rather than hide every task', async () => {
+    const ghosted = [task('Acme', { status: 'Ghosted', location: 'Remote', history: ['2026-12-08 Ghosted'] }), task('Globex', { status: 'Found', location: 'Lyon' })];
+    const { rerender } = render(
+      <I18nProvider language="fr">
+        <ArrivalsView tasks={ghosted} columns={['Found', 'Rejected', 'Ghosted']} today="2026-12-12" />
+      </I18nProvider>,
+    );
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Statut' }), 'Ghosted');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Propriété' }), 'location');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Valeur' }), 'Remote');
+    expect(titles()).toEqual(['Acme']);
+
+    // Acme moved to Rejected and lost its location: the page refreshes with data that has neither.
+    const refreshed = [task('Acme', { status: 'Rejected', history: ['2026-12-08 Ghosted', '2026-12-12 Rejected'] }), task('Globex', { status: 'Found', location: 'Lyon' })];
+    rerender(
+      <I18nProvider language="fr">
+        <ArrivalsView tasks={refreshed} columns={['Found', 'Rejected']} today="2026-12-12" />
+      </I18nProvider>,
+    );
+    expect((screen.getByRole('combobox', { name: 'Statut' }) as HTMLSelectElement).value).toBe('');
+    expect(titles()).toEqual(['Globex', 'Acme']);
+    expect(screen.getByText('2 tâches')).toBeTruthy();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Propriété' }), 'location');
+    rerender(
+      <I18nProvider language="fr">
+        <ArrivalsView tasks={[task('Globex', { status: 'Found' })]} columns={['Found', 'Rejected']} today="2026-12-12" />
+      </I18nProvider>,
+    );
+    expect((screen.getByRole('combobox', { name: 'Propriété' }) as HTMLSelectElement).value).toBe('');
+    expect(screen.queryByRole('combobox', { name: 'Valeur' })).toBeNull();
   });
 
   it('speaks English when the interface does', () => {

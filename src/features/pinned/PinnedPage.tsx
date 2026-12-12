@@ -20,7 +20,7 @@ function Missing({ tab, data, t }: { tab: PinnedTab; data: PinnedData; t: Messag
       <h2 className="font-grotesk text-22 font-bold">{t.pinned.missingTitle}</h2>
       <p className="mt-2.5">{t.pinned.missing(tab.folder)}</p>
       <pre className="mt-2.5 font-code text-13 leading-code">{`---\nstatus: ${data.columns[0]}\n---`}</pre>
-      <p className="mt-2.5">{t.pinned.missingColumns(data.expectedNote)}</p>
+      <p className="mt-2.5">{t.pinned.missingColumns(data.expectedNote, data.columns)}</p>
     </section>
   );
 }

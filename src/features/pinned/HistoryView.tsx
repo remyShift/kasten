@@ -15,7 +15,7 @@ export function HistoryView({ tasks, today, t }: { tasks: PinnedTask[]; today: s
       {days.map((day) => (
         <section key={day.day} aria-label={dayLabel(day.day, today, t)}>
           <h2 className="font-grotesk text-18 font-bold first-letter:uppercase">{dayLabel(day.day, today, t)}</h2>
-          <ul className="card mt-2 px-4 py-1.5 *:border-b *:border-dotted *:border-line *:last:border-b-0">
+          <ul className="card dotted-rows mt-2 px-4 py-1.5 *:last:border-b-0">
             {day.entries.map((entry, i) => (
               <li key={`${entry.path}-${i}`} className="py-1.5">
                 <span className="font-grotesk font-bold">{t.pinned.field(entry.status)}</span>{' '}

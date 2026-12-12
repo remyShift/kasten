@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { vaultSegments } from '@/shared/vault-path';
 
 const drawerSchema = z.object({
   label: z.string().min(1),
@@ -29,9 +30,10 @@ export const PINNED_VIEWS = ['arrivals', 'history', 'followUps'] as const;
 const pinnedSchema = z
   .object({
     label: z.string().trim().min(1),
-    folder: z
-      .string()
-      .refine((f) => f.trim().replace(/^\/+|\/+$/g, '') !== '', { message: 'folder names no folder of the vault' }),
+    /** A folder the index reads: not hidden, no `.` or `..` segment. */
+    folder: z.string().refine((f) => vaultSegments(f.trim().replace(/^\/+|\/+$/g, '')) !== null, {
+      message: 'folder names no folder the vault index reads (empty, hidden, or with a . or .. segment)',
+    }),
     /** The view the tab opens on. */
     view: z.enum(PINNED_VIEWS).default('arrivals'),
     /** Days a task may stay in a status before it is due for a follow-up, by status. */

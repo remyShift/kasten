@@ -93,7 +93,8 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     projects: {
       folder: user.projects.folder ? folder(user.projects.folder) || null : null,
       columns: user.projects.columns?.map((c) => c.trim()).filter(Boolean) ?? null,
-      pinned: user.projects.pinned.map((p) => ({ ...p, folder: folder(p.folder) })),
+      // Composed (NFC), as the index writes paths: a folder typed or pasted decomposed still matches.
+      pinned: user.projects.pinned.map((p) => ({ ...p, folder: folder(p.folder).normalize('NFC') })),
     },
   };
 }

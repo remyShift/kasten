@@ -61,7 +61,8 @@ test('a pinned folder with no note yet says what to create, and an unknown tab i
   await expect(page.getByRole('heading', { level: 1, name: 'Reading list' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: 'Rien à suivre ici… pour l’instant.' })).toBeVisible();
   await expect(page.getByText('Le dossier Reading n’a encore aucune fiche.', { exact: false })).toBeVisible();
-  await expect(page.getByText('Reading/Reading.md', { exact: false })).toBeVisible();
+  // The e2e vault's names are English and its config sets no columns: a new board gets the defaults.
+  await expect(page.getByText('Reading/Reading.md', { exact: false })).toContainText('sans elle : To do, In progress, Done.');
 
   const response = await page.goto('/pinned/nope');
   expect(response?.status()).toBe(404);

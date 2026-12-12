@@ -44,8 +44,6 @@ const LEDGER = [
 ].join(' ');
 /** A bar of a ledger, drawn to scale by its inline width. */
 const BAR = 'block h-2.5 bg-stamp';
-/** Stacked rows of a list, ruled with dots. */
-const DOTTED_ROWS = '*:border-b *:border-dotted *:border-line';
 
 function Card({ title, caption, className, small, children }: { title: string; caption?: string; className?: string; small?: boolean; children: ReactNode }) {
   const id = useId();
@@ -110,7 +108,7 @@ function NoteList({ list, t }: { list: { total: number; notes: NoteRef[] }; t: M
   if (list.total === 0) return <p className="mt-2.5 text-muted">{t.registers.none}</p>;
   return (
     <>
-      <ul className={`mt-2.5 *:py-1.25 *:text-14 *:wrap-anywhere ${DOTTED_ROWS}`}>
+      <ul className="mt-2.5 *:py-1.25 *:text-14 *:wrap-anywhere dotted-rows">
         {list.notes.map((n) => (
           <li key={n.path}>
             <Link href={noteHref(n.path)}>{n.title}</Link>
@@ -249,7 +247,7 @@ export async function RegistersPage() {
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] items-start gap-7">
         <Card title={t.registers.linksState} small>
-          <dl className={`mt-2.5 text-15 *:flex *:justify-between *:gap-3 *:py-1.75 ${DOTTED_ROWS} [&_dd]:text-right [&_dd]:font-bold [&_dt]:min-w-0`}>
+          <dl className="mt-2.5 text-15 *:flex *:justify-between *:gap-3 *:py-1.75 dotted-rows [&_dd]:text-right [&_dd]:font-bold [&_dt]:min-w-0">
             <div>
               <dt>{t.registers.linksPerNote}</dt>
               <dd>{number(totals.notes === 0 ? 0 : totals.links / totals.notes, { maximumFractionDigits: 1 })}</dd>
@@ -270,7 +268,7 @@ export async function RegistersPage() {
         </Card>
 
         <Card title={t.registers.records} small>
-          <dl className={`mt-2.5 text-15 *:py-1.75 ${DOTTED_ROWS} [&_dd]:mt-0.5 [&_dd]:font-bold [&_dt]:text-13 [&_dt]:text-muted`}>
+          <dl className="mt-2.5 text-15 *:py-1.75 dotted-rows [&_dd]:mt-0.5 [&_dd]:font-bold [&_dt]:text-13 [&_dt]:text-muted">
             {records.busiestMonth && (
               <div>
                 <dt>{t.registers.busiestMonth}</dt>
@@ -340,7 +338,7 @@ export async function RegistersPage() {
           {data.unresolved.length === 0 ? (
             <p className="mt-2.5 text-muted">{t.registers.noUnresolved}</p>
           ) : (
-            <ul className={`mt-2.5 *:flex *:flex-wrap *:justify-between *:gap-x-3 *:gap-y-0.5 *:py-1.25 *:text-14 *:wrap-anywhere ${DOTTED_ROWS}`}>
+            <ul className="mt-2.5 *:flex *:flex-wrap *:justify-between *:gap-x-3 *:gap-y-0.5 *:py-1.25 *:text-14 *:wrap-anywhere dotted-rows">
               {data.unresolved.map((u) => (
                 <li key={u.target}>
                   <span className="min-w-0 text-accent-text italic">{u.target}</span>

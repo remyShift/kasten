@@ -161,6 +161,12 @@ describe('any folder read as a project (ADR 0011)', () => {
     expect(folderBoard(vault.db, vault.settings, 'Projects/Site')).toEqual(projectBoard(vault.db, vault.settings, 'Projects/Site'));
   });
 
+  it('reads the folder as the config writes it, case included, as shelves do', async () => {
+    const vault = await indexVault({ 'Routines/Offers/Offers.md': 'the project note', 'Routines/Offers/2026/Globex.md': task('Found') });
+    expect(folderBoard(vault.db, vault.settings, 'routines/offers')).toBeNull();
+    expect(folderBoard(vault.db, vault.settings, 'Routines/Offers')?.tasks).toHaveLength(1);
+  });
+
   it('is null for a folder that holds no note, even one whose name starts the same', async () => {
     const vault = await indexVault({ 'Routines/Offers 2/Acme.md': task('Found'), 'Inbox/Idea.md': 'x' });
     expect(folderBoard(vault.db, vault.settings, 'Routines/Offers')).toBeNull();

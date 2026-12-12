@@ -17,7 +17,8 @@ export interface PinnedTab extends PinnedProject {
 export function pinnedTabs(settings: VaultSettings): PinnedTab[] {
   const slugger = new GithubSlugger();
   return settings.projects.pinned.map((p, i) => {
-    const slug = slugger.slug(p.label) || slugger.slug(String(i + 1));
+    // Composed (NFC), as the router's address reads back (`decodeSegments`).
+    const slug = slugger.slug(p.label.normalize('NFC')) || slugger.slug(String(i + 1));
     return { ...p, slug, href: `/pinned/${encodeURIComponent(slug)}` };
   });
 }

@@ -184,7 +184,8 @@ function boardOf(db: Database.Database, settings: VaultSettings, summary: Projec
  * projects folder. Its project note is `<folder>/<name>.md`; null when the folder holds no note.
  */
 export function folderBoard(db: Database.Database, settings: VaultSettings, folder: string): ProjectBoard | null {
-  const rows = notesUnder(db, folder);
+  // SQLite's LIKE ignores case: keep the folder as the config writes it, as shelves do and as the write guard does.
+  const rows = notesUnder(db, folder).filter((r) => r.folder === folder || r.folder.startsWith(`${folder}/`));
   if (rows.length === 0) return null;
   const name = folder.split('/').pop() ?? folder;
   const notePath = `${folder}/${name}.md`;

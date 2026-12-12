@@ -16,3 +16,5 @@ A pinned project's views only read tasks, statuses and the `history` list: the t
 - A tab's address is its label made into a slug (`/pinned/job-search`): renaming the tab changes its address.
 - A pinned folder with no note in it gives a page that says what to create, not an error.
 - `followUp` names statuses as the tasks write them: a status renamed in the notes but not in the config is never due.
+- `folder` is matched as written, case included, as for shelves, and a folder the index never reads (hidden, or with a `.` or `..` segment) is refused when the config loads.
+- A task without history is dated by its note's last change until its first status change from the app, which starts its history with that day: a tool that creates tasks should write their first entry.
