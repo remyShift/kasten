@@ -26,7 +26,7 @@ export function TodaysDailyButton({ className }: { className: string }) {
       <button type="button" className={className} onClick={open} disabled={state === 'opening'}>
         {t.desk.dailyToday}
       </button>
-      {state === 'failed' && <p role="alert">{t.desk.dailyFailed}</p>}
+      {state === 'failed' && <p role="alert" className="my-4">{t.desk.dailyFailed}</p>}
     </>
   );
 }

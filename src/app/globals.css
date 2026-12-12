@@ -1,74 +1,191 @@
-:root {
-  --accent: #ff5a1f;
-  --on-accent: #1a0a02;
-  --desk: #e6dfd1;
-  --card: #fbf8f1;
-  --ink: #1d1a16;
-  --muted: #665e53;
-  --line: #d3cabb;
-  --accent-text: #b03a08;
-  --ruled: repeating-linear-gradient(transparent 0 31px, #d5dfe8 31px 32px);
-  --kraft: #f3e3c3;
-  --kraft-ink: #2a2116;
-  --kraft-line: #cdb88e;
-  --stamp: #a8340a;
-  --shadow: 0 2px 0 var(--line), 0 12px 26px rgba(40, 30, 20, 0.12);
+/* Design system "Le Fichier": tokens, base and primitives. Read docs/design-system.md before adding to it. */
+@import 'tailwindcss';
+@import '../shared/ui/primitives.css';
+@import '../features/note/note-prose.css';
+
+/* `dark:` follows the lamp (LampToggle), not the OS: it sets data-theme="dark" on <html>. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* `hover:` is a plain :hover, as before Tailwind: Tailwind's default skips touch screens, where the base
+   `a:hover` underline would then win over `hover:no-underline` on a tapped link. */
+@custom-variant hover (&:hover);
+
+/*
+ * Tokens. Light values here; dark values are overridden below on the same names, so a utility
+ * such as `bg-card` follows the theme by itself. Tailwind's default palette, type scale, shadows
+ * and radii are removed: only these names exist. `static` emits every variable, since some are
+ * only read from TypeScript (drawer colours).
+ */
+@theme static {
+  /* Colours */
+  --color-*: initial;
+  --color-desk: #e6dfd1;
+  --color-card: #fbf8f1;
+  --color-ink: #1d1a16;
+  --color-muted: #665e53;
+  --color-line: #d3cabb;
+  --color-rule: #d5dfe8;
+  --color-accent: #ff5a1f;
+  --color-on-accent: #1a0a02;
+  --color-accent-text: #b03a08;
+  --color-stamp: #a8340a;
+  --color-kraft: #f3e3c3;
+  --color-kraft-ink: #2a2116;
+  --color-kraft-line: #cdb88e;
+  --color-placeholder: #757575;
+  --color-backdrop: rgb(28 25 21 / 0.45);
+  --color-paper-shade: rgb(40 30 20 / 0.12);
+  /* The brushed metal of the drawer's name plate and of the paper clip: the same in both themes. */
+  --color-metal-shine: #f2f0eb;
+  --color-metal-light: #d9d6cf;
+  --color-metal: #b9b5ac;
+  --color-metal-edge: #8f8a80;
+  --color-metal-ink: #1d1a16;
+  /* The corkboard. */
+  --color-cork: #c79c62;
+  --color-cork-frame: #8a5a32;
+  --color-cork-frame-edge: #5e3a1c;
+  --color-cork-grain: rgb(92 58 24 / 0.28);
+  --color-cork-fleck: rgb(255 240 205 / 0.22);
+  --color-string: #a3271b;
+  --color-pin-edge: rgb(0 0 0 / 0.35);
+  /* Drawer colours, by the drawers' position (src/shared/ui/drawer-colors.ts), never by name. */
+  --color-drawer-1: var(--color-accent);
+  --color-drawer-2: #2f5fa8;
+  --color-drawer-3: #3c8c5a;
+  --color-drawer-4: #7650b8;
+  --color-drawer-5: #8a8378;
+  --color-drawer-6: #b5832a;
+  --color-drawer-7: #2a8a8a;
+  --color-daily: var(--color-drawer-3);
+
+  /* Typefaces: the next/font variables set in src/app/layout.tsx. */
+  --font-*: initial;
+  --font-typewriter: var(--font-courier-prime), ui-monospace, monospace;
+  --font-grotesk: var(--font-space-grotesk), sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, serif;
+  --font-hand: var(--font-caveat), cursive;
+  /* A system monospace with box-drawing glyphs, so ASCII diagrams in notes stay aligned. */
+  --font-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --default-font-family: var(--font-typewriter);
+  --default-mono-font-family: var(--font-code);
+
+  /* Type scale, in px: `text-13`. Sizes only, the line height is set apart (`leading-*`). */
+  --text-*: initial;
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-15: 15px;
+  --text-16: 16px;
+  --text-18: 18px;
+  --text-19: 19px;
+  --text-20: 20px;
+  --text-22: 22px;
+  --text-23: 23px;
+  --text-24: 24px;
+  --text-26: 26px;
+  --text-28: 28px;
+  --text-32: 32px;
+  --text-40: 40px;
+  --text-44: 44px;
+  --text-48: 48px;
+
+  --leading-*: initial;
+  --leading-none: 1;
+  --leading-tight: 1.1;
+  --leading-snug: 1.15;
+  --leading-cozy: 1.35;
+  --leading-normal: 1.5;
+  --leading-code: 1.6;
+  /* One line of ruled paper. */
+  --leading-rule: 32px;
+
+  --tracking-*: initial;
+  --tracking-tighter: -0.02em;
+  --tracking-tight: -0.01em;
+  --tracking-wide: 0.04em;
+  --tracking-wider: 0.06em;
+  --tracking-widest: 0.08em;
+  --tracking-plate: 0.12em;
+
+  /* Spacing stays on Tailwind's 4px scale (`p-4.5` is 18px); these are the named sizes. */
+  --spacing-gutter: 32px;
+  --spacing-rule: 32px;
+  --spacing-control-sm: 36px;
+  --spacing-control: 40px;
+  --spacing-control-lg: 42px;
+  --spacing-control-xl: 48px;
+
+  --container-*: initial;
+  --container-page: 1376px;
+
+  --radius-*: initial;
+  --radius-cell: 2px;
+  --radius-plate: 4px;
+  --radius-folder: 6px;
+  --radius-tab: 8px;
+
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --text-shadow-*: initial;
+  --shadow-paper: 0 2px 0 var(--color-line), 0 12px 26px var(--color-paper-shade);
+  --shadow-kraft: 0 10px 24px rgb(40 30 20 / 0.1);
+  --shadow-pile: 0 4px 10px rgb(40 30 20 / 0.08);
+  --shadow-raised: 0 6px 14px rgb(40 30 20 / 0.08);
+  --shadow-lift: 0 6px 14px rgb(40 30 20 / 0.14);
+  --shadow-dialog: 0 24px 60px rgb(20 14 8 / 0.35);
+  --shadow-plate: inset 0 1px 0 var(--color-metal-shine), 0 1px 0 rgb(0 0 0 / 0.15);
+  --shadow-frame: inset 0 0 0 1px var(--color-cork-frame-edge), 0 2px 0 var(--color-line), 0 12px 26px var(--color-paper-shade);
+  --shadow-selected: inset 4px 0 0 var(--color-accent);
+
+  --drop-shadow-*: initial;
+  --drop-shadow-pinned: 0 3px 3px rgb(40 25 10 / 0.35);
+
+  /* Breakpoints are max-width cut-offs: `max-md:` is "760px and narrower". */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 641px;
+  --breakpoint-md: 761px;
+  --breakpoint-lg: 901px;
+  --breakpoint-xl: 1001px;
+  --breakpoint-2xl: 1201px;
 }
 
-:root[data-theme='dark'] {
-  --desk: #1c1915;
-  --card: #27231e;
-  --ink: #efe8dc;
-  --muted: #a99f90;
-  --line: #3c362e;
-  --accent-text: #ff5a1f;
-  --ruled: repeating-linear-gradient(transparent 0 31px, #34404a 31px 32px);
-  --kraft: #3a2f22;
-  --kraft-ink: #ebdcc0;
-  --kraft-line: #5a4a36;
-  --stamp: #ff7a45;
-  --shadow: 0 2px 0 var(--line), 0 12px 26px rgba(0, 0, 0, 0.35);
-}
+@layer base {
+  :root[data-theme='dark'] {
+    --color-desk: #1c1915;
+    --color-card: #27231e;
+    --color-ink: #efe8dc;
+    --color-muted: #a99f90;
+    --color-line: #3c362e;
+    --color-rule: #34404a;
+    --color-accent-text: #ff5a1f;
+    --color-stamp: #ff7a45;
+    --color-kraft: #3a2f22;
+    --color-kraft-ink: #ebdcc0;
+    --color-kraft-line: #5a4a36;
+    --color-paper-shade: rgb(0 0 0 / 0.35);
+    --color-cork: #7a5a35;
+    --color-cork-frame: #4a3020;
+  }
 
-* {
-  box-sizing: border-box;
-}
+  /* Preflight sets 1.5: the design was drawn on the browser's own line height. */
+  html {
+    line-height: normal;
+  }
 
-html,
-body {
-  margin: 0;
-}
+  body {
+    min-height: 100vh;
+    background-color: var(--color-desk);
+    color: var(--color-ink);
+    font-family: var(--font-typewriter);
+  }
 
-body {
-  background: var(--desk);
-  color: var(--ink);
-  font-family: var(--font-typewriter), ui-monospace, monospace;
-  min-height: 100vh;
-}
+  a:hover {
+    text-decoration: underline;
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-a:hover {
-  text-decoration: underline;
-}
-
-button,
-input,
-textarea {
-  font: inherit;
-}
-
-.grotesk {
-  font-family: var(--font-grotesk), sans-serif;
-}
-
-.serif {
-  font-family: var(--font-serif), Georgia, serif;
-}
-
-.hand {
-  font-family: var(--font-hand), cursive;
+  ::placeholder {
+    color: var(--color-placeholder);
+  }
 }

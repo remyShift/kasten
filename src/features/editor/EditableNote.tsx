@@ -6,10 +6,9 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { editSession } from './edit-session';
 import { lineSeparatorOf } from './line-separator';
-import styles from './editor.module.css';
 
 function EditorLoading() {
-  return <p>{useMessages().editor.loading}</p>;
+  return <p className="my-4">{useMessages().editor.loading}</p>;
 }
 
 const MarkdownEditor = dynamic(() => import('./MarkdownEditor'), { ssr: false, loading: () => <EditorLoading /> });
@@ -91,8 +90,8 @@ export function EditableNote({ path, children }: { path: string; children: React
   if (!editing) {
     return (
       <>
-        <div className={styles.toolbar}>
-          <button type="button" className={`grotesk ${styles.button}`} onClick={start} disabled={state.mode === 'loading'}>
+        <div className="my-2 flex min-h-8 flex-wrap items-center gap-2.5">
+          <button type="button" className="btn btn-sm" onClick={start} disabled={state.mode === 'loading'}>
             {state.mode === 'loading' ? t.editor.loading : t.editor.edit}
           </button>
           {state.mode === 'viewing' && state.failed && <span role="alert">{state.failed === 'notText' ? t.editor.notText : t.editor.loadFailed}</span>}
@@ -103,24 +102,24 @@ export function EditableNote({ path, children }: { path: string; children: React
   }
 
   return (
-    <div className={styles.editor}>
-      <div className={styles.toolbar}>
-        <button type="button" className={`grotesk ${styles.button} ${styles.primary}`} onClick={() => void save()} disabled={editing.status === 'saving'}>
+    <div className="mt-2">
+      <div className="my-2 flex min-h-8 flex-wrap items-center gap-2.5">
+        <button type="button" className="btn btn-primary btn-sm" onClick={() => void save()} disabled={editing.status === 'saving'}>
           {editing.status === 'saving' ? t.editor.saving : t.editor.save}
         </button>
-        <button type="button" className={`grotesk ${styles.button}`} onClick={() => dispatch({ type: 'cancelled' })}>
+        <button type="button" className="btn btn-sm" onClick={() => dispatch({ type: 'cancelled' })}>
           {t.editor.cancel}
         </button>
-        <span className={styles.hint}>{t.editor.shortcut}</span>
+        <span className="text-13 text-muted">{t.editor.shortcut}</span>
       </div>
       {editing.status === 'conflict' && (
-        <div role="alert" className={styles.alert}>
+        <div role="alert" className="my-2 border-2 border-stamp bg-card px-3.5 py-2 text-ink [&_p]:mb-1">
           <p>{t.editor.conflict}</p>
-          <div className={styles.toolbar}>
-            <button type="button" className={`grotesk ${styles.button}`} onClick={() => dispatch({ type: 'reloaded' })}>
+          <div className="my-2 flex min-h-8 flex-wrap items-center gap-2.5">
+            <button type="button" className="btn btn-sm" onClick={() => dispatch({ type: 'reloaded' })}>
               {t.editor.reload}
             </button>
-            <button type="button" className={`grotesk ${styles.button}`} onClick={() => void copy()}>
+            <button type="button" className="btn btn-sm" onClick={() => void copy()}>
               {t.editor.copy}
             </button>
             {copied && <span role="status">{t.editor.copied}</span>}
@@ -128,16 +127,16 @@ export function EditableNote({ path, children }: { path: string; children: React
         </div>
       )}
       {editing.status === 'deleted' && (
-        <div role="alert" className={styles.alert}>
+        <div role="alert" className="my-2 border-2 border-stamp bg-card px-3.5 py-2 text-ink [&_p]:mb-1">
           <p>{t.editor.deleted}</p>
-          <button type="button" className={`grotesk ${styles.button}`} onClick={() => void copy()}>
+          <button type="button" className="btn btn-sm" onClick={() => void copy()}>
             {t.editor.copy}
           </button>
           {copied && <span role="status">{t.editor.copied}</span>}
         </div>
       )}
       {editing.status === 'failed' && (
-        <p role="alert" className={styles.alert}>
+        <p role="alert" className="my-2 border-2 border-stamp bg-card px-3.5 py-2 text-ink">
           {t.editor.failed}
         </p>
       )}

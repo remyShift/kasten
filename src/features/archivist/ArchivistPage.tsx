@@ -7,7 +7,6 @@ import { getMessages } from '@/shared/i18n/server';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { getIndex } from '@/vault-index/index-service';
 import { Archivist, type PastQuestion, type ShownAnswer } from './Archivist';
-import styles from './archivist.module.css';
 
 /** `q` prefills a question (never asked without the user's click); `h` rereads an answer from the history. */
 export async function ArchivistPage({ question, historyId }: { question: string | null; historyId: number | null }) {
@@ -19,8 +18,8 @@ export async function ArchivistPage({ question, historyId }: { question: string 
     index = getIndex();
   } catch {
     return (
-      <main className={styles.page}>
-        <h1 className="grotesk">{t.setup.title}</h1>
+      <main className="mx-auto max-w-page px-gutter pt-7 pb-16">
+        <h1 className="my-[0.67em] font-grotesk text-[2em] font-bold">{t.setup.title}</h1>
       </main>
     );
   }
