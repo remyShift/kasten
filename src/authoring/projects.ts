@@ -158,18 +158,6 @@ export interface TaskTemplate {
 }
 
 /**
- * The template the project shows as its own: the note its project note links to in a `template`
- * property, else the config's `projects.template`, else none.
- */
-export async function resolveTaskTemplate(
-  settings: ProjectAuthoringSettings,
-  project: ProjectRef,
-): Promise<TaskTemplate | null> {
-  const { own, projects } = await resolveTaskTemplates(settings, project);
-  return own ?? projects;
-}
-
-/**
  * The two templates a new task of this project starts from (ADR 0014): the note its project note
  * links to in a `template` property, and the config's `projects.template`, the one every project
  * shares; either may be none, and the same note is never both.

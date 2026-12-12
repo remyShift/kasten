@@ -9,7 +9,7 @@ import {
   createTask,
   createTaskTemplate,
   ProjectExistsError,
-  resolveTaskTemplate,
+  resolveTaskTemplates,
   updateProjectNote,
   writeObsidianView,
   type ProjectAuthoringSettings,
@@ -120,19 +120,23 @@ describe("a project note's settings", () => {
   });
 });
 
+/** The template the project note links to, as `resolveTaskTemplates` finds it. */
+const own = async (project: ProjectRef) => (await resolveTaskTemplates(settings, project)).own;
+
 describe('the task template', () => {
-  it("is the one the project note links to, else the config's, else none", async () => {
-    expect(await resolveTaskTemplate(settings, site({ template: '[[Models/Offer]]' }))).toEqual({
+  it("is the one the project note links to, and the config's shared one, never the same note twice", async () => {
+    expect(await own(site({ template: '[[Models/Offer]]' }))).toEqual({
       path: 'Models/Offer.md',
       content: expect.stringContaining('status: Draft'),
     });
     settings.projects.template = 'Models/Offer';
-    expect(await resolveTaskTemplate(settings, site())).toEqual({
-      path: 'Models/Offer.md',
-      content: expect.any(String),
+    expect(await resolveTaskTemplates(settings, site())).toEqual({
+      own: null,
+      projects: { path: 'Models/Offer.md', content: expect.any(String) },
     });
+    expect((await resolveTaskTemplates(settings, site({ template: '[[Models/Offer]]' }))).projects).toBeNull();
     settings.projects.template = null;
-    expect(await resolveTaskTemplate(settings, site())).toBeNull();
+    expect(await resolveTaskTemplates(settings, site())).toEqual({ own: null, projects: null });
   });
 
   it("finds a link by name in Obsidian's templates folder, the projects folder or the project, or through the vault's own links", async () => {
@@ -141,37 +145,31 @@ describe('the task template', () => {
       vault,
     );
     settings.templatesFolder = 'Models';
-    expect((await resolveTaskTemplate(settings, site({ template: '[[Offer|the offer]]' })))?.path).toBe(
-      'Models/Offer.md',
-    );
-    expect((await resolveTaskTemplate(settings, site({ template: '[[Shared]]' })))?.path).toBe('Projects/Shared.md');
-    expect((await resolveTaskTemplate(settings, site({ template: 'Local' })))?.path).toBe('Projects/Site/Local.md');
+    expect((await own(site({ template: '[[Offer|the offer]]' })))?.path).toBe('Models/Offer.md');
+    expect((await own(site({ template: '[[Shared]]' })))?.path).toBe('Projects/Shared.md');
+    expect((await own(site({ template: 'Local' })))?.path).toBe('Projects/Site/Local.md');
     const findNote = (target: string) => (target === 'Elsewhere' ? 'Meta/Deep/Elsewhere.md' : null);
-    expect((await resolveTaskTemplate(settings, { ...site({ template: '[[Elsewhere]]' }), findNote }))?.path).toBe(
-      'Meta/Deep/Elsewhere.md',
-    );
+    expect((await own({ ...site({ template: '[[Elsewhere]]' }), findNote }))?.path).toBe('Meta/Deep/Elsewhere.md');
   });
 
   it('reads the link however Obsidian wrote it: in a list property, or unquoted, which YAML reads as a list in a list', async () => {
-    expect((await resolveTaskTemplate(settings, site({ template: ['[[Models/Offer]]'] })))?.path).toBe(
-      'Models/Offer.md',
-    );
-    expect((await resolveTaskTemplate(settings, site({ template: [['Models/Offer']] })))?.path).toBe('Models/Offer.md');
+    expect((await own(site({ template: ['[[Models/Offer]]'] })))?.path).toBe('Models/Offer.md');
+    expect((await own(site({ template: [['Models/Offer']] })))?.path).toBe('Models/Offer.md');
   });
 
   it('is missing, never absent, when the project note names one it cannot make sense of', async () => {
-    expect(await resolveTaskTemplate(settings, site({ template: 42 }))).toEqual({ path: '42.md', content: null });
+    expect(await own(site({ template: 42 }))).toEqual({ path: '42.md', content: null });
   });
 
   it('is none for an empty list property, which a new template then fills', async () => {
-    expect(await resolveTaskTemplate(settings, site({ template: [] }))).toBeNull();
+    expect(await own(site({ template: [] }))).toBeNull();
     tempVault({ 'Projects/Site/Site.md': '---\ntemplate: []\n---\n' }, vault);
     expect(await createTaskTemplate(settings, site({ template: [] }))).toBe('Projects/Task template - Site.md');
     expect(readProperties(read('Projects/Site/Site.md'))).toEqual({ template: '[[Projects/Task template - Site]]' });
   });
 
   it('is named but missing when the note it names cannot be read', async () => {
-    expect(await resolveTaskTemplate(settings, site({ template: '[[Nowhere]]' }))).toEqual({
+    expect(await own(site({ template: '[[Nowhere]]' }))).toEqual({
       path: 'Nowhere.md',
       content: null,
     });

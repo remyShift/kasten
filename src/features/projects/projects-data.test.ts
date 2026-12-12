@@ -30,6 +30,12 @@ describe('the projects overview', () => {
   });
 });
 
+/** A vault indexed with this config, as `boardView` takes it. */
+async function indexed(files: Record<string, string>, config: Record<string, unknown> = {}) {
+  const vault = await indexVault(files, config);
+  return [vault.db, vault.settings] as const;
+}
+
 describe('a board', () => {
   const files = {
     ...TEMPLATES_FOLDER,
@@ -100,6 +106,19 @@ describe('a board', () => {
     const app = (await boardView(bare.db, bare.settings, 'App'))!;
     expect(app.template).toEqual({ path: 'Gone.md', name: 'Gone', missing: true });
     expect(app.obsidianView).toBeNull();
+  });
+
+  it("names the shared template apart from the project's own, which a project without one may still write", async () => {
+    const shared = { ...files, 'Templates/Shared.md': '---\nstart:\n---\n' };
+    const config = { projects: { template: 'Templates/Shared' } };
+    const site = (await boardView(...(await indexed(shared, config)), 'Site'))!;
+    expect(site.template).toEqual({ path: 'Templates/Task.md', name: 'Task', missing: false });
+    expect(site.sharedTemplate).toEqual({ path: 'Templates/Shared.md', name: 'Shared', missing: false });
+    const bare = { 'Projects/App/A.md': task('To do'), 'Templates/Shared.md': '---\nstart:\n---\n' };
+    const app = (await boardView(...(await indexed(bare, config)), 'App'))!;
+    expect(app.template).toBeNull();
+    expect(app.sharedTemplate).toEqual({ path: 'Templates/Shared.md', name: 'Shared', missing: false });
+    expect((await boardView(...(await indexed(files)), 'Site'))!.sharedTemplate).toBeNull();
   });
 
   it("lists the project's notes that are not tasks, the project note first", async () => {
