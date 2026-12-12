@@ -364,6 +364,7 @@ export const en: Messages = {
     scaleLabel: 'Timeline scale',
     scales: { week: 'Week', month: 'Month' } as Record<string, string>,
     unscheduledCount: (count: number) => `No date (${count})`,
+    farOffCount: (count: number) => `Off the timeline (${count})`,
     timelineDays: 'Timeline days',
     timelineLabel: (name: string) => `Timeline of the ${name} project`,
     noDates: (start: string, end: string) => `No dated task. Give them a ${start} or ${end} property (YYYY-MM-DD).`,

@@ -71,7 +71,7 @@ The side of a **Board** where one of its **Tasks** or **Project notes** opens, i
 _Avoid_: modal, dialog, side peek
 
 **Timeline**:
-A **Project**'s **Tasks** placed along the days by their start and end dates; the undated ones are listed apart.
+A **Project**'s **Tasks** placed along the days by their start and end dates, a year at most on either side of today; the undated ones, and those dated only beyond that year, are listed apart.
 _Avoid_: gantt, roadmap
 
 **Obsidian view**:

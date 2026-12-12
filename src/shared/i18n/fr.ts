@@ -362,6 +362,7 @@ export const fr = {
     scaleLabel: 'Échelle de la frise',
     scales: { week: 'Semaine', month: 'Mois' } as Record<string, string>,
     unscheduledCount: (count: number) => `Sans date (${count})`,
+    farOffCount: (count: number) => `Hors de la frise (${count})`,
     timelineDays: 'Jours de la frise',
     timelineLabel: (name: string) => `Frise du projet ${name}`,
     noDates: (start: string, end: string) =>

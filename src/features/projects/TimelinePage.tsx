@@ -10,7 +10,7 @@ import { PeekSlot } from './PeekSlot';
 import { ProjectHeader } from './ProjectHeader';
 import { boardView, type BoardView } from './projects-data';
 import { timelineView, type TimelineView } from './timeline';
-import { TimelineChart, type ChartBar, type ChartView, type UndatedTask } from './TimelineChart';
+import { TimelineChart, type ChartBar, type ChartView, type ListedTask } from './TimelineChart';
 
 /** A `YYYY-MM-DD` day or a `YYYY-MM` month of the timeline, as a date to format. */
 const isoDate = (iso: string) =>
@@ -80,7 +80,8 @@ function Timeline({
         label={messages.projects.timelineLabel(board.name)}
         view={chartView(view, messages)}
         bars={barsOf(view, board, { messages, peekHref })}
-        unscheduled={view.unscheduled.map((task): UndatedTask => ({ ...task, href: peekHref(task.path) }))}
+        unscheduled={view.unscheduled.map((task): ListedTask => ({ ...task, href: peekHref(task.path) }))}
+        farOff={view.farOff.map((task): ListedTask => ({ ...task, href: peekHref(task.path) }))}
         opened={place.opened}
       />
     </div>
