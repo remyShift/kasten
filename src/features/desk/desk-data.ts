@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import { monthlyTotals } from '@/vault-index/activity';
-import { dailyNotePath, findDailyNotes } from '@/vault-index/daily';
+import { dailyNotePath, findDailyNotes, findTodaysDaily, hasDailyNamedNote } from '@/vault-index/daily';
 import { parseLeadingDate } from '@/shared/dates';
 import type { Drawer } from '@/vault-index/drawers';
 import { drawerStats, hubs, orphans, type NoteRef } from '@/vault-index/graph-queries';
@@ -25,10 +25,15 @@ export function getDeskData(db: Database.Database, settings: VaultSettings, { to
   let daily = null;
   let onThisDay: NoteRef | null = null;
   if (settings.daily) {
-    const path = dailyNotePath(today, settings.daily);
     const dailies = findDailyNotes(paths, settings.daily, today);
-    const lower = new Set(paths.map((p) => p.toLowerCase()));
-    daily = { path, exists: lower.has(path.toLowerCase()), last: dailies[0] ?? null };
+    const configured = dailyNotePath(today, settings.daily);
+    // Today's daily as the search recognises it (folder names may be in another language), else at the configured path.
+    const found = findTodaysDaily(paths, settings.daily, today) ?? paths.find((p) => p.toLowerCase() === configured.toLowerCase()) ?? null;
+    const path = found ?? configured;
+    const exists = found !== null;
+    // Newest first: skip dailies written ahead, the last one is the newest up to today.
+    const last = dailies.find((d) => d.date <= today) ?? null;
+    daily = { path, exists, last, started: exists || last !== null || hasDailyNamedNote(paths, settings.daily, today) };
     const past = dailies.find((d) => sameDay(d.date, sixMonthsAgo));
     if (past) onThisDay = db.prepare('SELECT path, title, drawer FROM notes WHERE path = ?').get(past.path) as NoteRef;
   }

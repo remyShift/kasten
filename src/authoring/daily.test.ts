@@ -46,6 +46,18 @@ describe('openTodaysDaily', () => {
     expect(readdirSync(join(vault, 'Journal', '2026'))).toEqual(['Décembre']);
   });
 
+  it('opens a daily of today already indexed under folder names in another language, never making a twin', async () => {
+    mkdirSync(join(vault, 'Journal', '2026', 'December'), { recursive: true });
+    writeFileSync(join(vault, 'Journal', '2026', 'December', '11-12-2026.md'), 'already written');
+    const known = ['Journal/2026/December/11-12-2026.md', 'Journal/2026/December/10-12-2026.md'];
+    expect(await openTodaysDaily(settings, now, known)).toEqual({ path: 'Journal/2026/December/11-12-2026.md', created: false });
+    expect(readdirSync(join(vault, 'Journal', '2026'))).toEqual(['December']);
+  });
+
+  it('creates the note when the indexed daily of today is gone from disk', async () => {
+    expect(await openTodaysDaily(settings, now, ['Journal/2026/December/11-12-2026.md'])).toEqual({ path: 'Journal/2026/décembre/11-12-2026.md', created: true });
+  });
+
   it('opens it twice without a duplicate', async () => {
     await openTodaysDaily(settings, now);
     expect(await openTodaysDaily(settings, now)).toEqual({ path: 'Journal/2026/décembre/11-12-2026.md', created: false });

@@ -5,9 +5,10 @@ import { refreshAfterWrite } from '../../refresh-after-write';
 
 /** Today's daily note: 200 when it was already there, 201 when it was just created from its template. */
 export async function POST() {
-  const { settings } = getIndex();
+  const { settings, db } = getIndex();
   try {
-    const { path, created } = await openTodaysDaily(settings, new Date());
+    const known = db.prepare('SELECT path FROM notes').pluck().all() as string[];
+    const { path, created } = await openTodaysDaily(settings, new Date(), known);
     if (created) await refreshAfterWrite();
     return Response.json({ path, href: noteHref(path) }, { status: created ? 201 : 200 });
   } catch (error) {
