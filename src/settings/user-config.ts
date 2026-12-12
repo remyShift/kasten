@@ -26,7 +26,7 @@ const mcpSearchSchema = z.object({
 
 export const PINNED_VIEWS = ['arrivals', 'history', 'followUps'] as const;
 
-/** The colours a pinned project may give a status, each one a token of the design system (ADR 0015). */
+/** The colours a pinned project may give a status, each one a token of the design system (ADR 0016). */
 export const STATUS_COLORS = ['orange', 'blue', 'green', 'purple', 'grey', 'ochre', 'teal', 'red'] as const;
 
 /** A project given a header tab of its own: any folder of the vault, read as a project (ADR 0012). */

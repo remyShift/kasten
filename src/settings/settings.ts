@@ -60,7 +60,7 @@ export interface PinnedProject {
   view: PinnedView;
   /** Days a task may stay in a status before it is due for a follow-up, by status. */
   followUp: Record<string, number>;
-  /** The colour of a status, by status (ADR 0015). */
+  /** The colour of a status, by status (ADR 0016). */
   colors: Record<string, StatusColor>;
 }
 

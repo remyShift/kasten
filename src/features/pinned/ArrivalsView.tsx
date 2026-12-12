@@ -19,7 +19,7 @@ interface Filters {
 interface ArrivalsViewProps {
   tasks: PinnedTask[];
   columns: string[];
-  /** Each column's colour (ADR 0015). */
+  /** Each column's colour (ADR 0016). */
   colors: Record<string, string>;
   today: string;
 }

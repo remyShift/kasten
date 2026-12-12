@@ -16,7 +16,7 @@ const WEB_ADDRESS = /^https?:\/\/\S+$/;
 interface TaskLineProps {
   task: PinnedTask;
   columns: string[];
-  /** Each column's colour (ADR 0015); a status outside them takes the line colour. */
+  /** Each column's colour (ADR 0016); a status outside them takes the line colour. */
   colors: Record<string, string>;
   /** The page's day, for the year of the history's dates. */
   today: string;
