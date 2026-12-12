@@ -5,7 +5,7 @@ import { join, relative } from 'node:path';
 import { autoDrawers, toDrawers, type Drawer } from './drawers';
 import { buildGraph } from './graph-builder';
 import { applyGraphSchema, replaceGraph } from './graph-store';
-import { cacheDir, loadSettings, type VaultSettings } from '@/settings/settings';
+import { cacheDir, defaultConfigPath, loadSettings, type VaultSettings } from '@/settings/settings';
 import { scanAttachments, scanExcludedNotes, scanVaultFiles } from './vault-files';
 
 export function debounce(fn: () => void, ms: number): () => void {
@@ -67,6 +67,8 @@ interface IndexState {
   attachments: string[];
   /** Notes the settings exclude: never shown, but a link to one does not ask for a note. */
   excludedNotes: string[];
+  /** The rebuild running or last run: rebuilds go one after another. */
+  rebuilds: Promise<void>;
 }
 
 // Next bundles instrumentation and routes separately, so module-level state would not be shared: keep it on globalThis.
@@ -87,7 +89,34 @@ export function getIndex(): IndexState {
 }
 
 /** Rebuilds the index now, for a page that must show a note the app has just written. */
-export async function refreshIndex(): Promise<void> {
+export function refreshIndex(): Promise<void> {
+  return queued(rebuildNow);
+}
+
+/**
+ * Reads the config and Obsidian's settings again, then rebuilds the index with them, after a save on
+ * the settings page. The vault folder stays the one the app started on until a restart (ADR 0018).
+ * Queued with the rebuilds, so the file is read when the reload starts: of two saves in a row, the
+ * later one is applied last.
+ */
+export function reloadSettings(configPath = defaultConfigPath()): Promise<void> {
+  return queued(async () => {
+    const state = getIndex();
+    state.settings = await loadSettings(configPath, state.settings.vaultDir);
+    await rebuildNow();
+  });
+}
+
+/** Runs a task once the rebuild or reload under way has finished. */
+function queued(task: () => Promise<void>): Promise<void> {
+  const state = getIndex();
+  const run = state.rebuilds.then(task);
+  state.rebuilds = run.catch(() => {});
+  return run;
+}
+
+/** Rebuilds the index with the settings in effect now. */
+async function rebuildNow(): Promise<void> {
   const state = getIndex();
   const next = await rebuildIndex(state.db, state.settings);
   state.drawers = next.drawers;
@@ -110,16 +139,13 @@ async function start(): Promise<void> {
   mkdirSync(cacheDir(), { recursive: true });
   const db = new Database(join(cacheDir(), 'graph.db'));
   const { count, drawers, attachments, excludedNotes } = await rebuildIndex(db, settings);
-  const state: IndexState = { db, settings, drawers, attachments, excludedNotes };
+  const state: IndexState = { db, settings, drawers, attachments, excludedNotes, rebuilds: Promise.resolve() };
   holder[STATE_KEY] = state;
   console.log(`[kasten] index ready: ${count} notes`);
 
   const rebuild = serialize(async () => {
     try {
-      const next = await rebuildIndex(db, settings);
-      state.drawers = next.drawers;
-      state.attachments = next.attachments;
-      state.excludedNotes = next.excludedNotes;
+      await queued(rebuildNow);
     } catch (e) {
       console.error('[kasten] rebuild failed', e);
     }

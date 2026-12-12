@@ -164,11 +164,19 @@ export function dataDir(): string {
   return process.env.KASTEN_DATA_DIR ?? join(homedir(), '.local', 'share', 'kasten');
 }
 
-/** Loads the user config (a relative vaultDir is resolved against the config file) and merges Obsidian settings. */
-export async function loadSettings(configPath = defaultConfigPath()): Promise<VaultSettings> {
+/**
+ * Loads the user config and merges Obsidian settings. `runningVaultDir` keeps the vault the app runs
+ * on whatever the config now names, since another vault needs a restart (ADR 0018).
+ */
+export async function loadSettings(configPath = defaultConfigPath(), runningVaultDir?: string): Promise<VaultSettings> {
   const user = await readUserConfig(configPath);
-  const vaultDir = resolve(dirname(configPath), user.vaultDir);
+  const vaultDir = runningVaultDir ?? configuredVaultDir(configPath, user.vaultDir);
   return resolveSettings(user, vaultDir, await readObsidianSettings(vaultDir));
+}
+
+/** The vault folder a config names: a relative one is resolved against the config file. */
+export function configuredVaultDir(configPath: string, vaultDir: string): string {
+  return resolve(dirname(configPath), vaultDir);
 }
 
 /** The user config, or an error that names the file and says in plain text what is wrong with it. */

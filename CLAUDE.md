@@ -9,7 +9,7 @@ A local, single-user Next.js site over an Obsidian vault: it reads the vault, sh
 Each one has its ADR in `docs/adr/`; read it before touching the area.
 
 - **Vault-agnostic**: no path, folder, date format or person name in code. Everything vault-specific comes from the user config, then `.obsidian/` settings, then defaults (0003).
-- **Single writer**: every disk write goes through `src/authoring/writer.ts`, only after an explicit user action, refused if the note changed since it was read (0002, 0007). Git is read-only (`git log` for stats).
+- **Single writer**: every vault write goes through `src/authoring/writer.ts`, the config file's through `src/settings/config-writer.ts`; both only after an explicit user action, refused if the file changed since it was read (0002, 0007, 0018). Git is read-only (`git log` for stats).
 - **Loopback only**: bound to 127.0.0.1, `src/proxy.ts` checks Host and Origin (0005).
 - **No daemon**: startup rebuilds the index, a watcher keeps it fresh (0001).
 

@@ -6,7 +6,15 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadSettings } from '@/settings/settings';
 import { searchText } from './graph-queries';
-import { debounce, getIndex, getStartupError, rebuildIndex, serialize, startIndexing } from './index-service';
+import {
+  debounce,
+  getIndex,
+  getStartupError,
+  rebuildIndex,
+  reloadSettings,
+  serialize,
+  startIndexing,
+} from './index-service';
 import { settingsFor, tempVault, writeFiles } from '@/testing/temp-vault';
 
 const CONFIG = fileURLToPath(new URL('../../test/fixtures/config.json', import.meta.url));
@@ -84,6 +92,30 @@ describe('starting the index', () => {
     await pause(1_200);
     expect(rebuilds()).toBe(1);
   }, 20_000);
+});
+
+describe('reloading the settings (ADR 0018)', () => {
+  it('applies a saved config without a restart, the watcher included, but keeps the vault folder', async () => {
+    const vaultDir = tempVault({ 'Kept.md': 'A kept note.', 'Archive/Old.md': 'An archived note.' });
+    const { configPath } = await settingsFor(vaultDir, { owner: 'Before' });
+    vi.stubEnv('KASTEN_CONFIG', configPath);
+    vi.stubEnv('KASTEN_CACHE_DIR', mkdtempSync(join(tmpdir(), 'kasten-cache-')));
+    await startIndexing();
+    const found = (word: string) => searchText(getIndex().db, word, 5).length;
+    expect(found('archived')).toBe(1);
+
+    const elsewhere = tempVault({ 'Other.md': 'Another vault.' });
+    writeFileSync(configPath, JSON.stringify({ vaultDir: elsewhere, owner: 'After', exclude: ['Archive/**'] }));
+    await reloadSettings();
+    expect(getIndex().settings).toMatchObject({ owner: 'After', exclude: ['Archive/**'], vaultDir });
+    expect(found('archived')).toBe(0);
+    expect(found('kept')).toBe(1);
+
+    // The watcher rebuilds with the settings in effect, not the ones it started with.
+    writeFiles(vaultDir, { 'Archive/New.md': 'Freshly archived.', 'Fresh.md': 'A fresh note.' });
+    await vi.waitFor(() => expect(found('fresh')).toBe(1), { timeout: 6_000, interval: 100 });
+    expect(found('freshly')).toBe(0);
+  }, 15_000);
 });
 
 // Kept as a unit test: the live test above writes its burst at once, so it cannot tell a debounce from a
