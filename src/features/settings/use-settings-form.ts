@@ -31,7 +31,8 @@ interface Answer {
 
 /**
  * The config being edited, saved whole against the Version it was read at (ADR 0018). A save that
- * conflicts or is refused keeps the edits; one that passes becomes the new starting point.
+ * conflicts or is refused keeps the edits; one that passes becomes what the edits are compared with,
+ * and what was typed while it was on its way stays, still to be saved.
  */
 export function useSettingsForm(initial: Saved & { restartNeeded: boolean }) {
   const copy = useMessages().settings;
@@ -40,15 +41,6 @@ export function useSettingsForm(initial: Saved & { restartNeeded: boolean }) {
   const [saved, setSaved] = useState(initial);
   const [issues, setIssues] = useState<ConfigIssue[]>([]);
   const [outcome, setOutcome] = useState<Outcome>({ state: 'idle' });
-  // Bumped when the form starts again from the disk, so fields that keep their own text start again too.
-  const [generation, setGeneration] = useState(0);
-  const { config, outgoing } = edits;
-
-  /** Makes this config, as on disk at this version, the one edited and the one compared against. */
-  function startFrom(sheet: Saved & { restartNeeded: boolean }) {
-    edits.reset(sheet.config);
-    setSaved(sheet);
-  }
 
   function change(key: string, value: unknown) {
     edits.change(key, value);
@@ -57,11 +49,11 @@ export function useSettingsForm(initial: Saved & { restartNeeded: boolean }) {
 
   async function save() {
     setOutcome({ state: 'saving' });
-    const answer = await sendSettings(outgoing, saved.version, copy);
+    const answer = await sendSettings(edits.outgoing, saved.version, copy);
     setOutcome(answer.outcome);
     setIssues(answer.issues);
     if (answer.saved) {
-      startFrom(answer.saved);
+      setSaved(answer.saved);
       router.refresh();
     }
   }
@@ -69,27 +61,34 @@ export function useSettingsForm(initial: Saved & { restartNeeded: boolean }) {
   async function reload() {
     const sheet = await readSettings();
     if (!sheet) return setOutcome({ state: 'failed', message: copy.failed });
-    startFrom(sheet);
+    edits.reset(sheet.config);
+    setSaved(sheet);
     setIssues([]);
     setOutcome({ state: 'idle' });
-    setGeneration((current) => current + 1);
   }
 
-  const dirty = JSON.stringify(outgoing) !== JSON.stringify(saved.config);
-  const { restartNeeded } = saved;
-  return { config, change, save, reload, dirty, issues, outcome, restartNeeded, generation };
+  const dirty = JSON.stringify(edits.outgoing) !== JSON.stringify(saved.config);
+  const canSave = dirty && edits.jsonValid && outcome.state !== 'saving';
+  return { edits, change, save, reload, canSave, issues, outcome, restartNeeded: saved.restartNeeded };
 }
 
 /**
  * The config as typed. A key the user empties holds null while the page is open, so typing again
- * puts the value back in its place; `outgoing` is the config to save, without those keys.
+ * puts the value back in its place; `outgoing` is the config to save, without those keys. The JSON
+ * field keeps its own text, so it says itself whether that text is an object; `generation` changes
+ * when the form starts again from the disk, so fields that keep their own text start again too.
  */
 function useEdits(initial: RawConfig) {
   const [config, setConfig] = useState(initial);
   const [cleared, setCleared] = useState<string[]>([]);
+  const [jsonValid, setJsonValid] = useState(true);
+  const [generation, setGeneration] = useState(0);
   return {
     config,
     outgoing: withoutCleared(config, cleared),
+    jsonValid,
+    setJsonValid,
+    generation,
     change(key: string, value: unknown) {
       setConfig((current) => withValueAt(current, key, value ?? null));
       setCleared((keys) => [...keys.filter((other) => other !== key), ...(value === undefined ? [key] : [])]);
@@ -97,6 +96,8 @@ function useEdits(initial: RawConfig) {
     reset(next: RawConfig) {
       setConfig(next);
       setCleared([]);
+      setJsonValid(true);
+      setGeneration((current) => current + 1);
     },
   };
 }

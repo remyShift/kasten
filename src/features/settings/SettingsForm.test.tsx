@@ -75,6 +75,23 @@ describe('SettingsForm', () => {
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).version).toBe('v2');
   });
 
+  it('keeps what was typed while a save was on its way, still to be saved', async () => {
+    let answerSave: (response: Response) => void = () => {};
+    fetchMock
+      .mockReturnValueOnce(new Promise((resolve) => (answerSave = resolve)))
+      .mockResolvedValueOnce(answer(200, { version: 'v3', restartNeeded: false }));
+    const { user, save, sent } = renderForm();
+    await user.type(screen.getByLabelText(label('locale')), 'fr');
+    await save();
+    await user.type(screen.getByLabelText(label('exclude')), 'Archive/**');
+    answerSave(answer(200, { version: 'v2', restartNeeded: false }));
+    expect(await screen.findByText(copy.saved)).toBeTruthy();
+    expect(screen.getByLabelText(label('exclude'))).toHaveProperty('value', 'Archive/**');
+    await save();
+    expect(sent().config).toMatchObject({ locale: 'fr', exclude: ['Archive/**'] });
+    expect(JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body)).version).toBe('v2');
+  });
+
   it('removes a field emptied from the file, so its default applies again', async () => {
     fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: false }));
     const { user, save, sent } = renderForm();
@@ -105,6 +122,21 @@ describe('SettingsForm', () => {
     await user.paste('{ nope');
     expect(screen.getByText(copy.notJson)).toBeTruthy();
     expect(screen.getByRole('button', { name: fr.editor.save })).toHaveProperty('disabled', true);
+  });
+
+  it('lets a reload from the disk drop a JSON left unfinished', async () => {
+    fetchMock
+      .mockResolvedValueOnce(answer(409, {}))
+      .mockResolvedValueOnce(answer(200, { config: written, version: 'v9', restartNeeded: false }));
+    const { user, save } = renderForm();
+    await user.type(screen.getByLabelText(label('locale')), 'fr');
+    await save();
+    await user.click(screen.getByLabelText(label('archivist.local.options')));
+    await user.paste('{ nope');
+    await user.click(screen.getByRole('button', { name: fr.editor.reload }));
+    await screen.findByDisplayValue('Rémy');
+    await user.type(screen.getByLabelText(label('owner')), '!');
+    expect(screen.getByRole('button', { name: fr.editor.save })).toHaveProperty('disabled', false);
   });
 
   it('shows the keys that run something, with no way to change them here', () => {

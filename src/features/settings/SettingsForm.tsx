@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { ArchivistMode } from '@/settings/user-config';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { issuesAt, valueAt, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
@@ -70,16 +70,15 @@ export interface SettingsFormProps {
 export function SettingsForm(props: SettingsFormProps) {
   const copy = useMessages().settings;
   const form = useSettingsForm(props);
-  const [jsonValid, setJsonValid] = useState(true);
   const field = (name: FieldKey, kind: Kind) => (
     <ConfigField
-      key={`${name}@${form.generation}`}
+      key={`${name}@${form.edits.generation}`}
       name={name}
       kind={kind}
-      config={form.config}
+      config={form.edits.config}
       issues={form.issues}
       onChange={form.change}
-      onJsonValidity={setJsonValid}
+      onJsonValidity={form.edits.setJsonValid}
     />
   );
 
@@ -98,8 +97,13 @@ export function SettingsForm(props: SettingsFormProps) {
           <div className={GRID}>{fields.map(([name, kind]) => field(name, kind))}</div>
         </fieldset>
       ))}
-      <Advanced config={form.config} renderField={field} lockedKeys={props.lockedKeys} configPath={props.configPath} />
-      <SaveBar outcome={form.outcome} canSave={form.dirty && jsonValid} onReload={form.reload} />
+      <Advanced
+        config={form.edits.config}
+        renderField={field}
+        lockedKeys={props.lockedKeys}
+        configPath={props.configPath}
+      />
+      <SaveBar outcome={form.outcome} canSave={form.canSave} onReload={form.reload} />
     </form>
   );
 }
@@ -205,7 +209,7 @@ function SaveBar({ outcome, canSave, onReload }: { outcome: Outcome; canSave: bo
   const saving = outcome.state === 'saving';
   return (
     <div className="card sticky bottom-4 flex flex-wrap items-center gap-3 px-4 py-3 shadow-raised">
-      <button type="submit" className="btn btn-primary" disabled={!canSave || saving}>
+      <button type="submit" className="btn btn-primary" disabled={!canSave}>
         {saving ? messages.editor.saving : messages.editor.save}
       </button>
       {outcome.state === 'saved' && <p className="text-14">{messages.settings.saved}</p>}
