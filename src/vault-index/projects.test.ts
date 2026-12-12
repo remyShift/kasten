@@ -95,6 +95,23 @@ describe('a project board', () => {
     ]);
   });
 
+  it('lists the notes that are not tasks, the project note first, then by title at any depth', async () => {
+    const vault = await indexVault({
+      'Projects/Site/Site.md': '---\nstatus: Active\ncolumns: [Todo, Done]\n---\nWhat the site is for.',
+      'Projects/Site/Roadmap.md': '---\nowner: me\n---\nThe plan.',
+      'Projects/Site/docs/Architecture.md': 'Layers.',
+      'Projects/Site/Plan.md': task('Todo'),
+      'Projects/Site/Empty status.md': '---\nstatus:\n---\n',
+    });
+    const board = projectBoard(vault.db, vault.settings, 'Projects/Site');
+    expect(board?.notes).toEqual([
+      { path: 'Projects/Site/Site.md', title: 'Site', properties: { status: 'Active', columns: ['Todo', 'Done'] } },
+      { path: 'Projects/Site/docs/Architecture.md', title: 'Architecture', properties: {} },
+      { path: 'Projects/Site/Empty status.md', title: 'Empty status', properties: {} },
+      { path: 'Projects/Site/Roadmap.md', title: 'Roadmap', properties: { owner: 'me' } },
+    ]);
+  });
+
   it('is null for a folder that is not a project', async () => {
     const vault = await indexVault({ 'Projects/Site/Plan.md': task('Todo'), 'Inbox/Idea.md': 'x' });
     expect(projectBoard(vault.db, vault.settings, 'Inbox')).toBeNull();

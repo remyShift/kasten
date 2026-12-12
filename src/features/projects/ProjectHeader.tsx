@@ -5,15 +5,20 @@ import { ActionButton } from './ActionButton';
 import { ColumnsEditor } from './ColumnsEditor';
 import type { BoardView } from './projects-data';
 
-/** A project's name, its two views, and its settings: columns, task template, Obsidian view. */
+/**
+ * A project's name, its notes, its two views, and its settings: columns, task template, Obsidian
+ * view. `opened` is the note open in the board's panel.
+ */
 export function ProjectHeader({
   messages,
   board,
   view,
+  opened = null,
 }: {
   messages: Messages;
   board: BoardView;
   view: 'board' | 'timeline';
+  opened?: string | null;
 }) {
   const copy = messages.projects;
   return (
@@ -23,25 +28,64 @@ export function ProjectHeader({
       </Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h1 className="font-grotesk text-32 font-bold tracking-tight">{board.name}</h1>
-        <nav aria-label={copy.viewsLabel} className="flex gap-1.5">
-          <Link
-            href={projectHref(board.name)}
-            aria-current={view === 'board' ? 'page' : undefined}
-            className="btn btn-sm hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent"
-          >
-            {copy.boardView}
-          </Link>
-          <Link
-            href={projectTimelineHref(board.name)}
-            aria-current={view === 'timeline' ? 'page' : undefined}
-            className="btn btn-sm hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent"
-          >
-            {copy.timelineView}
-          </Link>
-        </nav>
+        <NotesMenu messages={messages} board={board} opened={opened} />
+        <ViewLinks messages={messages} name={board.name} view={view} />
       </div>
       <ProjectSettings messages={messages} board={board} />
     </header>
+  );
+}
+
+/** The board and the timeline, the current one marked. */
+function ViewLinks({ messages, name, view }: { messages: Messages; name: string; view: 'board' | 'timeline' }) {
+  const copy = messages.projects;
+  return (
+    <nav aria-label={copy.viewsLabel} className="flex gap-1.5">
+      <Link
+        href={projectHref(name)}
+        aria-current={view === 'board' ? 'page' : undefined}
+        className="btn btn-sm hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent"
+      >
+        {copy.boardView}
+      </Link>
+      <Link
+        href={projectTimelineHref(name)}
+        aria-current={view === 'timeline' ? 'page' : undefined}
+        className="btn btn-sm hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent"
+      >
+        {copy.timelineView}
+      </Link>
+    </nav>
+  );
+}
+
+/** The project's notes that are not tasks, each opening in the board's panel. */
+function NotesMenu({ messages, board, opened }: { messages: Messages; board: BoardView; opened: string | null }) {
+  const copy = messages.projects;
+  return (
+    <details aria-label={copy.notesLabel} className="relative mr-auto">
+      <summary className="btn btn-sm cursor-pointer list-none">{copy.notes(board.notes.length)}</summary>
+      <div className="card absolute left-0 z-1 mt-1.5 w-80 px-3.5 py-2.5 shadow-raised">
+        {board.notes.length === 0 ? (
+          <p className="text-13 text-muted">{copy.noNotes}</p>
+        ) : (
+          <ul className="dotted-rows *:last:border-b-0">
+            {board.notes.map((note) => (
+              <li key={note.path} className="py-1.5">
+                <Link
+                  href={`${projectHref(board.name)}?peek=${encodeURIComponent(note.path)}`}
+                  scroll={false}
+                  aria-current={note.path === opened || undefined}
+                  className="block truncate text-14 aria-[current=true]:font-bold"
+                >
+                  {note.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
   );
 }
 

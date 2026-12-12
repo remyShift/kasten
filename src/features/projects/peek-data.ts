@@ -4,15 +4,21 @@ import { NoteEncodingError, NoteNotFoundError, readForEdit } from '@/authoring/w
 import { wikilinksToMarkdown } from '@/features/note/wikilink-markdown';
 import type { VaultSettings } from '@/settings/settings';
 import { createLinkResolver } from '@/vault-index/link-resolver';
+import type { ProjectNote } from '@/vault-index/projects';
 import type { BoardView, CardView } from './projects-data';
 
-export interface TaskPeekView {
-  card: CardView;
+/** The body of the note a panel shows, to edit and to render. */
+interface PeekBody {
   /** The body to edit and its version (ADR 0015), null when the note is not text the editor can keep intact. */
   body: EditableBody | null;
   /** The body as markdown to render, its wikilinks turned into the site's links. */
   markdown: string | null;
 }
+
+/** What a board's panel shows: one of its tasks, or another note of its project. */
+export type PeekView =
+  | ({ kind: 'task'; card: CardView } & PeekBody)
+  | ({ kind: 'note'; note: ProjectNote; projectNote: boolean } & PeekBody);
 
 /** What the index holds that the panel needs. */
 interface PeekIndex {
@@ -21,12 +27,15 @@ interface PeekIndex {
   attachments: string[];
 }
 
-/** The task a board's panel shows, or null when the path is not a task of this board. */
-export async function taskPeekView(index: PeekIndex, board: BoardView, path: string): Promise<TaskPeekView | null> {
+/** The task or note of this project a board's panel shows, or null when the path is neither. */
+export async function peekView(index: PeekIndex, board: BoardView, path: string): Promise<PeekView | null> {
   const card = board.columns.flatMap((column) => column.cards).find((candidate) => candidate.path === path);
-  if (!card) return null;
+  const note = board.notes.find((candidate) => candidate.path === path);
+  if (!card && !note) return null;
   const body = await readBody(index.settings.vaultDir, path);
-  return { card, body, markdown: body ? linkedMarkdown(index, path, body.body) : null };
+  const read = { body, markdown: body ? linkedMarkdown(index, path, body.body) : null };
+  if (card) return { kind: 'task', card, ...read };
+  return { kind: 'note', note: note!, projectNote: path === `${board.folder}/${board.name}.md`, ...read };
 }
 
 async function readBody(vaultDir: string, path: string): Promise<EditableBody | null> {
