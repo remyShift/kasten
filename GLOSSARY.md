@@ -62,6 +62,14 @@ _Avoid_: kanban (the name of the view, not of the thing)
 **Task template**:
 The **Template** a new **Task** of a **Project** starts from: the one its **Project note** links to, else the config's, else none.
 
+**Project notes**:
+The **Notes** of a **Project** that are not **Tasks**, its **Project note** first; they open in the **Panel** to be read and edited.
+_Avoid_: docs, pages
+
+**Panel**:
+The side of a **Board** where one of its **Tasks** or **Project notes** opens, its address in the page's URL, to be read and edited without leaving the **Board**.
+_Avoid_: modal, dialog, side peek
+
 **Timeline**:
 A **Project**'s **Tasks** placed along the days by their start and end dates; the undated ones are listed apart.
 _Avoid_: gantt, roadmap

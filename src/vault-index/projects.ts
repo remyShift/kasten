@@ -27,6 +27,13 @@ export interface Task {
   subtasks: string[];
 }
 
+/** A note of a project that is not a task: the project note, or any other note its folder holds. */
+export interface ProjectNote {
+  path: string;
+  title: string;
+  properties: Properties;
+}
+
 export interface ProjectBoard {
   project: ProjectSummary;
   /** Column names in order: the project's, the config's or the defaults, then any status none of them names. */
@@ -36,6 +43,8 @@ export interface ProjectBoard {
   /** The project note's properties (its `columns`, its `template`...), none without a project note. */
   properties: Properties;
   tasks: Task[];
+  /** The project's notes that are not tasks, its project note first, then by title. */
+  notes: ProjectNote[];
 }
 
 const PROJECTS_FOLDER_NAMES = ['projects', 'projets'];
@@ -183,6 +192,7 @@ function boardOf(
 ): ProjectBoard {
   const parsed: ParsedRow[] = rows.map((row) => ({ ...row, props: JSON.parse(row.properties) as Properties }));
   const tasks = tasksOf(parsed, summary.note);
+  const notes = notesOf(parsed, summary.note, new Set(tasks.map((task) => task.path)));
   attachToParents(tasks, createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]));
 
   const properties = parsed.find((row) => row.path === summary.note)?.props ?? {};
@@ -196,7 +206,16 @@ function boardOf(
     doneColumn: configured[configured.length - 1],
     properties,
     tasks,
+    notes,
   };
+}
+
+/** The notes that are not tasks, the project note first; the rows come sorted by title. */
+function notesOf(rows: ParsedRow[], projectNote: string | null, tasks: Set<string>): ProjectNote[] {
+  const notes = rows
+    .filter((row) => !tasks.has(row.path))
+    .map((row) => ({ path: row.path, title: row.title, properties: row.props }));
+  return notes.toSorted((left, right) => Number(right.path === projectNote) - Number(left.path === projectNote));
 }
 
 /** Every note of the project with a status, except the project note itself. */

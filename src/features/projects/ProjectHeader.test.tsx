@@ -18,6 +18,7 @@ const board = (extra: Partial<BoardView> = {}): BoardView => ({
   template: null,
   obsidianView: null,
   tasks: [],
+  notes: [],
   ...extra,
 });
 
@@ -65,5 +66,29 @@ describe('ProjectHeader', () => {
     );
     expect(screen.getByText(fr.projects.templateMissing('Gone'))).toBeTruthy();
     expect(screen.queryByRole('button', { name: fr.projects.createTemplate })).toBeNull();
+  });
+
+  it("lists the project's notes, each opening in the board's panel, the open one marked", () => {
+    const notes = [
+      { path: 'Projects/Job search/Job search.md', title: 'Job search', properties: {} },
+      { path: 'Projects/Job search/Salary.md', title: 'Salary', properties: {} },
+    ];
+    render(
+      <ProjectHeader messages={fr} board={board({ notes })} view="timeline" opened="Projects/Job search/Salary.md" />,
+    );
+    const menu = screen.getByRole('group', { name: fr.projects.notesLabel });
+    expect(menu.querySelector('summary')?.textContent).toBe(fr.projects.notes(2));
+    const links = Array.from(menu.querySelectorAll('a'));
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Job search', '/projects/Job%20search?peek=Projects%2FJob%20search%2FJob%20search.md'],
+      ['Salary', '/projects/Job%20search?peek=Projects%2FJob%20search%2FSalary.md'],
+    ]);
+    expect(links[1].getAttribute('aria-current')).toBe('true');
+  });
+
+  it('says when the project has no note besides its tasks', () => {
+    render(<ProjectHeader messages={fr} board={board()} view="board" />);
+    const menu = screen.getByRole('group', { name: fr.projects.notesLabel });
+    expect(menu.textContent).toContain(fr.projects.noNotes);
   });
 });

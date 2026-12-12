@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bodyVersion } from '@/authoring/properties';
 import { indexVault } from '@/testing/temp-vault';
-import { taskPeekView } from './peek-data';
+import { peekView } from './peek-data';
 import { boardView } from './projects-data';
 
 const files = {
@@ -15,21 +15,27 @@ const files = {
 async function peek(path: string) {
   const vault = await indexVault(files);
   const board = (await boardView(vault.db, vault.settings, 'Site'))!;
-  return taskPeekView(vault, board, path);
+  return peekView(vault, board, path);
 }
 
 describe('the task panel', () => {
   it('gives the card, its body to edit with its version, and the body as markdown with its links resolved', async () => {
     const view = (await peek('Projects/Site/Ship.md'))!;
-    expect(view.card.title).toBe('Ship');
+    expect(view.kind === 'task' && view.card.title).toBe('Ship');
     const body = 'See [[Docs]] and [[Nowhere]].\n';
     expect(view.body).toEqual({ body, version: bodyVersion(body) });
     expect(view.markdown).toContain('</notes/Projects/Site/Docs>');
     expect(view.markdown).toContain('#missing');
   });
 
-  it('opens only a task of this board, never another note of the vault', async () => {
-    expect(await peek('Projects/Site/Notes.md')).toBeNull();
+  it('opens a note of the project that is not a task, and says whether it is the project note', async () => {
+    const notes = (await peek('Projects/Site/Notes.md'))!;
+    expect(notes).toMatchObject({ kind: 'note', projectNote: false, note: { title: 'Notes' } });
+    expect(notes.body?.body).toBe('Not a task.\n');
+    expect(await peek('Projects/Site/Site.md')).toMatchObject({ kind: 'note', projectNote: true });
+  });
+
+  it('opens only a task or a note of this project, never another note of the vault', async () => {
     expect(await peek('Inbox/Other.md')).toBeNull();
     expect(await peek('Projects/Site/Gone.md')).toBeNull();
   });

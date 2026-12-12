@@ -64,6 +64,8 @@ export interface BoardView {
   obsidianView: { path: string; uri: string } | null;
   /** Every task, for the timeline. */
   tasks: ProjectBoard['tasks'];
+  /** The project's notes that are not tasks, its project note first, to read beside the board. */
+  notes: ProjectBoard['notes'];
 }
 
 /** A task as its card shows it: the reminder of its parent, how far its own sub-tasks are. */
@@ -133,5 +135,6 @@ export async function boardView(
       ? { path: viewPath, uri: obsidianOpenUri(settings.vaultDir, viewPath) }
       : null,
     tasks,
+    notes: board.notes,
   };
 }

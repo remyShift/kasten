@@ -391,7 +391,7 @@ test("a task's content is edited in its panel and saved with its properties in o
   const panel = page.getByRole('complementary', { name: 'Tâche Launch' });
   await expect(panel).toContainText('Domain bought and pointed at the host.');
   await panel.getByRole('button', { name: 'Modifier le contenu' }).click();
-  const editor = panel.getByRole('textbox', { name: 'Markdown de la tâche' });
+  const editor = panel.getByRole('textbox', { name: 'Markdown du contenu' });
   await expect(editor).toContainText('Domain bought and pointed at the host.');
   await expect(editor).not.toContainText('priority');
   await editor.click();
@@ -400,7 +400,7 @@ test("a task's content is edited in its panel and saved with its properties in o
   await panel.getByLabel('priority', { exact: true }).fill('high');
   await andRefresh(page, () => page.keyboard.press('ControlOrMeta+s'));
   await expect(panel).toContainText('DNS checked.');
-  await expect(panel.getByRole('textbox', { name: 'Markdown de la tâche' })).toBeHidden();
+  await expect(panel.getByRole('textbox', { name: 'Markdown du contenu' })).toBeHidden();
   const saved = readFileSync(`${VAULT}/Projects/Website/Launch.md`, 'utf8');
   expect(saved).toMatch(
     /^---\n[\s\S]*priority: high\n[\s\S]*---\nDomain bought and pointed at the host\.\nDNS checked\.$/,
@@ -414,7 +414,7 @@ test('a content edit is refused when the body changed in Obsidian meanwhile, kee
   await page.goto('/projects/Website?peek=Projects%2FWebsite%2FDesign%20the%20homepage.md');
   const panel = page.getByRole('complementary', { name: 'Tâche Design the homepage' });
   await panel.getByRole('button', { name: 'Modifier le contenu' }).click();
-  const editor = panel.getByRole('textbox', { name: 'Markdown de la tâche' });
+  const editor = panel.getByRole('textbox', { name: 'Markdown du contenu' });
   await editor.click();
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.type('Mine.');
@@ -431,6 +431,21 @@ test('a content edit is refused when the body changed in Obsidian meanwhile, kee
   await conflict.getByRole('button', { name: 'Recharger le contenu' }).click();
   await expect(editor).toContainText('Changed in Obsidian.');
   await expect(editor).not.toContainText('Mine.');
+});
+
+test("a project note's content is edited in the panel, its properties left as they are", async ({ page }) => {
+  const file = `${VAULT}/Projects/Website/Hosting notes.md`;
+  const before = readFileSync(file, 'utf8');
+  await page.goto('/projects/Website?peek=Projects%2FWebsite%2FHosting%20notes.md');
+  const panel = page.getByRole('complementary', { name: 'Note Hosting notes' });
+  await panel.getByRole('button', { name: 'Modifier le contenu' }).click();
+  const editor = panel.getByRole('textbox', { name: 'Markdown du contenu' });
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('Served from a VPS.');
+  await andRefresh(page, () => panel.getByRole('button', { name: 'Enregistrer' }).click());
+  await expect(panel).toContainText('Served from a VPS.');
+  expect(readFileSync(file, 'utf8')).toBe(`${before}Served from a VPS.`);
 });
 
 test('a task template is created from the board, and a task created in a column starts from it', async ({ page }) => {

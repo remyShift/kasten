@@ -102,6 +102,15 @@ describe('a board', () => {
     expect(app.obsidianView).toBeNull();
   });
 
+  it("lists the project's notes that are not tasks, the project note first", async () => {
+    const vault = await indexVault({ ...files, 'Projects/Site/Hosting.md': 'Where it runs.' });
+    const board = (await boardView(vault.db, vault.settings, 'Site'))!;
+    expect(board.notes).toEqual([
+      { path: 'Projects/Site/Site.md', title: 'Site', properties: { template: '[[Task]]' } },
+      { path: 'Projects/Site/Hosting.md', title: 'Hosting', properties: {} },
+    ]);
+  });
+
   it('is null for a project that does not exist', async () => {
     const vault = await indexVault(files);
     expect(await boardView(vault.db, vault.settings, 'Nope')).toBeNull();

@@ -72,6 +72,25 @@ test('leaving a panel with changes not saved asks first, and stays when the answ
   await expect(page.getByRole('complementary', { name: 'Tâche Launch' })).toBeVisible();
 });
 
+test("a project's notes that are not tasks open in the panel from the header, on the board and the timeline", async ({
+  page,
+}) => {
+  await page.goto('/projects/Website/timeline');
+  const menu = page.getByRole('group', { name: 'Notes du projet' });
+  await menu.getByText('Notes (2)').click();
+  await expect(menu.getByRole('link')).toHaveText(['Website', 'Hosting notes']);
+  await menu.getByRole('link', { name: 'Hosting notes' }).click();
+  await expect(page).toHaveURL('/projects/Website?peek=Projects%2FWebsite%2FHosting%20notes.md');
+  const panel = page.getByRole('complementary', { name: 'Note Hosting notes' });
+  await expect(panel).toContainText('A plain note of the project, not a task: it has no status.');
+  await expect(panel.getByLabel('Statut')).toHaveCount(0);
+
+  await page.goto('/projects/Website?peek=Projects%2FWebsite%2FWebsite.md');
+  const projectNote = page.getByRole('complementary', { name: 'Note Website' });
+  await expect(projectNote).toContainText('FICHE DU PROJET');
+  await expect(projectNote).toContainText('The new website: a homepage, its copy, and a launch.');
+});
+
 test('the timeline places dated tasks by their start and due dates, and lists the others apart', async ({ page }) => {
   await page.goto('/projects/Website');
   await page.getByRole('navigation', { name: 'Vues du projet' }).getByRole('link', { name: 'Frise' }).click();
