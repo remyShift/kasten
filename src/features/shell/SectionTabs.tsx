@@ -9,6 +9,7 @@ const SECTIONS: { href: string; label: keyof Messages['sections']; prefixes: str
   { href: '/', label: 'desk', prefixes: [] },
   { href: '/drawer', label: 'drawer', prefixes: ['/drawer', '/notes'] },
   { href: '/corkboard', label: 'corkboard', prefixes: ['/corkboard'] },
+  { href: '/projects', label: 'projects', prefixes: ['/projects'] },
   { href: '/archivist', label: 'archivist', prefixes: ['/archivist'] },
   { href: '/registers', label: 'registers', prefixes: ['/registers'] },
 ];

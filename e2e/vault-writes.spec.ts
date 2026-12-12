@@ -208,9 +208,18 @@ test('writes sent by another site are refused', async ({ request }) => {
     request.post('/api/daily/today', { headers: evil }),
     request.put('/api/notes?path=Inbox%2Fidea.md', { headers: evil, data: { body: 'x', version } }),
     request.post('/api/archivist', { headers: evil, data: { question: 'q', mode: 'claude' } }),
+    request.post('/api/projects', { headers: evil, data: { name: 'Planted' } }),
+    request.patch('/api/projects', { headers: evil, data: { project: 'Website', set: { columns: ['Planted'] }, expect: { columns: null } } }),
+    request.post('/api/projects/base', { headers: evil, data: { project: 'Website' } }),
+    request.post('/api/projects/template', { headers: evil, data: { project: 'Website' } }),
+    request.post('/api/tasks', { headers: evil, data: { project: 'Website', title: 'Planted', status: 'To do' } }),
+    request.patch('/api/tasks', { headers: evil, data: { path: 'Projects/Website/Launch.md', set: { status: 'Planted' }, expect: { status: 'Done' } } }),
   ];
   for (const response of await Promise.all(writes)) expect(response.status(), response.url()).toBe(403);
   expect(existsSync(`${VAULT}/Inbox/Planted.md`)).toBe(false);
+  expect(existsSync(`${VAULT}/Projects/Planted`)).toBe(false);
+  expect(existsSync(`${VAULT}/Projects/Website/Planted.md`)).toBe(false);
+  expect(readFileSync(`${VAULT}/Projects/Website/Launch.md`, 'utf8')).not.toContain('Planted');
   expect(readFileSync(`${VAULT}/Inbox/idea.md`, 'utf8')).toBe('An idea.\n');
   // Not a write, but the same route wiring: the archivist only answers in a mode the config sets up.
   expect((await request.post('/api/archivist', { data: { question: 'q', mode: 'local' } })).status()).toBe(400);
@@ -284,4 +293,100 @@ test('the registers keep long names inside their cards at every desktop width', 
     expect(overflowing, `at ${width}px`).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   }
+});
+
+// Projects (ADR 0010 to 0012). The fixture's Website project uses the default columns, Job search its own.
+const DAY = String.raw`\d{4}-\d{2}-\d{2}`;
+
+test("a card dragged to another column changes the task's status on disk, dated in its history", async ({ page }) => {
+  await page.goto('/projects/Website');
+  const board = page.getByRole('group', { name: 'Tableau du projet Website' });
+  await andRefresh(page, () => board.getByRole('article', { name: 'Launch' }).dragTo(board.getByRole('region', { name: /^In progress,/ })));
+  await expect(board.getByRole('region', { name: 'In progress, 2 cartes' })).toContainText('Launch');
+  expect(readFileSync(`${VAULT}/Projects/Website/Launch.md`, 'utf8')).toMatch(
+    new RegExp(`^---\nstatus: In progress\npriority: low\nstart: 2026-11-20\ndue: 2026-11-28\nhistory:\n  - ${DAY} In progress\n---\nDomain bought and pointed at the host\.\n$`),
+  );
+});
+
+test('a move is refused when the task changed in Obsidian meanwhile, and the board shows it where it is now', async ({ page }) => {
+  await page.goto('/projects/Website');
+  const file = `${VAULT}/Projects/Website/Draft the copy.md`;
+  const changed = readFileSync(file, 'utf8').replace('status: To do', 'status: Done');
+  writeFileSync(file, changed);
+  const board = page.getByRole('group', { name: 'Tableau du projet Website' });
+  await board.getByRole('article', { name: 'Draft the copy' }).dragTo(board.getByRole('region', { name: /^In progress,/ }));
+  await expect(page.getByRole('alert').filter({ hasText: 'Obsidian' })).toHaveText("Cette tâche a bougé dans Obsidian entre-temps. Rien n'a été écrit : le tableau est rechargé, refais ton geste.");
+  await expect(board.getByRole('region', { name: /^Done,/ })).toContainText('Draft the copy');
+  expect(readFileSync(file, 'utf8')).toBe(changed);
+});
+
+test("a task's properties are edited, added and removed from its details", async ({ page }) => {
+  await page.goto('/projects/Website');
+  await page.getByRole('button', { name: 'Détails de Design the homepage' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Tâche Design the homepage' });
+  await dialog.getByLabel('priority', { exact: true }).fill('urgent');
+  await dialog.getByRole('button', { name: 'Retirer owner' }).click();
+  const fresh = dialog.getByRole('group', { name: 'NOUVELLE PROPRIÉTÉ' });
+  await fresh.getByLabel('Nom').fill('budget');
+  await fresh.getByLabel('Type').selectOption('number');
+  await fresh.getByRole('button', { name: 'Ajouter' }).click();
+  await dialog.getByLabel('budget', { exact: true }).fill('1200');
+  await andRefresh(page, () => dialog.getByRole('button', { name: 'Enregistrer' }).click());
+  await expect(dialog).toBeHidden();
+  expect(readFileSync(`${VAULT}/Projects/Website/Design the homepage.md`, 'utf8')).toBe(
+    '---\nstatus: In progress\npriority: urgent\nsize: 3\nstart: 2026-12-01\ndue: 2026-12-20\nbudget: 1200\n---\nLayout, colours and the hero section.\n',
+  );
+  await expect(page.getByRole('article', { name: 'Design the homepage' })).toContainText('urgent');
+});
+
+test("a task template is created from the board, and a task created in a column starts from it", async ({ page }) => {
+  await page.goto('/projects/Job%20search');
+  await andRefresh(page, () => page.getByRole('button', { name: 'Créer un modèle' }).click());
+  await expect(page.getByText('Modèle : Task template - Job search')).toBeVisible();
+  expect(readFileSync(`${VAULT}/Templates/Task template - Job search.md`, 'utf8')).toBe('---\nstatus:\ncreated: "{{date}}"\nstart:\ndue:\n---\n');
+  expect(readFileSync(`${VAULT}/Projects/Job search/Job search.md`, 'utf8')).toBe(
+    '---\ncolumns:\n  - Found\n  - Applied\n  - Followed up\n  - Interview\n  - Rejected\ntemplate: "[[Templates/Task template - Job search]]"\n---\nOffers found, applications sent, and where each one stands.\n',
+  );
+
+  const found = page.getByRole('region', { name: /^Found,/ });
+  await found.getByRole('button', { name: '+ tâche' }).click();
+  await found.getByLabel('Nouvelle tâche dans Found').fill('Umbrella - Backend developer');
+  await andRefresh(page, () => found.getByLabel('Nouvelle tâche dans Found').press('Enter'));
+  await expect(page.getByRole('region', { name: 'Found, 2 cartes' })).toContainText('Umbrella - Backend developer');
+  expect(readFileSync(`${VAULT}/Projects/Job search/Umbrella - Backend developer.md`, 'utf8')).toMatch(
+    new RegExp(`^---\nstatus: Found\ncreated: "${DAY}"\nstart:\ndue:\nhistory:\n  - ${DAY} Found\n---\n$`),
+  );
+});
+
+test('a project created from the site gets its folder, its project note and its Obsidian view, then its own columns', async ({ page }) => {
+  await page.goto('/projects');
+  await page.getByLabel('Nom du projet').fill('Garden');
+  await page.getByRole('button', { name: 'Créer le projet' }).click();
+  await expect(page).toHaveURL('/projects/Garden');
+  await expect(page.getByRole('heading', { level: 1, name: 'Garden' })).toBeVisible();
+  expect(readFileSync(`${VAULT}/Projects/Garden/Garden.md`, 'utf8')).toBe('');
+  expect(readFileSync(`${VAULT}/Projects/Garden/Garden.base`, 'utf8')).toContain('type: kanban');
+  await expect(page.getByRole('link', { name: 'Vue Obsidian ↗' })).toHaveAttribute('href', 'obsidian://open?vault=vault&file=Projects%2FGarden%2FGarden.base');
+
+  await page.getByRole('button', { name: 'Colonnes' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Colonnes du tableau' });
+  await dialog.getByRole('button', { name: '+ colonne' }).click();
+  await dialog.getByLabel('Colonne 4').fill('Someday');
+  await dialog.getByRole('button', { name: 'Monter Someday' }).click();
+  await andRefresh(page, () => dialog.getByRole('button', { name: 'Enregistrer' }).click());
+  const board = page.getByRole('group', { name: 'Tableau du projet Garden' });
+  await expect(board.getByRole('region')).toHaveText([/^To do/, /^In progress/, /^Someday/, /^Done/]);
+  expect(readFileSync(`${VAULT}/Projects/Garden/Garden.md`, 'utf8')).toBe('---\ncolumns:\n  - To do\n  - In progress\n  - Someday\n  - Done\n---\n');
+
+  await page.goto('/projects');
+  await page.getByLabel('Nom du projet').fill('garden');
+  await page.getByRole('button', { name: 'Créer le projet' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'projet' })).toHaveText('Un projet porte déjà ce nom.');
+});
+
+test('the Obsidian view of an existing project is written once, with its columns', async ({ page }) => {
+  await page.goto('/projects/Website');
+  await andRefresh(page, () => page.getByRole('button', { name: 'Créer la vue Obsidian' }).click());
+  await expect(page.getByRole('link', { name: 'Vue Obsidian ↗' })).toBeVisible();
+  expect(readFileSync(`${VAULT}/Projects/Website/Website.base`, 'utf8')).toContain('groupOrder:\n      - "To do"\n      - "In progress"\n      - "Done"\n');
 });

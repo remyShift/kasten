@@ -41,7 +41,11 @@ export async function PATCH(request: Request) {
     await refreshAfterWrite();
     return Response.json(saved);
   } catch (error) {
-    if (error instanceof PropertyConflictError) return Response.json({ properties: error.current }, { status: 409 });
+    if (error instanceof PropertyConflictError) {
+      // The note changed outside the app: the index may not have caught up yet, and the board reloads from it.
+      await refreshAfterWrite();
+      return Response.json({ properties: error.current }, { status: 409 });
+    }
     if (error instanceof UnexpectedChangeError) return Response.json({ error: error.message }, { status: 400 });
     if (error instanceof UnreadablePropertiesError || error instanceof PropertyWriteError) return Response.json({ error: error.message }, { status: 422 });
     const status = noteErrorStatus(error);

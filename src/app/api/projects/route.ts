@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PropertyConflictError } from '@/authoring/properties';
 import { createProject, updateProjectNote } from '@/authoring/projects';
 import { projectHref } from '@/shared/routes';
 import { getIndex } from '@/vault-index/index-service';
@@ -53,6 +54,8 @@ export async function PATCH(request: Request) {
     await refreshAfterWrite();
     return Response.json({});
   } catch (error) {
+    // The project note changed outside the app: the index may not have caught up yet, and the board reloads from it.
+    if (error instanceof PropertyConflictError) await refreshAfterWrite();
     return projectWriteError(error);
   }
 }

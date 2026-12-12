@@ -1,0 +1,49 @@
+import Link from 'next/link';
+import type { Messages } from '@/shared/i18n/fr';
+import { projectHref, projectTimelineHref } from '@/shared/routes';
+import { ActionButton } from './ActionButton';
+import { ColumnsEditor } from './ColumnsEditor';
+import type { BoardView } from './projects-data';
+
+/** A project's name, its two views, and its settings: columns, task template, Obsidian view. */
+export function ProjectHeader({ t, board, view }: { t: Messages; board: BoardView; view: 'board' | 'timeline' }) {
+  const p = t.projects;
+  return (
+    <header>
+      <Link href="/projects" className="text-14">
+        {p.allProjects}
+      </Link>
+      <div className="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <h1 className="font-grotesk text-32 font-bold tracking-tight">{board.name}</h1>
+        <nav aria-label={p.viewsLabel} className="flex gap-1.5">
+          <Link href={projectHref(board.name)} aria-current={view === 'board' ? 'page' : undefined} className="btn btn-sm hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent">
+            {p.boardView}
+          </Link>
+          <Link href={projectTimelineHref(board.name)} aria-current={view === 'timeline' ? 'page' : undefined} className="btn btn-sm hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent">
+            {p.timelineView}
+          </Link>
+        </nav>
+      </div>
+      <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-y border-line py-2.5 text-13">
+        <ColumnsEditor project={board.name} columns={board.ownColumns} setting={board.columnsSetting} />
+        <span className="inline-flex flex-wrap items-center gap-2">
+          {board.template ? (
+            <span className={board.template.missing ? 'text-accent-text' : 'text-muted'}>{board.template.missing ? p.templateMissing(board.template.name) : p.template(board.template.name)}</span>
+          ) : (
+            <>
+              <span className="text-muted">{p.noTemplate}</span>
+              <ActionButton url="/api/projects/template" body={{ project: board.name }} label={p.createTemplate} conflict={p.templateExists} failed={p.actionFailed} />
+            </>
+          )}
+        </span>
+        {board.base ? (
+          <a href={board.base.uri} className="font-grotesk font-bold">
+            {p.openBase}
+          </a>
+        ) : (
+          <ActionButton url="/api/projects/base" body={{ project: board.name }} label={p.createBase} conflict={p.baseExists} failed={p.actionFailed} />
+        )}
+      </div>
+    </header>
+  );
+}

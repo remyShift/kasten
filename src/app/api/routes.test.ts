@@ -345,6 +345,12 @@ describe('PATCH /api/tasks', () => {
     expect(await response.json()).toEqual({ properties: { status: 'Doing' } });
   });
 
+  it('refreshes the index on a conflict, so the board that reloads shows the task where it is now', async () => {
+    writeFileSync(plan(), '---\nstatus: Doing\n---\nBody');
+    expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(409);
+    expect(state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Plan.md')).toContain('"status":"Doing"');
+  });
+
   it('answers 404 for a task that is gone', async () => {
     expect((await patch({ path: 'Projects/Site/Gone.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(404);
   });
@@ -467,11 +473,12 @@ describe('PATCH /api/projects', () => {
     expect(state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Site.md')).toContain('Backlog');
   });
 
-  it('answers 409 with the properties as they are when they changed since the board was read', async () => {
+  it('answers 409 with the properties as they are when they changed since the board was read, the index refreshed', async () => {
     writeFileSync(join(site(), 'Site.md'), '---\ncolumns: [A]\n---\n');
     const response = await patch({ project: 'Site', set: { columns: ['B'] }, expect: { columns: null } });
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ properties: { columns: ['A'] } });
+    expect(state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Site.md')).toContain('"columns":["A"]');
   });
 
   it('only changes the columns and the template, with columns that are a list of distinct names', async () => {
