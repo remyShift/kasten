@@ -26,6 +26,14 @@ export interface VaultSettings {
   semanticSearch: McpSearch | null;
   strictLineBreaks: boolean;
   archivist: ArchivistSettings;
+  projects: ProjectsSettings;
+}
+
+export interface ProjectsSettings {
+  /** The folder the config names, or null to look for one by name. */
+  folder: string | null;
+  /** Columns the config sets for every board, or null for the defaults. */
+  columns: string[] | null;
 }
 
 /** A mode with no config block is not offered; `search` needs none. */
@@ -70,6 +78,10 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
       local: user.archivist?.local ?? null,
       claude: user.archivist?.claude ?? null,
       instructions: user.archivist?.instructions ?? '',
+    },
+    projects: {
+      folder: user.projects.folder ? folder(user.projects.folder) || null : null,
+      columns: user.projects.columns?.map((c) => c.trim()).filter(Boolean) ?? null,
     },
   };
 }

@@ -20,9 +20,9 @@ describe('indexing the fixture vault', () => {
   it('reads its notes and attachments and gives it automatic drawers', async () => {
     const db = new Database(':memory:');
     const { count, drawers, attachments } = await rebuildIndex(db, await loadSettings(CONFIG));
-    expect(count).toBe(6);
+    expect(count).toBe(15);
     expect(attachments).toEqual(['Images/diagram.png', 'Images/notes.txt']);
-    expect(drawers.map((d) => d.label)).toEqual(['Knowledge', 'Inbox', 'Journal', 'Writing']);
+    expect(drawers.map((d) => d.label)).toEqual(['Projects', 'Knowledge', 'Inbox', 'Journal', 'Writing']);
     expect(searchText(db, 'CQRS', 5).find((r) => r.title === 'CQRS')?.drawer).toBe('Knowledge');
   });
 });

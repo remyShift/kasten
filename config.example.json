@@ -6,6 +6,7 @@
   "exclude": [],
   "captureTemplate": "",
   "shelves": [],
+  "projects": {},
   "semanticSearch": { "command": "node", "args": ["/path/to/your/mcp-server.js"], "tool": "search_vault" },
   "archivist": {
     "defaultMode": "search",

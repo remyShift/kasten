@@ -26,22 +26,22 @@ const titles = (list: { notes: { title: string }[] }) => list.notes.map((n) => n
 describe('getRegistersData', () => {
   it('counts notes and words per drawer, in drawer order', () => {
     const data = getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity, today });
-    expect(data.drawers.map((d) => [d.label, d.notes])).toEqual([['Knowledge', 3], ['Inbox', 1], ['Journal', 1], ['Writing', 1]]);
-    expect(data.drawers[0]).toMatchObject({ key: 'K', color: 'var(--color-drawer-1)', words: 22 });
-    expect(data.totals).toEqual({ notes: 6, words: 30, links: 3 });
+    expect(data.drawers.map((d) => [d.label, d.notes])).toEqual([['Projects', 9], ['Knowledge', 3], ['Inbox', 1], ['Journal', 1], ['Writing', 1]]);
+    expect(data.drawers[1]).toMatchObject({ key: 'K', color: 'var(--color-drawer-2)', words: 22 });
+    expect(data.totals).toEqual({ notes: 15, words: 95, links: 3 });
   });
 
   it('lists the most cited notes, the orphans and the unreferenced notes', () => {
     const data = getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity, today });
     expect(data.hubs.map((h) => [h.title, h.count])).toEqual([['CQRS', 2], ['Repository', 1]]);
-    expect(titles(data.orphans)).toEqual(['09-12-2026 - first event', '11-06-2026', 'idea']);
-    expect(data.orphans.total).toBe(3);
-    expect(titles(data.unreferenced)).toEqual(['09-12-2026 - first event', '11-06-2026', 'Blind spots', 'idea']);
+    expect(titles(data.orphans)).toEqual(['09-12-2026 - first event', '11-06-2026', 'Acme - Frontend developer', 'Design the homepage', 'Draft the copy', 'Globex - Fullstack engineer', 'Hosting notes', 'idea', 'Initech - Node developer', 'Job search', 'Launch', 'Website']);
+    expect(data.orphans.total).toBe(12);
+    expect(titles(data.unreferenced)).toEqual(['09-12-2026 - first event', '11-06-2026', 'Acme - Frontend developer', 'Blind spots', 'Design the homepage', 'Draft the copy', 'Globex - Fullstack engineer', 'Hosting notes', 'idea', 'Initech - Node developer', 'Job search', 'Launch', 'Website']);
   });
 
   it('cuts long lists and keeps their total', () => {
     const data = getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity, today, listLimit: 2 });
-    expect(data.unreferenced).toMatchObject({ total: 4, notes: [{ title: '09-12-2026 - first event' }, { title: '11-06-2026' }] });
+    expect(data.unreferenced).toMatchObject({ total: 13, notes: [{ title: '09-12-2026 - first event' }, { title: '11-06-2026' }] });
   });
 
   it('counts the notes that link to each missing note, whatever the case of the link', () => {
