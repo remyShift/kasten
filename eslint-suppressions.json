@@ -391,17 +391,11 @@
   "src/features/desk/desk-data.test.ts": {
     "id-length": {
       "count": 3
-    },
-    "no-restricted-syntax": {
-      "count": 6
     }
   },
   "src/features/desk/desk-data.ts": {
     "@typescript-eslint/no-magic-numbers": {
       "count": 2
-    },
-    "id-length": {
-      "count": 6
     },
     "max-lines-per-function": {
       "count": 1
@@ -699,19 +693,6 @@
     },
     "max-depth": {
       "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "src/vault-index/daily.test.ts": {
-    "id-length": {
-      "count": 3
-    }
-  },
-  "src/vault-index/daily.ts": {
-    "id-length": {
-      "count": 5
     },
     "no-restricted-syntax": {
       "count": 1

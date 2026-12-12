@@ -1,4 +1,5 @@
 import { formatDate } from '@/shared/dates';
+import type { Messages } from '@/shared/i18n/fr';
 import { getMessages } from '@/shared/i18n/server';
 import { TodaysDailyButton } from './TodaysDailyButton';
 
@@ -15,8 +16,8 @@ export async function DailyCard({ today, daily }: Props) {
   const t = await getMessages();
   const first = daily !== null && !daily.started;
   const openable = daily !== null && (daily.exists || daily.lastDate !== null);
-  const title = !daily ? t.desk.dailyOffTitle : first ? t.desk.dailyFirstTitle : daily.exists ? t.desk.dailyDone : t.desk.dailyMissing;
-  const hint = !daily ? t.desk.dailyOffHint : first ? t.desk.dailyFirstHint : !daily.exists && daily.lastDate ? t.desk.dailyNudge(formatDate(daily.lastDate, t.dates.day, t.locale)) : null;
+  const title = dailyTitle(t, daily);
+  const hint = dailyHint(t, daily);
   return (
     <section className="card relative border-t-6 border-t-daily px-5.5 py-5">
       <div className="eyebrow">{t.desk.dailyLabel(formatDate(today, 'L', t.locale))}</div>
@@ -34,4 +35,17 @@ export async function DailyCard({ today, daily }: Props) {
       )}
     </section>
   );
+}
+
+function dailyTitle(messages: Messages, daily: Props['daily']) {
+  if (!daily) return messages.desk.dailyOffTitle;
+  if (!daily.started) return messages.desk.dailyFirstTitle;
+  return daily.exists ? messages.desk.dailyDone : messages.desk.dailyMissing;
+}
+
+function dailyHint(messages: Messages, daily: Props['daily']) {
+  if (!daily) return messages.desk.dailyOffHint;
+  if (!daily.started) return messages.desk.dailyFirstHint;
+  if (daily.exists || !daily.lastDate) return null;
+  return messages.desk.dailyNudge(formatDate(daily.lastDate, messages.dates.day, messages.locale));
 }
