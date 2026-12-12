@@ -10,7 +10,7 @@ import {
   type RawConfig,
 } from '@/settings/config-writer';
 import { configuredVaultDir, defaultConfigPath } from '@/settings/settings';
-import { getIndex, reloadSettings } from '@/vault-index/index-service';
+import { getIndex, getStartupError, reloadSettings } from '@/vault-index/index-service';
 
 const bodySchema = z.object({
   config: z.record(z.string(), z.unknown()),
@@ -41,8 +41,12 @@ export async function PUT(request: Request) {
   }
 }
 
-/** Whether the config names a vault other than the one the app runs on, which only a restart changes. */
+/**
+ * Whether only a restart applies the config: it names a vault other than the one the app runs on, or
+ * the app could not start at all, and the page is where that config gets fixed.
+ */
 function restartNeeded(config: RawConfig): boolean {
+  if (getStartupError() !== null) return true;
   if (typeof config.vaultDir !== 'string') return false;
   return configuredVaultDir(defaultConfigPath(), config.vaultDir) !== getIndex().settings.vaultDir;
 }

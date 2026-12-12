@@ -8,11 +8,16 @@ import { LOCKED_CONFIG_KEYS } from '@/settings/config-writer';
 // The app runs on `vault` next to the config; a reload is recorded, and fails on demand.
 let configDir: string;
 let reloadFails = false;
+let indexStarted = true;
 const reloadSettings = vi.fn(async () => {
   if (reloadFails) throw new Error('obsidian settings unreadable');
 });
 vi.mock('@/vault-index/index-service', () => ({
-  getIndex: () => ({ settings: { vaultDir: join(configDir, 'vault') } }),
+  getIndex: () => {
+    if (!indexStarted) throw new Error('Index not started yet');
+    return { settings: { vaultDir: join(configDir, 'vault') } };
+  },
+  getStartupError: () => (indexStarted ? null : 'vault folder not found'),
   reloadSettings: () => reloadSettings(),
 }));
 const route = await import('./route');
@@ -27,6 +32,7 @@ beforeEach(() => {
   vi.stubEnv('KASTEN_CONFIG', configPath);
   reloadSettings.mockClear();
   reloadFails = false;
+  indexStarted = true;
 });
 
 afterEach(() => {
@@ -53,6 +59,17 @@ describe('GET /api/settings', () => {
       lockedKeys: [...LOCKED_CONFIG_KEYS],
       restartNeeded: false,
     });
+  });
+});
+
+describe('a config the app could not start on', () => {
+  it('is still read and saved, a restart being due to apply it', async () => {
+    indexStarted = false;
+    expect((await (await route.GET()).json()).restartNeeded).toBe(true);
+    const response = await put({ config: { ...JSON.parse(written), vaultDir: './found' }, version });
+    expect(response.status).toBe(200);
+    expect((await response.json()).restartNeeded).toBe(true);
+    expect(JSON.parse(readFileSync(configPath, 'utf8')).vaultDir).toBe('./found');
   });
 });
 

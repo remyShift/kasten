@@ -89,31 +89,39 @@ export function getIndex(): IndexState {
 }
 
 /** Rebuilds the index now, for a page that must show a note the app has just written. */
-export async function refreshIndex(): Promise<void> {
-  await queueRebuild();
+export function refreshIndex(): Promise<void> {
+  return queued(rebuildNow);
 }
 
 /**
  * Reads the config and Obsidian's settings again, then rebuilds the index with them, after a save on
  * the settings page. The vault folder stays the one the app started on until a restart (ADR 0018).
+ * Queued with the rebuilds, so the file is read when the reload starts: of two saves in a row, the
+ * later one is applied last.
  */
-export async function reloadSettings(configPath = defaultConfigPath()): Promise<void> {
-  const state = getIndex();
-  state.settings = await loadSettings(configPath, state.settings.vaultDir);
-  await queueRebuild();
+export function reloadSettings(configPath = defaultConfigPath()): Promise<void> {
+  return queued(async () => {
+    const state = getIndex();
+    state.settings = await loadSettings(configPath, state.settings.vaultDir);
+    await rebuildNow();
+  });
 }
 
-/** Rebuilds the index after any rebuild under way, with the settings in effect when it starts. */
-function queueRebuild(): Promise<void> {
+/** Runs a task once the rebuild or reload under way has finished. */
+function queued(task: () => Promise<void>): Promise<void> {
   const state = getIndex();
-  const run = state.rebuilds.then(async () => {
-    const next = await rebuildIndex(state.db, state.settings);
-    state.drawers = next.drawers;
-    state.attachments = next.attachments;
-    state.excludedNotes = next.excludedNotes;
-  });
+  const run = state.rebuilds.then(task);
   state.rebuilds = run.catch(() => {});
   return run;
+}
+
+/** Rebuilds the index with the settings in effect now. */
+async function rebuildNow(): Promise<void> {
+  const state = getIndex();
+  const next = await rebuildIndex(state.db, state.settings);
+  state.drawers = next.drawers;
+  state.attachments = next.attachments;
+  state.excludedNotes = next.excludedNotes;
 }
 
 export async function startIndexing(): Promise<void> {
@@ -137,7 +145,7 @@ async function start(): Promise<void> {
 
   const rebuild = serialize(async () => {
     try {
-      await queueRebuild();
+      await queued(rebuildNow);
     } catch (e) {
       console.error('[kasten] rebuild failed', e);
     }
