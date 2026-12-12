@@ -20,7 +20,9 @@ test('an answer becomes a note in the capture folder once filed, never over an e
   await expect(body).toHaveValue(/\[\[CQRS\]\]/);
   await title.fill('idea');
   await page.getByRole('button', { name: 'Classer' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'fiche' })).toHaveText('Une fiche porte déjà ce nom. Change le titre.');
+  await expect(page.getByRole('alert').filter({ hasText: 'fiche' })).toHaveText(
+    'Une fiche porte déjà ce nom. Change le titre.',
+  );
   expect(readFileSync(`${VAULT}/Inbox/idea.md`, 'utf8')).toBe('An idea.\n');
 
   await title.fill('Reads, filed by the archivist');
@@ -30,13 +32,17 @@ test('an answer becomes a note in the capture folder once filed, never over an e
 
   const filed = page.getByRole('status');
   await expect(filed).toContainText('Fiche classée : Inbox/Reads, filed by the archivist.md');
-  expect(readFileSync(`${VAULT}/Inbox/Reads, filed by the archivist.md`, 'utf8')).toMatch(new RegExp(`^${CAPTURE_TEMPLATE}Reads go through their own model\\.$`));
+  expect(readFileSync(`${VAULT}/Inbox/Reads, filed by the archivist.md`, 'utf8')).toMatch(
+    new RegExp(`^${CAPTURE_TEMPLATE}Reads go through their own model\\.$`),
+  );
 
   await filed.getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Reads, filed by the archivist' })).toBeVisible();
 });
 
-test('a capture from the header lands in the capture folder after the capture template, under a free name', async ({ page }) => {
+test('a capture from the header lands in the capture folder after the capture template, under a free name', async ({
+  page,
+}) => {
   await page.goto('/');
   await page.getByRole('button', { name: '+ nouvelle fiche' }).click();
   const dialog = page.getByRole('dialog', { name: 'Nouvelle fiche' });
@@ -50,7 +56,9 @@ test('a capture from the header lands in the capture folder after the capture te
   await andRefresh(page, () => dialog.getByRole('button', { name: 'Classer' }).click());
 
   await expect(dialog.getByRole('status')).toContainText('Fiche classée : Inbox/Captured from the header.md');
-  expect(readFileSync(`${VAULT}/Inbox/Captured from the header.md`, 'utf8')).toMatch(new RegExp(`^${CAPTURE_TEMPLATE}Three lines are enough\\.$`));
+  expect(readFileSync(`${VAULT}/Inbox/Captured from the header.md`, 'utf8')).toMatch(
+    new RegExp(`^${CAPTURE_TEMPLATE}Three lines are enough\\.$`),
+  );
   await dialog.getByRole('link', { name: 'Inbox/Captured from the header.md' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Captured from the header' })).toBeVisible();
 });
@@ -132,7 +140,11 @@ test('cancelling an edit leaves the note as it was', async ({ page, request }) =
   expect(readFileSync(file, 'utf8')).toBe(before);
 });
 
-test('an edit is refused when the note changed on disk meanwhile, and the disk content can be reloaded', async ({ page, context, request }) => {
+test('an edit is refused when the note changed on disk meanwhile, and the disk content can be reloaded', async ({
+  page,
+  context,
+  request,
+}) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(await captureForEdit(request, 'Changed under the editor'));
   await page.getByRole('button', { name: 'Modifier' }).click();
@@ -209,11 +221,17 @@ test('writes sent by another site are refused', async ({ request }) => {
     request.put('/api/notes?path=Inbox%2Fidea.md', { headers: evil, data: { body: 'x', version } }),
     request.post('/api/archivist', { headers: evil, data: { question: 'q', mode: 'claude' } }),
     request.post('/api/projects', { headers: evil, data: { name: 'Planted' } }),
-    request.patch('/api/projects', { headers: evil, data: { project: 'Website', set: { columns: ['Planted'] }, expect: { columns: null } } }),
+    request.patch('/api/projects', {
+      headers: evil,
+      data: { project: 'Website', set: { columns: ['Planted'] }, expect: { columns: null } },
+    }),
     request.post('/api/projects/obsidian-view', { headers: evil, data: { project: 'Website' } }),
     request.post('/api/projects/template', { headers: evil, data: { project: 'Website' } }),
     request.post('/api/tasks', { headers: evil, data: { project: 'Website', title: 'Planted', status: 'To do' } }),
-    request.patch('/api/tasks', { headers: evil, data: { path: 'Projects/Website/Launch.md', set: { status: 'Planted' }, expect: { status: 'Done' } } }),
+    request.patch('/api/tasks', {
+      headers: evil,
+      data: { path: 'Projects/Website/Launch.md', set: { status: 'Planted' }, expect: { status: 'Done' } },
+    }),
   ];
   for (const response of await Promise.all(writes)) expect(response.status(), response.url()).toBe(403);
   expect(existsSync(`${VAULT}/Inbox/Planted.md`)).toBe(false);
@@ -232,14 +250,25 @@ test('a long title stays inside its card on the corkboard', async ({ page, reque
   const href = ((await response.json()) as { href: string }).href;
   await page.goto(href.replace(/^\/notes\//, '/corkboard/'));
 
-  const card = page.getByRole('group', { name: /^Liège centré sur/ }).getByRole('link', { name: new RegExp(`^${title}, `) });
+  const card = page
+    .getByRole('group', { name: /^Liège centré sur/ })
+    .getByRole('link', { name: new RegExp(`^${title}, `) });
   await expect(card).toBeVisible();
   const overflow = await card.evaluate((a) => {
     const paper = a.querySelector('rect')!.getBoundingClientRect();
     return [...a.querySelectorAll('text, foreignObject, foreignObject *')]
       .map((el) => el.getBoundingClientRect())
-      .filter((r) => r.left < paper.left - 0.5 || r.right > paper.right + 0.5 || r.top < paper.top - 0.5 || r.bottom > paper.bottom + 0.5)
-      .map((r) => `${r.left}-${r.right} x ${r.top}-${r.bottom} outside ${paper.left}-${paper.right} x ${paper.top}-${paper.bottom}`);
+      .filter(
+        (r) =>
+          r.left < paper.left - 0.5 ||
+          r.right > paper.right + 0.5 ||
+          r.top < paper.top - 0.5 ||
+          r.bottom > paper.bottom + 0.5,
+      )
+      .map(
+        (r) =>
+          `${r.left}-${r.right} x ${r.top}-${r.bottom} outside ${paper.left}-${paper.right} x ${paper.top}-${paper.bottom}`,
+      );
   });
   expect(overflow).toEqual([]);
 });
@@ -252,7 +281,9 @@ test('a note opens from a URL in decomposed Unicode, as macOS may write it', asy
 
 test('a long missing note name leaves its count whole inside the registers card', async ({ page, request }) => {
   const missing = 'Long Lists of Lingering Ledger Lines Leaning Past the Lovely Little Card Edge';
-  const response = await request.post('/api/capture', { data: { title: 'Asks for a long note', text: `[[${missing}]]` } });
+  const response = await request.post('/api/capture', {
+    data: { title: 'Asks for a long note', text: `[[${missing}]]` },
+  });
   expect(response.status()).toBe(201);
   await page.goto('/registers');
 
@@ -263,7 +294,9 @@ test('a long missing note name leaves its count whole inside the registers card'
   const card = (await register.boundingBox())!;
   for (const part of [row, row.getByText(missing.slice(0, 20)), count]) {
     const box = (await part.boundingBox())!;
-    expect(box.x + box.width, `${await part.textContent()} overflows the card`).toBeLessThanOrEqual(card.x + card.width + 0.5);
+    expect(box.x + box.width, `${await part.textContent()} overflows the card`).toBeLessThanOrEqual(
+      card.x + card.width + 0.5,
+    );
   }
 });
 
@@ -291,7 +324,9 @@ test('the registers keep long names inside their cards at every desktop width', 
       }),
     );
     expect(overflowing, `at ${width}px`).toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+    ).toBe(true);
   }
 });
 
@@ -301,21 +336,31 @@ const DAY = String.raw`\d{4}-\d{2}-\d{2}`;
 test("a card dragged to another column changes the task's status on disk, dated in its history", async ({ page }) => {
   await page.goto('/projects/Website');
   const board = page.getByRole('group', { name: 'Tableau du projet Website' });
-  await andRefresh(page, () => board.getByRole('article', { name: 'Launch' }).dragTo(board.getByRole('region', { name: /^In progress,/ })));
+  await andRefresh(page, () =>
+    board.getByRole('article', { name: 'Launch' }).dragTo(board.getByRole('region', { name: /^In progress,/ })),
+  );
   await expect(board.getByRole('region', { name: 'In progress, 2 cartes' })).toContainText('Launch');
   expect(readFileSync(`${VAULT}/Projects/Website/Launch.md`, 'utf8')).toMatch(
-    new RegExp(`^---\nstatus: In progress\npriority: low\nstart: 2026-11-20\ndue: 2026-11-28\nhistory:\n  - ${DAY} In progress\n---\nDomain bought and pointed at the host\.\n$`),
+    new RegExp(
+      `^---\nstatus: In progress\npriority: low\nstart: 2026-11-20\ndue: 2026-11-28\nhistory:\n  - ${DAY} In progress\n---\nDomain bought and pointed at the host\.\n$`,
+    ),
   );
 });
 
-test('a move is refused when the task changed in Obsidian meanwhile, and the board shows it where it is now', async ({ page }) => {
+test('a move is refused when the task changed in Obsidian meanwhile, and the board shows it where it is now', async ({
+  page,
+}) => {
   await page.goto('/projects/Website');
   const file = `${VAULT}/Projects/Website/Draft the copy.md`;
   const changed = readFileSync(file, 'utf8').replace('status: To do', 'status: Done');
   writeFileSync(file, changed);
   const board = page.getByRole('group', { name: 'Tableau du projet Website' });
-  await board.getByRole('article', { name: 'Draft the copy' }).dragTo(board.getByRole('region', { name: /^In progress,/ }));
-  await expect(page.getByRole('alert').filter({ hasText: 'Obsidian' })).toHaveText("Cette tâche a bougé dans Obsidian entre-temps. Rien n'a été écrit : le tableau est rechargé, refais ton geste.");
+  await board
+    .getByRole('article', { name: 'Draft the copy' })
+    .dragTo(board.getByRole('region', { name: /^In progress,/ }));
+  await expect(page.getByRole('alert').filter({ hasText: 'Obsidian' })).toHaveText(
+    "Cette tâche a bougé dans Obsidian entre-temps. Rien n'a été écrit : le tableau est rechargé, refais ton geste.",
+  );
   await expect(board.getByRole('region', { name: /^Done,/ })).toContainText('Draft the copy');
   expect(readFileSync(file, 'utf8')).toBe(changed);
 });
@@ -339,11 +384,13 @@ test("a task's properties are edited, added and removed from its details", async
   await expect(page.getByRole('article', { name: 'Design the homepage' })).toContainText('urgent');
 });
 
-test("a task template is created from the board, and a task created in a column starts from it", async ({ page }) => {
+test('a task template is created from the board, and a task created in a column starts from it', async ({ page }) => {
   await page.goto('/projects/Job%20search');
   await andRefresh(page, () => page.getByRole('button', { name: 'Créer un modèle' }).click());
   await expect(page.getByText('Modèle : Task template - Job search')).toBeVisible();
-  expect(readFileSync(`${VAULT}/Templates/Task template - Job search.md`, 'utf8')).toBe('---\nstatus:\ncreated: "{{date}}"\nstart:\ndue:\n---\n');
+  expect(readFileSync(`${VAULT}/Templates/Task template - Job search.md`, 'utf8')).toBe(
+    '---\nstatus:\ncreated: "{{date}}"\nstart:\ndue:\n---\n',
+  );
   expect(readFileSync(`${VAULT}/Projects/Job search/Job search.md`, 'utf8')).toBe(
     '---\ncolumns:\n  - Found\n  - Applied\n  - Followed up\n  - Interview\n  - Rejected\ntemplate: "[[Templates/Task template - Job search]]"\n---\nOffers found, applications sent, and where each one stands.\n',
   );
@@ -358,7 +405,9 @@ test("a task template is created from the board, and a task created in a column 
   );
 });
 
-test('a project created from the site gets its folder, its project note and its Obsidian view, then its own columns', async ({ page }) => {
+test('a project created from the site gets its folder, its project note and its Obsidian view, then its own columns', async ({
+  page,
+}) => {
   await page.goto('/projects');
   await page.getByLabel('Nom du projet').fill('Garden');
   await page.getByRole('button', { name: 'Créer le projet' }).click();
@@ -366,7 +415,10 @@ test('a project created from the site gets its folder, its project note and its 
   await expect(page.getByRole('heading', { level: 1, name: 'Garden' })).toBeVisible();
   expect(readFileSync(`${VAULT}/Projects/Garden/Garden.md`, 'utf8')).toBe('');
   expect(readFileSync(`${VAULT}/Projects/Garden/Garden.base`, 'utf8')).toContain('type: kanban');
-  await expect(page.getByRole('link', { name: 'Vue Obsidian ↗' })).toHaveAttribute('href', 'obsidian://open?vault=vault&file=Projects%2FGarden%2FGarden.base');
+  await expect(page.getByRole('link', { name: 'Vue Obsidian ↗' })).toHaveAttribute(
+    'href',
+    'obsidian://open?vault=vault&file=Projects%2FGarden%2FGarden.base',
+  );
 
   await page.getByRole('button', { name: 'Colonnes' }).click();
   const dialog = page.getByRole('dialog', { name: 'Colonnes du tableau' });
@@ -376,7 +428,9 @@ test('a project created from the site gets its folder, its project note and its 
   await andRefresh(page, () => dialog.getByRole('button', { name: 'Enregistrer' }).click());
   const board = page.getByRole('group', { name: 'Tableau du projet Garden' });
   await expect(board.getByRole('region')).toHaveText([/^To do/, /^In progress/, /^Someday/, /^Done/]);
-  expect(readFileSync(`${VAULT}/Projects/Garden/Garden.md`, 'utf8')).toBe('---\ncolumns:\n  - To do\n  - In progress\n  - Someday\n  - Done\n---\n');
+  expect(readFileSync(`${VAULT}/Projects/Garden/Garden.md`, 'utf8')).toBe(
+    '---\ncolumns:\n  - To do\n  - In progress\n  - Someday\n  - Done\n---\n',
+  );
 
   await page.goto('/projects');
   await page.getByLabel('Nom du projet').fill('garden');
@@ -388,7 +442,9 @@ test('the Obsidian view of an existing project is written once, with its columns
   await page.goto('/projects/Website');
   await andRefresh(page, () => page.getByRole('button', { name: 'Créer la vue Obsidian' }).click());
   await expect(page.getByRole('link', { name: 'Vue Obsidian ↗' })).toBeVisible();
-  expect(readFileSync(`${VAULT}/Projects/Website/Website.base`, 'utf8')).toContain('groupOrder:\n      - "To do"\n      - "In progress"\n      - "Done"\n');
+  expect(readFileSync(`${VAULT}/Projects/Website/Website.base`, 'utf8')).toContain(
+    'groupOrder:\n      - "To do"\n      - "In progress"\n      - "Done"\n',
+  );
 });
 
 test('a status changed from a pinned tab is written to the task and dated in its history', async ({ page }) => {
@@ -406,10 +462,14 @@ test('a status changed from a pinned tab is written to the task and dated in its
   expect(after.replace('status: Applied', 'status: Found').replace(/  - \d{4}-\d{2}-\d{2} Applied\n/, '')).toBe(before);
 
   await page.getByRole('navigation', { name: 'Vues' }).getByRole('link', { name: 'Historique' }).click();
-  await expect(page.getByRole('region').first().getByRole('listitem').filter({ hasText: 'Globex' })).toHaveText('Applied : Globex - Fullstack engineer');
+  await expect(page.getByRole('region').first().getByRole('listitem').filter({ hasText: 'Globex' })).toHaveText(
+    'Applied : Globex - Fullstack engineer',
+  );
 });
 
-test('a status changed on disk meanwhile is not overwritten: the pinned tab shows the one found there', async ({ page }) => {
+test('a status changed on disk meanwhile is not overwritten: the pinned tab shows the one found there', async ({
+  page,
+}) => {
   const file = `${VAULT}/Projects/Job search/Initech - Node developer.md`;
   await page.goto('/pinned/job-search');
   const initech = page.getByRole('listitem', { name: 'Initech - Node developer' });

@@ -57,8 +57,13 @@ export async function scanAttachments(vaultDir: string, exclude: string[]): Prom
 export async function scanExcludedNotes(vaultDir: string, exclude: string[]): Promise<string[]> {
   if (exclude.length === 0) return [];
   const found: string[] = [];
-  await walkVault(vaultDir, exclude, () => {}, (relativePath) => {
-    if (relativePath.endsWith('.md')) found.push(relativePath);
-  });
+  await walkVault(
+    vaultDir,
+    exclude,
+    () => {},
+    (relativePath) => {
+      if (relativePath.endsWith('.md')) found.push(relativePath);
+    },
+  );
   return found.sort();
 }

@@ -15,7 +15,11 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 /** Reads an attachment for the browser: only media files the index listed, never notes or other files, never outside the vault. */
-export async function readVaultFile(vaultDir: string, attachments: string[], path: string): Promise<{ body: Buffer; contentType: string } | null> {
+export async function readVaultFile(
+  vaultDir: string,
+  attachments: string[],
+  path: string,
+): Promise<{ body: Buffer; contentType: string } | null> {
   const contentType = CONTENT_TYPES[extname(path).toLowerCase()];
   if (!contentType || !attachments.includes(path)) return null;
   const absolute = resolveVaultPath(vaultDir, path);

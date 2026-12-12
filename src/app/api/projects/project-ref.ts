@@ -23,15 +23,21 @@ export function findProject(name: string): FoundProject | null {
   if (!board) return null;
   const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
   const findNote = (target: string) => resolve(target, board.project.folder);
-  return { ref: { name: board.project.name, folder: board.project.folder, root, properties: board.properties, findNote }, board };
+  return {
+    ref: { name: board.project.name, folder: board.project.folder, root, properties: board.properties, findNote },
+    board,
+  };
 }
 
 /** The answer to a project or task write that failed for a reason the request explains; rethrows the others. */
 export function projectWriteError(error: unknown): Response {
   if (error instanceof PropertyConflictError) return Response.json({ properties: error.current }, { status: 409 });
-  if (error instanceof NoteExistsError || error instanceof ProjectExistsError) return Response.json({ error: 'exists' }, { status: 409 });
-  if (error instanceof UnreadablePropertiesError || error instanceof PropertyWriteError) return Response.json({ error: error.message }, { status: 422 });
-  if (error instanceof InvalidNotePathError || (error as NodeJS.ErrnoException | null)?.code === 'EILSEQ') return Response.json({ error: 'invalid name' }, { status: 400 });
+  if (error instanceof NoteExistsError || error instanceof ProjectExistsError)
+    return Response.json({ error: 'exists' }, { status: 409 });
+  if (error instanceof UnreadablePropertiesError || error instanceof PropertyWriteError)
+    return Response.json({ error: error.message }, { status: 422 });
+  if (error instanceof InvalidNotePathError || (error as NodeJS.ErrnoException | null)?.code === 'EILSEQ')
+    return Response.json({ error: 'invalid name' }, { status: 400 });
   const status = noteErrorStatus(error);
   if (status === null) throw error;
   return Response.json({ error: (error as Error).message }, { status });

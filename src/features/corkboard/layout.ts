@@ -1,4 +1,11 @@
-import { forceCollide, forceLink, forceManyBody, forceRadial, forceSimulation, type SimulationNodeDatum } from 'd3-force';
+import {
+  forceCollide,
+  forceLink,
+  forceManyBody,
+  forceRadial,
+  forceSimulation,
+  type SimulationNodeDatum,
+} from 'd3-force';
 
 import { CARD } from './card';
 
@@ -46,7 +53,13 @@ export function layoutBoard({ nodes, links }: BoardInput): Board {
   const simLinks = links.map((l) => ({ ...l }));
   forceSimulation(simNodes)
     .randomSource(seeded(SEED))
-    .force('link', forceLink<Node, (typeof simLinks)[number]>(simLinks).id((n) => n.id).distance(RING).strength(0.2))
+    .force(
+      'link',
+      forceLink<Node, (typeof simLinks)[number]>(simLinks)
+        .id((n) => n.id)
+        .distance(RING)
+        .strength(0.2),
+    )
     .force('charge', forceManyBody().strength(-400))
     .force('ring', forceRadial<Node>((n) => n.distance * RING).strength(0.6))
     .force('collide', forceCollide(Math.hypot(CARD.width, CARD.height) / 2 - 4).iterations(4))
@@ -63,6 +76,7 @@ export function layoutBoard({ nodes, links }: BoardInput): Board {
   halfHeight = Math.ceil(halfHeight);
 
   const positions = new Map<string, { x: number; y: number }>();
-  for (const n of simNodes) positions.set(n.id, { x: round(halfWidth + (n.x ?? 0)), y: round(halfHeight + (n.y ?? 0)) });
+  for (const n of simNodes)
+    positions.set(n.id, { x: round(halfWidth + (n.x ?? 0)), y: round(halfHeight + (n.y ?? 0)) });
   return { width: halfWidth * 2, height: halfHeight * 2, positions };
 }

@@ -7,15 +7,21 @@ const context = { title: 'Idea', now, locale: 'en', formats: { dateFormat: 'YYYY
 
 describe('renderTemplate', () => {
   it('fills the title, date and time with the default formats', () => {
-    expect(renderTemplate('# {{title}}\ncreated {{date}} at {{time}}', context)).toBe('# Idea\ncreated 2026-12-11 at 09:05');
+    expect(renderTemplate('# {{title}}\ncreated {{date}} at {{time}}', context)).toBe(
+      '# Idea\ncreated 2026-12-11 at 09:05',
+    );
   });
 
   it('uses the formats given inside a variable', () => {
-    expect(renderTemplate('{{date:DD/MM/YYYY}} {{time:h:mm A}} {{date:dddd}}', context)).toBe('11/12/2026 9:05 AM Friday');
+    expect(renderTemplate('{{date:DD/MM/YYYY}} {{time:h:mm A}} {{date:dddd}}', context)).toBe(
+      '11/12/2026 9:05 AM Friday',
+    );
   });
 
   it('follows the formats of the vault', () => {
-    expect(renderTemplate('{{date}} {{time}}', { ...context, formats: { dateFormat: 'DD-MM-YYYY', timeFormat: 'HH[h]mm' } })).toBe('11-12-2026 09h05');
+    expect(
+      renderTemplate('{{date}} {{time}}', { ...context, formats: { dateFormat: 'DD-MM-YYYY', timeFormat: 'HH[h]mm' } }),
+    ).toBe('11-12-2026 09h05');
   });
 
   it('writes month and weekday names in the vault locale', () => {
@@ -41,7 +47,9 @@ describe('renderDailyTemplate', () => {
 
   it("formats the daily note's date and the time with a format given inside the variable", () => {
     expect(renderDailyTemplate('{{date:dddd D MMMM}} {{time:HH[h]mm}}', daily)).toBe('Friday 11 December 09h05');
-    expect(renderDailyTemplate('{{date:dddd D MMMM}}', { ...daily, date: new Date(2026, 11, 10), locale: 'fr' })).toBe('jeudi 10 décembre');
+    expect(renderDailyTemplate('{{date:dddd D MMMM}}', { ...daily, date: new Date(2026, 11, 10), locale: 'fr' })).toBe(
+      'jeudi 10 décembre',
+    );
   });
 
   it('writes yesterday and tomorrow in the daily format', () => {
@@ -49,9 +57,12 @@ describe('renderDailyTemplate', () => {
   });
 
   it('shifts the date by an offset, as the daily notes interface does', () => {
-    expect(renderDailyTemplate('{{date+1d:YYYY-MM-DD}} {{date-1w:DD/MM}} {{date+1d}} {{date+1M:MMMM}} {{time+2h:HH:mm}}', daily)).toBe(
-      '2026-12-12 04/12 12-12-2026 January 11:05',
-    );
+    expect(
+      renderDailyTemplate(
+        '{{date+1d:YYYY-MM-DD}} {{date-1w:DD/MM}} {{date+1d}} {{date+1M:MMMM}} {{time+2h:HH:mm}}',
+        daily,
+      ),
+    ).toBe('2026-12-12 04/12 12-12-2026 January 11:05');
   });
 
   it('leaves unknown variables as they are', () => {

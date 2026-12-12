@@ -25,15 +25,24 @@ afterEach(() => {
   refresh.mockReset();
 });
 
-const answer = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const answer = (status: number, body: unknown = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 async function openEditor(setting: string[] | null = null) {
   const user = userEvent.setup();
   render(<ColumnsEditor project="Site" columns={['To do', 'Doing', 'Done']} setting={setting} />);
   await user.click(screen.getByRole('button', { name: fr.projects.editColumns }));
   const dialog = screen.getByRole('dialog', { name: fr.projects.columnsDialog });
-  const names = () => within(dialog).getAllByRole('textbox').map((input) => (input as HTMLInputElement).value);
-  return { user, dialog, names, save: () => user.click(within(dialog).getByRole('button', { name: fr.projects.save })) };
+  const names = () =>
+    within(dialog)
+      .getAllByRole('textbox')
+      .map((input) => (input as HTMLInputElement).value);
+  return {
+    user,
+    dialog,
+    names,
+    save: () => user.click(within(dialog).getByRole('button', { name: fr.projects.save })),
+  };
 }
 
 describe('ColumnsEditor', () => {
@@ -51,7 +60,11 @@ describe('ColumnsEditor', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('/api/projects');
     expect(init?.method).toBe('PATCH');
-    expect(JSON.parse(String(init?.body))).toEqual({ project: 'Site', set: { columns: ['Done', 'In review', 'Shipped'] }, expect: { columns: ['To do', 'Doing', 'Done'] } });
+    expect(JSON.parse(String(init?.body))).toEqual({
+      project: 'Site',
+      set: { columns: ['Done', 'In review', 'Shipped'] },
+      expect: { columns: ['To do', 'Doing', 'Done'] },
+    });
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
@@ -60,7 +73,11 @@ describe('ColumnsEditor', () => {
     const { user, dialog, save } = await openEditor(null);
     await user.click(within(dialog).getByRole('button', { name: fr.projects.moveColumnDown('To do') }));
     await save();
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ project: 'Site', set: { columns: ['Doing', 'To do', 'Done'] }, expect: { columns: null } });
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+      project: 'Site',
+      set: { columns: ['Doing', 'To do', 'Done'] },
+      expect: { columns: null },
+    });
   });
 
   it('refuses an empty or repeated name without writing anything', async () => {

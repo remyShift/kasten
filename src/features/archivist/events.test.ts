@@ -14,7 +14,13 @@ function streamOf(...chunks: string[]): ReadableStream<Uint8Array> {
 describe('readEvents', () => {
   it('parses one event per line, whatever the chunk boundaries', async () => {
     const events = [];
-    for await (const e of readEvents(streamOf('{"type":"text","te', 'xt":"a"}\n{"type":"text","text":"é"}\n', '{"type":"done"'))) events.push(e);
-    expect(events).toEqual([{ type: 'text', text: 'a' }, { type: 'text', text: 'é' }]);
+    for await (const e of readEvents(
+      streamOf('{"type":"text","te', 'xt":"a"}\n{"type":"text","text":"é"}\n', '{"type":"done"'),
+    ))
+      events.push(e);
+    expect(events).toEqual([
+      { type: 'text', text: 'a' },
+      { type: 'text', text: 'é' },
+    ]);
   });
 });

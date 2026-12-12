@@ -8,9 +8,12 @@ const request = (method: string, headers: Record<string, string>, path = '/api/d
 const passes = (response: Response) => response.headers.get('x-middleware-next') === '1';
 
 describe('only this machine is answered (ADR 0005)', () => {
-  it.each(['localhost', 'localhost:3000', '127.0.0.1', '127.0.0.1:3200', '[::1]', '[::1]:3000', 'LOCALHOST:80'])('answers a request addressed to %s', (host) => {
-    expect(passes(proxy(request('GET', { host })))).toBe(true);
-  });
+  it.each(['localhost', 'localhost:3000', '127.0.0.1', '127.0.0.1:3200', '[::1]', '[::1]:3000', 'LOCALHOST:80'])(
+    'answers a request addressed to %s',
+    (host) => {
+      expect(passes(proxy(request('GET', { host })))).toBe(true);
+    },
+  );
 
   it.each(['192.168.0.12:3000', 'evil.example', 'localhost.evil.example', '127.0.0.1.nip.io', '[::2]:3000'])(
     'refuses a request addressed to %s, so another machine or a rebinding name never reads the vault',
@@ -46,7 +49,8 @@ describe('only the app itself changes things', () => {
   });
 
   it('lets another site read, since reading changes nothing and the Host check already keeps the network out', () => {
-    for (const method of ['GET', 'HEAD', 'OPTIONS']) expect(passes(proxy(request(method, { origin: 'https://evil.example' }))), method).toBe(true);
+    for (const method of ['GET', 'HEAD', 'OPTIONS'])
+      expect(passes(proxy(request(method, { origin: 'https://evil.example' }))), method).toBe(true);
   });
 });
 

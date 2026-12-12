@@ -6,17 +6,23 @@ const snippet = (excerpt: string) => answerSources('', note(excerpt))[0].snippet
 
 describe('source snippets', () => {
   it('read as plain text: emphasis, code and heading marks are dropped', () => {
-    expect(snippet('## Ports\nThe **domain** sits in the *centre*, `HTTP` is __a detail__.')).toBe('Ports The domain sits in the centre, HTTP is a detail.');
-  });
-
-  it('show links by their text', () => {
-    expect(snippet('A formalisation of [[Hexagonal Architecture]], see [[Clean Code|Uncle Bob]] and [the book](https://example.com).')).toBe(
-      'A formalisation of Hexagonal Architecture, see Uncle Bob and the book.',
+    expect(snippet('## Ports\nThe **domain** sits in the *centre*, `HTTP` is __a detail__.')).toBe(
+      'Ports The domain sits in the centre, HTTP is a detail.',
     );
   });
 
+  it('show links by their text', () => {
+    expect(
+      snippet(
+        'A formalisation of [[Hexagonal Architecture]], see [[Clean Code|Uncle Bob]] and [the book](https://example.com).',
+      ),
+    ).toBe('A formalisation of Hexagonal Architecture, see Uncle Bob and the book.');
+  });
+
   it('drop list, quote and table marks and embeds', () => {
-    expect(snippet('- first\n* second\n1. third\n> quoted\n| a | b |\n![[diagram.png]] end')).toBe('first second third quoted a b end');
+    expect(snippet('- first\n* second\n1. third\n> quoted\n| a | b |\n![[diagram.png]] end')).toBe(
+      'first second third quoted a b end',
+    );
   });
 
   it('keep a cut snippet on one line, ending with an ellipsis', () => {
@@ -48,4 +54,3 @@ describe('source snippets', () => {
     expect(performance.now() - start).toBeLessThan(50);
   });
 });
-

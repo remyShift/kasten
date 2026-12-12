@@ -30,7 +30,12 @@ export function answerLinks(answer: string, resolveNote: (target: string) => str
 }
 
 /** Answers a question as a stream of events; an abandoned question ends quietly and is not kept. */
-export async function* ask(question: string, mode: string, deps: AskDeps, signal: AbortSignal): AsyncGenerator<ArchivistEvent> {
+export async function* ask(
+  question: string,
+  mode: string,
+  deps: AskDeps,
+  signal: AbortSignal,
+): AsyncGenerator<ArchivistEvent> {
   let answer = '';
   try {
     const context = await deps.context(question);

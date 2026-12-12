@@ -8,7 +8,8 @@ const view = async (path: string) => (await noteView(vault.db, vault.vaultDir, p
 
 beforeAll(async () => {
   vault = await indexVault({
-    'Knowledge/Architecture/CQRS.md': '---\ntags: [ddd]\nsummary: frontmatter words never count\n---\nSplit reads from writes. See [[Repository]] and [[Missing]].',
+    'Knowledge/Architecture/CQRS.md':
+      '---\ntags: [ddd]\nsummary: frontmatter words never count\n---\nSplit reads from writes. See [[Repository]] and [[Missing]].',
     'Knowledge/Architecture/Repository.md': 'Links back to [[CQRS]].',
     'A/B/Note.md': '[[../Other]]',
     'A/Other.md': 'Reached from below.',
@@ -41,11 +42,18 @@ describe('indexing a note', () => {
 
 describe('indexing a note whose frontmatter is not valid YAML', () => {
   it('indexes its body without the frontmatter and with no properties, and the other notes beside it', async () => {
-    const broken = await indexVault({ 'Jobs/Offer.md': '---\ntitle: Offer: frontend\n---\nApply before Friday.', 'Jobs/Other.md': 'Nothing yet.' });
+    const broken = await indexVault({
+      'Jobs/Offer.md': '---\ntitle: Offer: frontend\n---\nApply before Friday.',
+      'Jobs/Other.md': 'Nothing yet.',
+    });
     expect(broken.count).toBe(2);
     expect(searchText(broken.db, 'friday', 5).map((found) => found.title)).toEqual(['Offer']);
     expect(searchText(broken.db, 'frontend', 5)).toEqual([]);
     expect(broken.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Jobs/Offer.md')).toBe('{}');
-    expect(await noteView(broken.db, broken.vaultDir, 'Jobs/Offer.md')).toMatchObject({ words: 3, tags: [], body: 'Apply before Friday.' });
+    expect(await noteView(broken.db, broken.vaultDir, 'Jobs/Offer.md')).toMatchObject({
+      words: 3,
+      tags: [],
+      body: 'Apply before Friday.',
+    });
   });
 });

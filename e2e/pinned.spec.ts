@@ -14,7 +14,9 @@ test('a pinned project gets a tab of its own, its tasks listed by the day they a
   await expect(page.getByText('DOSSIER · Projects/Job search')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Tâches par statut' })).toContainText('Interview : 1');
   await expect(page.getByText('3 tâches · Fiche du projet')).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Vues' }).getByRole('link', { name: 'À relancer 1' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Vues' }).getByRole('link', { name: 'À relancer 1' }),
+  ).toBeVisible();
 
   const days = page.getByRole('region');
   await expect(days).toHaveCount(3);
@@ -45,12 +47,17 @@ test('the history lists every status change day by day', async ({ page }) => {
   const eleventh = page.getByRole('region', { name: /^vendredi 11 décembre/ });
   await expect(eleventh.getByRole('listitem')).toHaveText(['Interview : Initech - Node developer']);
   const ninth = page.getByRole('region', { name: /^mercredi 9 décembre/ });
-  await expect(ninth.getByRole('listitem')).toHaveText(['Applied : Acme - Frontend developer', 'Followed up : Initech - Node developer']);
+  await expect(ninth.getByRole('listitem')).toHaveText([
+    'Applied : Acme - Frontend developer',
+    'Followed up : Initech - Node developer',
+  ]);
 });
 
 test('the follow-ups list the tasks left too long in a status', async ({ page }) => {
   await page.goto('/pinned/job-search?view=followUps');
-  await expect(page.getByRole('navigation', { name: 'Vues' }).getByRole('link', { name: /À relancer/ })).toHaveAttribute('aria-current', 'page');
+  await expect(
+    page.getByRole('navigation', { name: 'Vues' }).getByRole('link', { name: /À relancer/ }),
+  ).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('« Applied » : relance au bout de 2 jours')).toBeVisible();
   const due = page.getByRole('listitem', { name: /developer|engineer/ });
   await expect(due).toHaveCount(1);
@@ -64,13 +71,17 @@ test('a pinned folder with no note yet says what to create, and an unknown tab i
   await expect(page.getByRole('heading', { level: 2, name: 'Rien à suivre ici… pour l’instant.' })).toBeVisible();
   await expect(page.getByText('Le dossier Reading n’a encore aucune fiche.', { exact: false })).toBeVisible();
   // The e2e vault's names are English and its config sets no columns: a new board gets the defaults.
-  await expect(page.getByText('Reading/Reading.md', { exact: false })).toContainText('sans elle : To do, In progress, Done.');
+  await expect(page.getByText('Reading/Reading.md', { exact: false })).toContainText(
+    'sans elle : To do, In progress, Done.',
+  );
 
   const response = await page.goto('/pinned/nope');
   expect(response?.status()).toBe(404);
 });
 
-test('a pinned folder of notes without any status says it holds no task, and the header leads to the project note', async ({ page }) => {
+test('a pinned folder of notes without any status says it holds no task, and the header leads to the project note', async ({
+  page,
+}) => {
   await page.goto('/pinned/notes-only');
   await expect(page.getByRole('heading', { level: 1, name: 'Notes only' })).toBeVisible();
   await expect(page.getByText('Aucune tâche ici : aucune fiche de ce dossier n’a de propriété status.')).toBeVisible();

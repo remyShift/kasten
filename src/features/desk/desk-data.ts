@@ -13,11 +13,17 @@ export interface DeskOptions {
 }
 
 const sameDay = (first: Date, second: Date) =>
-  first.getFullYear() === second.getFullYear() && first.getMonth() === second.getMonth() && first.getDate() === second.getDate();
+  first.getFullYear() === second.getFullYear() &&
+  first.getMonth() === second.getMonth() &&
+  first.getDate() === second.getDate();
 
 /** Everything the desk (home page) shows, computed from the index. Nothing here knows how the vault is organised. */
 export function getDeskData(db: Database.Database, settings: VaultSettings, { today, activity, drawers }: DeskOptions) {
-  const count = (sql: string, ...params: unknown[]) => db.prepare(sql).pluck().get(...params) as number;
+  const count = (sql: string, ...params: unknown[]) =>
+    db
+      .prepare(sql)
+      .pluck()
+      .get(...params) as number;
   const paths = db.prepare('SELECT path FROM notes').pluck().all() as string[];
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const sixMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 6, today.getDate());
@@ -28,7 +34,10 @@ export function getDeskData(db: Database.Database, settings: VaultSettings, { to
     const dailies = findDailyNotes(paths, settings.daily, today);
     const configured = dailyNotePath(today, settings.daily);
     // Today's daily as the search recognises it (folder names may be in another language), else at the configured path.
-    const found = findTodaysDaily(paths, settings.daily, today) ?? paths.find((notePath) => notePath.toLowerCase() === configured.toLowerCase()) ?? null;
+    const found =
+      findTodaysDaily(paths, settings.daily, today) ??
+      paths.find((notePath) => notePath.toLowerCase() === configured.toLowerCase()) ??
+      null;
     const path = found ?? configured;
     const exists = found !== null;
     // Newest first: skip dailies written ahead, the last one is the newest up to today.
@@ -40,12 +49,15 @@ export function getDeskData(db: Database.Database, settings: VaultSettings, { to
 
   const shelves = settings.shelves.map((shelf) => ({
     label: shelf.label,
-    items: (db.prepare('SELECT path, title FROM notes WHERE folder = ? ORDER BY title').all(shelf.folder) as { path: string; title: string }[]).map(
-      (note) => {
-        const due = shelf.dateFormat ? parseLeadingDate(note.title, shelf.dateFormat, settings.locale) : null;
-        return { ...note, overdue: due !== null && due.getTime() < startOfToday.getTime() };
-      },
-    ),
+    items: (
+      db.prepare('SELECT path, title FROM notes WHERE folder = ? ORDER BY title').all(shelf.folder) as {
+        path: string;
+        title: string;
+      }[]
+    ).map((note) => {
+      const due = shelf.dateFormat ? parseLeadingDate(note.title, shelf.dateFormat, settings.locale) : null;
+      return { ...note, overdue: due !== null && due.getTime() < startOfToday.getTime() };
+    }),
   }));
 
   const stats = new Map(drawerStats(db).map((stat) => [stat.drawer, stat]));
@@ -54,11 +66,19 @@ export function getDeskData(db: Database.Database, settings: VaultSettings, { to
     owner: settings.owner,
     totals: {
       notes: count('SELECT COUNT(*) FROM notes'),
-      links: count('SELECT COUNT(DISTINCT src || char(0) || target_path) FROM links WHERE target_path IS NOT NULL AND target_path <> src'),
+      links: count(
+        'SELECT COUNT(DISTINCT src || char(0) || target_path) FROM links WHERE target_path IS NOT NULL AND target_path <> src',
+      ),
       orphans: orphans(db).length,
-      capture: settings.captureFolder ? count('SELECT COUNT(*) FROM notes WHERE folder = ?', settings.captureFolder) : null,
+      capture: settings.captureFolder
+        ? count('SELECT COUNT(*) FROM notes WHERE folder = ?', settings.captureFolder)
+        : null,
     },
-    drawers: drawers.map((drawer) => ({ ...drawer, notes: stats.get(drawer.id)?.notes ?? 0, words: stats.get(drawer.id)?.words ?? 0 })),
+    drawers: drawers.map((drawer) => ({
+      ...drawer,
+      notes: stats.get(drawer.id)?.notes ?? 0,
+      words: stats.get(drawer.id)?.words ?? 0,
+    })),
     hubs: hubs(db, 5),
     daily,
     onThisDay,

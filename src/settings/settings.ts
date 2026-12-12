@@ -6,7 +6,15 @@ import type { TemplateFormats } from '@/authoring/templates';
 import type { DailySettings } from '@/vault-index/daily';
 import type { DrawerInput } from '@/vault-index/drawers';
 import { readObsidianSettings, type ObsidianSettings } from './obsidian-settings';
-import { userConfigSchema, type ArchivistConfig, type ArchivistMode, type McpSearch, type PinnedView, type Shelf, type UserConfig } from './user-config';
+import {
+  userConfigSchema,
+  type ArchivistConfig,
+  type ArchivistMode,
+  type McpSearch,
+  type PinnedView,
+  type Shelf,
+  type UserConfig,
+} from './user-config';
 
 export interface VaultSettings {
   vaultDir: string;
@@ -71,7 +79,8 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
   const dailyFormat = user.daily.pathFormat ?? obsidian.daily?.format;
   const dailyFolder = folder(user.daily.folder ?? obsidian.daily?.folder ?? '');
   const exclude = [...user.exclude];
-  if (obsidian.templatesFolder && folder(obsidian.templatesFolder)) exclude.push(`${folder(obsidian.templatesFolder)}/**`);
+  if (obsidian.templatesFolder && folder(obsidian.templatesFolder))
+    exclude.push(`${folder(obsidian.templatesFolder)}/**`);
   if (obsidian.daily?.template) exclude.push(noteFile(obsidian.daily.template));
   const captureTemplate = user.captureTemplate ? folder(user.captureTemplate) || null : null;
   if (captureTemplate) exclude.push(noteFile(captureTemplate));
@@ -81,7 +90,8 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     vaultDir,
     owner: user.owner,
     locale: user.locale,
-    drawers: user.drawers === 'auto' ? 'auto' : user.drawers.map((drawer) => ({ ...drawer, folder: folder(drawer.folder) })),
+    drawers:
+      user.drawers === 'auto' ? 'auto' : user.drawers.map((drawer) => ({ ...drawer, folder: folder(drawer.folder) })),
     exclude,
     daily: dailyFormat ? { folder: dailyFolder, pathFormat: dailyFormat, locale: user.locale } : null,
     dailyTemplate: obsidian.daily?.template ?? null,

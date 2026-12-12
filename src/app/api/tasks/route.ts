@@ -1,6 +1,13 @@
 import type Database from 'better-sqlite3';
 import { z } from 'zod';
-import { PropertyConflictError, PropertyWriteError, UnexpectedChangeError, UnreadablePropertiesError, updateTask, type PropertyChanges } from '@/authoring/properties';
+import {
+  PropertyConflictError,
+  PropertyWriteError,
+  UnexpectedChangeError,
+  UnreadablePropertiesError,
+  updateTask,
+  type PropertyChanges,
+} from '@/authoring/properties';
 import { createTask } from '@/authoring/projects';
 import type { VaultSettings } from '@/settings/settings';
 import { noteHref } from '@/shared/routes';
@@ -19,7 +26,11 @@ const MAX_CHANGED_PROPERTIES = 50;
 const text = z
   .string()
   .max(MAX_TEXT_LENGTH)
-  .refine((candidate) => !/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(candidate) && !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(candidate));
+  .refine(
+    (candidate) =>
+      !/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(candidate) &&
+      !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(candidate),
+  );
 const scalar = z.union([text, z.number().finite(), z.boolean()]);
 const value = z.union([scalar, z.array(scalar).max(MAX_LIST_ITEMS), z.null()]);
 /** A property name YAML reads back as written: starts with a letter or `_`, no colon, no trailing space. */
@@ -37,7 +48,8 @@ export async function PATCH(request: Request) {
   const { path, set, expect } = parsed.data;
   const projects = findProjectsFolder(db, settings);
   const inProject = projects !== null && isInProject(path, projects);
-  if (!inProject && !isInPinnedFolder(path, settings)) return Response.json({ error: 'not a note of a project' }, { status: 400 });
+  if (!inProject && !isInPinnedFolder(path, settings))
+    return Response.json({ error: 'not a note of a project' }, { status: 400 });
   if (!isIndexed(db, path)) return Response.json({ error: 'not a note of the vault index' }, { status: 404 });
   try {
     const saved = await updateTask(settings.vaultDir, path, { set, expect: expect as PropertyChanges });
@@ -50,7 +62,8 @@ export async function PATCH(request: Request) {
       return Response.json({ properties: error.current }, { status: 409 });
     }
     if (error instanceof UnexpectedChangeError) return Response.json({ error: error.message }, { status: 400 });
-    if (error instanceof UnreadablePropertiesError || error instanceof PropertyWriteError) return Response.json({ error: error.message }, { status: 422 });
+    if (error instanceof UnreadablePropertiesError || error instanceof PropertyWriteError)
+      return Response.json({ error: error.message }, { status: 422 });
     const status = noteErrorStatus(error);
     if (status === null) throw error;
     return Response.json({ error: (error as Error).message }, { status });
@@ -73,7 +86,8 @@ export async function POST(request: Request) {
   const { project, title, status, parent } = parsed.data;
   const found = findProject(project);
   if (!found) return Response.json({ error: 'no such project' }, { status: 404 });
-  if (parent !== undefined && !found.board.tasks.some((task) => task.path === parent)) return Response.json({ error: 'not a task of this project' }, { status: 400 });
+  if (parent !== undefined && !found.board.tasks.some((task) => task.path === parent))
+    return Response.json({ error: 'not a task of this project' }, { status: 400 });
   try {
     const { settings } = getIndex();
     const path = await createTask(settings, found.ref, { title, status, parent, createdAt: new Date() });
@@ -93,7 +107,9 @@ function isInProject(path: string, projects: string): boolean {
 
 /** A note inside a folder the config pins as a project, wherever it is in the vault (ADR 0012). */
 function isInPinnedFolder(path: string, settings: VaultSettings): boolean {
-  return vaultSegments(path) !== null && settings.projects.pinned.some((pinned) => path.startsWith(`${pinned.folder}/`));
+  return (
+    vaultSegments(path) !== null && settings.projects.pinned.some((pinned) => path.startsWith(`${pinned.folder}/`))
+  );
 }
 
 /**

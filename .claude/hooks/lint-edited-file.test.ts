@@ -30,7 +30,12 @@ describe('the edited file lint hook', () => {
   afterEach(() => rmSync(probes, { recursive: true, force: true }));
 
   it('sends the violations of a new file back to Claude', ESLINT_RUN, () => {
-    const result = runHook(writeProbe('flag.ts', 'export function notify(order: string, urgent: boolean) {\n  return urgent ? order : "";\n}\n'));
+    const result = runHook(
+      writeProbe(
+        'flag.ts',
+        'export function notify(order: string, urgent: boolean) {\n  return urgent ? order : "";\n}\n',
+      ),
+    );
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('ESLint flags this change');
     expect(result.stderr).toContain('Flag argument');

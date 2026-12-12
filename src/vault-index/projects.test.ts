@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { indexVault } from '@/testing/temp-vault';
-import { defaultColumns, findProjectsFolder, folderBoard, listProjects, projectBoard, projectsFolderName } from './projects';
+import {
+  defaultColumns,
+  findProjectsFolder,
+  folderBoard,
+  listProjects,
+  projectBoard,
+  projectsFolderName,
+} from './projects';
 
 const task = (status: string, extra = '') => `---\nstatus: ${status}\n${extra}---\nBody`;
 
@@ -18,12 +25,18 @@ describe('finding the projects folder', () => {
   });
 
   it('takes the folder the config names over any detected one', async () => {
-    const vault = await indexVault({ 'Projects/X/t.md': task('Todo'), 'Work/Boards/Y/t.md': task('Todo') }, { projects: { folder: '/Work/Boards/' } });
+    const vault = await indexVault(
+      { 'Projects/X/t.md': task('Todo'), 'Work/Boards/Y/t.md': task('Todo') },
+      { projects: { folder: '/Work/Boards/' } },
+    );
     expect(findProjectsFolder(vault.db, vault.settings)).toBe('Work/Boards');
   });
 
   it('reads the folder the config names as written, case included, as the write guard does', async () => {
-    const vault = await indexVault({ 'Projects/Site/Site.md': 'the project note', 'Projects/Site/Plan.md': task('Todo') }, { projects: { folder: 'projects' } });
+    const vault = await indexVault(
+      { 'Projects/Site/Site.md': 'the project note', 'Projects/Site/Plan.md': task('Todo') },
+      { projects: { folder: 'projects' } },
+    );
     expect(listProjects(vault.db, vault.settings)).toEqual([]);
     expect(projectBoard(vault.db, vault.settings, 'projects/Site')).toBeNull();
   });
@@ -71,7 +84,14 @@ describe('a project board', () => {
     });
     const board = projectBoard(vault.db, vault.settings, 'Projects/Site');
     expect(board?.tasks).toEqual([
-      { path: 'Projects/Site/Plan.md', title: 'Plan', status: 'Todo', properties: { status: 'Todo', priority: 'high', size: 3 }, parent: null, subtasks: [] },
+      {
+        path: 'Projects/Site/Plan.md',
+        title: 'Plan',
+        status: 'Todo',
+        properties: { status: 'Todo', priority: 'high', size: 3 },
+        parent: null,
+        subtasks: [],
+      },
     ]);
   });
 
@@ -89,7 +109,12 @@ describe('a project board', () => {
       'Projects/Site/Fix CI.md': task('Done', 'parent: "[[Projects/Site/Ship v1|the release]]"\n'),
       'Projects/Site/Orphan.md': task('Todo', 'parent: "[[Nowhere]]"\n'),
     });
-    const tasks = Object.fromEntries(projectBoard(vault.db, vault.settings, 'Projects/Site')!.tasks.map((projectTask) => [projectTask.title, projectTask]));
+    const tasks = Object.fromEntries(
+      projectBoard(vault.db, vault.settings, 'Projects/Site')!.tasks.map((projectTask) => [
+        projectTask.title,
+        projectTask,
+      ]),
+    );
     expect(tasks['Write docs'].parent).toBe('Projects/Site/Ship v1.md');
     expect(tasks['Fix CI'].parent).toBe('Projects/Site/Ship v1.md');
     expect(tasks['Orphan'].parent).toBeNull();
@@ -103,7 +128,8 @@ describe('a project board', () => {
     });
     const tasks = projectBoard(vault.db, vault.settings, 'Projects/Site')!.tasks;
     expect(tasks.some((task) => task.parent === null)).toBe(true);
-    for (const child of tasks) if (child.parent) expect(tasks.find((parent) => parent.path === child.parent)?.subtasks).toContain(child.path);
+    for (const child of tasks)
+      if (child.parent) expect(tasks.find((parent) => parent.path === child.parent)?.subtasks).toContain(child.path);
   });
 
   describe('columns', () => {
@@ -115,47 +141,87 @@ describe('a project board', () => {
     });
 
     it('takes the columns of the config over the defaults', async () => {
-      const vault = await indexVault({ 'Projects/Site/Plan.md': task('Backlog') }, { projects: { columns: ['Backlog', 'Doing', 'Shipped'] } });
+      const vault = await indexVault(
+        { 'Projects/Site/Plan.md': task('Backlog') },
+        { projects: { columns: ['Backlog', 'Doing', 'Shipped'] } },
+      );
       expect(projectBoard(vault.db, vault.settings, 'Projects/Site')?.columns).toEqual(['Backlog', 'Doing', 'Shipped']);
     });
 
     it("never adds a project's own statuses to the config's columns", async () => {
-      const vault = await indexVault({ 'Projects/A/t.md': task('Blocked'), 'Projects/B/t.md': task('Doing') }, { projects: { columns: ['Doing'] } });
+      const vault = await indexVault(
+        { 'Projects/A/t.md': task('Blocked'), 'Projects/B/t.md': task('Doing') },
+        { projects: { columns: ['Doing'] } },
+      );
       projectBoard(vault.db, vault.settings, 'Projects/A');
       expect(projectBoard(vault.db, vault.settings, 'Projects/B')?.columns).toEqual(['Doing']);
     });
 
     it("takes the columns of the project note over the config's", async () => {
       const vault = await indexVault(
-        { 'Projects/Jobs/Jobs.md': '---\ncolumns:\n  - Found\n  - Applied\n  - Interview\n---\n', 'Projects/Jobs/Acme.md': task('Applied') },
+        {
+          'Projects/Jobs/Jobs.md': '---\ncolumns:\n  - Found\n  - Applied\n  - Interview\n---\n',
+          'Projects/Jobs/Acme.md': task('Applied'),
+        },
         { projects: { columns: ['Backlog', 'Doing'] } },
       );
-      expect(projectBoard(vault.db, vault.settings, 'Projects/Jobs')?.columns).toEqual(['Found', 'Applied', 'Interview']);
+      expect(projectBoard(vault.db, vault.settings, 'Projects/Jobs')?.columns).toEqual([
+        'Found',
+        'Applied',
+        'Interview',
+      ]);
     });
 
     it('opens a column for a status no column names, so no task goes missing', async () => {
-      const vault = await indexVault({ 'Projects/Site/A.md': task('Blocked'), 'Projects/Site/B.md': task('To do'), 'Projects/Site/C.md': task('Waiting') });
-      expect(projectBoard(vault.db, vault.settings, 'Projects/Site')?.columns).toEqual(['To do', 'In progress', 'Done', 'Blocked', 'Waiting']);
+      const vault = await indexVault({
+        'Projects/Site/A.md': task('Blocked'),
+        'Projects/Site/B.md': task('To do'),
+        'Projects/Site/C.md': task('Waiting'),
+      });
+      expect(projectBoard(vault.db, vault.settings, 'Projects/Site')?.columns).toEqual([
+        'To do',
+        'In progress',
+        'Done',
+        'Blocked',
+        'Waiting',
+      ]);
     });
     it('keeps a column named twice once, where it first appears', async () => {
-      const vault = await indexVault({ 'Projects/Site/Site.md': '---\ncolumns: [To do, Doing, To do]\n---\n', 'Projects/Site/A.md': task('To do') });
+      const vault = await indexVault({
+        'Projects/Site/Site.md': '---\ncolumns: [To do, Doing, To do]\n---\n',
+        'Projects/Site/A.md': task('To do'),
+      });
       const board = projectBoard(vault.db, vault.settings, 'Projects/Site');
       expect(board?.columns).toEqual(['To do', 'Doing']);
       expect(board?.doneColumn).toBe('Doing');
-      const configured = await indexVault({ 'Projects/App/A.md': task('A') }, { projects: { columns: ['A', 'B', 'A'] } });
+      const configured = await indexVault(
+        { 'Projects/App/A.md': task('A') },
+        { projects: { columns: ['A', 'B', 'A'] } },
+      );
       expect(projectBoard(configured.db, configured.settings, 'Projects/App')?.columns).toEqual(['A', 'B']);
     });
 
     it("counts a task as done in the last of the board's own columns, not in one a stray status opened", async () => {
-      const vault = await indexVault({ 'Projects/Site/A.md': task('Blocked'), 'Projects/Jobs/Jobs.md': '---\ncolumns: [Found, Applied, Closed]\n---\n', 'Projects/Jobs/B.md': task('Found') });
+      const vault = await indexVault({
+        'Projects/Site/A.md': task('Blocked'),
+        'Projects/Jobs/Jobs.md': '---\ncolumns: [Found, Applied, Closed]\n---\n',
+        'Projects/Jobs/B.md': task('Found'),
+      });
       expect(projectBoard(vault.db, vault.settings, 'Projects/Site')?.doneColumn).toBe('Done');
       expect(projectBoard(vault.db, vault.settings, 'Projects/Jobs')?.doneColumn).toBe('Closed');
     });
   });
 
   it("gives the project note's own properties, as raw as the index keeps them, none without a project note", async () => {
-    const vault = await indexVault({ 'Projects/Jobs/Jobs.md': '---\ncolumns: [Found, Applied]\ntemplate: "[[Offer]]"\n---\n', 'Projects/Jobs/B.md': task('Found'), 'Projects/Site/A.md': task('Todo') });
-    expect(projectBoard(vault.db, vault.settings, 'Projects/Jobs')?.properties).toEqual({ columns: ['Found', 'Applied'], template: '[[Offer]]' });
+    const vault = await indexVault({
+      'Projects/Jobs/Jobs.md': '---\ncolumns: [Found, Applied]\ntemplate: "[[Offer]]"\n---\n',
+      'Projects/Jobs/B.md': task('Found'),
+      'Projects/Site/A.md': task('Todo'),
+    });
+    expect(projectBoard(vault.db, vault.settings, 'Projects/Jobs')?.properties).toEqual({
+      columns: ['Found', 'Applied'],
+      template: '[[Offer]]',
+    });
     expect(projectBoard(vault.db, vault.settings, 'Projects/Site')?.properties).toEqual({});
   });
 });
@@ -170,7 +236,12 @@ describe('any folder read as a project (ADR 0012)', () => {
       'Routines/Offers/Readme.md': 'a doc, not a task',
     });
     const board = folderBoard(vault.db, vault.settings, 'Routines/Offers');
-    expect(board?.project).toEqual({ name: 'Offers', folder: 'Routines/Offers', note: 'Routines/Offers/Offers.md', tasks: 2 });
+    expect(board?.project).toEqual({
+      name: 'Offers',
+      folder: 'Routines/Offers',
+      note: 'Routines/Offers/Offers.md',
+      tasks: 2,
+    });
     expect(board?.columns).toEqual(['Found', 'Applied']);
     expect(board?.tasks.map((task) => [task.path, task.status])).toEqual([
       ['Routines/Offers/Acme.md', 'Found'],
@@ -184,11 +255,16 @@ describe('any folder read as a project (ADR 0012)', () => {
       'Projects/Site/Ship.md': task('In progress'),
       'Projects/Site/Docs.md': task('To do', 'parent: "[[Ship]]"\n'),
     });
-    expect(folderBoard(vault.db, vault.settings, 'Projects/Site')).toEqual(projectBoard(vault.db, vault.settings, 'Projects/Site'));
+    expect(folderBoard(vault.db, vault.settings, 'Projects/Site')).toEqual(
+      projectBoard(vault.db, vault.settings, 'Projects/Site'),
+    );
   });
 
   it('reads the folder as the config writes it, case included, as shelves do', async () => {
-    const vault = await indexVault({ 'Routines/Offers/Offers.md': 'the project note', 'Routines/Offers/2026/Globex.md': task('Found') });
+    const vault = await indexVault({
+      'Routines/Offers/Offers.md': 'the project note',
+      'Routines/Offers/2026/Globex.md': task('Found'),
+    });
     expect(folderBoard(vault.db, vault.settings, 'routines/offers')).toBeNull();
     expect(folderBoard(vault.db, vault.settings, 'Routines/Offers')?.tasks).toHaveLength(1);
   });
@@ -201,6 +277,10 @@ describe('any folder read as a project (ADR 0012)', () => {
 
   it('is an empty board for a folder of notes without a status', async () => {
     const vault = await indexVault({ 'Reading/Reading.md': 'the list', 'Reading/Notes.md': 'x' });
-    expect(folderBoard(vault.db, vault.settings, 'Reading')).toMatchObject({ project: { tasks: 0 }, tasks: [], columns: ['To do', 'In progress', 'Done'] });
+    expect(folderBoard(vault.db, vault.settings, 'Reading')).toMatchObject({
+      project: { tasks: 0 },
+      tasks: [],
+      columns: ['To do', 'In progress', 'Done'],
+    });
   });
 });

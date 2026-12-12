@@ -25,8 +25,12 @@ test('the registers count the vault and their lists lead to notes', async ({ pag
   await expect(missing.getByText('demandée par 2 fiches')).toBeVisible();
   await expect(missing.getByRole('link')).toHaveCount(0);
 
-  await expect(page.getByRole('region', { name: 'DAILIES TENUES' }).getByRole('row', { name: /juin 2026 1/ })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'SANS RENVOI · 13' }).getByRole('link', { name: 'Blind spots' })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'DAILIES TENUES' }).getByRole('row', { name: /juin 2026 1/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'SANS RENVOI · 13' }).getByRole('link', { name: 'Blind spots' }),
+  ).toBeVisible();
 
   await page.getByRole('region', { name: 'ORPHELINES · 12' }).getByRole('link', { name: 'idea' }).click();
   await expect(page).toHaveURL('/notes/Inbox/idea');

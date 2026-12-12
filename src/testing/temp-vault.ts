@@ -27,7 +27,10 @@ export function tempVault(files: VaultFiles, root = mkdtempSync(join(tmpdir(), '
 }
 
 /** Writes a user config pointing at the vault and loads the settings from it, as the app does. */
-export async function settingsFor(vaultDir: string, config: Record<string, unknown> = {}): Promise<{ settings: VaultSettings; configPath: string }> {
+export async function settingsFor(
+  vaultDir: string,
+  config: Record<string, unknown> = {},
+): Promise<{ settings: VaultSettings; configPath: string }> {
   const configPath = join(mkdtempSync(join(tmpdir(), 'kasten-config-')), 'config.json');
   writeFileSync(configPath, JSON.stringify({ vaultDir, ...config }));
   return { settings: await loadSettings(configPath), configPath };
@@ -42,7 +45,11 @@ export interface IndexedVault extends RebuildResult {
 }
 
 /** Writes a vault, loads its settings and indexes it in memory. `modified` sets when files were last changed. */
-export function indexVault(files: VaultFiles, config: Record<string, unknown> = {}, modified: Record<string, Date> = {}): Promise<IndexedVault> {
+export function indexVault(
+  files: VaultFiles,
+  config: Record<string, unknown> = {},
+  modified: Record<string, Date> = {},
+): Promise<IndexedVault> {
   const vaultDir = tempVault(files);
   for (const [path, date] of Object.entries(modified)) utimesSync(join(vaultDir, path), date, date);
   return indexFolder(vaultDir, config);

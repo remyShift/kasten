@@ -13,13 +13,23 @@ interface NewTask {
 }
 
 /** A button that opens a one-line form creating a task with this status (and parent), from the project's template. */
-export function NewTaskForm({ openLabel, fieldLabel, project, status, parent }: NewTask & { openLabel: string; fieldLabel: string }) {
+export function NewTaskForm({
+  openLabel,
+  fieldLabel,
+  project,
+  status,
+  parent,
+}: NewTask & { openLabel: string; fieldLabel: string }) {
   // The request carries a parent only for a sub-task.
   const task: NewTask = parent ? { project, status, parent } : { project, status };
   const [open, setOpen] = useState(false);
   if (!open) {
     return (
-      <button type="button" className="btn btn-sm self-start border-dashed border-muted text-muted" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="btn btn-sm self-start border-dashed border-muted text-muted"
+        onClick={() => setOpen(true)}
+      >
         {openLabel}
       </button>
     );
@@ -30,7 +40,15 @@ export function NewTaskForm({ openLabel, fieldLabel, project, status, parent }: 
 type Sending = { state: 'idle' } | { state: 'sending' } | { state: 'failed'; message: string };
 
 const whyNotCreated = (status: number | undefined, copy: Messages['projects']) =>
-  refusal(status, { [HTTP_CONFLICT]: copy.taskExists, [HTTP_BAD_REQUEST]: copy.invalidTaskTitle, [HTTP_UNPROCESSABLE]: copy.templateBroken }, copy.createTaskFailed);
+  refusal(
+    status,
+    {
+      [HTTP_CONFLICT]: copy.taskExists,
+      [HTTP_BAD_REQUEST]: copy.invalidTaskTitle,
+      [HTTP_UNPROCESSABLE]: copy.templateBroken,
+    },
+    copy.createTaskFailed,
+  );
 
 function TaskTitleForm({ task, fieldLabel, onClose }: { task: NewTask; fieldLabel: string; onClose: () => void }) {
   const copy = useMessages().projects;
@@ -57,14 +75,25 @@ function TaskTitleForm({ task, fieldLabel, onClose }: { task: NewTask; fieldLabe
       <label className="sr-only" htmlFor={id}>
         {fieldLabel}
       </label>
-      <input id={id} className="field bg-card text-14" placeholder={fieldLabel} value={title} onChange={(event) => setTitle(event.target.value)} autoFocus />
+      <input
+        id={id}
+        className="field bg-card text-14"
+        placeholder={fieldLabel}
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        autoFocus
+      />
       {sending.state === 'failed' && (
         <p role="alert" className="text-13">
           {sending.message}
         </p>
       )}
       <div className="flex gap-1.5">
-        <button type="submit" className="btn btn-primary btn-sm" disabled={sending.state === 'sending' || !title.trim()}>
+        <button
+          type="submit"
+          className="btn btn-primary btn-sm"
+          disabled={sending.state === 'sending' || !title.trim()}
+        >
           {copy.add}
         </button>
         <button type="button" className="btn btn-sm" onClick={onClose}>

@@ -55,7 +55,8 @@ export const fr = {
     dailyFirstHint: 'trois lignes chaque matin, et ce coin tiendra le compte.',
     dailyFirst: 'Commencer la première',
     dailyOffTitle: 'Pas de daily dans ce tiroir',
-    dailyOffHint: "Active les notes quotidiennes dans Obsidian : trois lignes chaque matin, et je leur garde la place ici.",
+    dailyOffHint:
+      'Active les notes quotidiennes dans Obsidian : trois lignes chaque matin, et je leur garde la place ici.',
     toFile: 'À CLASSER',
     orphansStamp: (n: number) => `${n} ORPHELINES`,
     orphansText: (n: number) => `${n} fiches sans aucun ami. Adopte-en une ce matin, elle t'en sera reconnaissante.`,
@@ -92,7 +93,8 @@ export const fr = {
     openNote: 'Ouvrir la fiche →',
     depthLabel: 'Profondeur',
     depth: { 1: 'Liens directs', 2: 'Liens des liens' } as Record<1 | 2, string>,
-    hidden: (n: number) => `+ ${n} fiche${n > 1 ? 's' : ''} de plus, restée${n > 1 ? 's' : ''} dans le tiroir faute de place.`,
+    hidden: (n: number) =>
+      `+ ${n} fiche${n > 1 ? 's' : ''} de plus, restée${n > 1 ? 's' : ''} dans le tiroir faute de place.`,
     hint: 'Clic : recentrer sur la fiche. Double clic : l’ouvrir.',
     legend: 'TIROIRS',
     noDrawer: 'hors tiroir',
@@ -130,9 +132,11 @@ export const fr = {
     calendar: (since: string) => `TAMPON DATEUR · CHAQUE JOUR DEPUIS LE ${since.toUpperCase()}`,
     calendarSummary: (active: number, covered: number) =>
       `${active.toLocaleString('fr-FR')} jour${active > 1 ? 's' : ''} tamponné${active > 1 ? 's' : ''} sur ${covered.toLocaleString('fr-FR')}`,
-    calendarLabel: (active: number, covered: number) => `Calendrier d’activité : ${active} jour${active > 1 ? 's' : ''} actif${active > 1 ? 's' : ''} sur ${covered}`,
+    calendarLabel: (active: number, covered: number) =>
+      `Calendrier d’activité : ${active} jour${active > 1 ? 's' : ''} actif${active > 1 ? 's' : ''} sur ${covered}`,
     calendarDay: (date: string, n: number) => `${date} : ${n} passage${n > 1 ? 's' : ''}`,
-    silence: (days: number, from: string, to: string) => `${days} jours sans un passage, du ${from} au ${to}. on ne juge pas.`,
+    silence: (days: number, from: string, to: string) =>
+      `${days} jours sans un passage, du ${from} au ${to}. on ne juge pas.`,
     legendLess: 'rien',
     legendMore: 'beaucoup',
     noActivity: 'Aucun passage enregistré.',
@@ -154,7 +158,8 @@ export const fr = {
     orphansShare: 'Orphelines',
     unreferencedShare: 'Sans renvoi',
     toWrite: 'Fiches à créer',
-    share: (n: number, total: number) => `${n.toLocaleString('fr-FR')} (${total === 0 ? 0 : Math.round((n / total) * 100)} %)`,
+    share: (n: number, total: number) =>
+      `${n.toLocaleString('fr-FR')} (${total === 0 ? 0 : Math.round((n / total) * 100)} %)`,
     records: 'RECORDS',
     busiestMonth: 'Mois le plus chargé',
     quietestMonth: 'Mois le plus calme',
@@ -234,7 +239,8 @@ export const fr = {
     saving: 'Enregistrement…',
     cancel: 'Annuler',
     shortcut: '⌘S pour enregistrer',
-    conflict: "La fiche a changé sur le disque pendant que tu écrivais. Rien n'a été enregistré : recharge-la, ou copie ton texte pour le reprendre.",
+    conflict:
+      "La fiche a changé sur le disque pendant que tu écrivais. Rien n'a été enregistré : recharge-la, ou copie ton texte pour le reprendre.",
     reload: 'Recharger',
     copy: 'Copier mon texte',
     copied: 'Texte copié.',
@@ -248,7 +254,8 @@ export const fr = {
     subtitle: 'Un dossier par projet, une fiche par tâche, une colonne par statut.',
     tasks: (count: number) => `${count} tâche${count > 1 ? 's' : ''}`,
     done: (count: number) => `${count} faite${count > 1 ? 's' : ''}`,
-    progressLabel: (done: number, total: number) => `${done} tâche${done > 1 ? 's' : ''} faite${done > 1 ? 's' : ''} sur ${total}`,
+    progressLabel: (done: number, total: number) =>
+      `${done} tâche${done > 1 ? 's' : ''} faite${done > 1 ? 's' : ''} sur ${total}`,
     inviteTitle: 'Pas encore de projets.',
     inviteBody: (folder: string) =>
       `Le vault n'a pas de dossier de projets. Donne un nom à ton premier projet : je crée le dossier ${folder}, la fiche du projet et sa vue Obsidian. Le reste, ce sont des fiches avec un statut.`,
@@ -277,7 +284,8 @@ export const fr = {
     invalidTaskTitle: 'Ce titre ne donne pas un nom de tâche valable.',
     templateBroken: 'Le modèle de tâche a des propriétés illisibles. Corrige-le dans Obsidian.',
     createTaskFailed: "La tâche n'a pas pu être créée.",
-    moveConflict: "Cette tâche a bougé dans Obsidian entre-temps. Rien n'a été écrit : le tableau est rechargé, refais ton geste.",
+    moveConflict:
+      "Cette tâche a bougé dans Obsidian entre-temps. Rien n'a été écrit : le tableau est rechargé, refais ton geste.",
     taskGone: "Cette tâche n'est plus sur le disque. Le tableau est rechargé.",
     unreadable: 'Les propriétés de cette fiche sont illisibles. Corrige-les dans Obsidian.',
     moveFailed: "Le déplacement n'a pas pu être enregistré.",
@@ -290,7 +298,10 @@ export const fr = {
     newProperty: 'NOUVELLE PROPRIÉTÉ',
     propertyName: 'Nom',
     propertyKind: 'Type',
-    kinds: { text: 'Texte', number: 'Nombre', date: 'Date', checkbox: 'Case à cocher', list: 'Liste' } as Record<string, string>,
+    kinds: { text: 'Texte', number: 'Nombre', date: 'Date', checkbox: 'Case à cocher', list: 'Liste' } as Record<
+      string,
+      string
+    >,
     listHint: 'une valeur par ligne',
     addProperty: 'Ajouter',
     invalidPropertyName: 'Ce nom ne passe pas : une lettre pour commencer, pas de deux-points.',
@@ -299,7 +310,8 @@ export const fr = {
     save: 'Enregistrer',
     saving: 'Enregistrement…',
     nothingToSave: 'Rien à enregistrer.',
-    taskConflict: "Cette tâche a changé dans Obsidian entre-temps. Rien n'a été écrit : voilà ses propriétés à jour, refais ta modification.",
+    taskConflict:
+      "Cette tâche a changé dans Obsidian entre-temps. Rien n'a été écrit : voilà ses propriétés à jour, refais ta modification.",
     saveFailed: "L'enregistrement a échoué. Tes changements sont toujours là.",
     openNote: 'Ouvrir la fiche →',
     addSubtask: '+ sous-tâche',
@@ -307,7 +319,8 @@ export const fr = {
     close: 'Fermer',
     editColumns: 'Colonnes',
     columnsDialog: 'Colonnes du tableau',
-    columnsHint: "Rangées dans la fiche du projet. Une tâche dont le statut ne correspond à aucune colonne ouvre la sienne : rien ne se perd.",
+    columnsHint:
+      'Rangées dans la fiche du projet. Une tâche dont le statut ne correspond à aucune colonne ouvre la sienne : rien ne se perd.',
     columnName: (count: number) => `Colonne ${count}`,
     moveColumnUp: (name: string) => `Monter ${name}`,
     moveColumnDown: (name: string) => `Descendre ${name}`,
@@ -325,9 +338,11 @@ export const fr = {
     obsidianViewExists: 'Une vue Obsidian porte déjà le nom de ce projet.',
     actionFailed: "Ça n'a pas marché. Rien n'a été écrit.",
     timelineLabel: (name: string) => `Frise du projet ${name}`,
-    noDates: (start: string, end: string) => `Aucune tâche datée. Donne-leur une propriété ${start} ou ${end} (AAAA-MM-JJ).`,
+    noDates: (start: string, end: string) =>
+      `Aucune tâche datée. Donne-leur une propriété ${start} ou ${end} (AAAA-MM-JJ).`,
     unscheduled: 'SANS DATE',
-    bar: (title: string, from: string, to: string) => (from === to ? `${title}, le ${from}` : `${title}, du ${from} au ${to}`),
+    bar: (title: string, from: string, to: string) =>
+      from === to ? `${title}, le ${from}` : `${title}, du ${from} au ${to}`,
     today: "aujourd'hui",
   },
   pinned: {
@@ -339,8 +354,10 @@ export const fr = {
     views: { arrivals: 'Par jour d’arrivée', history: 'Historique', followUps: 'À relancer' },
     noTasks: 'Aucune tâche ici : aucune fiche de ce dossier n’a de propriété status.',
     missingTitle: 'Rien à suivre ici… pour l’instant.',
-    missing: (folder: string) => `Le dossier ${folder} n’a encore aucune fiche. Crée-le dans le vault, puis mets-y une fiche par tâche avec une propriété status :`,
-    missingColumns: (note: string, columns: string[]) => `Les colonnes, dans l’ordre, se règlent dans ${note} avec une propriété columns ; sans elle : ${columns.join(', ')}.`,
+    missing: (folder: string) =>
+      `Le dossier ${folder} n’a encore aucune fiche. Crée-le dans le vault, puis mets-y une fiche par tâche avec une propriété status :`,
+    missingColumns: (note: string, columns: string[]) =>
+      `Les colonnes, dans l’ordre, se règlent dans ${note} avec une propriété columns ; sans elle : ${columns.join(', ')}.`,
     filtersLabel: 'Filtres',
     statusFilter: 'Statut',
     allStatuses: 'Tous',
@@ -348,7 +365,8 @@ export const fr = {
     noProperty: 'Aucune',
     valueFilter: 'Valeur',
     allValues: 'Toutes',
-    shown: (count: number, total: number) => (count === total ? `${total} tâche${total > 1 ? 's' : ''}` : `${count} sur ${total}`),
+    shown: (count: number, total: number) =>
+      count === total ? `${total} tâche${total > 1 ? 's' : ''}` : `${count} sur ${total}`,
     noMatch: 'Rien ne passe ces filtres. Desserre un peu.',
     arrivals: (count: number) => `${count} arrivée${count > 1 ? 's' : ''}`,
     undated: 'daté par la dernière modification de la fiche : le statut a changé hors de Kasten',

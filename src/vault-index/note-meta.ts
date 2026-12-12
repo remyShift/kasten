@@ -8,8 +8,6 @@ export function folderOf(relativePath: string): string {
 }
 
 export function countWords(markdown: string): number {
-  const text = markdown
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1');
+  const text = markdown.replace(/```[\s\S]*?```/g, ' ').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1');
   return text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)?.length ?? 0;
 }

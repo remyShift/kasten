@@ -107,6 +107,7 @@ Next.js 16, React 19, TypeScript, SQLite (better-sqlite3) for the index, Tailwin
 
 ```bash
 pnpm lint
+pnpm format:check  # Prettier; `pnpm format` applies it
 pnpm typecheck
 pnpm test        # unit tests (Vitest)
 pnpm e2e         # end-to-end tests (Playwright) on a copy of the fixture vault
@@ -114,4 +115,4 @@ pnpm e2e         # end-to-end tests (Playwright) on a copy of the fixture vault
 
 The e2e server listens on port 3100; `KASTEN_E2E_PORT=3101 pnpm e2e` runs the suite on another port, for instance while another checkout runs its own.
 
-CI runs the same four on every pull request. Architecture decisions live in `docs/adr/`, the project's vocabulary in `GLOSSARY.md`, the design system (tokens, primitives, dark mode) in `docs/design-system.md`. Interface text is in `src/shared/i18n/` (`fr.ts` and `en.ts`, same keys). `CLAUDE.md` sums up the rules for coding agents.
+CI runs the same five on every pull request. Architecture decisions live in `docs/adr/`, the project's vocabulary in `GLOSSARY.md`, the design system (tokens, primitives, dark mode) in `docs/design-system.md`. Interface text is in `src/shared/i18n/` (`fr.ts` and `en.ts`, same keys). `CLAUDE.md` sums up the rules for coding agents.

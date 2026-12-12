@@ -72,7 +72,11 @@ export function historyByDay(tasks: DatedTask[]): { day: string; entries: Status
  * waiting first. A task entered its status on its last history entry, when that entry names it;
  * otherwise the status was changed outside the app, on the day the note was modified.
  */
-export function followUpsDue<T extends DatedTask>(tasks: T[], rules: Record<string, number>, today: string): FollowUp<T>[] {
+export function followUpsDue<T extends DatedTask>(
+  tasks: T[],
+  rules: Record<string, number>,
+  today: string,
+): FollowUp<T>[] {
   return tasks
     .flatMap((task) => {
       const limit = rules[task.status];
@@ -90,7 +94,14 @@ export function followUpsDue<T extends DatedTask>(tasks: T[], rules: Record<stri
 function statusChanges(task: DatedTask) {
   const entries = historyEntries(task);
   const { path, title } = task;
-  const changes = entries.map((entry, order) => ({ day: entry.day, order, path, title, status: entry.status, dated: true }));
+  const changes = entries.map((entry, order) => ({
+    day: entry.day,
+    order,
+    path,
+    title,
+    status: entry.status,
+    dated: true,
+  }));
   if (entries.at(-1)?.status === task.status) return changes;
   return [...changes, { day: task.modified, order: entries.length, path, title, status: task.status, dated: false }];
 }
@@ -121,7 +132,9 @@ function groupByDay<T>(items: T[], dayOf: (item: T) => string): { day: string; i
     group.push(item);
     groups.set(day, group);
   }
-  return [...groups].toSorted(([left], [right]) => (left < right ? 1 : -1)).map(([day, group]) => ({ day, items: group }));
+  return [...groups]
+    .toSorted(([left], [right]) => (left < right ? 1 : -1))
+    .map(([day, group]) => ({ day, items: group }));
 }
 
 function asList(value: PropertyValue | undefined): PropertyValue[] {

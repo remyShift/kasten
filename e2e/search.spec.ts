@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-test('⌘K or the search button finds a note by a word of its body, the arrows pick it and Enter opens it', async ({ page }) => {
+test('⌘K or the search button finds a note by a word of its body, the arrows pick it and Enter opens it', async ({
+  page,
+}) => {
   await page.goto('/');
   const dialog = page.getByRole('dialog', { name: 'Chercher une fiche' });
   const input = dialog.getByRole('combobox', { name: 'Chercher une fiche' });

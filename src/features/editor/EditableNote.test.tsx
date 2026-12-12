@@ -144,7 +144,12 @@ describe('EditableNote', () => {
 
     expect(await editorText()).toBe('Draft, more');
     await user.click(saveButton());
-    await waitFor(() => expect(puts).toEqual([{ body: 'Draft', version: 'v1' }, { body: 'Draft, more', version: 'v2' }]));
+    await waitFor(() =>
+      expect(puts).toEqual([
+        { body: 'Draft', version: 'v1' },
+        { body: 'Draft, more', version: 'v2' },
+      ]),
+    );
   });
 
   it('on a conflict keeps the text of the user and offers to copy it or to reload the disk, then saves from the disk version', async () => {
@@ -189,7 +194,10 @@ describe('EditableNote', () => {
       [404, fr.editor.loadFailed],
       [500, fr.editor.loadFailed],
     ] as const) {
-      vi.stubGlobal('fetch', vi.fn(async () => Response.json({}, { status })));
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => Response.json({}, { status })),
+      );
       const user = userEvent.setup();
       render(
         <EditableNote path="Images/scan.md">

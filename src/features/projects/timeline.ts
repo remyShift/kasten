@@ -41,7 +41,9 @@ function dayOf(value: PropertyValue | undefined): number | null {
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const time = Date.UTC(year, month - 1, day);
   const date = new Date(time);
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? time / DAY : null;
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+    ? time / DAY
+    : null;
 }
 const ISO_DAY_LENGTH = 'YYYY-MM-DD'.length;
 const ISO_MONTH_LENGTH = 'YYYY-MM'.length;
@@ -55,12 +57,16 @@ export function timelineView(tasks: TimelineTask[], dates: { start: string; end:
     const start = dayOf(task.properties[dates.start]);
     const end = dayOf(task.properties[dates.end]);
     if (start === null && end === null) unscheduled.push(task);
-    else placed.push({ task, from: Math.min(start ?? end!, end ?? start!), to: Math.max(start ?? end!, end ?? start!) });
+    else
+      placed.push({ task, from: Math.min(start ?? end!, end ?? start!), to: Math.max(start ?? end!, end ?? start!) });
   }
   const undated = unscheduled.toSorted((left, right) => left.title.localeCompare(right.title));
-  if (placed.length === 0) return { start: '', end: '', days: 0, rows: [], unscheduled: undated, today: null, months: [] };
+  if (placed.length === 0)
+    return { start: '', end: '', days: 0, rows: [], unscheduled: undated, today: null, months: [] };
 
-  const ordered = placed.toSorted((left, right) => left.from - right.from || left.to - right.to || left.task.title.localeCompare(right.task.title));
+  const ordered = placed.toSorted(
+    (left, right) => left.from - right.from || left.to - right.to || left.task.title.localeCompare(right.task.title),
+  );
   const first = Math.min(...ordered.map((bar) => bar.from));
   const last = Math.max(...ordered.map((bar) => bar.to));
   const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / DAY;
@@ -77,7 +83,13 @@ export function timelineView(tasks: TimelineTask[], dates: { start: string; end:
     start: isoDay(first),
     end: isoDay(last),
     days: last - first + 1,
-    rows: ordered.map(({ task, from, to }) => ({ ...task, from: isoDay(from), to: isoDay(to), offset: from - first, length: to - from + 1 })),
+    rows: ordered.map(({ task, from, to }) => ({
+      ...task,
+      from: isoDay(from),
+      to: isoDay(to),
+      offset: from - first,
+      length: to - from + 1,
+    })),
     unscheduled: undated,
     today: todayDay >= first && todayDay <= last ? todayDay - first : null,
     months,

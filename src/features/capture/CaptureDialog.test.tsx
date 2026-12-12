@@ -42,7 +42,8 @@ async function openDialog() {
   };
 }
 
-const answer = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const answer = (status: number, body: unknown = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 describe('CaptureDialog', () => {
   it('cannot file a note without a title', async () => {
@@ -65,7 +66,9 @@ describe('CaptureDialog', () => {
     expect(url).toBe('/api/capture');
     expect(JSON.parse(String(init?.body))).toEqual({ title: 'Idea', text: 'Some text' });
     expect((await screen.findByRole('status', { hidden: true })).textContent).toContain(fr.capture.filed);
-    expect(screen.getByRole('link', { name: 'Inbox/Idea.md', hidden: true }).getAttribute('href')).toBe('/notes/Inbox/Idea');
+    expect(screen.getByRole('link', { name: 'Inbox/Idea.md', hidden: true }).getAttribute('href')).toBe(
+      '/notes/Inbox/Idea',
+    );
     expect(title.value).toBe('');
     expect(text.value).toBe('');
     expect(refresh).toHaveBeenCalled();

@@ -22,7 +22,9 @@ async function Neighbours({ note }: { note: NoteView }) {
   const linked = new Set([...note.backlinks, ...note.outgoing].map((n) => n.path));
   const paths = await findNeighbours(configuredSemanticSearch(settings, db), note, linked, 3);
   if (paths.length === 0) return <p className="mt-1.5 text-13">{t.note.noNeighbours}</p>;
-  const titles = db.prepare(`SELECT path, title FROM notes WHERE path IN (${paths.map(() => '?').join(',')})`).all(...paths) as { path: string; title: string }[];
+  const titles = db
+    .prepare(`SELECT path, title FROM notes WHERE path IN (${paths.map(() => '?').join(',')})`)
+    .all(...paths) as { path: string; title: string }[];
   const byPath = new Map(titles.map((t) => [t.path, t.title]));
   return (
     <ul className="mt-2.5 *:-mt-px">
@@ -52,7 +54,10 @@ export async function NotePage({ segments }: { segments: string[] }) {
     resolveAttachment: (target) => resolveAttachment(target, note.path),
   });
   const drawer = drawers.find((d) => d.id === note.drawer);
-  const color = drawerColor(drawers.map((d) => d.id), note.drawer);
+  const color = drawerColor(
+    drawers.map((d) => d.id),
+    note.drawer,
+  );
   const crumbs = note.folder ? note.folder.split('/') : [];
 
   return (
@@ -68,7 +73,10 @@ export async function NotePage({ segments }: { segments: string[] }) {
       </nav>
 
       <div className="mt-4.5 grid grid-cols-[minmax(0,1fr)_300px] items-start gap-8 max-xl:grid-cols-1">
-        <article className="paper ruled margin-rule min-w-0 border-t-8 bg-position-[0_14px] pt-3.5 pr-9 pb-10 pl-19 max-md:pr-4.5 max-md:pb-8 max-md:pl-10 max-md:[--margin-rule:24px]" style={{ borderTopColor: color }}>
+        <article
+          className="paper ruled margin-rule min-w-0 border-t-8 bg-position-[0_14px] pt-3.5 pr-9 pb-10 pl-19 max-md:pr-4.5 max-md:pb-8 max-md:pl-10 max-md:[--margin-rule:24px]"
+          style={{ borderTopColor: color }}
+        >
           <div className="flex flex-wrap justify-between gap-1.5 text-13 leading-rule text-muted">
             <span>{drawer ? `${drawer.key} · ${note.folder}` : note.folder || '/'}</span>
             <span>{t.note.meta(note.words, formatDate(note.modifiedAt, t.dates.fullDay, t.locale))}</span>
@@ -84,7 +92,11 @@ export async function NotePage({ segments }: { segments: string[] }) {
             </div>
           )}
           <EditableNote path={note.path}>
-            <NoteBody markdown={markdown} strictLineBreaks={settings.strictLineBreaks} missingLinkTitle={t.note.missingLink} />
+            <NoteBody
+              markdown={markdown}
+              strictLineBreaks={settings.strictLineBreaks}
+              missingLinkTitle={t.note.missingLink}
+            />
           </EditableNote>
         </article>
 

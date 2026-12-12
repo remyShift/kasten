@@ -29,8 +29,7 @@ function tagsOf(frontmatter: Record<string, unknown> | null): string[] {
 /** A note of the index read from disk, or null when it is not indexed or its path is not safe. */
 export async function noteView(db: Database.Database, vaultDir: string, path: string): Promise<NoteView | null> {
   const row = db.prepare('SELECT path, title, folder, drawer, words FROM notes WHERE path = ?').get(path) as
-    | { path: string; title: string; folder: string; drawer: string | null; words: number }
-    | undefined;
+    { path: string; title: string; folder: string; drawer: string | null; words: number } | undefined;
   if (!row) return null;
   const absolute = resolveVaultPath(vaultDir, path);
   if (!absolute) return null;
@@ -38,7 +37,9 @@ export async function noteView(db: Database.Database, vaultDir: string, path: st
   const [raw, info] = await Promise.all([readFile(absolute, 'utf8'), stat(absolute)]);
   const { frontmatter, body } = splitNote(raw);
   const unresolved = db
-    .prepare('SELECT DISTINCT target FROM links WHERE src = ? AND target_path IS NULL AND embed = 0 ORDER BY target COLLATE NOCASE')
+    .prepare(
+      'SELECT DISTINCT target FROM links WHERE src = ? AND target_path IS NULL AND embed = 0 ORDER BY target COLLATE NOCASE',
+    )
     .pluck()
     .all(path) as string[];
 

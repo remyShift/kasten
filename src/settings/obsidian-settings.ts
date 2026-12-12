@@ -38,13 +38,19 @@ export async function readObsidianSettings(vaultDir: string): Promise<ObsidianSe
   const app = await readJson(join(dir, 'app.json'));
   const corePlugins = await readJsonValue(join(dir, 'core-plugins.json'));
   // Current Obsidian stores `{ "daily-notes": true }`, older versions a list of enabled plugin ids.
-  const dailyEnabled = Array.isArray(corePlugins) ? corePlugins.includes('daily-notes') : object(corePlugins)?.['daily-notes'] === true;
+  const dailyEnabled = Array.isArray(corePlugins)
+    ? corePlugins.includes('daily-notes')
+    : object(corePlugins)?.['daily-notes'] === true;
 
   // Obsidian only writes non-default settings: an enabled Daily notes plugin without its file uses the defaults.
   const coreDaily = core ?? (dailyEnabled ? {} : null);
   const source = periodic?.enabled === true ? periodic : coreDaily;
   const daily = source
-    ? { folder: text(source.folder) ?? '', format: text(source.format) ?? 'YYYY-MM-DD', template: text(source.template) }
+    ? {
+        folder: text(source.folder) ?? '',
+        format: text(source.format) ?? 'YYYY-MM-DD',
+        template: text(source.template),
+      }
     : null;
 
   return {

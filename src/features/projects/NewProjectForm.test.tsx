@@ -19,11 +19,14 @@ afterEach(() => {
   refresh.mockReset();
 });
 
-const answer = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const answer = (status: number, body: unknown = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 describe('NewProjectForm', () => {
   it('creates the project and opens its board', async () => {
-    fetchMock.mockResolvedValueOnce(answer(201, { name: 'Garden', folder: 'Projects/Garden', href: '/projects/Garden' }));
+    fetchMock.mockResolvedValueOnce(
+      answer(201, { name: 'Garden', folder: 'Projects/Garden', href: '/projects/Garden' }),
+    );
     const user = userEvent.setup();
     render(<NewProjectForm />);
     expect((screen.getByRole('button', { name: fr.projects.createProject }) as HTMLButtonElement).disabled).toBe(true);

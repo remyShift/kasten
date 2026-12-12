@@ -55,7 +55,13 @@ function FilterBar({ filters, columns, shown }: { filters: Filters; columns: str
   const { filter, properties, values, setFilter } = filters;
   return (
     <div role="group" aria-label={messages.pinned.filtersLabel} className="flex flex-wrap items-end gap-4">
-      <Filter label={messages.pinned.statusFilter} any={messages.pinned.allStatuses} options={columns} value={filter.status} onChange={(status) => setFilter({ ...filter, status })} />
+      <Filter
+        label={messages.pinned.statusFilter}
+        any={messages.pinned.allStatuses}
+        options={columns}
+        value={filter.status}
+        onChange={(status) => setFilter({ ...filter, status })}
+      />
       <Filter
         label={messages.pinned.propertyFilter}
         any={messages.pinned.noProperty}
@@ -63,20 +69,45 @@ function FilterBar({ filters, columns, shown }: { filters: Filters; columns: str
         value={filter.property}
         onChange={(property) => setFilter({ ...filter, property, value: null })}
       />
-      {filter.property && <Filter label={messages.pinned.valueFilter} any={messages.pinned.allValues} options={values} value={filter.value} onChange={(value) => setFilter({ ...filter, value })} />}
+      {filter.property && (
+        <Filter
+          label={messages.pinned.valueFilter}
+          any={messages.pinned.allValues}
+          options={values}
+          value={filter.value}
+          onChange={(value) => setFilter({ ...filter, value })}
+        />
+      )}
       <p className="ml-auto pb-1.5 text-13 text-muted">{shown}</p>
     </div>
   );
 }
 
-function Filter({ label, any, options, value, onChange }: { label: string; any: string; options: string[]; value?: string | null; onChange: (value: string | null) => void }) {
+function Filter({
+  label,
+  any,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  any: string;
+  options: string[];
+  value?: string | null;
+  onChange: (value: string | null) => void;
+}) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
       <label htmlFor={id} className="text-13 text-muted">
         {label}
       </label>
-      <select id={id} className="field w-auto py-1 text-14" value={value ?? ''} onChange={(event) => onChange(event.target.value || null)}>
+      <select
+        id={id}
+        className="field w-auto py-1 text-14"
+        value={value ?? ''}
+        onChange={(event) => onChange(event.target.value || null)}
+      >
         <option value="">{any}</option>
         {options.map((option) => (
           <option key={option} value={option}>
@@ -94,7 +125,10 @@ function ArrivalDay({ label, tasks, columns }: { label: string; tasks: ArrivedTa
     <section aria-label={label}>
       <h2 className="font-grotesk text-18 font-bold first-letter:uppercase">
         {label}
-        <span className="font-typewriter text-13 font-normal text-muted"> · {messages.pinned.arrivals(tasks.length)}</span>
+        <span className="font-typewriter text-13 font-normal text-muted">
+          {' '}
+          · {messages.pinned.arrivals(tasks.length)}
+        </span>
       </h2>
       <ul className="card dotted-rows mt-2 px-4 *:last:border-b-0">
         {tasks.map((task) => (

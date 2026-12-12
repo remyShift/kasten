@@ -51,8 +51,7 @@ export function latestAnswers(db: Database.Database, limit = HISTORY_LIMIT): His
 
 export function readAnswer(db: Database.Database, id: number): HistoryEntry | null {
   const row = db.prepare('SELECT * FROM answers WHERE id = ?').get(id) as
-    | { id: number; question: string; answer: string; mode: string; sources: string; created_at: number }
-    | undefined;
+    { id: number; question: string; answer: string; mode: string; sources: string; created_at: number } | undefined;
   if (!row) return null;
   return {
     id: row.id,

@@ -24,7 +24,15 @@ const sent = (call: number) => JSON.parse(String(fetchMock.mock.calls[call][1]?.
 const COLUMNS = ['Found', 'Applied', 'Interview'];
 
 function renderSelect(rawStatus: string | number = 'Found') {
-  return render(<StatusSelect path="Jobs/Acme.md" title="Acme" status={String(rawStatus)} rawStatus={rawStatus} columns={COLUMNS} />);
+  return render(
+    <StatusSelect
+      path="Jobs/Acme.md"
+      title="Acme"
+      status={String(rawStatus)}
+      rawStatus={rawStatus}
+      columns={COLUMNS}
+    />,
+  );
 }
 
 describe('StatusSelect', () => {
@@ -32,7 +40,12 @@ describe('StatusSelect', () => {
     fetchMock.mockReturnValueOnce(answer(200, { version: 'v2' }));
     renderSelect(2);
     const select = screen.getByRole('combobox', { name: 'Statut de Acme' });
-    expect([...select.querySelectorAll('option')].map((option) => option.textContent)).toEqual(['Found', 'Applied', 'Interview', '2']);
+    expect([...select.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
+      'Found',
+      'Applied',
+      'Interview',
+      '2',
+    ]);
     await userEvent.setup().selectOptions(select, 'Applied');
     expect(fetchMock).toHaveBeenCalledOnce();
     expect(fetchMock.mock.calls[0][0]).toBe('/api/tasks');
@@ -71,7 +84,10 @@ describe('StatusSelect', () => {
   });
 
   it('puts the status back and says so when the change fails or the note is gone', async () => {
-    fetchMock.mockReturnValueOnce(answer(500)).mockReturnValueOnce(answer(404)).mockRejectedValueOnce(new TypeError('offline'));
+    fetchMock
+      .mockReturnValueOnce(answer(500))
+      .mockReturnValueOnce(answer(404))
+      .mockRejectedValueOnce(new TypeError('offline'));
     renderSelect();
     const select = screen.getByRole('combobox', { name: 'Statut de Acme' }) as HTMLSelectElement;
     const user = userEvent.setup();
@@ -117,4 +133,3 @@ describe('StatusSelect', () => {
     });
   });
 });
-

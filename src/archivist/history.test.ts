@@ -15,7 +15,8 @@ describe('archivist history', () => {
 
   it('lists the 50 latest questions, newest first', () => {
     const db = history();
-    for (let i = 0; i < 55; i++) saveAnswer(db, { question: `q${i}`, answer: '', mode: 'search', sources: [] }, new Date(2026, 0, 1, 0, i));
+    for (let i = 0; i < 55; i++)
+      saveAnswer(db, { question: `q${i}`, answer: '', mode: 'search', sources: [] }, new Date(2026, 0, 1, 0, i));
     const latest = latestAnswers(db);
     expect(latest).toHaveLength(50);
     expect(latest[0]).toMatchObject({ question: 'q54', mode: 'search' });

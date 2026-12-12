@@ -5,7 +5,19 @@ import { useState } from 'react';
 import { HTTP_CONFLICT, sendJson } from './responses';
 
 /** A button that posts one request (write a template, a Bases file...) and reloads the page once it is done. */
-export function ActionButton({ url, body, label, conflict, failed }: { url: string; body: unknown; label: string; conflict: string; failed: string }) {
+export function ActionButton({
+  url,
+  body,
+  label,
+  conflict,
+  failed,
+}: {
+  url: string;
+  body: unknown;
+  label: string;
+  conflict: string;
+  failed: string;
+}) {
   const router = useRouter();
   const [state, setState] = useState<'idle' | 'sending' | 'conflict' | 'failed'>('idle');
 

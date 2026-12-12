@@ -24,13 +24,19 @@ describe('createNote', () => {
   });
 
   it('lets only one of two simultaneous writes of the same note win', async () => {
-    const results = await Promise.allSettled([createNote(vault, 'Inbox/Race.md', 'a'), createNote(vault, 'Inbox/Race.md', 'b')]);
+    const results = await Promise.allSettled([
+      createNote(vault, 'Inbox/Race.md', 'a'),
+      createNote(vault, 'Inbox/Race.md', 'b'),
+    ]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(results.find((r) => r.status === 'rejected')?.reason).toBeInstanceOf(NoteExistsError);
   });
 
   it('lets only one of two simultaneous writes win when their names differ only by case or Unicode form, as on a case-insensitive disk', async () => {
-    const results = await Promise.allSettled([createNote(vault, 'Inbox/Idée.md', 'a'), createNote(vault, 'inbox/IDE\u0301E.md', 'b')]);
+    const results = await Promise.allSettled([
+      createNote(vault, 'Inbox/Idée.md', 'a'),
+      createNote(vault, 'inbox/IDE\u0301E.md', 'b'),
+    ]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(results.find((r) => r.status === 'rejected')?.reason).toBeInstanceOf(NoteExistsError);
     expect(readdirSync(join(vault, 'Inbox')).sort()).toHaveLength(2);

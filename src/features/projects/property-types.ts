@@ -31,11 +31,21 @@ export function toInput(value: PropertyValue, kind: PropertyKind): string | bool
 }
 
 /** A field's input as a property value; null removes the property, since an empty one reads as none. */
-export function fromInput(kind: PropertyKind, input: string | boolean): { ok: true; value: PropertyValue | null } | { ok: false } {
+export function fromInput(
+  kind: PropertyKind,
+  input: string | boolean,
+): { ok: true; value: PropertyValue | null } | { ok: false } {
   if (kind === 'checkbox') return { ok: true, value: input === true };
   const text = String(input);
   if (!text.trim()) return { ok: true, value: null };
-  if (kind === 'list') return { ok: true, value: text.split('\n').map((item) => item.trim()).filter(Boolean) };
+  if (kind === 'list')
+    return {
+      ok: true,
+      value: text
+        .split('\n')
+        .map((item) => item.trim())
+        .filter(Boolean),
+    };
   if (kind === 'number') {
     const number = Number(text.trim());
     return Number.isFinite(number) ? { ok: true, value: number } : { ok: false };
@@ -44,10 +54,14 @@ export function fromInput(kind: PropertyKind, input: string | boolean): { ok: tr
   return { ok: true, value: text };
 }
 
-const same = (before: PropertyValue | null | undefined, after: PropertyValue | null | undefined) => JSON.stringify(before ?? null) === JSON.stringify(after ?? null);
+const same = (before: PropertyValue | null | undefined, after: PropertyValue | null | undefined) =>
+  JSON.stringify(before ?? null) === JSON.stringify(after ?? null);
 
 /** The changes from one set of properties to another, each with the value the user saw; null when nothing changed. */
-export function changedProperties(before: Properties, after: Record<string, PropertyValue | null>): { set: Record<string, PropertyValue | null>; expect: Record<string, PropertyValue | null> } | null {
+export function changedProperties(
+  before: Properties,
+  after: Record<string, PropertyValue | null>,
+): { set: Record<string, PropertyValue | null>; expect: Record<string, PropertyValue | null> } | null {
   const set: Record<string, PropertyValue | null> = {};
   const expect: Record<string, PropertyValue | null> = {};
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {

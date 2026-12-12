@@ -6,7 +6,15 @@ import { ColumnsEditor } from './ColumnsEditor';
 import type { BoardView } from './projects-data';
 
 /** A project's name, its two views, and its settings: columns, task template, Obsidian view. */
-export function ProjectHeader({ messages, board, view }: { messages: Messages; board: BoardView; view: 'board' | 'timeline' }) {
+export function ProjectHeader({
+  messages,
+  board,
+  view,
+}: {
+  messages: Messages;
+  board: BoardView;
+  view: 'board' | 'timeline';
+}) {
   const copy = messages.projects;
   return (
     <header>
@@ -16,10 +24,18 @@ export function ProjectHeader({ messages, board, view }: { messages: Messages; b
       <div className="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h1 className="font-grotesk text-32 font-bold tracking-tight">{board.name}</h1>
         <nav aria-label={copy.viewsLabel} className="flex gap-1.5">
-          <Link href={projectHref(board.name)} aria-current={view === 'board' ? 'page' : undefined} className="btn btn-sm hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent">
+          <Link
+            href={projectHref(board.name)}
+            aria-current={view === 'board' ? 'page' : undefined}
+            className="btn btn-sm hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent"
+          >
             {copy.boardView}
           </Link>
-          <Link href={projectTimelineHref(board.name)} aria-current={view === 'timeline' ? 'page' : undefined} className="btn btn-sm hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent">
+          <Link
+            href={projectTimelineHref(board.name)}
+            aria-current={view === 'timeline' ? 'page' : undefined}
+            className="btn btn-sm hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent"
+          >
             {copy.timelineView}
           </Link>
         </nav>
@@ -40,7 +56,13 @@ function ProjectSettings({ messages, board }: { messages: Messages; board: Board
           {copy.openObsidianView}
         </a>
       ) : (
-        <ActionButton url="/api/projects/obsidian-view" body={{ project: board.name }} label={copy.createObsidianView} conflict={copy.obsidianViewExists} failed={copy.actionFailed} />
+        <ActionButton
+          url="/api/projects/obsidian-view"
+          body={{ project: board.name }}
+          label={copy.createObsidianView}
+          conflict={copy.obsidianViewExists}
+          failed={copy.actionFailed}
+        />
       )}
     </div>
   );
@@ -55,7 +77,13 @@ function TemplateSetting({ messages, board }: { messages: Messages; board: Board
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <span className="text-muted">{copy.noTemplate}</span>
-      <ActionButton url="/api/projects/template" body={{ project: board.name }} label={copy.createTemplate} conflict={copy.templateExists} failed={copy.actionFailed} />
+      <ActionButton
+        url="/api/projects/template"
+        body={{ project: board.name }}
+        label={copy.createTemplate}
+        conflict={copy.templateExists}
+        failed={copy.actionFailed}
+      />
     </span>
   );
 }

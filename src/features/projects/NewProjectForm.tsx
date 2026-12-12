@@ -35,7 +35,14 @@ export function NewProjectForm() {
         {copy.newProject}
       </label>
       <div className="flex flex-wrap items-center gap-2.5">
-        <input id={id} aria-label={copy.projectName} placeholder={copy.projectName} className="field max-w-80 bg-card text-16" value={name} onChange={(event) => setName(event.target.value)} />
+        <input
+          id={id}
+          aria-label={copy.projectName}
+          placeholder={copy.projectName}
+          className="field max-w-80 bg-card text-16"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
         <button type="submit" className="btn btn-primary" disabled={creating.state === 'sending' || !name.trim()}>
           {copy.createProject}
         </button>

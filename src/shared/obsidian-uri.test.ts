@@ -9,6 +9,8 @@ describe('obsidianOpenUri', () => {
   });
 
   it('encodes characters that would break the query string', () => {
-    expect(obsidianOpenUri('/v/My & Vault', 'A&B #1.md')).toBe('obsidian://open?vault=My%20%26%20Vault&file=A%26B%20%231');
+    expect(obsidianOpenUri('/v/My & Vault', 'A&B #1.md')).toBe(
+      'obsidian://open?vault=My%20%26%20Vault&file=A%26B%20%231',
+    );
   });
 });

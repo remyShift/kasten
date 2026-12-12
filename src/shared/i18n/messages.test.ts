@@ -6,7 +6,8 @@ import { messagesFor } from './messages';
 /** Every key path of a dictionary, functions noted with their arity, so both languages can be compared. */
 function shape(value: unknown, path = ''): string[] {
   if (typeof value === 'function') return [`${path}()${value.length}`];
-  if (value && typeof value === 'object') return Object.entries(value).flatMap(([k, v]) => shape(v, path ? `${path}.${k}` : k));
+  if (value && typeof value === 'object')
+    return Object.entries(value).flatMap(([k, v]) => shape(v, path ? `${path}.${k}` : k));
   return [path];
 }
 

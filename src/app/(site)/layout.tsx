@@ -8,7 +8,11 @@ function headerData(): HeaderData {
   try {
     const { db, settings } = getIndex();
     const pinned = pinnedTabs(settings).map(({ href, label }) => ({ href, label }));
-    return { owner: settings.owner, noteCount: db.prepare('SELECT COUNT(*) FROM notes').pluck().get() as number, pinned };
+    return {
+      owner: settings.owner,
+      noteCount: db.prepare('SELECT COUNT(*) FROM notes').pluck().get() as number,
+      pinned,
+    };
   } catch {
     return { owner: '', noteCount: null, pinned: [] };
   }

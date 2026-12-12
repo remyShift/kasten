@@ -58,7 +58,19 @@ const GIT_HEAD_TIMEOUT_MS = 2_000;
 export async function readGitActivity(vaultDir: string, timeoutMs = GIT_LOG_TIMEOUT_MS): Promise<Map<string, number>> {
   const { stdout } = await run(
     'git',
-    ['-C', vaultDir, '-c', 'core.quotepath=false', 'log', '--name-only', '--format=@%ad', '--date=short', '--no-renames', '--', '.'],
+    [
+      '-C',
+      vaultDir,
+      '-c',
+      'core.quotepath=false',
+      'log',
+      '--name-only',
+      '--format=@%ad',
+      '--date=short',
+      '--no-renames',
+      '--',
+      '.',
+    ],
     { maxBuffer: 64 * 1024 * 1024, timeout: timeoutMs },
   );
   return parseGitLog(stdout);
@@ -81,7 +93,9 @@ const SYSTEM_GIT: GitReaders = { head: readGitHead, log: (dir) => readGitActivit
 // The read itself is kept, not only its result: pages asked together share it, and a history too slow to read
 // is not tried again (pages count modification times) until the vault gets a new commit.
 const CACHE_KEY = Symbol.for('kasten.git-activity');
-const holder = globalThis as typeof globalThis & { [CACHE_KEY]?: Map<string, { head: string; days: Promise<Map<string, number> | null> }> };
+const holder = globalThis as typeof globalThis & {
+  [CACHE_KEY]?: Map<string, { head: string; days: Promise<Map<string, number> | null> }>;
+};
 const cache = (holder[CACHE_KEY] ??= new Map());
 
 async function cachedGitActivity(vaultDir: string, git: GitReaders): Promise<Map<string, number> | null> {
@@ -94,8 +108,13 @@ async function cachedGitActivity(vaultDir: string, git: GitReaders): Promise<Map
 }
 
 /** The vault's activity from its git history when it has one (or the settings say so), else from the index's modification times. */
-export async function readVaultActivity(db: Database.Database, settings: VaultSettings, git: GitReaders = SYSTEM_GIT): Promise<Map<string, number>> {
-  const useGit = settings.activity === 'git' || (settings.activity === 'auto' && existsSync(join(settings.vaultDir, '.git')));
+export async function readVaultActivity(
+  db: Database.Database,
+  settings: VaultSettings,
+  git: GitReaders = SYSTEM_GIT,
+): Promise<Map<string, number>> {
+  const useGit =
+    settings.activity === 'git' || (settings.activity === 'auto' && existsSync(join(settings.vaultDir, '.git')));
   if (useGit) {
     try {
       const days = await cachedGitActivity(settings.vaultDir, git);

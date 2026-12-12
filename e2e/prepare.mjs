@@ -11,5 +11,8 @@ cpSync(`${root}test/fixtures/vault`, `${out}/vault`, { recursive: true });
 
 const config = JSON.parse(readFileSync(`${root}test/fixtures/config.json`, 'utf8'));
 config.vaultDir = `${out}/vault`;
-config.archivist = { defaultMode: 'claude', claude: { model: 'sonnet', command: `${root}test/fixtures/archivist/fake-claude.mjs` } };
+config.archivist = {
+  defaultMode: 'claude',
+  claude: { model: 'sonnet', command: `${root}test/fixtures/archivist/fake-claude.mjs` },
+};
 writeFileSync(`${out}/config.json`, JSON.stringify(config, null, 2));
