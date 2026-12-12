@@ -55,6 +55,13 @@ const SEMANTIC_SEARCH_FIELDS: FieldKey[] = [
   'semanticSearch.limitArgument',
 ];
 
+/** Every field the page shows: a refusal anywhere else is listed by its key at the save button. */
+const PAGE_FIELDS: FieldKey[] = [
+  ...SECTIONS.flatMap(({ fields }) => fields.map(([name]) => name)),
+  'vaultDir',
+  ...SEMANTIC_SEARCH_FIELDS,
+];
+
 const MODE_FALLBACK: ArchivistMode = 'search';
 const GRID = 'grid grid-cols-2 gap-x-7 gap-y-5 max-lg:grid-cols-1';
 
@@ -103,7 +110,7 @@ export function SettingsForm(props: SettingsFormProps) {
         lockedKeys={props.lockedKeys}
         configPath={props.configPath}
       />
-      <SaveBar outcome={form.outcome} canSave={form.canSave} onReload={form.reload} />
+      <SaveBar outcome={form.outcome} canSave={form.canSave} onReload={form.reload} issues={form.issues} />
     </form>
   );
 }
@@ -204,7 +211,17 @@ function LockedKeys({ config, keys, configPath }: { config: RawConfig; keys: str
 }
 
 /** The save button and what the last save answered, kept in view at the bottom of the sheet. */
-function SaveBar({ outcome, canSave, onReload }: { outcome: Outcome; canSave: boolean; onReload: () => void }) {
+function SaveBar({
+  outcome,
+  canSave,
+  onReload,
+  issues,
+}: {
+  outcome: Outcome;
+  canSave: boolean;
+  onReload: () => void;
+  issues: ConfigIssue[];
+}) {
   const messages = useMessages();
   const saving = outcome.state === 'saving';
   return (
@@ -218,6 +235,7 @@ function SaveBar({ outcome, canSave, onReload }: { outcome: Outcome; canSave: bo
           {outcome.message}
         </p>
       )}
+      <Unplaced issues={issues} />
       {outcome.state === 'conflict' && (
         <>
           <p role="alert" className="text-14">
@@ -229,5 +247,21 @@ function SaveBar({ outcome, canSave, onReload }: { outcome: Outcome; canSave: bo
         </>
       )}
     </div>
+  );
+}
+
+/** The refusals at keys the page has no field for (a pinned project, a drawer...), each with its key. */
+function Unplaced({ issues }: { issues: ConfigIssue[] }) {
+  const unplaced = issues.filter((issue) => !PAGE_FIELDS.some((name) => issuesAt([issue], name).length > 0));
+  if (unplaced.length === 0) return null;
+  return (
+    <ul className="w-full text-13 leading-snug">
+      {unplaced.map((issue) => (
+        <li key={`${issue.path.join('.')} ${issue.message}`} className="flex gap-2">
+          <code className="font-code">{issue.path.join('.')}</code>
+          <span className="text-stamp">{issue.message}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

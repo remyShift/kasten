@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Messages } from '@/shared/i18n/fr';
 import { useMessages } from '@/shared/i18n/I18nProvider';
-import { valueAt, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
+import { valueAt, withoutNewEmptyObjects, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
 
 const HTTP_FORBIDDEN = 403;
 const HTTP_CONFLICT = 409;
@@ -41,6 +41,7 @@ export function useSettingsForm(initial: Saved & { restartNeeded: boolean }) {
   const [saved, setSaved] = useState(initial);
   const [issues, setIssues] = useState<ConfigIssue[]>([]);
   const [outcome, setOutcome] = useState<Outcome>({ state: 'idle' });
+  const outgoing = withoutNewEmptyObjects(edits.outgoing, saved.config, modeBlock(edits.outgoing));
 
   function change(key: string, value: unknown) {
     edits.change(key, value);
@@ -49,7 +50,7 @@ export function useSettingsForm(initial: Saved & { restartNeeded: boolean }) {
 
   async function save() {
     setOutcome({ state: 'saving' });
-    const answer = await sendSettings(edits.outgoing, saved.version, copy);
+    const answer = await sendSettings(outgoing, saved.version, copy);
     setOutcome(answer.outcome);
     setIssues(answer.issues);
     if (answer.saved) {
@@ -67,9 +68,15 @@ export function useSettingsForm(initial: Saved & { restartNeeded: boolean }) {
     setOutcome({ state: 'idle' });
   }
 
-  const dirty = JSON.stringify(edits.outgoing) !== JSON.stringify(saved.config);
+  const dirty = JSON.stringify(outgoing) !== JSON.stringify(saved.config);
   const canSave = dirty && edits.jsonValid && outcome.state !== 'saving';
   return { edits, change, save, reload, canSave, issues, outcome, restartNeeded: saved.restartNeeded };
+}
+
+/** The block the archivist's default mode needs to load, kept even empty: it holds that mode's defaults. */
+function modeBlock(config: RawConfig): string[] {
+  const mode = valueAt(config, 'archivist.defaultMode');
+  return mode === 'local' || mode === 'claude' ? [`archivist.${mode}`] : [];
 }
 
 /**

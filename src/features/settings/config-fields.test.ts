@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { issuesAt, linesOf, parseJsonObject, valueAt, withValueAt } from './config-fields';
+import { issuesAt, linesOf, parseJsonObject, valueAt, withoutNewEmptyObjects, withValueAt } from './config-fields';
 
 const config = {
   vaultDir: './vault',
@@ -67,5 +67,25 @@ describe('a JSON object typed in a field', () => {
     expect(parseJsonObject('  ')).toEqual({ ok: true, value: undefined });
     expect(parseJsonObject('[1]')).toEqual({ ok: false });
     expect(parseJsonObject('{ nope')).toEqual({ ok: false });
+  });
+});
+
+describe('the objects a save leaves empty', () => {
+  it('leave the config when the file did not have them, nested ones first', () => {
+    const typed = { vaultDir: './vault', archivist: { claude: {} }, daily: {} };
+    expect(withoutNewEmptyObjects(typed, { vaultDir: './vault', daily: {} }, [])).toEqual({
+      vaultDir: './vault',
+      daily: {},
+    });
+  });
+
+  it('stay when the file had them, or when they are kept on purpose', () => {
+    const typed = { archivist: { defaultMode: 'claude', claude: {}, local: {} } };
+    expect(withoutNewEmptyObjects(typed, { archivist: { local: {} } }, ['archivist.claude'])).toEqual(typed);
+  });
+
+  it('leave lists and other values alone', () => {
+    const typed = { exclude: [], owner: '' };
+    expect(withoutNewEmptyObjects(typed, {}, [])).toEqual(typed);
   });
 });

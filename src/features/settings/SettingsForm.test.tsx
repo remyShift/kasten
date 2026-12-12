@@ -116,6 +116,18 @@ describe('SettingsForm', () => {
     expect(sent().config.archivist).toEqual({ defaultMode: 'claude', claude: {} });
   });
 
+  it('writes no block a field or a mode left empty, since a model block turns that mode on', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: false }));
+    const { user, save, sent } = renderForm();
+    await user.type(screen.getByLabelText(label('archivist.claude.model')), 'o');
+    await user.clear(screen.getByLabelText(label('archivist.claude.model')));
+    await user.selectOptions(screen.getByLabelText(label('archivist.defaultMode')), copy.modes.local);
+    await user.selectOptions(screen.getByLabelText(label('archivist.defaultMode')), copy.modes.search);
+    await user.type(screen.getByLabelText(label('owner')), '!');
+    await save();
+    expect(sent().config.archivist).toEqual({ defaultMode: 'search' });
+  });
+
   it('holds the save while the local model options are not a JSON object', async () => {
     const { user } = renderForm();
     await user.click(screen.getByLabelText(label('archivist.local.options')));
@@ -174,6 +186,17 @@ describe('SettingsForm', () => {
     await user.type(screen.getByLabelText(label('owner')), 'Me');
     await save();
     expect(JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body)).version).toBe('v9');
+  });
+
+  it('shows a refusal at a key the page has no field for, with its key', async () => {
+    fetchMock.mockResolvedValueOnce(
+      answer(422, { issues: [{ path: ['projects', 'pinned', 0, 'folder'], message: 'Hidden folder' }] }),
+    );
+    const { user, save } = renderForm();
+    await user.type(screen.getByLabelText(label('owner')), '!');
+    await save();
+    expect(await screen.findByText('projects.pinned.0.folder')).toBeTruthy();
+    expect(screen.getByText('Hidden folder')).toBeTruthy();
   });
 
   it('flags each field the config refused, and the key only the file may change', async () => {

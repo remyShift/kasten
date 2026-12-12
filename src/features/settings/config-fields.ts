@@ -32,6 +32,23 @@ export function withValueAt(config: RawConfig, key: string, value: unknown): Raw
   return Object.fromEntries(Object.entries(config).filter(([name]) => name !== head));
 }
 
+/**
+ * The config without the objects left empty that the file did not have, nested ones first: a block
+ * the page created on the way to a field emptied since, or for a mode left since. The objects at the
+ * dotted keys kept stay, empty or not.
+ */
+export function withoutNewEmptyObjects(config: RawConfig, file: unknown, kept: string[]): RawConfig {
+  const entries = Object.entries(config).flatMap(([name, value]) => {
+    if (!isObject(value)) return [[name, value]];
+    const inFile = isObject(file) ? file[name] : undefined;
+    const keptInside = kept.filter((key) => key.startsWith(`${name}.`)).map((key) => key.slice(name.length + 1));
+    const inner = withoutNewEmptyObjects(value, inFile, keptInside);
+    const dropped = Object.keys(inner).length === 0 && !isObject(inFile) && !kept.includes(name);
+    return dropped ? [] : [[name, inner]];
+  });
+  return Object.fromEntries(entries);
+}
+
 /** The messages of the issues at a dotted key or under it. */
 export function issuesAt(issues: ConfigIssue[], key: string): string[] {
   const segments = key.split('.');
