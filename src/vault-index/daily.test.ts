@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailyNotePath, findDailyNotes, type DailySettings } from './daily';
+import { dailyNotePath, findDailyNotes, hasDailyNamedNote, type DailySettings } from './daily';
 
 const settings: DailySettings = { folder: 'Journal', pathFormat: 'YYYY/MMMM/DD-MM-YYYY', locale: 'en' };
 
@@ -52,3 +52,15 @@ describe('daily notes named with a weekday', () => {
   });
 });
 
+
+describe('a note named like a daily note', () => {
+  const root: DailySettings = { folder: '', pathFormat: 'YYYY-MM-DD', locale: 'en' };
+
+  it('is spotted anywhere in the vault, even where daily notes are not looked for', () => {
+    expect(hasDailyNamedNote(['Archive/2025/2025-09-14.md', 'Knowledge/CQRS.md'], root)).toBe(true);
+  });
+
+  it('is not spotted in a vault without one', () => {
+    expect(hasDailyNamedNote(['Knowledge/CQRS.md', 'Archive/2025-09-14 notes.md'], root)).toBe(false);
+  });
+});

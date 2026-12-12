@@ -55,6 +55,7 @@ export async function DeskPage() {
               data.daily && {
                 exists: data.daily.exists,
                 lastDate: data.daily.last?.date ?? null,
+                started: data.daily.started,
                 href: obsidianOpenUri(settings.vaultDir, data.daily.exists ? data.daily.path : (data.daily.last?.path ?? data.daily.path)),
               }
             }

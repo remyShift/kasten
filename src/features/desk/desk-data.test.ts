@@ -37,6 +37,7 @@ describe('getDeskData', () => {
       path: 'Journal/2026/December/11-12-2026.md',
       exists: false,
       last: { path: 'Journal/2026/June/11-06-2026.md', date: new Date(2026, 5, 11) },
+      started: true,
     });
     expect(data.onThisDay?.title).toBe('11-06-2026');
   });
@@ -62,6 +63,20 @@ describe('getDeskData', () => {
     });
     const data = getDeskData(vault.db, vault.settings, { today, activity, drawers: vault.drawers });
     expect(data.recent.map((n) => n.title)).toEqual(['Newest', 'Newer', 'Middle', 'Older']);
+  });
+
+  it('knows daily notes were started when one sits outside where they are looked for', async () => {
+    const vault = await indexVault({ 'Archive/2025/2025-09-14.md': 'old daily', 'Knowledge/CQRS.md': 'cqrs' });
+    const daily = { folder: '', pathFormat: 'YYYY-MM-DD', locale: 'en' };
+    const data = getDeskData(vault.db, { ...vault.settings, daily }, { today, activity, drawers: vault.drawers });
+    expect(data.daily).toMatchObject({ exists: false, last: null, started: true });
+  });
+
+  it('knows daily notes were never started in a vault without any', async () => {
+    const vault = await indexVault({ 'Knowledge/CQRS.md': 'cqrs' });
+    const daily = { folder: '', pathFormat: 'YYYY-MM-DD', locale: 'en' };
+    const data = getDeskData(vault.db, { ...vault.settings, daily }, { today, activity, drawers: vault.drawers });
+    expect(data.daily).toMatchObject({ exists: false, last: null, started: false });
   });
 
   it('has no daily section when the vault has no daily notes', () => {

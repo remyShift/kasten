@@ -5,12 +5,14 @@ import { TodaysDailyButton } from './TodaysDailyButton';
 interface Props {
   today: Date;
   /** Null when the vault has no daily notes set up. */
-  daily: { exists: boolean; lastDate: Date | null; href: string } | null;
+  /** `started`: some note in the vault is named like a daily, even outside where dailies are looked for. */
+  daily: { exists: boolean; lastDate: Date | null; started: boolean; href: string } | null;
 }
 
 export async function DailyCard({ today, daily }: Props) {
   const t = await getMessages();
-  const first = daily !== null && !daily.exists && daily.lastDate === null;
+  const first = daily !== null && !daily.started;
+  const openable = daily !== null && (daily.exists || daily.lastDate !== null);
   const title = !daily ? t.desk.dailyOffTitle : first ? t.desk.dailyFirstTitle : daily.exists ? t.desk.dailyDone : t.desk.dailyMissing;
   const hint = !daily ? t.desk.dailyOffHint : first ? t.desk.dailyFirstHint : !daily.exists && daily.lastDate ? t.desk.dailyNudge(formatDate(daily.lastDate, t.dates.day, t.locale)) : null;
   return (
@@ -21,7 +23,7 @@ export async function DailyCard({ today, daily }: Props) {
       {daily && (
         <div className="flex flex-wrap gap-x-2.5">
           <TodaysDailyButton className="btn btn-primary btn-lg mt-3.5" first={first} />
-          {!first && (
+          {openable && (
             <a className="btn btn-lg mt-3.5" href={daily.href}>
               {t.desk.dailyOpen}
             </a>

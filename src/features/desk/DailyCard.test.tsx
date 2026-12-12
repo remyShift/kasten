@@ -15,7 +15,7 @@ const href = 'obsidian://open?vault=v&file=f';
 
 describe('DailyCard', () => {
   it("nudges towards today's daily, recalling the last one", async () => {
-    render(await DailyCard({ today, daily: { exists: false, lastDate: new Date(2026, 5, 11), href } }));
+    render(await DailyCard({ today, daily: { exists: false, lastDate: new Date(2026, 5, 11), started: true, href } }));
     expect(screen.getByText('Pas encore commencé')).toBeTruthy();
     expect(screen.getByText(/le dernier date du/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Daily du jour' })).toBeTruthy();
@@ -23,9 +23,17 @@ describe('DailyCard', () => {
   });
 
   it('invites to start the first one when the vault has none yet, with nothing to open in Obsidian', async () => {
-    render(await DailyCard({ today, daily: { exists: false, lastDate: null, href } }));
+    render(await DailyCard({ today, daily: { exists: false, lastDate: null, started: false, href } }));
     expect(screen.getByText(fr.desk.dailyFirstTitle)).toBeTruthy();
     expect(screen.getByRole('button', { name: fr.desk.dailyFirst })).toBeTruthy();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('does not call it a first daily when notes named like dailies sit elsewhere in the vault', async () => {
+    render(await DailyCard({ today, daily: { exists: false, lastDate: null, started: true, href } }));
+    expect(screen.getByText('Pas encore commencé')).toBeTruthy();
+    expect(screen.queryByText(fr.desk.dailyFirstTitle)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Daily du jour' })).toBeTruthy();
     expect(screen.queryByRole('link')).toBeNull();
   });
 
