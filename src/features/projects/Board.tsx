@@ -1,0 +1,187 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import type { Messages } from '@/shared/i18n/fr';
+import { useMessages } from '@/shared/i18n/I18nProvider';
+import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
+import { NewTaskForm } from './NewTaskForm';
+import type { CardView } from './projects-data';
+import { HTTP_CONFLICT, HTTP_NOT_FOUND, HTTP_UNPROCESSABLE, refusal, sendJson } from './responses';
+import { TaskDialog } from './TaskDialog';
+
+export interface BoardColumn {
+  name: string;
+  cards: CardView[];
+}
+
+/** Properties a card does not list: the board shows them otherwise. */
+const NOT_ON_CARD = new Set(['status', 'history', 'parent']);
+const MAX_ON_CARD = 3;
+
+/** A property as a card lists it; nothing for a checkbox or an empty list. */
+function shownValue(value: PropertyValue): string | null {
+  if (typeof value === 'boolean') return null;
+  if (!Array.isArray(value)) return String(value);
+  return value.length > 0 ? value.map(String).join(', ') : null;
+}
+
+const chipsOf = (properties: Properties) =>
+  Object.entries(properties)
+    .filter(([key]) => !NOT_ON_CARD.has(key))
+    .map(([key, value]) => [key, shownValue(value)] as const)
+    .filter((entry): entry is readonly [string, string] => entry[1] !== null)
+    .slice(0, MAX_ON_CARD);
+
+const whyNotMoved = (status: number | undefined, copy: Messages['projects']) =>
+  refusal(status, { [HTTP_CONFLICT]: copy.moveConflict, [HTTP_NOT_FOUND]: copy.taskGone, [HTTP_UNPROCESSABLE]: copy.unreadable }, copy.moveFailed);
+
+/**
+ * Moves shown before the server confirms them, and cards held until the board the server sends back
+ * carries their new status (a second move must expect that one): a new board clears both.
+ */
+function useMoves(columns: BoardColumn[]) {
+  const copy = useMessages().projects;
+  const router = useRouter();
+  const [seen, setSeen] = useState(columns);
+  const [moves, setMoves] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState<Set<string>>(new Set());
+  const [alert, setAlert] = useState<string | null>(null);
+  if (seen !== columns) {
+    setSeen(columns);
+    setMoves({});
+    setPending(new Set());
+  }
+  const cards = columns.flatMap((column) => column.cards);
+  const columnOf = (card: CardView) => moves[card.path] ?? card.status;
+
+  async function move(path: string, to: string) {
+    const card = cards.find((candidate) => candidate.path === path);
+    if (!card || columnOf(card) === to || pending.has(path)) return;
+    setMoves((current) => ({ ...current, [path]: to }));
+    setPending((current) => new Set(current).add(path));
+    setAlert(null);
+    const response = await sendJson('/api/tasks', 'PATCH', { path, set: { status: to }, expect: { status: card.rawStatus } });
+    if (response?.ok) return router.refresh();
+    setPending((current) => new Set([...current].filter((held) => held !== path)));
+    setMoves((current) => Object.fromEntries(Object.entries(current).filter(([moved]) => moved !== path)));
+    setAlert(whyNotMoved(response?.status, copy));
+    if (response?.status === HTTP_CONFLICT || response?.status === HTTP_NOT_FOUND) router.refresh();
+  }
+
+  return { cards, columnOf, pending, alert, move };
+}
+
+/** A project's board: a column per status, cards moved by drag and drop, a task created in any column. */
+export function Board({ project, columns }: { project: string; columns: BoardColumn[] }) {
+  const { cards, columnOf, pending, alert, move } = useMoves(columns);
+  const [dragged, setDragged] = useState<string | null>(null);
+  const [opened, setOpened] = useState<CardView | null>(null);
+  const drop = (column: string, fallback: string | undefined) => {
+    const path = dragged ?? fallback;
+    setDragged(null);
+    if (path) void move(path, column);
+  };
+  return (
+    <>
+      {alert && (
+        <p role="alert" className="kraft mb-3.5 px-3.5 py-2.5 text-14">
+          {alert}
+        </p>
+      )}
+      <div className="grid auto-cols-[minmax(240px,1fr)] grid-flow-col items-start gap-3.5 overflow-x-auto pb-3">
+        {columns.map((column) => (
+          <ColumnView key={column.name} project={project} name={column.name} onDrop={drop}>
+            {cards
+              .filter((card) => columnOf(card) === column.name)
+              .map((card) => (
+                <Card key={card.path} card={card} pending={pending.has(card.path)} onOpen={() => setOpened(card)} onDrag={setDragged} />
+              ))}
+          </ColumnView>
+        ))}
+      </div>
+      {opened && <TaskDialog key={opened.path} project={project} card={opened} columns={columns.map((column) => column.name)} onClose={() => setOpened(null)} />}
+    </>
+  );
+}
+
+/** One column: a drop target for cards, its cards, and the form for a new task in it. */
+function ColumnView({ project, name, onDrop, children }: { project: string; name: string; onDrop: (column: string, fallback: string | undefined) => void; children: React.ReactNode[] }) {
+  const copy = useMessages().projects;
+  const [over, setOver] = useState(false);
+  return (
+    <section
+      aria-label={copy.columnLabel(name, children.length)}
+      data-over={over || undefined}
+      className="kraft flex min-h-40 flex-col gap-2.5 rounded-t-folder px-2.5 pt-2.5 pb-3 data-over:outline-2 data-over:outline-offset-2 data-over:outline-accent data-over:outline-dashed"
+      onDragOver={(event) => {
+        event.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setOver(false);
+        onDrop(name, event.dataTransfer?.getData('text/plain'));
+      }}
+    >
+      <h2 className="flex items-baseline justify-between gap-2 px-0.5 font-grotesk text-15 font-bold">
+        <span className="truncate">{name}</span>
+        <span className="stamp -rotate-3 px-1.5 text-12">{children.length}</span>
+      </h2>
+      {children.length === 0 ? <p className="px-0.5 text-13 text-kraft-ink opacity-70">{copy.emptyColumn}</p> : <ul className="flex flex-col gap-2">{children}</ul>}
+      <NewTaskForm project={project} status={name} openLabel={copy.addTask} fieldLabel={copy.newTaskIn(name)} />
+    </section>
+  );
+}
+
+function Card({ card, pending, onOpen, onDrag }: { card: CardView; pending: boolean; onOpen: () => void; onDrag: (path: string | null) => void }) {
+  const copy = useMessages().projects;
+  return (
+    <li
+      draggable={!pending}
+      onDragStart={(event) => {
+        event.dataTransfer?.setData('text/plain', card.path);
+        onDrag(card.path);
+      }}
+      onDragEnd={() => onDrag(null)}
+      className="cursor-grab data-pending:cursor-progress data-pending:opacity-60"
+      data-pending={pending || undefined}
+    >
+      <article aria-label={card.title} className="card flex flex-col gap-1.5 px-3 py-2.5 shadow-pile hover:shadow-lift">
+        {card.parent && <p className="text-12 text-muted">{copy.subtaskOf(card.parent.title)}</p>}
+        <button type="button" aria-label={copy.details(card.title)} className="cursor-pointer text-left font-grotesk text-15 font-bold leading-snug hover:underline" onClick={onOpen}>
+          {card.title}
+        </button>
+        <CardChips properties={card.properties} />
+        {card.subtasks && <SubtaskProgress done={card.subtasks.done} total={card.subtasks.total} />}
+      </article>
+    </li>
+  );
+}
+
+function CardChips({ properties }: { properties: Properties }) {
+  const chips = chipsOf(properties);
+  if (chips.length === 0) return null;
+  return (
+    <ul className="flex flex-wrap gap-1">
+      {chips.map(([key, value]) => (
+        <li key={key} title={key} className="max-w-full truncate rounded-cell border border-line px-1.5 text-12 text-muted">
+          {value}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SubtaskProgress({ done, total }: { done: number; total: number }) {
+  const copy = useMessages().projects;
+  return (
+    <p className="flex items-center gap-2 text-12 text-muted">
+      <span aria-hidden="true" className="block h-1.5 w-16 bg-line">
+        <span className="block h-full bg-accent" style={{ width: `${(done / total) * 100}%` }} />
+      </span>
+      {copy.subtasks(done, total)}
+    </p>
+  );
+}

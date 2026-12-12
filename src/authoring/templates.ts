@@ -80,10 +80,14 @@ export function withTemplate(rendered: string | null, text: string): string {
   return `${rendered.replace(/\s+$/, '')}\n\n${text}`;
 }
 
-/** A template's content by its vault path (with or without `.md`), or null when there is none to use. */
+/**
+ * A template's content by its vault path (with or without `.md`), or null when there is none to use.
+ * A byte order mark is left out: it belongs to the template's file, not to the note it starts.
+ */
 export async function readTemplate(vaultDir: string, path: string | null): Promise<string | null> {
   if (!path) return null;
   const file = resolveVaultPath(vaultDir, path.toLowerCase().endsWith('.md') ? path : `${path}.md`);
   if (!file) return null;
-  return readFile(file, 'utf8').catch(() => null);
+  const content = await readFile(file, 'utf8').catch(() => null);
+  return content?.replace(/^\uFEFF/, '') ?? null;
 }

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createNote, InvalidNotePathError, NoteExistsError } from './writer';
+import { createBase, createNote, InvalidNotePathError, NoteExistsError } from './writer';
 
 let vault: string;
 beforeEach(() => {
@@ -83,5 +83,31 @@ describe('createNote', () => {
   it('creates missing folders', async () => {
     expect(await createNote(vault, 'Drafts/2026/Answer.md', 'x')).toBe('Drafts/2026/Answer.md');
     expect(readFileSync(join(vault, 'Drafts', '2026', 'Answer.md'), 'utf8')).toBe('x');
+  });
+});
+
+describe('createBase', () => {
+  it('writes a new Bases file next to the notes and returns its vault path', async () => {
+    expect(await createBase(vault, 'Projects/Site/Site.base', 'views: []\n')).toBe('Projects/Site/Site.base');
+    expect(readFileSync(join(vault, 'Projects', 'Site', 'Site.base'), 'utf8')).toBe('views: []\n');
+  });
+
+  it('never overwrites an existing Bases file, whatever its case', async () => {
+    writeFileSync(join(vault, 'Inbox', 'Board.base'), 'mine');
+    await expect(createBase(vault, 'Inbox/board.base', 'new')).rejects.toBeInstanceOf(NoteExistsError);
+    expect(readFileSync(join(vault, 'Inbox', 'Board.base'), 'utf8')).toBe('mine');
+  });
+
+  it.each([
+    ['a note', 'Inbox/Board.md'],
+    ['any other file', 'Inbox/Board.json'],
+    ['a hidden folder', '.obsidian/Board.base'],
+    ['a parent traversal', '../Board.base'],
+  ])('refuses %s', async (_case, path) => {
+    await expect(createBase(vault, path, 'x')).rejects.toBeInstanceOf(InvalidNotePathError);
+  });
+
+  it('is not a way to write a Bases file through createNote', async () => {
+    await expect(createNote(vault, 'Inbox/Board.base', 'x')).rejects.toBeInstanceOf(InvalidNotePathError);
   });
 });

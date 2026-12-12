@@ -1,0 +1,50 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fr } from '@/shared/i18n/fr';
+import { ProjectHeader } from './ProjectHeader';
+import type { BoardView } from './projects-data';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), prefetch: vi.fn() }) }));
+afterEach(cleanup);
+
+const board = (extra: Partial<BoardView> = {}): BoardView => ({
+  name: 'Job search',
+  folder: 'Projects/Job search',
+  columns: [{ name: 'Found', cards: [] }],
+  ownColumns: ['Found'],
+  doneColumn: 'Found',
+  columnsSetting: ['Found'],
+  template: null,
+  obsidianView: null,
+  tasks: [],
+  ...extra,
+});
+
+describe('ProjectHeader', () => {
+  it('links both views of the project, the current one marked', () => {
+    render(<ProjectHeader messages={fr} board={board()} view="timeline" />);
+    const views = screen.getByRole('navigation', { name: fr.projects.viewsLabel });
+    expect(views.querySelector('[aria-current=page]')?.textContent).toBe(fr.projects.timelineView);
+    expect(screen.getByRole('link', { name: fr.projects.boardView }).getAttribute('href')).toBe('/projects/Job%20search');
+    expect(screen.getByRole('link', { name: fr.projects.timelineView }).getAttribute('href')).toBe('/projects/Job%20search/timeline');
+  });
+
+  it('offers to create a task template and the Obsidian view when the project has neither', () => {
+    render(<ProjectHeader messages={fr} board={board()} view="board" />);
+    expect(screen.getByText(fr.projects.noTemplate)).toBeTruthy();
+    expect(screen.getByRole('button', { name: fr.projects.createTemplate })).toBeTruthy();
+    expect(screen.getByRole('button', { name: fr.projects.createObsidianView })).toBeTruthy();
+  });
+
+  it('names the template new tasks start from, says when it cannot be found, and opens the Obsidian view', () => {
+    const view = { path: 'Projects/Job search/Job search.base', uri: 'obsidian://open?vault=v&file=Projects%2FJob%20search%2FJob%20search.base' };
+    const { rerender } = render(<ProjectHeader messages={fr} board={board({ template: { path: 'Templates/Offer.md', name: 'Offer', missing: false }, obsidianView: view })} view="board" />);
+    expect(screen.getByText(fr.projects.template('Offer'))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: fr.projects.createTemplate })).toBeNull();
+    expect(screen.getByRole('link', { name: fr.projects.openObsidianView }).getAttribute('href')).toBe(view.uri);
+    rerender(<ProjectHeader messages={fr} board={board({ template: { path: 'Gone.md', name: 'Gone', missing: true } })} view="board" />);
+    expect(screen.getByText(fr.projects.templateMissing('Gone'))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: fr.projects.createTemplate })).toBeNull();
+  });
+});

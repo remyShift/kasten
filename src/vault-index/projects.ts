@@ -31,6 +31,10 @@ export interface ProjectBoard {
   project: ProjectSummary;
   /** Column names in order: the project's, the config's or the defaults, then any status none of them names. */
   columns: string[];
+  /** The last of the board's own columns, not one a stray status opened: a task there counts as done. */
+  doneColumn: string;
+  /** The project note's properties (its `columns`, its `template`...), none without a project note. */
+  properties: Properties;
   tasks: Task[];
 }
 
@@ -76,7 +80,7 @@ const columnsOf = (properties: Properties | undefined): string[] | null => {
   return names.length > 0 ? names : null;
 };
 /** `[[Folder/Note#Heading|alias]]` → `Folder/Note`. */
-const linkTarget = (value: unknown): string | null => {
+export const linkTarget = (value: unknown): string | null => {
   if (typeof value !== 'string') return null;
   const inner = value.trim().replace(/^\[\[/, '').replace(/\]\]$/, '');
   const target = inner.split('|')[0].split('#')[0].trim();
@@ -156,9 +160,10 @@ function boardOf(db: Database.Database, settings: VaultSettings, { summary, rows
   const tasks = tasksOf(parsed, summary.note);
   attachToParents(tasks, createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]));
 
-  const projectProps = parsed.find((row) => row.path === summary.note)?.props;
-  const configured = columnsOf(projectProps) ?? settings.projects.columns ?? defaultColumns(settings.locale);
-  return { project: summary, columns: boardColumns(configured, tasks), tasks };
+  const properties = parsed.find((row) => row.path === summary.note)?.props ?? {};
+  // A column named twice is kept once, where it first appears: a board has one column per status.
+  const configured = [...new Set(columnsOf(properties) ?? settings.projects.columns ?? defaultColumns(settings.locale))];
+  return { project: summary, columns: boardColumns(configured, tasks), doneColumn: configured[configured.length - 1], properties, tasks };
 }
 
 /** Every note of the project with a status, except the project note itself. */

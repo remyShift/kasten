@@ -32,3 +32,17 @@ export function folderHref(folder: string): string {
 export function folderFromSegments(segments: string[] | undefined): string {
   return segments ? decodeSegments(segments) : '';
 }
+
+/** A project's board; its name is the name of its folder. */
+export function projectHref(name: string): string {
+  return `/projects/${encodeURIComponent(name)}`;
+}
+
+/** A project's timeline. */
+export function projectTimelineHref(name: string): string {
+  return `${projectHref(name)}/timeline`;
+}
+
+export function projectFromSegment(segment: string): string {
+  return decodeSegments([segment]);
+}
