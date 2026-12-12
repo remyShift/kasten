@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import { PropertyConflictError, PropertyWriteError, UnexpectedChangeError, UnreadablePropertiesError, updateTask } from '@/authoring/properties';
+import { createTask } from '@/authoring/projects';
+import { noteHref } from '@/shared/routes';
 import { vaultSegments } from '@/shared/vault-path';
 import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
+import { findProject, projectWriteError } from '../projects/project-ref';
 import { refreshAfterWrite } from '../refresh-after-write';
 
 /** Text YAML can hold as written: no control character but line breaks and tabs, no lone surrogate. */
@@ -44,5 +47,30 @@ export async function PATCH(request: Request) {
     const status = noteErrorStatus(error);
     if (status === null) throw error;
     return Response.json({ error: (error as Error).message }, { status });
+  }
+}
+
+const newTaskSchema = z.object({
+  project: z.string().max(200),
+  title: z.string().max(500),
+  status: text.pipe(z.string().trim().min(1).max(200)),
+  parent: z.string().max(1000).optional(),
+});
+
+/** Creates a task in a column of a project's board, from the project's task template (ADR 0012). */
+export async function POST(request: Request) {
+  const parsed = newTaskSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: 'invalid task' }, { status: 400 });
+  const { project, title, status, parent } = parsed.data;
+  const found = findProject(project);
+  if (!found) return Response.json({ error: 'no such project' }, { status: 404 });
+  if (parent !== undefined && !found.board.tasks.some((t) => t.path === parent)) return Response.json({ error: 'not a task of this project' }, { status: 400 });
+  try {
+    const { settings } = getIndex();
+    const path = await createTask(settings, found.ref, { title, status, parent }, new Date(), found.findNote);
+    await refreshAfterWrite();
+    return Response.json({ path, href: noteHref(path) }, { status: 201 });
+  } catch (error) {
+    return projectWriteError(error);
   }
 }

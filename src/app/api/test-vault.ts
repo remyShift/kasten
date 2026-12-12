@@ -19,6 +19,7 @@ export function testVault(): VaultSettings {
     exclude: [],
     daily: { folder: 'Journal', pathFormat: 'YYYY/DD-MM-YYYY', locale: 'en' },
     dailyTemplate: 'Templates/Day',
+    templatesFolder: 'Templates',
     captureFolder: 'Inbox',
     captureTemplate: 'Templates/Capture',
     templateFormats: { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' },
@@ -27,6 +28,6 @@ export function testVault(): VaultSettings {
     semanticSearch: null,
     strictLineBreaks: false,
     archivist: { defaultMode: 'search', local: null, claude: null, instructions: '' },
-    projects: { folder: null, columns: null },
+    projects: { folder: null, columns: null, template: null, timeline: { start: 'start', end: 'due' } },
   };
 }

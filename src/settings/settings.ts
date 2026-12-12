@@ -15,6 +15,8 @@ export interface VaultSettings {
   drawers: DrawerInput[] | 'auto';
   exclude: string[];
   daily: DailySettings | null;
+  /** Obsidian's templates folder, where a new task template is written; null when none is set. */
+  templatesFolder: string | null;
   /** Vault path of the template a new daily note starts from, possibly without `.md`. */
   dailyTemplate: string | null;
   captureFolder: string;
@@ -34,6 +36,10 @@ export interface ProjectsSettings {
   folder: string | null;
   /** Columns the config sets for every board, or null for the defaults. */
   columns: string[] | null;
+  /** Vault path of the template a new task starts from, unless its project note names one; null for none. */
+  template: string | null;
+  /** Names of the date properties that place a task on the timeline. */
+  timeline: { start: string; end: string };
 }
 
 /** A mode with no config block is not offered; `search` needs none. */
@@ -58,6 +64,8 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
   if (obsidian.daily?.template) exclude.push(noteFile(obsidian.daily.template));
   const captureTemplate = user.captureTemplate ? folder(user.captureTemplate) || null : null;
   if (captureTemplate) exclude.push(noteFile(captureTemplate));
+  const taskTemplate = user.projects.template ? folder(user.projects.template) || null : null;
+  if (taskTemplate) exclude.push(noteFile(taskTemplate));
   return {
     vaultDir,
     owner: user.owner,
@@ -66,6 +74,7 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     exclude,
     daily: dailyFormat ? { folder: dailyFolder, pathFormat: dailyFormat, locale: user.locale } : null,
     dailyTemplate: obsidian.daily?.template ?? null,
+    templatesFolder: obsidian.templatesFolder ? folder(obsidian.templatesFolder) || null : null,
     captureFolder: folder(user.captureFolder ?? obsidian.newNoteFolder ?? ''),
     captureTemplate,
     templateFormats: obsidian.templateFormats,
@@ -82,6 +91,8 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     projects: {
       folder: user.projects.folder ? folder(user.projects.folder) || null : null,
       columns: user.projects.columns?.map((c) => c.trim()).filter(Boolean) ?? null,
+      template: taskTemplate,
+      timeline: { start: user.projects.timeline.start.trim(), end: user.projects.timeline.end.trim() },
     },
   };
 }

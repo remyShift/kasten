@@ -131,5 +131,16 @@ describe('a project board', () => {
       const vault = await indexVault({ 'Projects/Site/A.md': task('Blocked'), 'Projects/Site/B.md': task('To do'), 'Projects/Site/C.md': task('Waiting') });
       expect(projectBoard(vault.db, vault.settings, 'Projects/Site')?.columns).toEqual(['To do', 'In progress', 'Done', 'Blocked', 'Waiting']);
     });
+    it("counts a task as done in the last of the board's own columns, not in one a stray status opened", async () => {
+      const vault = await indexVault({ 'Projects/Site/A.md': task('Blocked'), 'Projects/Jobs/Jobs.md': '---\ncolumns: [Found, Applied, Closed]\n---\n', 'Projects/Jobs/B.md': task('Found') });
+      expect(projectBoard(vault.db, vault.settings, 'Projects/Site')?.doneColumn).toBe('Done');
+      expect(projectBoard(vault.db, vault.settings, 'Projects/Jobs')?.doneColumn).toBe('Closed');
+    });
+  });
+
+  it("gives the project note's own properties, as raw as the index keeps them, none without a project note", async () => {
+    const vault = await indexVault({ 'Projects/Jobs/Jobs.md': '---\ncolumns: [Found, Applied]\ntemplate: "[[Offer]]"\n---\n', 'Projects/Jobs/B.md': task('Found'), 'Projects/Site/A.md': task('Todo') });
+    expect(projectBoard(vault.db, vault.settings, 'Projects/Jobs')?.properties).toEqual({ columns: ['Found', 'Applied'], template: '[[Offer]]' });
+    expect(projectBoard(vault.db, vault.settings, 'Projects/Site')?.properties).toEqual({});
   });
 });

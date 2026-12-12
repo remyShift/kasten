@@ -31,6 +31,10 @@ export interface ProjectBoard {
   project: ProjectSummary;
   /** Column names in order: the project's, the config's or the defaults, then any status none of them names. */
   columns: string[];
+  /** The last of the board's own columns, not one a stray status opened: a task there counts as done. */
+  doneColumn: string;
+  /** The project note's properties (its `columns`, its `template`...), none without a project note. */
+  properties: Properties;
   tasks: Task[];
 }
 
@@ -71,7 +75,7 @@ const columnsOf = (properties: Properties | undefined): string[] | null => {
   return names.length > 0 ? names : null;
 };
 /** `[[Folder/Note#Heading|alias]]` → `Folder/Note`. */
-const linkTarget = (value: unknown): string | null => {
+export const linkTarget = (value: unknown): string | null => {
   if (typeof value !== 'string') return null;
   const inner = value.trim().replace(/^\[\[/, '').replace(/\]\]$/, '');
   const target = inner.split('|')[0].split('#')[0].trim();
@@ -169,9 +173,10 @@ export function projectBoard(db: Database.Database, settings: VaultSettings, fol
   }
   for (const t of tasks) t.subtasks.sort((a, b) => a.localeCompare(b));
 
-  const projectProps = parsed.find((r) => r.path === summary.note)?.props;
-  const columns = [...(columnsOf(projectProps) ?? settings.projects.columns ?? defaultColumns(settings.locale))];
+  const properties = parsed.find((r) => r.path === summary.note)?.props ?? {};
+  const columns = [...(columnsOf(properties) ?? settings.projects.columns ?? defaultColumns(settings.locale))];
+  const doneColumn = columns[columns.length - 1];
   for (const t of tasks) if (!columns.includes(t.status)) columns.push(t.status);
 
-  return { project: summary, columns, tasks };
+  return { project: summary, columns, doneColumn, properties, tasks };
 }
