@@ -6,7 +6,8 @@ import { isInsideVault, vaultSegments } from '@/shared/vault-path';
 /**
  * The single writer of the vault (ADR 0002). It never writes outside the vault or into a hidden
  * folder, a note appears whole or not at all, a new note never overwrites another one, and an
- * edit never replaces a change made elsewhere since the note was read (ADR 0007).
+ * edit never replaces a change made elsewhere since the note was read (ADR 0007). Besides notes,
+ * it only creates Obsidian Bases files, on the same terms (ADR 0013).
  */
 
 export class InvalidNotePathError extends Error {
@@ -135,12 +136,23 @@ export async function findExistingNote(vaultDir: string, relativePath: string): 
 
 /** Creates a note at a vault-relative path and returns the path it was written to. */
 export function createNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
-  return withLock(`create:${noteLockKey(join(vaultDir, relativePath))}`, () => writeNewNote(vaultDir, relativePath, body));
+  return withLock(`create:${noteLockKey(join(vaultDir, relativePath))}`, () => writeNewFile(vaultDir, withExtension(relativePath, '.md'), body));
 }
 
-async function writeNewNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
+/** Creates an Obsidian Bases file (`.base`), on the same terms as a new note (ADR 0013), and returns its path. */
+export function createBase(vaultDir: string, relativePath: string, body: string): Promise<string> {
+  return withLock(`create:${noteLockKey(join(vaultDir, relativePath))}`, () => writeNewFile(vaultDir, withExtension(relativePath, '.base'), body));
+}
+
+/** The path, refused unless its file has this extension: each kind of file the writer creates is named. */
+function withExtension(relativePath: string, extension: '.md' | '.base'): string {
+  if (!relativePath.toLowerCase().endsWith(extension)) throw new InvalidNotePathError(relativePath);
+  return relativePath;
+}
+
+async function writeNewFile(vaultDir: string, relativePath: string, body: string): Promise<string> {
   const segments = vaultSegments(relativePath);
-  if (!segments || !segments.at(-1)?.toLowerCase().endsWith('.md')) throw new InvalidNotePathError(relativePath);
+  if (!segments || !segments.at(-1)) throw new InvalidNotePathError(relativePath);
   if (segments.some((s) => Buffer.byteLength(s, 'utf8') > MAX_SEGMENT_BYTES || /\p{Cc}/u.test(s))) throw new InvalidNotePathError(relativePath);
   const fileName = segments.pop() as string;
 

@@ -1,0 +1,72 @@
+import { expect, test } from '@playwright/test';
+
+// The fixture vault's Projects folder: Website (default columns, a sub-task, start and due dates)
+// and Job search (its own columns in its project note, no dates). Its locale is English, so the
+// default columns are English while the interface is French.
+
+test('the projects tab lists each project, and a board shows its tasks by status', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Les projets' }).click();
+  await expect(page).toHaveURL('/projects');
+  await expect(page.getByRole('heading', { level: 1, name: 'Les projets' })).toBeVisible();
+  // The main content only: the fixture config also pins Job search as a header tab.
+  const list = page.getByRole('main');
+  await expect(list.getByRole('link', { name: /^Job search/ })).toContainText('3 tâches');
+  await expect(page.getByRole('progressbar', { name: '1 tâche faite sur 3' })).toBeVisible();
+
+  await list.getByRole('link', { name: /^Website/ }).click();
+  await expect(page).toHaveURL('/projects/Website');
+  await expect(page.getByRole('heading', { level: 1, name: 'Website' })).toBeVisible();
+  const board = page.getByRole('group', { name: 'Tableau du projet Website' });
+  await expect(board.getByRole('region')).toHaveText([/^To do/, /^In progress/, /^Done/]);
+  const draft = board.getByRole('region', { name: 'To do, 1 carte' }).getByRole('article', { name: 'Draft the copy' });
+  await expect(draft).toContainText('↳ sous-tâche de Design the homepage');
+  await expect(board.getByRole('article', { name: 'Design the homepage' })).toContainText('0/1 sous-tâches faites');
+  await expect(board.getByRole('article', { name: 'Launch' })).toContainText('low');
+  await expect(board.getByText('Hosting notes')).toHaveCount(0);
+  await expect(page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Les projets' })).toHaveAttribute('aria-current', 'page');
+});
+
+test("a board takes its columns from its project note, in that note's order", async ({ page }) => {
+  await page.goto('/projects/Job%20search');
+  const board = page.getByRole('group', { name: 'Tableau du projet Job search' });
+  await expect(board.getByRole('region')).toHaveText([/^Found/, /^Applied/, /^Followed up/, /^Interview/, /^Rejected/]);
+  await expect(board.getByRole('region', { name: 'Interview, 1 carte' })).toContainText('Initech - Node developer');
+});
+
+test("a task's details show its properties, its status and its history", async ({ page }) => {
+  await page.goto('/projects/Job%20search');
+  await page.getByRole('button', { name: 'Détails de Initech - Node developer' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Tâche Initech - Node developer' });
+  await expect(dialog.getByLabel('Statut')).toHaveValue('Interview');
+  await expect(dialog.getByLabel('company', { exact: true })).toHaveValue('Initech');
+  await expect(dialog.getByText('2026-12-09 Followed up')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Fermer' }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test('the timeline places dated tasks by their start and due dates, and lists the others apart', async ({ page }) => {
+  await page.goto('/projects/Website');
+  await page.getByRole('navigation', { name: 'Vues du projet' }).getByRole('link', { name: 'Frise' }).click();
+  await expect(page).toHaveURL('/projects/Website/timeline');
+  const timeline = page.getByRole('region', { name: 'Frise du projet Website' });
+  await expect(timeline.getByRole('img')).toHaveCount(3);
+  await expect(timeline.getByRole('img', { name: 'Launch, du 20 novembre au 28 novembre' })).toBeVisible();
+  const box = async (name: RegExp) => (await timeline.getByRole('img', { name }).boundingBox())!;
+  const [launch, design] = [await box(/^Launch/), await box(/^Design the homepage/)];
+  expect(launch.x + launch.width).toBeLessThan(design.x);
+
+  await page.goto('/projects/Job%20search/timeline');
+  await expect(page.getByText('Aucune tâche datée. Donne-leur une propriété start ou due (AAAA-MM-JJ).')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Acme - Frontend developer/ })).toBeVisible();
+});
+
+test('an unknown project is a 404, never a server error', async ({ page }) => {
+  for (const url of ['/projects/Nowhere', '/projects/Nowhere/timeline', '/projects/..%2FInbox']) {
+    expect((await page.goto(url))?.status(), url).toBe(404);
+  }
+  for (const url of ['/projects/%%', '/projects/a%E0%A4%A']) {
+    const status = (await page.goto(url))?.status() ?? 0;
+    expect([400, 404], `${url} answered ${status}`).toContain(status);
+  }
+});

@@ -351,3 +351,29 @@ describe('archivist options', () => {
     expect((await load({ local, instructions: 'Tutoie-moi.' }))?.instructions).toBe('Tutoie-moi.');
   });
 });
+
+describe('projects', () => {
+  it('has no task template and places tasks by `start` and `due` unless the config says otherwise', async () => {
+    const settings = await loadSettings(setup());
+    expect(settings.projects).toEqual({ folder: null, columns: null, template: null, timeline: { start: 'start', end: 'due' }, pinned: [] });
+  });
+
+  it('reads the task template and the names of the date properties from the config, folders normalised', async () => {
+    const settings = await loadSettings(setup({ config: { projects: { template: '/Models/Task/', timeline: { start: 'begin', end: 'deadline' } } } }));
+    expect(settings.projects.template).toBe('Models/Task');
+    expect(settings.projects.timeline).toEqual({ start: 'begin', end: 'deadline' });
+    expect((await loadSettings(setup({ config: { projects: { timeline: { end: 'deadline' } } } }))).projects.timeline).toEqual({ start: 'start', end: 'deadline' });
+  });
+
+  it("knows Obsidian's templates folder, where a new task template goes", async () => {
+    expect((await loadSettings(setup({ obsidian: { 'templates.json': { folder: '/Models/' } } }))).templatesFolder).toBe('Models');
+    expect((await loadSettings(setup())).templatesFolder).toBeNull();
+  });
+
+  it('keeps the configured task template out of the index, like the capture template', async () => {
+    const configPath = setup({ config: { projects: { template: 'Models/Task' } }, notes: { 'Models/Task.md': 'zebratemplate', 'Models/Kept.md': 'zebrakept' } });
+    const { db, excludedNotes } = await index(configPath);
+    expect(excludedNotes).toContain('Models/Task.md');
+    expect(searchResults(db, 'zebra').map((result) => result.path)).toEqual(['Models/Kept.md']);
+  });
+});

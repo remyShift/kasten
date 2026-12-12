@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { indexVault, TEMPLATES_FOLDER } from '@/testing/temp-vault';
+import { boardView, projectsOverview } from './projects-data';
+
+const task = (status: string, extra = '') => `---\nstatus: ${status}\n${extra}---\n`;
+
+describe('the projects overview', () => {
+  it('lists each project with its tasks and how many are done', async () => {
+    const vault = await indexVault({
+      'Projects/Site/Site.md': '',
+      'Projects/Site/A.md': task('To do'),
+      'Projects/Site/B.md': task('Done'),
+      'Projects/Site/C.md': task('Done'),
+      'Projects/Jobs/Jobs.md': '---\ncolumns: [Found, Closed]\n---\n',
+      'Projects/Jobs/Acme.md': task('Found'),
+    });
+    expect(projectsOverview(vault.db, vault.settings)).toEqual({
+      root: 'Projects',
+      createIn: 'Projects',
+      projects: [
+        { name: 'Jobs', folder: 'Projects/Jobs', href: '/projects/Jobs', tasks: 1, done: 0 },
+        { name: 'Site', folder: 'Projects/Site', href: '/projects/Site', tasks: 3, done: 2 },
+      ],
+    });
+  });
+
+  it('has no projects folder in a vault that never had one, and says where it would go', async () => {
+    const vault = await indexVault({ 'Inbox/Idea.md': 'x' }, { locale: 'fr' });
+    expect(projectsOverview(vault.db, vault.settings)).toEqual({ root: null, createIn: 'Projets', projects: [] });
+  });
+});
+
+describe('a board', () => {
+  const files = {
+    ...TEMPLATES_FOLDER,
+    'Templates/Task.md': '---\nstatus:\n---\n',
+    'Projects/Site/Site.md': '---\ntemplate: "[[Task]]"\n---\n',
+    'Projects/Site/Ship.md': task('In progress'),
+    'Projects/Site/Docs.md': task('Done', 'parent: "[[Ship]]"\n'),
+    'Projects/Site/Tests.md': task('To do', 'parent: "[[Ship]]"\n'),
+    'Projects/Site/Odd.md': task('" Blocked "'),
+    'Projects/Site/Site.base': 'views: []\n',
+  };
+
+  it('puts each card in the column of its status, with the status as written for the next change', async () => {
+    const vault = await indexVault(files);
+    const board = (await boardView(vault.db, vault.settings, 'Site'))!;
+    expect(board.columns.map((column) => [column.name, column.cards.map((card) => card.title)])).toEqual([
+      ['To do', ['Tests']],
+      ['In progress', ['Ship']],
+      ['Done', ['Docs']],
+      ['Blocked', ['Odd']],
+    ]);
+    const odd = board.columns[3].cards[0];
+    expect(odd).toMatchObject({ path: 'Projects/Site/Odd.md', href: '/notes/Projects/Site/Odd', status: 'Blocked', rawStatus: ' Blocked ' });
+  });
+
+  it("reminds a sub-task of its parent, and shows a parent how far its sub-tasks are", async () => {
+    const vault = await indexVault(files);
+    const cards = Object.fromEntries((await boardView(vault.db, vault.settings, 'Site'))!.columns.flatMap((column) => column.cards).map((card) => [card.title, card]));
+    expect(cards.Docs.parent).toEqual({ path: 'Projects/Site/Ship.md', title: 'Ship' });
+    expect(cards.Ship.parent).toBeNull();
+    expect(cards.Ship.subtasks).toEqual({ done: 1, total: 2 });
+    expect(cards.Docs.subtasks).toBeNull();
+  });
+
+  it("gives the board's own columns and the project note's setting, apart from the columns stray statuses opened", async () => {
+    const vault = await indexVault(files);
+    const board = (await boardView(vault.db, vault.settings, 'Site'))!;
+    expect(board.ownColumns).toEqual(['To do', 'In progress', 'Done']);
+    expect(board.columnsSetting).toBeNull();
+    const jobs = await indexVault({ 'Projects/Jobs/Jobs.md': '---\ncolumns: [Found, Closed]\n---\n', 'Projects/Jobs/A.md': task('Found') });
+    expect((await boardView(jobs.db, jobs.settings, 'Jobs'))!.columnsSetting).toEqual(['Found', 'Closed']);
+  });
+
+  it('says which task template new tasks start from, and whether the project has its Obsidian view', async () => {
+    const vault = await indexVault(files);
+    const board = (await boardView(vault.db, vault.settings, 'Site'))!;
+    expect(board.template).toEqual({ path: 'Templates/Task.md', name: 'Task', missing: false });
+    expect(board.obsidianView).toEqual({ path: 'Projects/Site/Site.base', uri: expect.stringMatching(/^obsidian:\/\/open\?vault=.*&file=Projects%2FSite%2FSite.base$/) });
+    const bare = await indexVault({ 'Projects/App/A.md': task('To do'), 'Projects/App/App.md': '---\ntemplate: "[[Gone]]"\n---\n' });
+    const app = (await boardView(bare.db, bare.settings, 'App'))!;
+    expect(app.template).toEqual({ path: 'Gone.md', name: 'Gone', missing: true });
+    expect(app.obsidianView).toBeNull();
+  });
+
+  it('is null for a project that does not exist', async () => {
+    const vault = await indexVault(files);
+    expect(await boardView(vault.db, vault.settings, 'Nope')).toBeNull();
+    expect(await boardView(vault.db, vault.settings, '../Projects')).toBeNull();
+  });
+});

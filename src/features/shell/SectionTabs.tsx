@@ -10,13 +10,13 @@ const SECTIONS: { href: string; label: keyof Messages['sections']; prefixes: str
   { href: '/', label: 'desk', prefixes: [] },
   { href: '/drawer', label: 'drawer', prefixes: ['/drawer', '/notes'] },
   { href: '/corkboard', label: 'corkboard', prefixes: ['/corkboard'] },
+  { href: '/projects', label: 'projects', prefixes: ['/projects'] },
   { href: '/archivist', label: 'archivist', prefixes: ['/archivist'] },
   { href: '/registers', label: 'registers', prefixes: ['/registers'] },
 ];
 
 const TAB =
   'flex-none rounded-t-tab border border-b-0 border-line bg-card px-4.5 pt-2.5 pb-2.25 font-grotesk text-15 font-bold whitespace-nowrap text-ink hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:px-5 aria-[current=page]:pt-3.5 aria-[current=page]:pb-2.75 aria-[current=page]:text-on-accent';
-
 
 /** The site's sections, then a tab for each project the config pins (ADR 0012), which the server passes in. */
 export function SectionTabs({ pinned }: { pinned: { href: string; label: string }[] }) {
