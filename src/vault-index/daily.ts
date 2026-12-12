@@ -35,15 +35,20 @@ function dailyNames(nameFormat: string, locale: string, today: Date): Map<string
   return names;
 }
 
-/** Daily notes found anywhere under the daily folder, newest first. */
+/**
+ * Daily notes, newest first: anywhere under the daily folder, or, with no folder to scope them,
+ * only where the format puts them, so a dated note elsewhere in the vault is not taken for one.
+ */
 export function findDailyNotes(paths: string[], settings: DailySettings, today = new Date()): { path: string; date: Date }[] {
-  const nameFormat = settings.pathFormat.split('/').pop() ?? settings.pathFormat;
-  const names = dailyNames(nameFormat, settings.locale, today);
   const prefix = settings.folder ? `${settings.folder}/` : '';
+  const atRoot = !settings.folder;
+  const nameFormat = atRoot ? settings.pathFormat : (settings.pathFormat.split('/').pop() ?? settings.pathFormat);
+  const names = dailyNames(nameFormat, settings.locale, today);
   return paths
     .filter((p) => p.startsWith(prefix))
     .map((path) => {
-      const date = names.get(titleOf(path).toLowerCase());
+      const key = atRoot ? path.replace(/\.md$/, '') : titleOf(path);
+      const date = names.get(key.normalize('NFC').toLowerCase());
       return date ? { path, date } : null;
     })
     .filter((d): d is { path: string; date: Date } => d !== null)

@@ -22,6 +22,20 @@ describe('finding the daily notes', () => {
     expect(found.map((d) => d.path)).toEqual(['Journal/14-09-2026.md', 'Journal/2026/June/11-06-2026.md']);
   });
 
+  it('at the vault root, only takes notes sitting where the format puts them', () => {
+    const root: DailySettings = { folder: '', pathFormat: 'YYYY/MMMM/DD-MM-YYYY', locale: 'en' };
+    const found = findDailyNotes(
+      ['2026/June/11-06-2026.md', '2026/june/12-06-2026.md', 'Meetings/14-09-2026.md', '15-09-2026.md', '2026/July/notes.md'],
+      root,
+    );
+    expect(found.map((d) => d.path)).toEqual(['2026/june/12-06-2026.md', '2026/June/11-06-2026.md']);
+  });
+
+  it('a dated note elsewhere in the vault is not a daily note when dailies sit at the root', () => {
+    const found = findDailyNotes(['Meetings/2026-03-14.md', '2026-03-15.md'], { folder: '', pathFormat: 'YYYY-MM-DD', locale: 'en' });
+    expect(found.map((d) => d.path)).toEqual(['2026-03-15.md']);
+  });
+
   it('variable-length formats are read too', () => {
     const found = findDailyNotes(['Days/11 December 2026.md', 'Days/Notes.md'], { folder: 'Days', pathFormat: 'D MMMM YYYY', locale: 'en' });
     expect(found).toEqual([{ path: 'Days/11 December 2026.md', date: new Date(2026, 11, 11) }]);
