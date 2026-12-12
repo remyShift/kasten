@@ -1,3 +1,4 @@
+import { parseDate } from '@/shared/dates';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 
 /** A task as the timeline needs it. */
@@ -146,4 +147,12 @@ function axisBetween(first: number, last: number): TimelineView['axis'] {
     const date = new Date((first + index) * DAY);
     return { day: date.getUTCDate(), weekend: [SATURDAY, SUNDAY].includes(date.getUTCDay()) };
   });
+}
+
+/**
+ * The day a timeline is drawn around: today, or the day `KASTEN_TODAY` names (`YYYY-MM-DD`), which
+ * the end-to-end suite sets so the timeline of its fixture vault does not change as the days pass.
+ */
+export function timelineToday(env: Record<string, string | undefined> = process.env): Date {
+  return (env.KASTEN_TODAY && parseDate(env.KASTEN_TODAY, 'YYYY-MM-DD')) || new Date();
 }

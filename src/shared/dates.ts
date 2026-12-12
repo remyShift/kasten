@@ -23,14 +23,6 @@ export function parseDate(text: string, format: string, locale = 'en'): Date | n
   return parsed.isValid() ? parsed.toDate() : null;
 }
 
-/**
- * The day a timeline is drawn around: today, or the day `KASTEN_TODAY` names (`YYYY-MM-DD`), which
- * the end-to-end suite sets so the timeline of its fixture vault does not change as the days pass.
- */
-export function timelineToday(env: Record<string, string | undefined> = process.env): Date {
-  return (env.KASTEN_TODAY && parseDate(env.KASTEN_TODAY, 'YYYY-MM-DD')) || new Date();
-}
-
 const lengthsCache = new Map<string, number[]>();
 
 /** The lengths a date can take in this format (month and weekday names vary), longest first. */

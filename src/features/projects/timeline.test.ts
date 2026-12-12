@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { timelineView, type TimelineTask } from './timeline';
+import { timelineToday, timelineView, type TimelineTask } from './timeline';
 
 const task = (title: string, properties: TimelineTask['properties'], parent: string | null = null): TimelineTask => ({
   path: `P/${title}.md`,
@@ -130,5 +130,14 @@ describe('the timeline', () => {
     expect(view.axis).toEqual([]);
     expect(view.farOff).toEqual([]);
     expect(view.unscheduled).toHaveLength(1);
+  });
+});
+
+describe('timelineToday', () => {
+  it('is today, or the day KASTEN_TODAY names, so the end-to-end timeline does not age with its fixture', () => {
+    const now = new Date();
+    expect(timelineToday({}).toDateString()).toBe(now.toDateString());
+    expect(timelineToday({ KASTEN_TODAY: '2026-12-12' })).toEqual(new Date(2026, 11, 12));
+    expect(timelineToday({ KASTEN_TODAY: 'soon' }).toDateString()).toBe(now.toDateString());
   });
 });

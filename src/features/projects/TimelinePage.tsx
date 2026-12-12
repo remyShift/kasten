@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
-import { formatDate, parseDate, timelineToday } from '@/shared/dates';
+import { formatDate, parseDate } from '@/shared/dates';
 import type { Messages } from '@/shared/i18n/fr';
 import { getMessages } from '@/shared/i18n/server';
 import { projectFromSegment, projectTimelineHref } from '@/shared/routes';
@@ -9,7 +9,7 @@ import { peekView } from './peek-data';
 import { PeekSlot } from './PeekSlot';
 import { ProjectHeader } from './ProjectHeader';
 import { boardView, type BoardView } from './projects-data';
-import { timelineView, type TimelineView } from './timeline';
+import { timelineToday, timelineView, type TimelineView } from './timeline';
 import { TimelineChart, type ChartBar, type ChartView, type ListedTask } from './TimelineChart';
 
 /** A `YYYY-MM-DD` day or a `YYYY-MM` month of the timeline, as a date to format. */
