@@ -109,7 +109,9 @@ function summaries(db: Database.Database, root: string): { summary: ProjectSumma
   for (const row of notesUnder(db, root)) {
     if (row.folder === root) continue;
     const name = row.folder.slice(root.length + 1).split('/')[0];
-    byProject.set(name, [...(byProject.get(name) ?? []), row]);
+    const rows = byProject.get(name);
+    if (rows) rows.push(row);
+    else byProject.set(name, [row]);
   }
   return [...byProject]
     .sort(([a], [b]) => a.localeCompare(b, undefined, { sensitivity: 'base' }))
@@ -149,6 +151,21 @@ export function projectBoard(db: Database.Database, settings: VaultSettings, fol
     if (!parent) continue;
     t.parent = parent.path;
     parent.subtasks.push(t.path);
+  }
+  // A loop of parents (A under B under A) would leave no task of it at the top: cut it where it closes.
+  for (const t of tasks) {
+    const seen = new Set([t.path]);
+    for (let up = t.parent; up; up = byPath.get(up)?.parent ?? null) {
+      if (up === t.path || seen.has(up)) {
+        if (up === t.path) {
+          const parent = byPath.get(t.parent!)!;
+          parent.subtasks = parent.subtasks.filter((p) => p !== t.path);
+          t.parent = null;
+        }
+        break;
+      }
+      seen.add(up);
+    }
   }
   for (const t of tasks) t.subtasks.sort((a, b) => a.localeCompare(b));
 

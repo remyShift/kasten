@@ -90,6 +90,16 @@ describe('a project board', () => {
     expect(tasks['Ship v1'].subtasks).toEqual(['Projects/Site/Fix CI.md', 'Projects/Site/Write docs.md']);
   });
 
+  it('breaks a loop of parents rather than hide the tasks in it', async () => {
+    const vault = await indexVault({
+      'Projects/Site/A.md': task('Todo', 'parent: "[[B]]"\n'),
+      'Projects/Site/B.md': task('Todo', 'parent: "[[A]]"\n'),
+    });
+    const tasks = projectBoard(vault.db, vault.settings, 'Projects/Site')!.tasks;
+    expect(tasks.some((t) => t.parent === null)).toBe(true);
+    for (const t of tasks) if (t.parent) expect(tasks.find((p) => p.path === t.parent)?.subtasks).toContain(t.path);
+  });
+
   describe('columns', () => {
     it('defaults to three columns in the language of the vault', async () => {
       expect(defaultColumns('en')).toEqual(['To do', 'In progress', 'Done']);

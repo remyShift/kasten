@@ -18,14 +18,14 @@ function toValue(value: unknown): PropertyValue | undefined {
   return JSON.stringify(value);
 }
 
-/** The frontmatter properties of a note; none when it has no frontmatter or one that is not valid YAML. */
-export function readProperties(raw: string): Properties {
+/** The frontmatter properties of a note, none without frontmatter, or null when its frontmatter is not valid YAML. */
+export function parseProperties(raw: string): Properties | null {
   let data: Record<string, unknown>;
   try {
     // A fresh options object: gray-matter caches results by input otherwise, and shares the parsed objects.
     data = matter(raw, {}).data;
   } catch {
-    return {};
+    return null;
   }
   const properties: Properties = {};
   for (const [key, value] of Object.entries(data ?? {})) {
@@ -33,4 +33,9 @@ export function readProperties(raw: string): Properties {
     if (property !== undefined) properties[key] = property;
   }
   return properties;
+}
+
+/** The frontmatter properties of a note; none when it has no frontmatter or one that is not valid YAML. */
+export function readProperties(raw: string): Properties {
+  return parseProperties(raw) ?? {};
 }

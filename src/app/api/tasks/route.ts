@@ -1,19 +1,29 @@
 import { z } from 'zod';
-import { PropertyConflictError, updateTask } from '@/authoring/properties';
-import { NoteConflictError } from '@/authoring/writer';
+import { PropertyConflictError, PropertyWriteError, UnexpectedChangeError, UnreadablePropertiesError, updateTask } from '@/authoring/properties';
+import { vaultSegments } from '@/shared/vault-path';
 import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
 import { refreshAfterWrite } from '../refresh-after-write';
 
-const scalar = z.union([z.string().max(10_000), z.number().finite(), z.boolean()]);
+/** Text YAML can hold as written: no control character but line breaks and tabs, no lone surrogate. */
+const text = z
+  .string()
+  .max(10_000)
+  .refine((s) => !/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(s) && !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(s));
+const scalar = z.union([text, z.number().finite(), z.boolean()]);
 const value = z.union([scalar, z.array(scalar).max(500), z.null()]);
-/** A property name YAML reads back as written: no colon, no leading sign or quote. */
-const key = z.string().regex(/^[\p{L}\p{N}_][\p{L}\p{N} _.-]{0,99}$/u);
-const changes = z.record(key, value);
+/** A property name YAML reads back as written: starts with a letter or `_`, no colon, no trailing space. */
+const key = z.string().regex(/^[\p{L}_](?:[\p{L}\p{N} _.-]{0,98}[\p{L}\p{N}_.-])?$/u);
+const changes = z.record(key, value).refine((c) => Object.keys(c).length <= 50);
 const bodySchema = z.object({ path: z.string().min(1), set: changes, expect: changes });
 
-const isInside = (path: string, folder: string) => path.startsWith(`${folder}/`);
+/** A note inside a project, the project note included; not a loose note of the projects folder. */
+function isInProject(path: string, projects: string): boolean {
+  const segments = vaultSegments(path);
+  if (!segments || !path.startsWith(`${projects}/`)) return false;
+  return path.slice(projects.length + 1).split('/').length >= 2;
+}
 
 /** Sets a task's properties, only if those the user saw are unchanged (ADR 0010). */
 export async function PATCH(request: Request) {
@@ -22,15 +32,15 @@ export async function PATCH(request: Request) {
   const { db, settings } = getIndex();
   const { path, set, expect } = parsed.data;
   const projects = findProjectsFolder(db, settings);
-  if (!projects || !isInside(path, projects)) return Response.json({ error: 'not a note of the projects folder' }, { status: 400 });
+  if (!projects || !isInProject(path, projects)) return Response.json({ error: 'not a note of a project' }, { status: 400 });
   try {
     const saved = await updateTask(settings.vaultDir, path, { set, expect });
     await refreshAfterWrite();
     return Response.json(saved);
   } catch (error) {
     if (error instanceof PropertyConflictError) return Response.json({ properties: error.current }, { status: 409 });
-    // The note changed between the read and the write, a few milliseconds: the client reloads and retries.
-    if (error instanceof NoteConflictError) return Response.json({ error: error.message }, { status: 409 });
+    if (error instanceof UnexpectedChangeError) return Response.json({ error: error.message }, { status: 400 });
+    if (error instanceof UnreadablePropertiesError || error instanceof PropertyWriteError) return Response.json({ error: error.message }, { status: 422 });
     const status = noteErrorStatus(error);
     if (status === null) throw error;
     return Response.json({ error: (error as Error).message }, { status });

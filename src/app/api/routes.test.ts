@@ -343,15 +343,28 @@ describe('PATCH /api/tasks', () => {
   });
 
   it('answers 404 for a task that is gone', async () => {
-    expect((await patch({ path: 'Projects/Site/Gone.md', set: { status: 'Done' }, expect: {} })).status).toBe(404);
+    expect((await patch({ path: 'Projects/Site/Gone.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(404);
   });
 
   it('refuses a note outside the projects folder, or a request it cannot read', async () => {
-    expect((await patch({ path: 'Inbox/Note.md', set: { status: 'Done' }, expect: {} })).status).toBe(400);
-    expect((await patch({ path: 'Projects/../Inbox/Note.md', set: { status: 'Done' }, expect: {} })).status).toBe(400);
+    const move = { set: { status: 'Done' }, expect: { status: 'To do' } };
+    expect((await patch({ path: 'Inbox/Note.md', ...move })).status).toBe(400);
+    expect((await patch({ path: 'Projects/../Inbox/Note.md', ...move })).status).toBe(400);
+    writeFileSync(join(state.settings.vaultDir, 'Projects', 'Loose.md'), '---\nstatus: To do\n---\n');
+    expect((await patch({ path: 'Projects/Loose.md', ...move })).status).toBe(400);
     expect(readFileSync(join(state.settings.vaultDir, 'Inbox', 'Note.md'), 'utf8')).toBe('On disk');
     expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: { nested: true } }, expect: {} })).status).toBe(400);
-    expect((await patch({ path: 'Projects/Site/Plan.md', set: { 'bad: key': 'x' }, expect: {} })).status).toBe(400);
+    expect((await patch({ path: 'Projects/Site/Plan.md', set: { 'bad: key': 'x' }, expect: { 'bad: key': null } })).status).toBe(400);
+    expect((await patch({ path: 'Projects/Site/Plan.md', set: { 'status ': 'Done' }, expect: { 'status ': null } })).status).toBe(400);
+    expect((await patch({ path: 'Projects/Site/Plan.md', set: { '1e3': 'x' }, expect: { '1e3': null } })).status).toBe(400);
+    expect((await patch({ path: 'Projects/Site/Plan.md', set: { owner: 'a\u0000b' }, expect: { owner: null } })).status).toBe(400);
+    expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: {} })).status).toBe(400);
+    expect(readFileSync(plan(), 'utf8')).toBe('---\nstatus: To do\n---\nBody');
     expect((await patch(null)).status).toBe(400);
+  });
+
+  it('answers 422 for a task whose frontmatter it cannot read', async () => {
+    writeFileSync(plan(), '---\nstatus: To do\ntitle: Offer: frontend\n---\nBody');
+    expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(422);
   });
 });
