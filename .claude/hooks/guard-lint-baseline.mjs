@@ -9,11 +9,13 @@ const BLOCKING_EXIT_CODE = 2;
 const PROTECTED_FILES = new Set(["eslint.config.mjs", "eslint-suppressions.json"]);
 const PROTECTED_NAME = /eslint\.config\.mjs|eslint-suppressions\.json/;
 const SUPPRESSING_FLAG = /--suppress-(all|rule)\b/;
-// A shell segment that names a protected file and does one of these writes to it.
+// A shell segment that names a protected file and writes to it: a redirection, a command that
+// writes files (as the segment's command, so `grep "rm " eslint.config.mjs` stays a read), or Node's fs.
 const SHELL_WRITES = [
   />>?\s*["']?[^\s"';&|]*(eslint\.config\.mjs|eslint-suppressions\.json)/,
-  /\b(sed|perl)\s(.*\s)?-[a-zA-Z]*i/,
-  /\b(tee|cp|mv|rm|truncate)\s/,
+  /^\s*(sudo\s+)?(sed|perl)\s(.*\s)?-[a-zA-Z]*i/,
+  /^\s*(sudo\s+)?(tee|cp|mv|rm|truncate)\s/,
+  /^\s*git\s+(rm|mv)\s(?!.*--cached)/,
   /\b(writeFile|appendFile|unlink|rename)(Sync)?\(/,
 ];
 const SHELL_SEPARATOR = /&&|\|\||[;|\n]/;

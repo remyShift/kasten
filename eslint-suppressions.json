@@ -171,11 +171,6 @@
       "count": 1
     }
   },
-  "src/authoring/writer-failure.test.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/authoring/writer-update.test.ts": {
     "id-length": {
       "count": 6

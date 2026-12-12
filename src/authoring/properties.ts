@@ -64,15 +64,15 @@ function yamlText(value: string): string {
   return ambiguous ? JSON.stringify(value) : value;
 }
 
-function yamlScalar(value: PropertyValue): string {
-  if (typeof value === 'string') return yamlText(value);
-  return Array.isArray(value) ? JSON.stringify(value) : String(value);
-}
-
 function propertyLines(key: string, value: PropertyValue): string[] {
   if (!Array.isArray(value)) return [`${key}: ${yamlScalar(value)}`];
   if (value.length === 0) return [`${key}: []`];
   return [`${key}:`, ...value.map((item) => `  - ${yamlScalar(item)}`)];
+}
+
+function yamlScalar(value: PropertyValue): string {
+  if (typeof value === 'string') return yamlText(value);
+  return Array.isArray(value) ? JSON.stringify(value) : String(value);
 }
 
 interface Line {
@@ -184,17 +184,6 @@ const canonical = (properties: Properties) =>
 const sameValue = (actual: PropertyValue | null | undefined, expected: PropertyValue | null | undefined) =>
   JSON.stringify(actual ?? null) === JSON.stringify(expected ?? null);
 
-/** A status as the board shows it: trimmed, a number as text. */
-function statusText(value: PropertyValue | undefined): string {
-  if (typeof value === 'number') return String(value);
-  return typeof value === 'string' ? value.trim() : '';
-}
-
-function asList(value: PropertyValue | undefined): PropertyValue[] {
-  if (value === undefined) return [];
-  return Array.isArray(value) ? value : [value];
-}
-
 export interface TaskUpdate {
   set: PropertyChanges;
   /** The values the user saw for the properties they change, one for each of them; null for one the note did not have. */
@@ -246,4 +235,15 @@ export async function updateTask(vaultDir: string, relativePath: string, update:
     if (!(error instanceof NoteConflictError)) throw error;
     return attempt(vaultDir, relativePath, dated);
   }
+}
+
+/** A status as the board shows it: trimmed, a number as text. */
+function statusText(value: PropertyValue | undefined): string {
+  if (typeof value === 'number') return String(value);
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function asList(value: PropertyValue | undefined): PropertyValue[] {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value : [value];
 }

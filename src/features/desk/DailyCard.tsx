@@ -14,7 +14,7 @@ interface Props {
 
 export async function DailyCard({ today, daily }: Props) {
   const t = await getMessages();
-  const first = daily !== null && !daily.started;
+  const first = isFirstDaily(daily);
   const openable = daily !== null && (daily.exists || daily.lastDate !== null);
   const title = dailyTitle(t, daily);
   const hint = dailyHint(t, daily);
@@ -39,13 +39,18 @@ export async function DailyCard({ today, daily }: Props) {
 
 function dailyTitle(messages: Messages, daily: Props['daily']) {
   if (!daily) return messages.desk.dailyOffTitle;
-  if (!daily.started) return messages.desk.dailyFirstTitle;
+  if (isFirstDaily(daily)) return messages.desk.dailyFirstTitle;
   return daily.exists ? messages.desk.dailyDone : messages.desk.dailyMissing;
 }
 
 function dailyHint(messages: Messages, daily: Props['daily']) {
   if (!daily) return messages.desk.dailyOffHint;
-  if (!daily.started) return messages.desk.dailyFirstHint;
+  if (isFirstDaily(daily)) return messages.desk.dailyFirstHint;
   if (daily.exists || !daily.lastDate) return null;
   return messages.desk.dailyNudge(formatDate(daily.lastDate, messages.dates.day, messages.locale));
+}
+
+/** Nothing shows the owner keeps dailies yet (see `started`): the card invites to start the first one. */
+function isFirstDaily(daily: Props['daily']): boolean {
+  return daily !== null && !daily.started;
 }

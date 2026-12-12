@@ -7,6 +7,8 @@ import { readFileSync } from "node:fs";
 import { extname, isAbsolute, join, relative } from "node:path";
 
 const FEEDBACK_EXIT_CODE = 2;
+const ESLINT_FOUND_ERRORS = 1;
+const STALE_SUPPRESSIONS = /suppressions left that do not occur anymore/;
 const LINTED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".js", ".mjs"]);
 const BASELINE_NOTE =
   "Once a file goes past its baseline count for a rule, ESLint lists every violation of that rule in it: " +
@@ -46,7 +48,13 @@ function describeFailure(failure) {
   if (!output) {
     return `ESLint did not run on this file (${failure.code ?? failure.message}): run pnpm install, then pnpm lint.`;
   }
-  return `ESLint flags this change (clean code rules, CLAUDE.md "Clean code"). ${BASELINE_NOTE}\n${output}`;
+  if (STALE_SUPPRESSIONS.test(output)) {
+    return "This edit fixed violations frozen in the baseline: run pnpm exec eslint --prune-suppressions and keep the smaller eslint-suppressions.json.";
+  }
+  if (failure.status === ESLINT_FOUND_ERRORS) {
+    return `ESLint flags this change (clean code rules, CLAUDE.md "Clean code"). ${BASELINE_NOTE}\n${output}`;
+  }
+  return `ESLint could not lint this file (exit code ${failure.status}): the cause below is not a clean code rule.\n${output}`;
 }
 
 function giveFeedback(feedback) {

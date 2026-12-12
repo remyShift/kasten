@@ -19,8 +19,12 @@ const TEST_AND_TOOLING_FILES = [
 const NAMED_FUNCTION =
   ":matches(FunctionDeclaration, MethodDefinition > FunctionExpression, Property[method=true] > FunctionExpression, " +
   "VariableDeclarator > ArrowFunctionExpression, VariableDeclarator > FunctionExpression, PropertyDefinition > ArrowFunctionExpression)";
-// Declarations only: object keys and destructuring often follow a shape set outside the code (`{ data }`).
-const CATCH_ALL_NAME = "/^(data|info|manager|helper|util|utils|tmp|temp|obj)$/";
+// Names the code declares; object keys, destructuring and inline callbacks often follow a shape set
+// outside the code (`{ data }`, `.then((data) => ...)`).
+const CATCH_ALL_NAME = "/^(data|info|manager|helper|util|utils|tmp|temp|obj)$/i";
+const DECLARED_NAME =
+  ":matches(VariableDeclarator > Identifier.id, FunctionDeclaration > Identifier.id, ClassDeclaration > Identifier.id, " +
+  "PropertyDefinition > Identifier.key, CatchClause > Identifier.param, ImportDefaultSpecifier > Identifier.local)";
 
 const FLAG_ARGUMENT_MESSAGE =
   "Flag argument: the function does two things, split it into two functions with explicit names.";
@@ -72,11 +76,11 @@ const cleanCodeRules = {
       message: FLAG_ARGUMENT_MESSAGE,
     },
     {
-      selector: `VariableDeclarator > Identifier.id[name=${CATCH_ALL_NAME}]`,
+      selector: `${DECLARED_NAME}[name=${CATCH_ALL_NAME}]`,
       message: CATCH_ALL_NAME_MESSAGE,
     },
     {
-      selector: `:function > Identifier.params[name=${CATCH_ALL_NAME}]`,
+      selector: `${NAMED_FUNCTION} > Identifier.params[name=${CATCH_ALL_NAME}]`,
       message: CATCH_ALL_NAME_MESSAGE,
     },
     {
