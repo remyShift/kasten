@@ -37,6 +37,18 @@ describe('finding the daily notes', () => {
     expect(found.map((d) => d.path)).toEqual(['2026/décembre/12-12-2026.md', '2026/December/11-12-2026.md']);
   });
 
+  it('at the vault root, folders that do not depend on the language must match the date', () => {
+    const root: DailySettings = { folder: '', pathFormat: 'YYYY/MMMM/DD-MM-YYYY', locale: 'en' };
+    const found = findDailyNotes(['2026/December/12-12-2026.md', 'Projects/Kasten/12-12-2026.md', '2025/December/11-12-2026.md'], root);
+    expect(found.map((d) => d.path)).toEqual(['2026/December/12-12-2026.md']);
+  });
+
+  it('at the vault root, a literal folder in the format must be there', () => {
+    const root: DailySettings = { folder: '', pathFormat: '[Journal]/YYYY-MM-DD', locale: 'en' };
+    const found = findDailyNotes(['journal/2026-03-14.md', 'Meetings/2026-03-15.md'], root);
+    expect(found.map((d) => d.path)).toEqual(['journal/2026-03-14.md']);
+  });
+
   it('a dated note elsewhere in the vault is not a daily note when dailies sit at the root', () => {
     const found = findDailyNotes(['Meetings/2026-03-14.md', '2026-03-15.md'], { folder: '', pathFormat: 'YYYY-MM-DD', locale: 'en' });
     expect(found.map((d) => d.path)).toEqual(['2026-03-15.md']);

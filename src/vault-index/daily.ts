@@ -38,18 +38,18 @@ function dailyNames(nameFormat: string, locale: string, today: Date): Map<string
 
 /**
  * Daily notes, newest first, recognised by their name: anywhere under the daily folder, or, with no
- * folder to scope them, only as deep as the format puts them, so a dated note filed in some folder is
- * not taken for one. Folder names are not compared: they may be in another language than the config's.
+ * folder to scope them, only in the folders the format gives for their date, so a dated note filed
+ * elsewhere is not taken for one. Folders named in words (months, weekdays) are not compared: they
+ * may be in another language than the config's.
  */
 export function findDailyNotes(paths: string[], settings: DailySettings, today = new Date()): { path: string; date: Date }[] {
   const names = dailyNames(nameFormatOf(settings), settings.locale, today);
   const prefix = settings.folder ? `${settings.folder}/` : '';
-  const depth = settings.pathFormat.split('/').length;
   return paths
-    .filter((p) => p.startsWith(prefix) && (settings.folder || p.split('/').length === depth))
+    .filter((p) => p.startsWith(prefix))
     .map((path) => {
       const date = names.get(titleOf(path).normalize('NFC').toLowerCase());
-      return date ? { path, date } : null;
+      return date && (settings.folder || inFoldersOfDate(path, date, settings)) ? { path, date } : null;
     })
     .filter((d): d is { path: string; date: Date } => d !== null)
     .sort((a, b) => b.date.getTime() - a.date.getTime());
@@ -64,6 +64,20 @@ export function hasDailyNamedNote(paths: string[], settings: DailySettings, toda
   if (settings.folder) return false;
   const names = dailyNames(nameFormatOf(settings), settings.locale, today);
   return paths.some((path) => names.has(titleOf(path).normalize('NFC').toLowerCase()));
+}
+
+/** Tokens whose output depends on the language: month and weekday names, ordinals, am/pm, locale weeks. */
+const WORDY_TOKENS = /MMM|dd|Do|[Aawg]/;
+
+/** Whether a note sits in the folders the format gives for this date, wordy folders matching anything. */
+function inFoldersOfDate(path: string, date: Date, settings: DailySettings): boolean {
+  const folders = path.split('/').slice(0, -1);
+  const formats = settings.pathFormat.split('/').slice(0, -1);
+  if (folders.length !== formats.length) return false;
+  return formats.every((format, i) => {
+    if (WORDY_TOKENS.test(format.replace(/\[[^\]]*\]/g, ''))) return true;
+    return formatDate(date, format, settings.locale).normalize('NFC').toLowerCase() === folders[i].normalize('NFC').toLowerCase();
+  });
 }
 
 function nameFormatOf(settings: DailySettings): string {
