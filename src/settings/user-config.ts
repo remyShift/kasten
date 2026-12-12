@@ -23,6 +23,13 @@ const mcpSearchSchema = z.object({
   limitArgument: z.string().min(1).default('limit'),
 });
 
+const projectsSchema = z.object({
+  /** Vault folder whose subfolders are projects; found by name (projects, projets) when not set. */
+  folder: z.string().min(1).optional(),
+  /** Columns of every project board, unless a project note names its own. */
+  columns: z.array(z.string().min(1)).min(1).optional(),
+});
+
 export const ARCHIVIST_MODES = ['search', 'local', 'claude'] as const;
 
 const archivistSchema = z
@@ -70,6 +77,7 @@ export const userConfigSchema = z.object({
   activity: z.enum(['auto', 'git', 'mtime']).default('auto'),
   semanticSearch: mcpSearchSchema.optional(),
   archivist: archivistSchema.optional(),
+  projects: projectsSchema.default({}),
 });
 
 export type UserConfig = z.infer<typeof userConfigSchema>;

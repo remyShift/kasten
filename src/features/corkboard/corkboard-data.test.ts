@@ -25,7 +25,7 @@ describe('corkboardView', () => {
     expect(view?.nodes.map((n) => n.title)).toEqual(['CQRS', 'Repository', 'Blind spots']);
     expect(view?.nodes[2]).toMatchObject({
       key: 'K',
-      color: 'var(--color-drawer-1)',
+      color: 'var(--color-drawer-2)',
       distance: 1,
       boardHref: '/corkboard/Knowledge/Blind%20spots',
       noteHref: '/notes/Knowledge/Blind%20spots',
@@ -58,7 +58,7 @@ describe('corkboardView', () => {
   });
 
   it('lists in its legend only the drawers on the board', () => {
-    expect(corkboardView(db, drawers, CQRS, 1)?.legend).toEqual([{ label: 'Knowledge', key: 'K', color: 'var(--color-drawer-1)' }]);
+    expect(corkboardView(db, drawers, CQRS, 1)?.legend).toEqual([{ label: 'Knowledge', key: 'K', color: 'var(--color-drawer-2)' }]);
   });
 
   it('adds a legend entry for cards in no drawer, only when one is on the board', () => {

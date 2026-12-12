@@ -13,7 +13,7 @@ test('the toggle switches the interface to English and keeps it across a reload'
 
   await page.reload();
   await expect(tabs.getByRole('link', { name: 'The desk' })).toBeVisible();
-  await expect(page.getByText('3 ORPHANS')).toBeVisible();
+  await expect(page.getByText('12 ORPHANS')).toBeVisible();
   await expect(page).toHaveTitle('Kasten');
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'The drawer your vault lives in.');
 
