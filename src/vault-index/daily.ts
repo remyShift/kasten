@@ -83,3 +83,9 @@ function inFoldersOfDate(path: string, date: Date, settings: DailySettings): boo
 function nameFormatOf(settings: DailySettings): string {
   return settings.pathFormat.split('/').pop() ?? settings.pathFormat;
 }
+
+/** Today's daily note among these paths, as findDailyNotes recognises it, or null. */
+export function findTodaysDaily(paths: string[], settings: DailySettings, today = new Date()): string | null {
+  const day = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  return findDailyNotes(paths, settings, today).find((d) => day(d.date) === day(today))?.path ?? null;
+}
