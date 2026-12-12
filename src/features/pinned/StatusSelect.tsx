@@ -66,9 +66,11 @@ function useStatusChange({ path, status, rawStatus }: TaskStatus) {
   const [saving, setSaving] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   if (!same(seen, rawStatus)) {
-    // The page brought newer data (a refresh): it wins over what the select last heard.
+    // The page brought newer data (a refresh): it wins over what the select last heard, and a
+    // notice about an older status no longer applies.
     setSeen(rawStatus);
     setKnown({ raw: rawStatus, shown: status });
+    setProblem(null);
   }
 
   async function change(next: string) {
@@ -84,10 +86,11 @@ function useStatusChange({ path, status, rawStatus }: TaskStatus) {
       setKnown(previous);
       return setProblem(response?.status === HTTP_NOT_FOUND ? { kind: 'gone' } : { kind: 'failed' });
     }
+    // No refresh: the answer already says what the disk holds, and a refresh could move the task
+    // (out of the follow-ups, to another day) and its notice with it, as if the change had worked.
     const { properties } = (await response.json()) as { properties: Properties };
     setKnown({ raw: properties.status ?? null, shown: statusText(properties.status) });
     setProblem({ kind: 'conflict', status: statusText(properties.status) });
-    router.refresh();
   }
 
   return { known, saving, problem, change };

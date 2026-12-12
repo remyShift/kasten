@@ -1,6 +1,7 @@
 import { formatDate } from '@/shared/dates';
 import type { PropertyValue } from '@/vault-index/frontmatter';
 import type { Task } from '@/vault-index/projects';
+import { compareText } from './text-order';
 
 /**
  * A pinned project's tasks seen day by day, from their `history` (ADR 0010, 0012). A status
@@ -44,23 +45,6 @@ export interface FollowUp<T extends DatedTask = DatedTask> {
 const MS_PER_DAY = 86_400_000;
 const ENTRY = /^(\d{4})-(\d{2})-(\d{2})\s+(\S.*)$/;
 
-export function localDay(date: Date): string {
-  return formatDate(date, 'YYYY-MM-DD');
-}
-
-/** Whole days from one day to a later one; days are calendar days, so a change of hour does not count. */
-export function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY);
-}
-
-/** The dated entries of a task's history, `2026-12-12 Applied` as the app writes them; anything else is skipped. */
-export function historyEntries(task: Pick<Task, 'properties'>): HistoryEntry[] {
-  return asList(task.properties.history).flatMap((item) => {
-    const entry = typeof item === 'string' ? parseEntry(item.trim()) : null;
-    return entry ? [entry] : [];
-  });
-}
-
 /** Tasks grouped by the day they arrived: their first history entry, else the day their note was modified. */
 export function arrivalsByDay<T extends DatedTask>(tasks: T[]): { day: string; tasks: ArrivedTask<T>[] }[] {
   const arrived = tasks.map((task): ArrivedTask<T> => {
@@ -78,7 +62,7 @@ export function historyByDay(tasks: DatedTask[]): { day: string; entries: Status
   return groupByDay(tasks.flatMap(statusChanges), (change) => change.day).map(({ day, items }) => ({
     day,
     entries: items
-      .toSorted((left, right) => byTitle(left, right) || left.path.localeCompare(right.path) || left.order - right.order)
+      .toSorted((left, right) => byTitle(left, right) || compareText(left.path, right.path) || left.order - right.order)
       .map(({ path, title, status, dated }) => ({ path, title, status, dated })),
   }));
 }
@@ -102,6 +86,44 @@ export function followUpsDue<T extends DatedTask>(tasks: T[], rules: Record<stri
     .toSorted((left, right) => right.days - left.days || byTitle(left.task, right.task));
 }
 
+/** A task's dated changes, and one dated by its note's last change when its status is not its last entry. */
+function statusChanges(task: DatedTask) {
+  const entries = historyEntries(task);
+  const { path, title } = task;
+  const changes = entries.map((entry, order) => ({ day: entry.day, order, path, title, status: entry.status, dated: true }));
+  if (entries.at(-1)?.status === task.status) return changes;
+  return [...changes, { day: task.modified, order: entries.length, path, title, status: task.status, dated: false }];
+}
+
+/** The dated entries of a task's history, `2026-12-12 Applied` as the app writes them; anything else is skipped. */
+export function historyEntries(task: Pick<Task, 'properties'>): HistoryEntry[] {
+  return asList(task.properties.history).flatMap((item) => {
+    const entry = typeof item === 'string' ? parseEntry(item.trim()) : null;
+    return entry ? [entry] : [];
+  });
+}
+
+/** Whole days from one day to a later one; days are calendar days, so a change of hour does not count. */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY);
+}
+
+export function localDay(date: Date): string {
+  return formatDate(date, 'YYYY-MM-DD');
+}
+
+/** Items grouped under their day, newest day first, each group in the items' order. */
+function groupByDay<T>(items: T[], dayOf: (item: T) => string): { day: string; items: T[] }[] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const day = dayOf(item);
+    const group = groups.get(day) ?? [];
+    group.push(item);
+    groups.set(day, group);
+  }
+  return [...groups].toSorted(([left], [right]) => (left < right ? 1 : -1)).map(([day, group]) => ({ day, items: group }));
+}
+
 function asList(value: PropertyValue | undefined): PropertyValue[] {
   if (value === undefined) return [];
   return Array.isArray(value) ? value : [value];
@@ -117,27 +139,6 @@ function parseEntry(text: string): HistoryEntry | null {
   return { day: `${year}-${month}-${day}`, status: status.trim() };
 }
 
-/** A task's dated changes, and one dated by its note's last change when its status is not its last entry. */
-function statusChanges(task: DatedTask) {
-  const entries = historyEntries(task);
-  const { path, title } = task;
-  const changes = entries.map((entry, order) => ({ day: entry.day, order, path, title, status: entry.status, dated: true }));
-  if (entries.at(-1)?.status === task.status) return changes;
-  return [...changes, { day: task.modified, order: entries.length, path, title, status: task.status, dated: false }];
-}
-
-/** Items grouped under their day, newest day first, each group in the items' order. */
-function groupByDay<T>(items: T[], dayOf: (item: T) => string): { day: string; items: T[] }[] {
-  const groups = new Map<string, T[]>();
-  for (const item of items) {
-    const day = dayOf(item);
-    const group = groups.get(day) ?? [];
-    group.push(item);
-    groups.set(day, group);
-  }
-  return [...groups].toSorted(([left], [right]) => (left < right ? 1 : -1)).map(([day, group]) => ({ day, items: group }));
-}
-
 function byTitle(left: { title: string }, right: { title: string }): number {
-  return left.title.localeCompare(right.title, undefined, { sensitivity: 'base' });
+  return compareText(left.title, right.title);
 }

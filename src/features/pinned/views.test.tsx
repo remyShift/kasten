@@ -38,9 +38,9 @@ describe('HistoryView', () => {
     expect(within(days[1]).getByRole('link', { name: 'Acme' }).getAttribute('href')).toBe('/notes/Jobs/Acme');
   });
 
-  it('says when nothing has been dated yet', () => {
-    render(<HistoryView tasks={[]} today="2026-12-12" messages={en} />);
-    expect(screen.getByText('No dated status yet.')).toBeTruthy();
+  it('dates a task without any history by its note, so every task shows on some day', () => {
+    render(<HistoryView tasks={[task('Hooli', { status: 'Found' }, '2026-12-05')]} today="2026-12-12" messages={en} />);
+    expect(screen.getByRole('region', { name: 'Saturday, December 5' }).textContent).toMatch(/^Saturday, December 5Found: Hooli/);
   });
 });
 

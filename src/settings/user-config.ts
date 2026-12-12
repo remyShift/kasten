@@ -48,7 +48,7 @@ const projectsSchema = z.object({
   /** Vault folder whose subfolders are projects; found by name (projects, projets) when not set. */
   folder: z.string().min(1).optional(),
   /** Columns of every project board, unless a project note names its own. */
-  columns: z.array(z.string().min(1)).min(1).optional(),
+  columns: z.array(z.string().trim().min(1)).min(1).optional(),
   /** Vault path of the template every new task starts from, unless a project note names its own. */
   template: z.string().min(1).optional(),
   /** Names of the date properties that place a task on the timeline. */
