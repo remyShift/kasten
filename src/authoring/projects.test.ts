@@ -227,6 +227,35 @@ describe('creating a task', () => {
     );
   });
 
+  it("completes the project's template with the projects' one, the project keeping its values and body (ADR 0014)", async () => {
+    tempVault(
+      { 'Models/Base.md': '---\nstatus:\ncompany: Initech\nstart:\ndue:\ntags:\n  - task\n---\n## Notes\n' },
+      vault,
+    );
+    settings.projects.template = 'Models/Base';
+    const path = await createTask(settings, site({ template: '[[Models/Offer]]' }), {
+      title: 'Acme: frontend',
+      status: 'Found',
+      createdAt: now,
+    });
+    expect(read(path)).toBe(
+      '---\nstatus: Found\ncompany: Initech\nreceived: "12-12-2026"\nstart:\ndue:\ntags:\n  - task\nhistory:\n  - 2026-12-12 Found\n---\n# Acme frontend\n',
+    );
+  });
+
+  it("refuses the projects' template when its properties cannot be read, though the project's own can", async () => {
+    tempVault({ 'Models/Broken.md': '---\ntitle: Offer: frontend\n---\n' }, vault);
+    settings.projects.template = 'Models/Broken';
+    const refused = await createTask(settings, site({ template: '[[Models/Offer]]' }), {
+      title: 'X',
+      status: 'To do',
+      createdAt: now,
+    }).catch((error) => error);
+    expect(refused).toBeInstanceOf(UnreadablePropertiesError);
+    expect((refused as Error).message).toContain('Models/Broken.md');
+    expect(existsSync(join(vault, 'Projects/Site/Tasks/X.md'))).toBe(false);
+  });
+
   it('starts from a template saved with a byte order mark as from any other', async () => {
     tempVault({ 'Models/Bom.md': '\uFEFF---\nstatus:\ncompany: Acme\n---\n# {{title}}\n' }, vault);
     const path = await createTask(settings, site({ template: '[[Models/Bom]]' }), {

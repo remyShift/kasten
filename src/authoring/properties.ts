@@ -215,6 +215,14 @@ export function setProperties(raw: string, changes: PropertyChanges): string {
   return rebuild(fm, inner);
 }
 
+/** The note with a property of this name and no value added at the end of its frontmatter, unless it has one. */
+export function withEmptyProperty(raw: string, key: string): string {
+  const fm = frontmatterOf(raw);
+  if (fm.inner === null) return join(asLines(['---', `${key}:`, '---'], fm.eol)) + raw;
+  if (locate(fm.inner, key)) return raw;
+  return rebuild(fm, [...fm.inner, { text: `${key}:`, eol: fm.eol }]);
+}
+
 /** The note with an item added at the end of a list property, the items already there left as written. */
 export function appendListItem(raw: string, key: string, item: PropertyValue): string {
   const fm = frontmatterOf(raw);

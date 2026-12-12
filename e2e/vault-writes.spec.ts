@@ -369,8 +369,10 @@ test("a task's properties are edited, added and removed from its panel", async (
   await page.goto('/projects/Website');
   await page.getByRole('link', { name: 'Détails de Design the homepage' }).click();
   const dialog = page.getByRole('complementary', { name: 'Tâche Design the homepage' });
+  await dialog.getByRole('button', { name: 'Déplier les propriétés' }).click();
   await dialog.getByLabel('priority', { exact: true }).fill('urgent');
   await dialog.getByRole('button', { name: 'Retirer owner' }).click();
+  await dialog.getByRole('button', { name: 'Ajouter une propriété' }).click();
   const fresh = dialog.getByRole('group', { name: 'NOUVELLE PROPRIÉTÉ' });
   await fresh.getByLabel('Nom').fill('budget');
   await fresh.getByLabel('Type').selectOption('number');
@@ -397,6 +399,7 @@ test("a task's content is edited in its panel and saved with its properties in o
   await editor.click();
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.type('DNS checked.');
+  await panel.getByRole('button', { name: 'Déplier les propriétés' }).click();
   await panel.getByLabel('priority', { exact: true }).fill('high');
   await andRefresh(page, () => page.keyboard.press('ControlOrMeta+s'));
   await expect(panel).toContainText('DNS checked.');
@@ -567,4 +570,36 @@ test('a vault without any daily note invites to start the first one, which the c
   const path = decodeURIComponent(new URL(page.url()).pathname.replace(/^\/notes\//, ''));
   const name = path.split('/').at(-1)!;
   expect(readFileSync(`${VAULT}/${path}.md`, 'utf8')).toBe(`# ${name}\n`);
+});
+
+test('a task is deleted from its panel where Obsidian sends deleted notes, never one with sub-tasks left (ADR 0019)', async ({
+  page,
+}) => {
+  // The vault's own trash, read at the moment of deleting: the machine's trash is left alone.
+  const app = `${VAULT}/.obsidian/app.json`;
+  writeFileSync(app, JSON.stringify({ ...JSON.parse(readFileSync(app, 'utf8')), trashOption: 'local' }));
+
+  await page.goto('/projects/Website?peek=Projects%2FWebsite%2FDesign%20the%20homepage.md');
+  const parent = page.getByRole('complementary', { name: 'Tâche Design the homepage' });
+  page.once('dialog', (dialog) => void dialog.accept());
+  await parent.getByRole('button', { name: 'Supprimer la tâche' }).click();
+  await expect(parent.getByRole('alert')).toHaveText(
+    "Cette tâche a encore des sous-tâches : supprime-les ou rattache-les ailleurs d'abord.",
+  );
+  expect(existsSync(`${VAULT}/Projects/Website/Design the homepage.md`)).toBe(true);
+
+  await page.goto('/projects/Website?peek=Projects%2FWebsite%2FDraft%20the%20copy.md');
+  const panel = page.getByRole('complementary', { name: 'Tâche Draft the copy' });
+  const asked = new Promise<string>((resolve) =>
+    page.once('dialog', (dialog) => {
+      resolve(dialog.message());
+      void dialog.accept();
+    }),
+  );
+  await panel.getByRole('button', { name: 'Supprimer la tâche' }).click();
+  expect(await asked).toBe("Envoyer « Draft the copy » dans la corbeille du vault (.trash) ? Tu pourras l'y repêcher.");
+  await expect(page).toHaveURL('/projects/Website');
+  await expect(page.getByRole('article', { name: 'Draft the copy' })).toHaveCount(0);
+  expect(existsSync(`${VAULT}/Projects/Website/Draft the copy.md`)).toBe(false);
+  expect(existsSync(`${VAULT}/.trash/Draft the copy.md`)).toBe(true);
 });

@@ -1,7 +1,8 @@
 import type Database from 'better-sqlite3';
 import { editableBody, type EditableBody } from '@/authoring/properties';
-import { NoteEncodingError, NoteNotFoundError, readForEdit } from '@/authoring/writer';
+import { NoteEncodingError, NoteNotFoundError, readForEdit, type TrashOption } from '@/authoring/writer';
 import { wikilinksToMarkdown } from '@/features/note/wikilink-markdown';
+import { readTrashOption } from '@/settings/obsidian-settings';
 import type { VaultSettings } from '@/settings/settings';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import type { ProjectNote } from '@/vault-index/projects';
@@ -15,9 +16,15 @@ interface PeekBody {
   markdown: string | null;
 }
 
+/** What deleting a task needs (ADR 0019): the note's version as read, and where Obsidian sends a deleted note. */
+export interface TaskDeletion {
+  version: string;
+  trash: TrashOption;
+}
+
 /** What a board's panel shows: one of its tasks, or another note of its project. */
 export type PeekView =
-  | ({ kind: 'task'; card: CardView } & PeekBody)
+  | ({ kind: 'task'; card: CardView; deletion: TaskDeletion | null } & PeekBody)
   | ({ kind: 'note'; note: ProjectNote; projectNote: boolean } & PeekBody);
 
 /** What the index holds that the panel needs. */
@@ -30,17 +37,24 @@ interface PeekIndex {
 /** The task or note of this project a board's panel shows, or null when the path is neither. */
 export async function peekView(index: PeekIndex, board: BoardView, path: string): Promise<PeekView | null> {
   const card = board.columns.flatMap((column) => column.cards).find((candidate) => candidate.path === path);
-  const note = board.notes.find((candidate) => candidate.path === path);
-  if (!card && !note) return null;
-  const body = await readBody(index.settings.vaultDir, path);
+  const other = board.notes.find((candidate) => candidate.path === path);
+  if (!card && !other) return null;
+  const note = await readNote(index.settings.vaultDir, path);
+  const body = note ? editableBody(note.body) : null;
   const read = { body, markdown: body ? linkedMarkdown(index, path, body.body) : null };
-  if (card) return { kind: 'task', card, ...read };
-  return { kind: 'note', note: note!, projectNote: path === `${board.folder}/${board.name}.md`, ...read };
+  if (card) return { kind: 'task', card, ...read, deletion: note && (await deletionOf(index.settings, note.version)) };
+  return { kind: 'note', note: other!, projectNote: path === `${board.folder}/${board.name}.md`, ...read };
 }
 
-async function readBody(vaultDir: string, path: string): Promise<EditableBody | null> {
+/** A task is deleted only from the version the panel shows: one not read as text offers no deletion. */
+async function deletionOf(settings: VaultSettings, version: string): Promise<TaskDeletion> {
+  return { version, trash: await readTrashOption(settings.vaultDir) };
+}
+
+/** The note as read for the editor, with its version; null when it is not text or is gone. */
+async function readNote(vaultDir: string, path: string): Promise<{ body: string; version: string } | null> {
   try {
-    return editableBody((await readForEdit(vaultDir, path)).body);
+    return await readForEdit(vaultDir, path);
   } catch (error) {
     // Not UTF-8 text, or gone since the board was read: the panel shows the properties alone.
     if (error instanceof NoteEncodingError || error instanceof NoteNotFoundError) return null;

@@ -117,7 +117,9 @@ function usePropertyForm(initial: Properties) {
     setStatus(statusOf(properties));
   }
   const changed = 'invalid' in outcome || outcome.changes !== null;
-  return { seen, status, setStatus, fields, setFields, outcome, changed, show };
+  /** A field typed in, added or removed: the status, shown apart, does not count. */
+  const fieldsChanged = JSON.stringify(fields) !== JSON.stringify(fieldsOf(seen));
+  return { seen, status, setStatus, fields, setFields, outcome, changed, fieldsChanged, show };
 }
 
 /**

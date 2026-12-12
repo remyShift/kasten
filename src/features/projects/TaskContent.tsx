@@ -41,13 +41,15 @@ export function TaskContent({ body, content, saving, onContent, children }: Task
   return (
     <ContentSection>
       {content.disk && <ContentConflict text={content.text} onReload={() => onContent(editingFrom(content.disk!))} />}
-      <MarkdownEditor
-        value={content.text}
-        label={copy.contentLabel}
-        lineSeparator={lineSeparatorOf(content.base)}
-        readOnly={saving}
-        onChange={(text) => onContent((current) => (current.mode === 'editing' ? { ...current, text } : current))}
-      />
+      <RuledSheet editing>
+        <MarkdownEditor
+          value={content.text}
+          label={copy.contentLabel}
+          lineSeparator={lineSeparatorOf(content.base)}
+          readOnly={saving}
+          onChange={(text) => onContent((current) => (current.mode === 'editing' ? { ...current, text } : current))}
+        />
+      </RuledSheet>
     </ContentSection>
   );
 }
@@ -68,7 +70,9 @@ function RenderedContent({
       <button type="button" className="btn btn-sm self-start" onClick={onEdit}>
         {copy.editContent}
       </button>
-      {body.body.trim() === '' ? <p className="text-13 text-muted">{copy.emptyContent}</p> : children}
+      <RuledSheet editing={false}>
+        {body.body.trim() === '' ? <p className="leading-rule text-muted">{copy.emptyContent}</p> : children}
+      </RuledSheet>
     </ContentSection>
   );
 }
@@ -81,6 +85,19 @@ export const editingFrom = ({ body, version }: EditableBody): Content => ({
   version,
   disk: null,
 });
+
+/**
+ * The body on ruled paper with its margin, as on the note's own page: a task is a note in its own right.
+ * The lines start 14px down; the top padding puts the first line of text on them (CodeMirror adds 4px).
+ */
+function RuledSheet({ editing, children }: { editing: boolean; children: React.ReactNode }) {
+  return <div className={editing ? EDITING_SHEET : READING_SHEET}>{children}</div>;
+}
+
+const READING_SHEET =
+  'ruled margin-rule relative -mx-6 min-h-48 bg-position-[0_14px] pt-3.5 pr-6 pb-8 pl-14 [--margin-rule:40px]';
+const EDITING_SHEET =
+  'ruled margin-rule relative -mx-6 min-h-48 bg-position-[0_14px] pt-2.5 pr-6 pb-8 pl-14 [--margin-rule:40px]';
 
 function ContentSection({ children }: { children: React.ReactNode }) {
   const copy = useMessages().projects;

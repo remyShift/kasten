@@ -20,7 +20,7 @@ test('the projects tab lists each project, and a board shows its tasks by status
   const board = page.getByRole('group', { name: 'Tableau du projet Website' });
   await expect(board.getByRole('region')).toHaveText([/^To do/, /^In progress/, /^Done/]);
   const draft = board.getByRole('region', { name: 'To do, 1 carte' }).getByRole('article', { name: 'Draft the copy' });
-  await expect(draft).toContainText('↳ sous-tâche de Design the homepage');
+  await expect(draft).toContainText('↳ /Design the homepage');
   await expect(board.getByRole('article', { name: 'Design the homepage' })).toContainText('0/1 sous-tâches faites');
   await expect(board.getByRole('article', { name: 'Launch' })).toContainText('low');
   await expect(board.getByText('Hosting notes')).toHaveCount(0);
@@ -60,6 +60,7 @@ test('a task opens in a panel beside its board, with its properties, its status,
 test('leaving a panel with changes not saved asks first, and stays when the answer is no', async ({ page }) => {
   await page.goto('/projects/Website?peek=Projects%2FWebsite%2FDesign%20the%20homepage.md');
   const panel = page.getByRole('complementary', { name: 'Tâche Design the homepage' });
+  await panel.getByRole('button', { name: 'Déplier les propriétés' }).click();
   await panel.getByLabel('priority', { exact: true }).fill('urgent');
 
   page.once('dialog', (dialog) => void dialog.dismiss());
@@ -114,7 +115,8 @@ test('the timeline places dated tasks by their start and due dates, opens one in
   await expect(launch).toHaveAttribute('aria-current', 'true');
 
   await page.goto('/projects/Job%20search/timeline');
-  await expect(page.getByText('Aucune tâche datée. Donne-leur une propriété start ou due (AAAA-MM-JJ).')).toBeVisible();
+  await expect(page.getByText('Rien sur la frise pour l’instant.')).toBeVisible();
+  await expect(page.getByRole('listitem').and(page.locator('[aria-current="date"]'))).toHaveText('12');
   await page.getByText('Sans date (3)').click();
   await expect(page.getByRole('link', { name: /Acme - Frontend developer/ })).toBeVisible();
 });

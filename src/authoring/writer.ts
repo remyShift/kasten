@@ -12,14 +12,16 @@ import {
   unlink,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, join, relative, sep } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
+import toSystemTrash from 'trash';
 import { isInsideVault, vaultSegments } from '@/shared/vault-path';
 
 /**
  * The single writer of the vault (ADR 0002). It never writes outside the vault or into a hidden
  * folder, a note appears whole or not at all, a new note never overwrites another one, and an
  * edit never replaces a change made elsewhere since the note was read (ADR 0007). Besides notes,
- * it only creates Obsidian Bases files, on the same terms (ADR 0013).
+ * it only creates Obsidian Bases files, on the same terms (ADR 0013). It deletes a note the way
+ * Obsidian would, into its `.trash` folder at most (ADR 0019).
  */
 
 export class InvalidNotePathError extends Error {
@@ -297,4 +299,63 @@ export async function updateNote(
     }
     return { version: contentVersion(bytes) };
   });
+}
+
+/** Where Obsidian sends a deleted note, as its "Deleted files" setting says (ADR 0019). */
+export type TrashOption = 'system' | 'local' | 'none';
+
+/** The vault folder Obsidian keeps its own trash in. */
+const VAULT_TRASH = '.trash';
+
+/**
+ * Deletes a note, only if it is still at the version it was read at; otherwise throws a
+ * NoteConflictError with what the disk holds now (ADR 0019). It shares the note's lock with edits.
+ */
+export async function deleteNote(
+  vaultDir: string,
+  { path: relativePath, version }: { path: string; version: string },
+  trashOption: TrashOption,
+): Promise<void> {
+  const file = await locateNote(vaultDir, relativePath);
+  return withLock(`update:${noteLockKey(file)}`, async () => {
+    const current = await readCurrent(file, relativePath);
+    if (current.version !== version) throw new NoteConflictError(relativePath, editable(current));
+    if (trashOption === 'system') return toSystemTrash([file], { glob: false });
+    if (trashOption === 'local') return moveToVaultTrash(vaultDir, file);
+    return unlink(file);
+  });
+}
+
+/** Moves a note into the vault's `.trash` under its own name, numbered when the name is taken there. */
+async function moveToVaultTrash(vaultDir: string, file: string): Promise<void> {
+  const trash = join(vaultDir, VAULT_TRASH);
+  await mkdir(trash).catch((error) => (errorCode(error) === 'EEXIST' ? undefined : Promise.reject(error)));
+  const name = basename(file, '.md');
+  for (let number = 0; ; number++) {
+    const placed = await placeInTrash(file, join(trash, number === 0 ? `${name}.md` : `${name} ${number}.md`));
+    if (placed === 'taken') continue;
+    if (placed === 'linked') await unlink(file);
+    return;
+  }
+}
+
+/**
+ * Puts the note at a name in the trash without replacing a file there: a hard link, which fails when
+ * the name is taken (unlike a rename), then the note's own name goes. Without hard links, a rename to
+ * a name checked free just before.
+ */
+async function placeInTrash(file: string, target: string): Promise<'linked' | 'moved' | 'taken'> {
+  try {
+    await link(file, target);
+    return 'linked';
+  } catch (error) {
+    if (errorCode(error) === 'EEXIST') return 'taken';
+    const taken = await lstat(target).then(
+      () => true,
+      () => false,
+    );
+    if (taken) return 'taken';
+    await rename(file, target);
+    return 'moved';
+  }
 }

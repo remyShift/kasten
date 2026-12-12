@@ -273,7 +273,8 @@ export const fr = {
     boardLabel: (name: string) => `Tableau du projet ${name}`,
     columnLabel: (name: string, count: number) => `${name}, ${count} carte${count > 1 ? 's' : ''}`,
     emptyColumn: 'Rien ici. Glisse une carte.',
-    subtaskOf: (title: string) => `↳ sous-tâche de ${title}`,
+    subtaskOf: (title: string) => `↳ /${title}`,
+    subtaskOfSpoken: (title: string) => `sous-tâche de ${title}`,
     subtasks: (done: number, total: number) => `${done}/${total} sous-tâches faites`,
     details: (title: string) => `Détails de ${title}`,
     addTask: '+ tâche',
@@ -314,9 +315,14 @@ export const fr = {
     status: 'Statut',
     history: 'HISTORIQUE',
     properties: 'PROPRIÉTÉS',
+    propertiesCount: (count: number) => `PROPRIÉTÉS · ${count}`,
     noProperties: 'Aucune autre propriété. Ajoutes-en une.',
     removeProperty: (key: string) => `Retirer ${key}`,
     newProperty: 'NOUVELLE PROPRIÉTÉ',
+    showProperties: 'Déplier les propriétés',
+    hideProperties: 'Replier les propriétés',
+    showNewProperty: 'Ajouter une propriété',
+    hideNewProperty: "Ranger l'ajout de propriété",
     propertyName: 'Nom',
     propertyKind: 'Type',
     kinds: { text: 'Texte', number: 'Nombre', date: 'Date', checkbox: 'Case à cocher', list: 'Liste' } as Record<
@@ -337,6 +343,18 @@ export const fr = {
     openNote: 'Ouvrir la fiche →',
     addSubtask: '+ sous-tâche',
     subtaskTitle: 'Titre de la sous-tâche',
+    deleteTask: 'Supprimer la tâche',
+    deleting: 'Suppression…',
+    deleteConfirm: {
+      system: (title: string) => `Envoyer « ${title} » à la corbeille ? Tu pourras l'y repêcher.`,
+      local: (title: string) => `Envoyer « ${title} » dans la corbeille du vault (.trash) ? Tu pourras l'y repêcher.`,
+      none: (title: string) =>
+        `Supprimer « ${title} » pour de bon ? Obsidian est réglé pour ne rien garder : pas de retour en arrière.`,
+    },
+    deleteHasSubtasks: "Cette tâche a encore des sous-tâches : supprime-les ou rattache-les ailleurs d'abord.",
+    deleteConflict:
+      "Cette tâche a changé dans Obsidian entre-temps. Rien n'a été supprimé : relis-la, puis recommence.",
+    deleteFailed: "La suppression n'a pas marché. La tâche est toujours là.",
     close: 'Fermer',
     editColumns: 'Colonnes',
     columnsDialog: 'Colonnes du tableau',
@@ -365,8 +383,9 @@ export const fr = {
     farOffCount: (count: number) => `Hors de la frise (${count})`,
     timelineDays: 'Jours de la frise',
     timelineLabel: (name: string) => `Frise du projet ${name}`,
-    noDates: (start: string, end: string) =>
-      `Aucune tâche datée. Donne-leur une propriété ${start} ou ${end} (AAAA-MM-JJ).`,
+    emptyTimeline: 'Rien sur la frise pour l’instant.',
+    emptyTimelineHint: (start: string, end: string) =>
+      `Une tâche s'y place dès qu'elle a une propriété ${start} ou ${end} (AAAA-MM-JJ). Mets-les dans le modèle du projet, et chaque nouvelle tâche arrive avec.`,
     bar: (title: string, from: string, to: string) =>
       from === to ? `${title}, le ${from}` : `${title}, du ${from} au ${to}`,
   },

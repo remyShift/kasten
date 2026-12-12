@@ -3,8 +3,12 @@
 import { useRef } from 'react';
 import type { EditableBody } from '@/authoring/properties';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { DeleteTask } from './DeleteTask';
+import { Foldable } from './Foldable';
 import { NewTaskForm } from './NewTaskForm';
+import { ParentLabel } from './ParentLabel';
 import { usePanelForm } from './panel-form';
+import type { TaskDeletion } from './peek-data';
 import { PeekPanel, SaveActions } from './PeekPanel';
 import type { CardView } from './projects-data';
 import { TaskContent } from './TaskContent';
@@ -12,13 +16,15 @@ import { NewPropertyFieldset, PropertyFields, StatusField } from './task-propert
 
 /**
  * A task beside its board (ADR 0015): its status, its properties to edit, add or remove, its body to
- * read or edit, its history and a new sub-task. One save writes the properties and the body together.
+ * read or edit, its history, a new sub-task and its deletion (ADR 0019). One save writes the properties
+ * and the body together.
  */
 export function TaskPeek({
   project,
   card,
   columns,
   body,
+  deletion,
   closeHref,
   children,
 }: {
@@ -26,6 +32,8 @@ export function TaskPeek({
   card: CardView;
   columns: string[];
   body: EditableBody | null;
+  /** What deleting the task needs, null when the note could not be read as text. */
+  deletion: TaskDeletion | null;
   closeHref: string;
   /** The body rendered on the server. */
   children: React.ReactNode;
@@ -35,7 +43,7 @@ export function TaskPeek({
   const heading = {
     title: card.title,
     href: card.href,
-    eyebrow: card.parent ? copy.subtaskOf(card.parent.title) : null,
+    eyebrow: card.parent ? <ParentLabel title={card.parent.title} /> : null,
   };
   return (
     <PeekPanel panel={panel} label={copy.taskPanel(card.title)} heading={heading} closeHref={closeHref}>
@@ -49,6 +57,7 @@ export function TaskPeek({
         openLabel={copy.addSubtask}
         fieldLabel={copy.subtaskTitle}
       />
+      {deletion && <DeleteTask path={card.path} title={card.title} deletion={deletion} closeHref={closeHref} />}
     </PeekPanel>
   );
 }
@@ -75,11 +84,19 @@ function TaskForm({ panel, card, columns, body, closeHref, children }: TaskFormP
       }}
     >
       <StatusField status={form.status} columns={columns} onChange={form.setStatus} />
-      <PropertyFields fields={form.fields} onChange={form.setFields} />
-      <NewPropertyFieldset
-        taken={form.fields.map((field) => field.key)}
-        onAdd={(field) => form.setFields([...form.fields, field])}
-      />
+      <Foldable
+        title={copy.propertiesCount(form.fields.length)}
+        labels={{ unfold: copy.showProperties, fold: copy.hideProperties }}
+        pinned={form.fieldsChanged}
+      >
+        <PropertyFields fields={form.fields} onChange={form.setFields} />
+      </Foldable>
+      <Foldable title={copy.newProperty} labels={{ unfold: copy.showNewProperty, fold: copy.hideNewProperty }}>
+        <NewPropertyFieldset
+          taken={form.fields.map((field) => field.key)}
+          onAdd={(field) => form.setFields([...form.fields, field])}
+        />
+      </Foldable>
       <TaskContent
         body={body}
         content={form.content}

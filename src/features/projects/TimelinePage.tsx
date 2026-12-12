@@ -71,10 +71,10 @@ function Timeline({
 }) {
   const view = timelineView(board.tasks, dates, timelineToday());
   const peekHref = (path: string) => `${place.here}?peek=${encodeURIComponent(path)}`;
+  // Tasks dated only beyond the timeline's reach are listed apart: the timeline is not empty, only far.
+  const noDatedTask = view.rows.length === 0 && view.farOff.length === 0;
   return (
     <div className="min-w-0">
-      {/* No day at all: no task has a date. Tasks dated only beyond the timeline's reach still give it days. */}
-      {view.days === 0 && <p className="text-15 text-muted">{messages.projects.noDates(dates.start, dates.end)}</p>}
       <TimelineChart
         label={messages.projects.timelineLabel(board.name)}
         view={chartView(view, messages)}
@@ -82,6 +82,7 @@ function Timeline({
         unscheduled={view.unscheduled.map((task): ListedTask => ({ ...task, href: peekHref(task.path) }))}
         farOff={view.farOff.map((task): ListedTask => ({ ...task, href: peekHref(task.path) }))}
         opened={place.opened}
+        empty={noDatedTask ? messages.projects.emptyTimelineHint(dates.start, dates.end) : null}
       />
     </div>
   );

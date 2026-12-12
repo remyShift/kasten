@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bodyVersion } from '@/authoring/properties';
+import { contentVersion } from '@/authoring/writer';
 import { indexVault } from '@/testing/temp-vault';
 import { peekView } from './peek-data';
 import { boardView } from './projects-data';
@@ -26,6 +27,14 @@ describe('the task panel', () => {
     expect(view.body).toEqual({ body, version: bodyVersion(body) });
     expect(view.markdown).toContain('</notes/Projects/Site/Docs>');
     expect(view.markdown).toContain('#missing');
+  });
+
+  it("gives what deleting the task needs: the note's version as read, and where Obsidian sends a deleted note", async () => {
+    const view = (await peek('Projects/Site/Ship.md'))!;
+    expect(view.kind === 'task' && view.deletion).toEqual({
+      version: contentVersion(files['Projects/Site/Ship.md']),
+      trash: 'system',
+    });
   });
 
   it('opens a note of the project that is not a task, and says whether it is the project note', async () => {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
@@ -39,7 +39,7 @@ const thirtyDays: ChartView = {
 
 function chart(
   bars: ChartBar[],
-  extra: { opened?: string; unscheduled?: number; farOff?: number; view?: ChartView } = {},
+  extra: { opened?: string; unscheduled?: number; farOff?: number; view?: ChartView; empty?: string | null } = {},
 ) {
   return (
     <TimelineChart
@@ -59,13 +59,14 @@ function chart(
         href: `/projects/Site/timeline?peek=F${index}`,
       }))}
       opened={extra.opened ?? null}
+      empty={extra.empty ?? null}
     />
   );
 }
 
 function show(
   bars: ChartBar[],
-  extra: { opened?: string; unscheduled?: number; farOff?: number; view?: ChartView } = {},
+  extra: { opened?: string; unscheduled?: number; farOff?: number; view?: ChartView; empty?: string | null } = {},
 ) {
   render(chart(bars, extra));
   return screen.getByRole('region', { name: 'Frise du projet Site' });
@@ -152,11 +153,41 @@ describe('TimelineChart', () => {
     expect(scrollTo).toHaveBeenCalledTimes(2);
   });
 
-  it('offers no scale and no way to today when no task has a date, only the undated tasks', () => {
-    const chart = show([], { view: { days: 0, today: null, months: [], axis: [] }, unscheduled: 2 });
-    expect(within(chart).queryByRole('group', { name: fr.projects.scaleLabel })).toBeNull();
-    expect(within(chart).queryByRole('button', { name: fr.projects.todayButton })).toBeNull();
+  it('keeps its days, today and scales without a dated task, and says how a task gets on it', () => {
+    const chart = show([], { unscheduled: 2, empty: 'Give a task a start.' });
+    expect(within(chart).getByRole('group', { name: fr.projects.scaleLabel })).toBeTruthy();
+    expect(within(chart).getByRole('listitem', { current: 'date' }).textContent).toBe('11');
+    expect(within(chart).getByText(fr.projects.emptyTimeline)).toBeTruthy();
+    expect(within(chart).getByText('Give a task a start.')).toBeTruthy();
     expect(within(chart).getByText(fr.projects.unscheduledCount(2))).toBeTruthy();
+  });
+
+  it('scrolls along the days when its background is dragged, empty or not, and leaves a drag on a bar alone', () => {
+    const chart = show([bar('Design', [2, 12])], { empty: null });
+    const scroller = chart.querySelector<HTMLElement>('[data-scroller]')!;
+    scroller.setPointerCapture = vi.fn();
+    scrollTo.mockReset();
+    fireEvent.pointerDown(scroller, { button: 0, clientX: 500, pointerId: 1 });
+    expect(scroller.hasAttribute('data-dragging')).toBe(true);
+    fireEvent.pointerMove(scroller, { clientX: 380, pointerId: 1 });
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 120, behavior: 'instant' });
+    fireEvent.pointerUp(scroller, { pointerId: 1 });
+    expect(scroller.hasAttribute('data-dragging')).toBe(false);
+    fireEvent.pointerMove(scroller, { clientX: 100, pointerId: 1 });
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+
+    fireEvent.pointerDown(within(chart).getByRole('link', { name: 'Design, du 1 au 2' }), { button: 0, clientX: 500 });
+    expect(scroller.hasAttribute('data-dragging')).toBe(false);
+  });
+
+  it('lets the pointer through the note of an empty timeline, so it scrolls under it too', () => {
+    const chart = show([], { empty: 'Give a task a start.' });
+    expect(within(chart).getByText(fr.projects.emptyTimeline).closest('.pointer-events-auto')).toBeNull();
+  });
+
+  it('says nothing of an empty timeline once a task is on it', () => {
+    const chart = show([bar('Design', [2, 12])]);
+    expect(within(chart).queryByText(fr.projects.emptyTimeline)).toBeNull();
   });
 
   it('lists the tasks dated beyond its reach behind a button of their own, each a link to its panel', async () => {

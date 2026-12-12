@@ -8,6 +8,7 @@ import { useMessages } from '@/shared/i18n/I18nProvider';
 import { projectHref } from '@/shared/routes';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 import { NewTaskForm } from './NewTaskForm';
+import { ParentLabel } from './ParentLabel';
 import type { CardView } from './projects-data';
 import { HTTP_CONFLICT, HTTP_NOT_FOUND, HTTP_UNPROCESSABLE, refusal, sendJson } from './responses';
 
@@ -224,7 +225,11 @@ function CardFace({ card, href, opened }: Pick<CardProps, 'card' | 'href' | 'ope
       aria-current={opened || undefined}
       className="card flex flex-col gap-1.5 px-3 py-2.5 shadow-pile hover:shadow-lift aria-[current=true]:outline-2 aria-[current=true]:outline-accent"
     >
-      {card.parent && <p className="text-12 text-muted">{copy.subtaskOf(card.parent.title)}</p>}
+      {card.parent && (
+        <p className="text-12 text-muted">
+          <ParentLabel title={card.parent.title} />
+        </p>
+      )}
       <Link
         href={href}
         scroll={false}
