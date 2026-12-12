@@ -12,6 +12,7 @@ import {
   type ArchivistMode,
   type McpSearch,
   type PinnedView,
+  type StatusColor,
   type Shelf,
   type UserConfig,
 } from './user-config';
@@ -59,6 +60,8 @@ export interface PinnedProject {
   view: PinnedView;
   /** Days a task may stay in a status before it is due for a follow-up, by status. */
   followUp: Record<string, number>;
+  /** The colour of a status, by status (ADR 0015). */
+  colors: Record<string, StatusColor>;
 }
 
 /** A mode with no config block is not offered; `search` needs none. */

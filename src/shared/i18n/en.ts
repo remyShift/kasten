@@ -374,6 +374,7 @@ export const en: Messages = {
     undatedArrival: "arrival dated by the card's last change, for want of a history",
     field: (name: string) => `${name}:`,
     details: (title: string) => `Details for ${title}`,
+    story: (status: string, day: string) => `${status} on ${day}`,
     rule: (status: string, days: number) =>
       `“${status}”: follow up after ${number(days)} ${plural(days, 'day', 'days')}`,
     noFollowUps: 'Nobody to chase today. Enjoy it.',

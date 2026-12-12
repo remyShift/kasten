@@ -26,6 +26,9 @@ const mcpSearchSchema = z.object({
 
 export const PINNED_VIEWS = ['arrivals', 'history', 'followUps'] as const;
 
+/** The colours a pinned project may give a status, each one a token of the design system (ADR 0015). */
+export const STATUS_COLORS = ['orange', 'blue', 'green', 'purple', 'grey', 'ochre', 'teal', 'red'] as const;
+
 /** A project given a header tab of its own: any folder of the vault, read as a project (ADR 0012). */
 const pinnedSchema = z
   .object({
@@ -38,6 +41,8 @@ const pinnedSchema = z
     view: z.enum(PINNED_VIEWS).default('arrivals'),
     /** Days a task may stay in a status before it is due for a follow-up, by status. */
     followUp: z.record(z.string().trim().min(1), z.number().int().positive()).default({}),
+    /** The colour of a status, by status; a status left out takes its position's colour. */
+    colors: z.record(z.string().trim().min(1), z.enum(STATUS_COLORS)).default({}),
   })
   .refine((pinned) => pinned.view !== 'followUps' || Object.keys(pinned.followUp).length > 0, {
     message: 'view "followUps" needs followUp, the days before a follow-up for at least one status',
@@ -114,3 +119,4 @@ export type McpSearch = z.infer<typeof mcpSearchSchema>;
 export type ArchivistMode = (typeof ARCHIVIST_MODES)[number];
 export type ArchivistConfig = z.infer<typeof archivistSchema>;
 export type PinnedView = (typeof PINNED_VIEWS)[number];
+export type StatusColor = (typeof STATUS_COLORS)[number];

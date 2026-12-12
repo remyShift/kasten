@@ -1,54 +1,51 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { formatDate } from '@/shared/dates';
 import { useMessages } from '@/shared/i18n/I18nProvider';
-import { positionColor } from '@/shared/ui/drawer-colors';
 import type { PropertyValue } from '@/vault-index/frontmatter';
 import { filterableProperties, propertyText } from './filters';
 import type { PinnedTask } from './pinned-data';
 import { StatusSelect } from './StatusSelect';
+import { historyEntries, type HistoryEntry } from './task-days';
 
 const WEB_ADDRESS = /^https?:\/\/\S+$/;
 
+interface TaskLineProps {
+  task: PinnedTask;
+  columns: string[];
+  /** Each column's colour (ADR 0015); a status outside them takes the line colour. */
+  colors: Record<string, string>;
+  /** What the list adds after the title: a mark, the time waited. */
+  children?: ReactNode;
+}
+
 /**
- * One task of a pinned project's lists, edged in its status colour: folded, its title, its web
- * addresses and its status to change; unfolded, every property of its own as well.
+ * One task of a pinned project's lists, an index card behind a tab of its status colour. Folded,
+ * its title, its web addresses and its status to change; a click on the row pulls out the card of
+ * its own properties and of the story of its statuses.
  */
-export function TaskLine({ task, columns, children }: { task: PinnedTask; columns: string[]; children?: ReactNode }) {
-  const id = useId();
+export function TaskLine({ task, columns, colors, children }: TaskLineProps) {
   const detailsId = useId();
   const [open, setOpen] = useState(false);
   const properties = filterableProperties([task]);
+  const story = historyEntries(task);
+  const fold = properties.length > 0 || story.length > 0 ? { open, detailsId, toggle: () => setOpen(!open) } : null;
   return (
     <li
-      aria-labelledby={id}
-      className="border-l-4 py-2.5 pl-3"
-      style={{ borderLeftColor: positionColor(columns, task.status) }}
+      aria-labelledby={`${detailsId}-title`}
+      data-open={open || undefined}
+      className="group card flex transition-[translate,rotate,box-shadow] duration-300 ease-out data-open:-translate-y-0.5 data-open:-rotate-[0.3deg] data-open:shadow-paper motion-reduce:transition-none"
+      style={{ '--status': colors[task.status] ?? 'var(--color-line)' } as CSSProperties}
     >
-      <div className="relative flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        {properties.length > 0 && (
-          <FoldToggle title={task.title} open={open} controls={detailsId} onToggle={() => setOpen(!open)} />
-        )}
-        <div className="min-w-0 flex-1 *:relative">
-          {properties.length > 0 && <Chevron open={open} />}
-          <Link id={id} href={task.href} className="font-grotesk text-16 font-bold wrap-anywhere">
-            {task.title}
-          </Link>
-          <WebLinks task={task} properties={properties} />
+      <span aria-hidden="true" className="w-3.5 shrink-0 bg-(--status)" />
+      <div className="min-w-0 flex-1">
+        <TaskHeader task={task} columns={columns} properties={properties} fold={fold} titleId={`${detailsId}-title`}>
           {children}
-        </div>
-        <div className="relative">
-          <StatusSelect
-            path={task.path}
-            title={task.title}
-            status={task.status}
-            rawStatus={task.rawStatus}
-            columns={columns}
-          />
-        </div>
+        </TaskHeader>
+        {fold && <TaskCard id={detailsId} open={open} task={task} properties={properties} story={story} />}
       </div>
-      {open && <PropertyGrid id={detailsId} task={task} properties={properties} />}
     </li>
   );
 }
@@ -66,32 +63,70 @@ export function Undated({ label }: { label: string }) {
   );
 }
 
+interface Fold {
+  open: boolean;
+  detailsId: string;
+  toggle: () => void;
+}
+
 /**
- * The button that folds the task, stretched over the whole row so a click anywhere on it unfolds;
- * the title, the links, the status and what the list adds sit above it and keep their own clicks.
+ * The row always shown: the fold button stretched under it, so a click anywhere unfolds, and above
+ * it what keeps its own click (the title, the links, what the list adds, the status).
  */
-function FoldToggle(props: { title: string; open: boolean; controls: string; onToggle: () => void }) {
+function TaskHeader(props: {
+  task: PinnedTask;
+  columns: string[];
+  properties: string[];
+  fold: Fold | null;
+  titleId: string;
+  children?: ReactNode;
+}) {
+  const { task, fold } = props;
+  return (
+    <div className="relative flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-3.5 py-2.5">
+      {fold && <FoldToggle title={task.title} fold={fold} />}
+      <div className="min-w-0 flex-1 *:relative">
+        {fold && <Chevron />}
+        <Link id={props.titleId} href={task.href} className="font-grotesk text-16 font-bold wrap-anywhere">
+          {task.title}
+        </Link>
+        <WebLinks task={task} properties={props.properties} />
+        {props.children}
+      </div>
+      <div className="relative">
+        <StatusSelect
+          path={task.path}
+          title={task.title}
+          status={task.status}
+          rawStatus={task.rawStatus}
+          columns={props.columns}
+        />
+      </div>
+    </div>
+  );
+}
+
+function FoldToggle({ title, fold }: { title: string; fold: Fold }) {
   const messages = useMessages();
   return (
     <button
       type="button"
-      aria-expanded={props.open}
-      aria-controls={props.controls}
-      onClick={props.onToggle}
+      aria-expanded={fold.open}
+      aria-controls={fold.detailsId}
+      onClick={fold.toggle}
       className="absolute inset-0 cursor-pointer"
     >
-      <span className="sr-only">{messages.pinned.details(props.title)}</span>
+      <span className="sr-only">{messages.pinned.details(title)}</span>
     </button>
   );
 }
 
-/** The mark that says the task unfolds, turned down once it has. */
-function Chevron({ open }: { open: boolean }) {
-  const turn = open ? 'rotate-90' : '';
+/** The mark that says the task unfolds, turned down once it has; clicks go through to the fold button. */
+function Chevron() {
   return (
     <span
       aria-hidden="true"
-      className={`pointer-events-none mr-1.5 inline-block text-13 text-muted transition-transform ${turn}`}
+      className="pointer-events-none mr-1.5 inline-block text-13 text-muted transition-transform duration-300 ease-out group-data-open:rotate-90 motion-reduce:transition-none"
     >
       ▸
     </span>
@@ -115,19 +150,63 @@ function WebLinks({ task, properties }: { task: PinnedTask; properties: string[]
   ));
 }
 
-/** Every property of the task's own, a name beside its value; a value that is a web address is a link. */
-function PropertyGrid({ id, task, properties }: { id: string; task: PinnedTask; properties: string[] }) {
+/**
+ * The index card pulled out of the row: ruled paper with its margin, the status stamped across it,
+ * the properties typed on the lines, the story written by hand. Always rendered so it can slide
+ * open; out of reach (`inert`) while folded.
+ */
+function TaskCard(props: { id: string; open: boolean; task: PinnedTask; properties: string[]; story: HistoryEntry[] }) {
+  const { task, properties, story } = props;
   return (
-    <dl id={id} className="mt-2 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-13">
+    <div
+      id={props.id}
+      inert={!props.open}
+      className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 ease-out group-data-open:grid-rows-[1fr] motion-reduce:transition-none"
+    >
+      <div className="overflow-hidden">
+        <div className="ruled margin-rule relative mr-3.5 mb-3.5 -translate-y-2 opacity-0 transition-[opacity,translate] duration-300 ease-out [--margin-rule:8rem] group-data-open:translate-y-0 group-data-open:opacity-100 motion-reduce:transition-none">
+          <span
+            aria-hidden="true"
+            data-status={task.status}
+            className="status-stamp absolute top-2 right-3 -rotate-6 px-3 py-0.5 text-20 tracking-widest opacity-80 before:content-[attr(data-status)]"
+          />
+          {properties.length > 0 && <PropertyGrid task={task} properties={properties} />}
+          {story.length > 0 && <Story entries={story} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Every property of the task's own: its name in the margin, its value typed on the line. */
+function PropertyGrid({ task, properties }: { task: PinnedTask; properties: string[] }) {
+  return (
+    <dl className="grid grid-cols-[8rem_1fr] text-14 leading-rule">
       {properties.map((key) => (
         <div key={key} className="contents">
-          <dt className="text-muted">{key}</dt>
-          <dd className="min-w-0 wrap-anywhere">
+          <dt title={key} className="truncate pr-4 text-right text-12 tracking-wide text-muted uppercase">
+            {key}
+          </dt>
+          <dd className="min-w-0 pl-4 wrap-anywhere">
             <PropertyValueText value={task.properties[key]} />
           </dd>
         </div>
       ))}
     </dl>
+  );
+}
+
+/** The task's status changes, written by hand under its properties: `Applied on December 9`. */
+function Story({ entries }: { entries: HistoryEntry[] }) {
+  const messages = useMessages();
+  const day = (date: string) => {
+    const [year, month, dayOfMonth] = date.split('-').map(Number);
+    return formatDate(new Date(year, month - 1, dayOfMonth), messages.dates.day, messages.locale);
+  };
+  return (
+    <p className="pl-36 font-hand text-19 leading-rule text-muted">
+      {entries.map((entry) => messages.pinned.story(entry.status, day(entry.day))).join(' · ')}
+    </p>
   );
 }
 

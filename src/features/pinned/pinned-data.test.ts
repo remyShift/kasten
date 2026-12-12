@@ -117,6 +117,19 @@ describe('a pinned project', () => {
     ]);
   });
 
+  it('colours each column as the tab picks, else by its position', async () => {
+    const vault = await indexVault(
+      OFFERS,
+      pinnedConfig([{ label: 'Offers', folder: 'Routines/Offers', colors: { Rejected: 'red', Found: 'grey' } }]),
+    );
+    const pinned = getPinnedData(vault.db, vault.settings, { tab: findPinnedTab(vault.settings, 'offers')!, today });
+    expect(pinned.colors).toEqual({
+      Found: 'var(--color-drawer-5)',
+      Applied: 'var(--color-drawer-2)',
+      Rejected: 'var(--color-alarm)',
+    });
+  });
+
   it('lists the follow-ups due by the rules of its tab', async () => {
     const vault = await indexVault(
       OFFERS,

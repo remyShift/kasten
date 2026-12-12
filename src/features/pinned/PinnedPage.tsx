@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import type { CSSProperties } from 'react';
 import { connection } from 'next/server';
 import type { PinnedView } from '@/settings/user-config';
 import type { Messages } from '@/shared/i18n/fr';
 import { getMessages } from '@/shared/i18n/server';
-import { positionColor } from '@/shared/ui/drawer-colors';
 import { getIndex } from '@/vault-index/index-service';
 import { ArrivalsView } from './ArrivalsView';
 import { FollowUpsView } from './FollowUpsView';
@@ -21,8 +21,8 @@ interface PageParts {
 
 const VIEW_LINK =
   'border border-line bg-card px-3 py-2 font-grotesk text-14 font-bold hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent';
-const STATUS_COUNT = 'stamp px-2.5 py-0.5 text-13 tracking-wide';
-const EMPTY_STATUS_COUNT = 'stamp px-2.5 py-0.5 text-13 tracking-wide opacity-40';
+const STATUS_COUNT = 'status-stamp px-2.5 py-0.5 text-13';
+const EMPTY_STATUS_COUNT = 'status-stamp px-2.5 py-0.5 text-13 opacity-40';
 
 /** A project the config pins as a tab of its own (ADR 0012), in one of its day-by-day views. */
 export async function PinnedPage({ slug, view: requested }: { slug: string; view: string | string[] | undefined }) {
@@ -66,7 +66,7 @@ function PinnedHeader({ tab, pinned, messages }: PageParts) {
             <li
               key={status}
               className={count === 0 ? EMPTY_STATUS_COUNT : STATUS_COUNT}
-              style={{ borderColor: positionColor(pinned.columns, status) }}
+              style={{ '--status': pinned.colors[status] } as CSSProperties}
             >
               {messages.pinned.field(status)} {count}
             </li>
@@ -85,13 +85,16 @@ function PinnedBody({ view, today, ...parts }: PageParts & { view: PinnedView; t
   return (
     <>
       <ViewLinks {...parts} current={view} />
-      {view === 'arrivals' && <ArrivalsView tasks={pinned.tasks} columns={pinned.columns} today={today} />}
+      {view === 'arrivals' && (
+        <ArrivalsView tasks={pinned.tasks} columns={pinned.columns} colors={pinned.colors} today={today} />
+      )}
       {view === 'history' && <HistoryView tasks={pinned.tasks} today={today} messages={messages} />}
       {view === 'followUps' && (
         <FollowUpsView
           followUps={pinned.followUps}
           rules={tab.followUp}
           columns={pinned.columns}
+          colors={pinned.colors}
           today={today}
           messages={messages}
         />

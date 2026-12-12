@@ -34,7 +34,7 @@ const COLUMNS = ['Found', 'Applied', 'Rejected'];
 function renderView(language: 'fr' | 'en' = 'fr') {
   render(
     <I18nProvider language={language}>
-      <ArrivalsView tasks={TASKS} columns={COLUMNS} today="2026-12-12" />
+      <ArrivalsView tasks={TASKS} columns={COLUMNS} colors={{}} today="2026-12-12" />
     </I18nProvider>,
   );
 }
@@ -97,7 +97,7 @@ describe('ArrivalsView', () => {
     ];
     const { rerender } = render(
       <I18nProvider language="fr">
-        <ArrivalsView tasks={ghosted} columns={['Found', 'Rejected', 'Ghosted']} today="2026-12-12" />
+        <ArrivalsView tasks={ghosted} columns={['Found', 'Rejected', 'Ghosted']} colors={{}} today="2026-12-12" />
       </I18nProvider>,
     );
     const user = userEvent.setup();
@@ -113,7 +113,7 @@ describe('ArrivalsView', () => {
     ];
     rerender(
       <I18nProvider language="fr">
-        <ArrivalsView tasks={refreshed} columns={['Found', 'Rejected']} today="2026-12-12" />
+        <ArrivalsView tasks={refreshed} columns={['Found', 'Rejected']} colors={{}} today="2026-12-12" />
       </I18nProvider>,
     );
     expect((screen.getByRole('combobox', { name: 'Statut' }) as HTMLSelectElement).value).toBe('');
@@ -126,6 +126,7 @@ describe('ArrivalsView', () => {
         <ArrivalsView
           tasks={[task('Globex', { status: 'Found' })]}
           columns={['Found', 'Rejected']}
+          colors={{}}
           today="2026-12-12"
         />
       </I18nProvider>,

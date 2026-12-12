@@ -42,7 +42,7 @@ export function StatusSelect({
     <span className="inline-flex flex-col gap-1">
       <select
         aria-label={messages.pinned.statusOf(title)}
-        className="field w-auto py-1 font-grotesk text-14 font-bold"
+        className="field status-stamp w-auto cursor-pointer bg-card py-1 text-13"
         value={known.shown}
         disabled={saving}
         aria-busy={saving}

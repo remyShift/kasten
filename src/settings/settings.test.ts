@@ -291,10 +291,10 @@ describe('pinned projects', () => {
     expect((await loadSettings(setup())).projects.pinned).toEqual([]);
   });
 
-  it('reads each tab with its folder normalised, the arrivals view and no follow-up by default', async () => {
+  it('reads each tab with its folder normalised, the arrivals view, no follow-up and no colour by default', async () => {
     const config = { projects: { pinned: [{ label: 'Job search', folder: '/Routines/Offers/' }] } };
     expect((await loadSettings(setup({ config }))).projects.pinned).toEqual([
-      { label: 'Job search', folder: 'Routines/Offers', view: 'arrivals', followUp: {} },
+      { label: 'Job search', folder: 'Routines/Offers', view: 'arrivals', followUp: {}, colors: {} },
     ]);
   });
 
@@ -308,6 +308,18 @@ describe('pinned projects', () => {
       view: 'history',
       followUp: { Applied: 7, 'Followed up': 10 },
     });
+  });
+
+  it('keeps the colours the config picks by status, statuses trimmed, and refuses a colour outside the palette', async () => {
+    const tab = { label: 'Jobs', folder: 'Jobs' };
+    const config = { projects: { pinned: [{ ...tab, colors: { ' Rejected ': 'red', Interview: 'green' } }] } };
+    expect((await loadSettings(setup({ config }))).projects.pinned[0].colors).toEqual({
+      Rejected: 'red',
+      Interview: 'green',
+    });
+    await expect(
+      loadSettings(setup({ config: { projects: { pinned: [{ ...tab, colors: { Rejected: '#ff0000' } }] } } })),
+    ).rejects.toThrow(/colors/);
   });
 
   it('refuses a follow-up that is not a whole number of days, or a follow-ups view with none configured', async () => {

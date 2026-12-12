@@ -9,12 +9,14 @@ export function FollowUpsView({
   followUps,
   rules,
   columns,
+  colors,
   today,
   messages,
 }: {
   followUps: FollowUp<PinnedTask>[];
   rules: Record<string, number>;
   columns: string[];
+  colors: Record<string, string>;
   today: string;
   messages: Messages;
 }) {
@@ -28,9 +30,9 @@ export function FollowUpsView({
       {followUps.length === 0 ? (
         <p className="card px-5 py-4">{messages.pinned.noFollowUps}</p>
       ) : (
-        <ul className="card dotted-rows px-4 *:last:border-b-0">
+        <ul className="flex flex-col gap-2">
           {followUps.map((followUp) => (
-            <TaskLine key={followUp.task.path} task={followUp.task} columns={columns}>
+            <TaskLine key={followUp.task.path} task={followUp.task} columns={columns} colors={colors}>
               <p className="mt-0.5 text-14 text-stamp">
                 {messages.pinned.waiting(followUp.days, followUp.task.status)} ·{' '}
                 {messages.pinned.since(dayLabel(followUp.since, today, messages))}
