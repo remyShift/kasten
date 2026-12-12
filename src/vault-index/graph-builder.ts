@@ -2,7 +2,7 @@ import { drawerOf, type Drawer } from './drawers';
 import { createLinkResolver } from './link-resolver';
 import { countWords, folderOf, titleOf } from './note-meta';
 import { extractWikilinks } from './wikilinks';
-import { readProperties, splitNote, type Properties } from './frontmatter';
+import { propertiesOf, splitNote, type Properties } from './frontmatter';
 
 export interface SourceFile {
   relativePath: string;
@@ -37,7 +37,7 @@ export function buildGraph(files: SourceFile[], drawers: Drawer[]): Graph {
   const notes: NoteRecord[] = [];
   const links = new Map<string, LinkRecord[]>();
   for (const file of files) {
-    const { body } = splitNote(file.raw);
+    const { frontmatter, body } = splitNote(file.raw);
     notes.push({
       path: file.relativePath,
       title: titleOf(file.relativePath),
@@ -46,7 +46,8 @@ export function buildGraph(files: SourceFile[], drawers: Drawer[]): Graph {
       words: countWords(body),
       mtimeMs: file.mtimeMs,
       body,
-      properties: readProperties(file.raw),
+      // A frontmatter that cannot be read gives no properties.
+      properties: propertiesOf(frontmatter ?? {}),
     });
     links.set(
       file.relativePath,

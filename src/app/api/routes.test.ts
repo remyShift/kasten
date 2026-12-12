@@ -398,6 +398,26 @@ describe('PATCH /api/tasks', () => {
     writeFileSync(plan(), '---\nstatus: To do\ntitle: Offer: frontend\n---\nBody');
     expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(422);
   });
+
+  it('answers 422 for a task whose frontmatter is a lone value rather than properties, and leaves it as it was', async () => {
+    writeFileSync(plan(), '---\njust some text\n---\nBody');
+    expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(422);
+    expect(readFileSync(plan(), 'utf8')).toBe('---\njust some text\n---\nBody');
+  });
+
+  it('answers 409 for a note whose --- is never closed: like Obsidian, it reads no status there', async () => {
+    writeFileSync(plan(), '---\nstatus: To do\nBody');
+    const response = await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ properties: {} });
+    expect(readFileSync(plan(), 'utf8')).toBe('---\nstatus: To do\nBody');
+  });
+
+  it('moves a task saved with a byte order mark, which it keeps', async () => {
+    writeFileSync(plan(), '\uFEFF---\nstatus: To do\n---\nBody');
+    expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(200);
+    expect(readFileSync(plan(), 'utf8')).toMatch(/^\uFEFF---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\nBody$/);
+  });
 });
 
 describe('POST /api/tasks', () => {
@@ -448,6 +468,14 @@ describe('POST /api/tasks', () => {
     writeFileSync(join(vault(), 'Templates', 'Broken.md'), '---\ntitle: Offer: x\n---\n');
     await useVault(state.settings);
     expect((await post({ project: 'Site', title: 'X', status: 'Done' })).status).toBe(422);
+  });
+
+  it('starts a frontmatter above a template opened by a --- never closed, which Obsidian reads as a rule', async () => {
+    writeFileSync(join(vault(), 'Projects', 'Site', 'Site.md'), '---\ntemplate: Templates/Rule\n---\n');
+    writeFileSync(join(vault(), 'Templates', 'Rule.md'), '---\nContext: why: and how\n');
+    await useVault(state.settings);
+    expect((await post({ project: 'Site', title: 'X', status: 'Done' })).status).toBe(201);
+    expect(readFileSync(join(vault(), 'Projects', 'Site', 'X.md'), 'utf8')).toMatch(/^---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\n---\nContext: why: and how\n$/);
   });
 });
 

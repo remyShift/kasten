@@ -48,6 +48,11 @@ describe('splitNote', () => {
     expect(splitNote('---  \r\ntags: [unclosed\r\n---\r\nBody')).toEqual({ frontmatter: null, body: 'Body' });
   });
 
+  it('cannot read a frontmatter holding a line that only starts with ---, which gray-matter would take as its end', () => {
+    expect(splitNote('---\ntitle: x\n---draft\nstatus: Done\n---\nBody')).toEqual({ frontmatter: null, body: 'Body' });
+    expect(splitNote('---\ntitle: x\n---  \nBody')).toEqual({ frontmatter: { title: 'x' }, body: 'Body' });
+  });
+
   it('cannot read frontmatter that is a lone value or a list rather than properties', () => {
     expect(splitNote('---\njust some text\n---\nBody')).toEqual({ frontmatter: null, body: 'Body' });
     expect(splitNote('---\n- a\n- b\n---\nBody')).toEqual({ frontmatter: null, body: 'Body' });

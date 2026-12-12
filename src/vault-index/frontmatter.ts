@@ -24,7 +24,11 @@ function toValue(value: unknown): PropertyValue | undefined {
 /** The frontmatter properties of a note, none without frontmatter, or null when its frontmatter cannot be read as properties. */
 export function parseProperties(raw: string): Properties | null {
   const { frontmatter } = splitNote(raw);
-  if (frontmatter === null) return null;
+  return frontmatter === null ? null : propertiesOf(frontmatter);
+}
+
+/** Frontmatter values, as `splitNote` gives them, turned into properties as Obsidian shows them. */
+export function propertiesOf(frontmatter: Record<string, unknown>): Properties {
   const properties: Properties = {};
   for (const [key, value] of Object.entries(frontmatter)) {
     const property = toValue(value);
@@ -65,7 +69,9 @@ function readFrontmatter(block: string): Record<string, unknown> | null {
   try {
     // A fresh options object: without one, gray-matter caches results by input, shares the parsed objects,
     // and after a failure hands back the whole note, frontmatter included, as if it had none.
-    return asProperties(matter(block, {}).data);
+    const parsed = matter(block, {});
+    // gray-matter ends the block at the first line that only starts with `---`: anything left means it stopped short.
+    return parsed.content.trim() === '' ? asProperties(parsed.data) : null;
   } catch {
     return null;
   }
