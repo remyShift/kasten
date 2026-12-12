@@ -24,6 +24,15 @@ CQRS with vertical slices, no tactical DDD (0004). Vault files are the write mod
 - Every string the site shows lives in both `src/shared/i18n/fr.ts` and `en.ts`; `en` is typed against `fr`, so a key added to one only compiles once added to the other. Server components use `getMessages()`, client components `useMessages()`, a component rendered on both sides takes its strings as props (0008). Write the English in the same playful tone, adapted rather than translated.
 - Styling is Tailwind v4 with the "Le Fichier" design system: read `docs/design-system.md` before styling anything. Tokens and primitives only, class strings as complete literals.
 
+## Clean code
+
+`eslint.config.mjs` enforces the owner's clean code rules; code written before them sits in `eslint-suppressions.json`, a baseline that only shrinks (0011).
+
+- New code passes every rule. When a rule blocks a change, say so in your answer and leave the call to the owner; an `eslint-disable` carries `-- reason`, and adding to the baseline is the owner's decision.
+- After fixing a baselined violation, `pnpm lint` fails on the stale entry: run `pnpm exec eslint --prune-suppressions` and keep the smaller baseline in the change. A moved or renamed file loses its entries, so its old violations come back.
+- Split a long function into functions you can each name in one sentence, each at one level of abstraction. Name a constant after its meaning (`SESSION_TIMEOUT_MS`), never after its value.
+- Beyond the linter: order a file top-down, callers above the functions they call (`no-use-before-define` stays off); talk to direct collaborators only, reaching through plain data structures is fine (Law of Demeter).
+
 ## Working
 
 - TDD: the test comes first, next to the file (`*.test.ts(x)`, Vitest). E2E specs in `e2e/` run on a copy of the fixture vault that `e2e/prepare.mjs` rebuilds in `.cache-e2e/` on every run, so anything left there is wiped. Specs that write into the vault go in `vault-writes.spec.ts`, which runs after the others.

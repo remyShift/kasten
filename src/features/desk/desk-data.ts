@@ -12,8 +12,8 @@ export interface DeskOptions {
   drawers: Drawer[];
 }
 
-const sameDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const sameDay = (first: Date, second: Date) =>
+  first.getFullYear() === second.getFullYear() && first.getMonth() === second.getMonth() && first.getDate() === second.getDate();
 
 /** Everything the desk (home page) shows, computed from the index. Nothing here knows how the vault is organised. */
 export function getDeskData(db: Database.Database, settings: VaultSettings, { today, activity, drawers }: DeskOptions) {
@@ -28,13 +28,13 @@ export function getDeskData(db: Database.Database, settings: VaultSettings, { to
     const dailies = findDailyNotes(paths, settings.daily, today);
     const configured = dailyNotePath(today, settings.daily);
     // Today's daily as the search recognises it (folder names may be in another language), else at the configured path.
-    const found = findTodaysDaily(paths, settings.daily, today) ?? paths.find((p) => p.toLowerCase() === configured.toLowerCase()) ?? null;
+    const found = findTodaysDaily(paths, settings.daily, today) ?? paths.find((notePath) => notePath.toLowerCase() === configured.toLowerCase()) ?? null;
     const path = found ?? configured;
     const exists = found !== null;
     // Newest first: skip dailies written ahead, the last one is the newest up to today.
-    const last = dailies.find((d) => d.date <= today) ?? null;
+    const last = dailies.find((dailyNote) => dailyNote.date <= today) ?? null;
     daily = { path, exists, last, started: exists || last !== null || hasDailyNamedNote(paths, settings.daily, today) };
-    const past = dailies.find((d) => sameDay(d.date, sixMonthsAgo));
+    const past = dailies.find((dailyNote) => sameDay(dailyNote.date, sixMonthsAgo));
     if (past) onThisDay = db.prepare('SELECT path, title, drawer FROM notes WHERE path = ?').get(past.path) as NoteRef;
   }
 
@@ -48,7 +48,7 @@ export function getDeskData(db: Database.Database, settings: VaultSettings, { to
     ),
   }));
 
-  const stats = new Map(drawerStats(db).map((s) => [s.drawer, s]));
+  const stats = new Map(drawerStats(db).map((stat) => [stat.drawer, stat]));
 
   return {
     owner: settings.owner,
@@ -58,7 +58,7 @@ export function getDeskData(db: Database.Database, settings: VaultSettings, { to
       orphans: orphans(db).length,
       capture: settings.captureFolder ? count('SELECT COUNT(*) FROM notes WHERE folder = ?', settings.captureFolder) : null,
     },
-    drawers: drawers.map((d) => ({ ...d, notes: stats.get(d.id)?.notes ?? 0, words: stats.get(d.id)?.words ?? 0 })),
+    drawers: drawers.map((drawer) => ({ ...drawer, notes: stats.get(drawer.id)?.notes ?? 0, words: stats.get(drawer.id)?.words ?? 0 })),
     hubs: hubs(db, 5),
     daily,
     onThisDay,

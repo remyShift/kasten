@@ -26,34 +26,34 @@ describe('getDeskData', () => {
   });
 
   it('reports drawers with their size and the most linked notes', () => {
-    const data = getDeskData(db, settings, { today, activity, drawers });
-    expect(data.drawers[0]).toMatchObject({ label: 'Projects', key: 'P', notes: 9 });
-    expect(data.drawers[1]).toMatchObject({ label: 'Knowledge', key: 'K', notes: 3 });
-    expect(data.hubs[0]).toMatchObject({ title: 'CQRS', count: 2 });
+    const desk = getDeskData(db, settings, { today, activity, drawers });
+    expect(desk.drawers[0]).toMatchObject({ label: 'Projects', key: 'P', notes: 9 });
+    expect(desk.drawers[1]).toMatchObject({ label: 'Knowledge', key: 'K', notes: 3 });
+    expect(desk.hubs[0]).toMatchObject({ title: 'CQRS', count: 2 });
   });
 
   it("knows today's daily note, the last one, and the one from six months ago", () => {
-    const data = getDeskData(db, settings, { today, activity, drawers });
-    expect(data.daily).toEqual({
+    const desk = getDeskData(db, settings, { today, activity, drawers });
+    expect(desk.daily).toEqual({
       path: 'Journal/2026/December/11-12-2026.md',
       exists: false,
       last: { path: 'Journal/2026/June/11-06-2026.md', date: new Date(2026, 5, 11) },
       started: true,
     });
-    expect(data.onThisDay?.title).toBe('11-06-2026');
+    expect(desk.onThisDay?.title).toBe('11-06-2026');
   });
 
   it('lists shelves and flags notes whose date has passed', () => {
-    const data = getDeskData(db, settings, { today, activity, drawers });
-    expect(data.shelves).toEqual([
+    const desk = getDeskData(db, settings, { today, activity, drawers });
+    expect(desk.shelves).toEqual([
       { label: 'Scheduled', items: [{ path: 'Writing/Scheduled/09-12-2026 - first event.md', title: '09-12-2026 - first event', overdue: true }] },
     ]);
   });
 
   it('summarises activity by month and lists recent notes', () => {
-    const data = getDeskData(db, settings, { today, activity, drawers });
-    expect(data.months).toEqual([{ month: '2026-11', files: 6 }, { month: '2026-12', files: 30 }]);
-    expect(data.recent).toHaveLength(4);
+    const desk = getDeskData(db, settings, { today, activity, drawers });
+    expect(desk.months).toEqual([{ month: '2026-11', files: 6 }, { month: '2026-12', files: 30 }]);
+    expect(desk.recent).toHaveLength(4);
   });
 
   it('lists the four notes modified last, the most recent first', async () => {
@@ -62,41 +62,41 @@ describe('getDeskData', () => {
     const vault = await indexVault(Object.fromEntries(notes.map((n) => [`${n}.md`, n])), {}, {
       'Oldest.md': day(1), 'Older.md': day(2), 'Middle.md': day(3), 'Newer.md': day(4), 'Newest.md': day(5),
     });
-    const data = getDeskData(vault.db, vault.settings, { today, activity, drawers: vault.drawers });
-    expect(data.recent.map((n) => n.title)).toEqual(['Newest', 'Newer', 'Middle', 'Older']);
+    const desk = getDeskData(vault.db, vault.settings, { today, activity, drawers: vault.drawers });
+    expect(desk.recent.map((n) => n.title)).toEqual(['Newest', 'Newer', 'Middle', 'Older']);
   });
 
   it('knows daily notes were started when one sits outside where they are looked for', async () => {
     const vault = await indexVault({ 'Archive/2025/2025-09-14.md': 'old daily', 'Knowledge/CQRS.md': 'cqrs' });
     const daily = { folder: '', pathFormat: 'YYYY-MM-DD', locale: 'en' };
-    const data = getDeskData(vault.db, { ...vault.settings, daily }, { today, activity, drawers: vault.drawers });
-    expect(data.daily).toMatchObject({ exists: false, last: null, started: true });
+    const desk = getDeskData(vault.db, { ...vault.settings, daily }, { today, activity, drawers: vault.drawers });
+    expect(desk.daily).toMatchObject({ exists: false, last: null, started: true });
   });
 
   it('knows daily notes were never started in a vault without any', async () => {
     const vault = await indexVault({ 'Knowledge/CQRS.md': 'cqrs' });
     const daily = { folder: '', pathFormat: 'YYYY-MM-DD', locale: 'en' };
-    const data = getDeskData(vault.db, { ...vault.settings, daily }, { today, activity, drawers: vault.drawers });
-    expect(data.daily).toMatchObject({ exists: false, last: null, started: false });
+    const desk = getDeskData(vault.db, { ...vault.settings, daily }, { today, activity, drawers: vault.drawers });
+    expect(desk.daily).toMatchObject({ exists: false, last: null, started: false });
   });
 
   it("knows today's daily note under folder names in another language than the config's", async () => {
     const vault = await indexVault({ '2026/December/11-12-2026.md': 'today' });
     const daily = { folder: '', pathFormat: 'YYYY/MMMM/DD-MM-YYYY', locale: 'fr' };
-    const data = getDeskData(vault.db, { ...vault.settings, daily }, { today, activity, drawers: vault.drawers });
-    expect(data.daily).toMatchObject({ path: '2026/December/11-12-2026.md', exists: true });
+    const desk = getDeskData(vault.db, { ...vault.settings, daily }, { today, activity, drawers: vault.drawers });
+    expect(desk.daily).toMatchObject({ path: '2026/December/11-12-2026.md', exists: true });
   });
 
   it('does not take a daily note written ahead for the last one', async () => {
     const vault = await indexVault({ '2026-12-01.md': 'past', '2026-12-20.md': 'ahead' });
     const daily = { folder: '', pathFormat: 'YYYY-MM-DD', locale: 'en' };
-    const data = getDeskData(vault.db, { ...vault.settings, daily }, { today, activity, drawers: vault.drawers });
-    expect(data.daily?.last?.path).toBe('2026-12-01.md');
+    const desk = getDeskData(vault.db, { ...vault.settings, daily }, { today, activity, drawers: vault.drawers });
+    expect(desk.daily?.last?.path).toBe('2026-12-01.md');
   });
 
   it('has no daily section when the vault has no daily notes', () => {
-    const data = getDeskData(db, { ...settings, daily: null }, { today, activity, drawers });
-    expect(data.daily).toBeNull();
-    expect(data.onThisDay).toBeNull();
+    const desk = getDeskData(db, { ...settings, daily: null }, { today, activity, drawers });
+    expect(desk.daily).toBeNull();
+    expect(desk.onThisDay).toBeNull();
   });
 });

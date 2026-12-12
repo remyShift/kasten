@@ -4,31 +4,34 @@ import matter from 'gray-matter';
 export type PropertyValue = string | number | boolean | PropertyValue[];
 export type Properties = Record<string, PropertyValue>;
 
+const DATE_LENGTH = 'YYYY-MM-DD'.length;
+const DATE_TIME_LENGTH = 'YYYY-MM-DDTHH:mm:ss'.length;
+
 /** A YAML date comes back as a Date at UTC midnight; a timestamp keeps its time, without milliseconds or zone. */
 function dateText(date: Date): string {
   const iso = date.toISOString();
-  return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso.slice(0, 19);
+  return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, DATE_LENGTH) : iso.slice(0, DATE_TIME_LENGTH);
 }
 
 function toValue(value: unknown): PropertyValue | undefined {
   if (value === null || value === undefined || value === '') return undefined;
   if (value instanceof Date) return dateText(value);
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value;
-  if (Array.isArray(value)) return value.map(toValue).filter((v): v is PropertyValue => v !== undefined);
+  if (Array.isArray(value)) return value.map(toValue).filter((item): item is PropertyValue => item !== undefined);
   return JSON.stringify(value);
 }
 
 /** The frontmatter properties of a note, none without frontmatter, or null when its frontmatter is not valid YAML. */
 export function parseProperties(raw: string): Properties | null {
-  let data: Record<string, unknown>;
+  let frontmatter: Record<string, unknown>;
   try {
     // A fresh options object: gray-matter caches results by input otherwise, and shares the parsed objects.
-    data = matter(raw, {}).data;
+    frontmatter = matter(raw, {}).data;
   } catch {
     return null;
   }
   const properties: Properties = {};
-  for (const [key, value] of Object.entries(data ?? {})) {
+  for (const [key, value] of Object.entries(frontmatter ?? {})) {
     const property = toValue(value);
     if (property !== undefined) properties[key] = property;
   }
