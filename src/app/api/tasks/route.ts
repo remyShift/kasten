@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PropertyConflictError, PropertyWriteError, UnexpectedChangeError, UnreadablePropertiesError, updateTask } from '@/authoring/properties';
+import type { VaultSettings } from '@/settings/settings';
 import { vaultSegments } from '@/shared/vault-path';
 import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder } from '@/vault-index/projects';
@@ -29,6 +30,11 @@ function isInProject(path: string, projects: string): boolean {
   return path.slice(projects.length + 1).includes('/');
 }
 
+/** A note inside a folder the config pins as a project, wherever it is in the vault (ADR 0012). */
+function isInPinnedFolder(path: string, settings: VaultSettings): boolean {
+  return vaultSegments(path) !== null && settings.projects.pinned.some((pinned) => path.startsWith(`${pinned.folder}/`));
+}
+
 /** Sets a task's properties, only if those the user saw are unchanged (ADR 0010). */
 export async function PATCH(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
@@ -36,7 +42,8 @@ export async function PATCH(request: Request) {
   const { db, settings } = getIndex();
   const { path, set, expect } = parsed.data;
   const projects = findProjectsFolder(db, settings);
-  if (!projects || !isInProject(path, projects)) return Response.json({ error: 'not a note of a project' }, { status: 400 });
+  const inProject = projects !== null && isInProject(path, projects);
+  if (!inProject && !isInPinnedFolder(path, settings)) return Response.json({ error: 'not a note of a project' }, { status: 400 });
   try {
     const saved = await updateTask(settings.vaultDir, path, { set, expect });
     await refreshAfterWrite();

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { vaultSegments } from '@/shared/vault-path';
 
 const drawerSchema = z.object({
   label: z.string().min(1),
@@ -23,11 +24,33 @@ const mcpSearchSchema = z.object({
   limitArgument: z.string().min(1).default('limit'),
 });
 
+export const PINNED_VIEWS = ['arrivals', 'history', 'followUps'] as const;
+
+/** A project given a header tab of its own: any folder of the vault, read as a project (ADR 0012). */
+const pinnedSchema = z
+  .object({
+    label: z.string().trim().min(1),
+    /** A folder the index reads: not hidden, no `.` or `..` segment. */
+    folder: z.string().refine((folder) => vaultSegments(folder.trim().replace(/^\/+|\/+$/g, '')) !== null, {
+      message: 'folder names no folder the vault index reads (empty, hidden, or with a . or .. segment)',
+    }),
+    /** The view the tab opens on. */
+    view: z.enum(PINNED_VIEWS).default('arrivals'),
+    /** Days a task may stay in a status before it is due for a follow-up, by status. */
+    followUp: z.record(z.string().trim().min(1), z.number().int().positive()).default({}),
+  })
+  .refine((pinned) => pinned.view !== 'followUps' || Object.keys(pinned.followUp).length > 0, {
+    message: 'view "followUps" needs followUp, the days before a follow-up for at least one status',
+    path: ['followUp'],
+  });
+
 const projectsSchema = z.object({
   /** Vault folder whose subfolders are projects; found by name (projects, projets) when not set. */
   folder: z.string().min(1).optional(),
   /** Columns of every project board, unless a project note names its own. */
   columns: z.array(z.string().min(1)).min(1).optional(),
+  /** Projects shown as header tabs of their own; none unless configured. */
+  pinned: z.array(pinnedSchema).default([]),
 });
 
 export const ARCHIVIST_MODES = ['search', 'local', 'claude'] as const;
@@ -77,7 +100,7 @@ export const userConfigSchema = z.object({
   activity: z.enum(['auto', 'git', 'mtime']).default('auto'),
   semanticSearch: mcpSearchSchema.optional(),
   archivist: archivistSchema.optional(),
-  projects: projectsSchema.default({}),
+  projects: projectsSchema.prefault({}),
 });
 
 export type UserConfig = z.infer<typeof userConfigSchema>;
@@ -85,3 +108,4 @@ export type Shelf = z.infer<typeof shelfSchema>;
 export type McpSearch = z.infer<typeof mcpSearchSchema>;
 export type ArchivistMode = (typeof ARCHIVIST_MODES)[number];
 export type ArchivistConfig = z.infer<typeof archivistSchema>;
+export type PinnedView = (typeof PINNED_VIEWS)[number];

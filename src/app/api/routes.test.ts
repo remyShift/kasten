@@ -363,6 +363,21 @@ describe('PATCH /api/tasks', () => {
     expect((await patch(null)).status).toBe(400);
   });
 
+  it('changes a task of a pinned folder outside the projects folder, and no other note outside it (ADR 0012)', async () => {
+    const offers = join(state.settings.vaultDir, 'Routines', 'Offers');
+    mkdirSync(offers, { recursive: true });
+    writeFileSync(join(offers, 'Acme.md'), '---\nstatus: Found\n---\n');
+    writeFileSync(join(state.settings.vaultDir, 'Routines', 'Loose.md'), '---\nstatus: Found\n---\n');
+    await useVault({ ...state.settings, projects: { ...state.settings.projects, pinned: [{ label: 'Offers', folder: 'Routines/Offers', view: 'arrivals', followUp: {} }] } });
+    const move = { set: { status: 'Applied' }, expect: { status: 'Found' } };
+    expect((await patch({ path: 'Routines/Offers/Acme.md', ...move })).status).toBe(200);
+    expect(readFileSync(join(offers, 'Acme.md'), 'utf8')).toMatch(/^---\nstatus: Applied\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Applied\n---\n$/);
+    expect((await patch({ path: 'Routines/Loose.md', ...move })).status).toBe(400);
+    expect((await patch({ path: 'Routines/Offers/../Loose.md', ...move })).status).toBe(400);
+    expect((await patch({ path: 'Routines/Offers 2/Acme.md', ...move })).status).toBe(400);
+    expect(readFileSync(join(state.settings.vaultDir, 'Routines', 'Loose.md'), 'utf8')).toBe('---\nstatus: Found\n---\n');
+  });
+
   it('answers 422 for a task whose frontmatter it cannot read', async () => {
     writeFileSync(plan(), '---\nstatus: To do\ntitle: Offer: frontend\n---\nBody');
     expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(422);

@@ -34,6 +34,7 @@ pnpm dev
 | `captureTemplate` | Vault path of a template (Obsidian's `{{title}}`, `{{date}}`, `{{time}}` syntax) that captures and accepted drafts start from; the text follows it after a blank line | none |
 | `shelves` | Lists shown on the desk: `{ label, folder, dateFormat }` | none |
 | `projects` | `{ folder, columns }`: the folder whose subfolders are projects (a task is a note inside one with a `status` property, see `docs/adr/0010-tasks-are-notes.md`), and the columns of every board unless a project note lists its own in a `columns` property | the shallowest folder named `projects` or `projets`; columns To do, In progress, Done in the vault's `locale` |
+| `projects.pinned` | Projects shown as header tabs of their own, see [Pinned projects](#pinned-projects): a list of `{ label, folder, view, followUp }`. `folder` is any folder of the vault, inside the projects folder or not (see `docs/adr/0012-pinned-projects.md`); `view` is the view the tab opens on, `arrivals`, `history` or `followUps`; `followUp` gives, by status, the days a task may stay in it before it is due for a follow-up, e.g. `{ "Applied": 7 }` | none; `view` defaults to `arrivals` |
 | `activity` | `auto`, `git` (read-only `git log`) or `mtime` | `auto` |
 | `semanticSearch` | An MCP server exposing a search tool that returns text mentioning note paths: `{ command, args, tool, queryArgument, limitArgument }` (argument names default to `query` and `limit`) | disabled |
 | `archivist` | How the archivist answers: `defaultMode` (`search`, `local` or `claude`), `local: { url, model, options }` for any OpenAI-compatible chat completions endpoint (`options` are extra request fields, e.g. `{ "reasoning_effort": "none" }` so a reasoning model served by Ollama answers without thinking first; they may change `temperature`, 0.2 by default, while `model`, `stream` and `messages` stay the app's), `claude: { model, command }` for `claude -p` on your own subscription (`command` defaults to `claude`). `instructions` is free text added to the system prompt of every mode, e.g. a tone or a form of address. A mode without its block is not offered; `search` only shows the notes found, without a model | `search` only |
@@ -43,6 +44,60 @@ The interface is in French or English. It follows the browser (French if it pref
 ## Writing to the vault
 
 The app writes only on an explicit action: a capture from the header, an accepted archivist draft, today's daily note from the desk, or an edit saved from a note page. New daily notes start from the template set in Obsidian's Daily notes (or Periodic Notes) settings and fill it as the Daily notes plugin does: `{{date}}` and `{{title}}` are the note's name (when the daily format includes folders, such as `YYYY/MMMM/YYYY-MM-DD`, only its last segment is used, so no folder path ends up in the note), `{{time}}` is `HH:mm`, `{{date:FORMAT}}` formats the note's date, and `{{yesterday}}`, `{{tomorrow}}`, `{{date+1d:FORMAT}}` or `{{date-1w:FORMAT}}` shift it. The capture template follows the Templates plugin instead: `{{date}}` and `{{time}}` use the formats of Obsidian's Templates settings. An edit is refused when the note changed on disk since it was opened (see `docs/adr/0007-edit-conflicts.md`): reload the note or copy your text, nothing is merged.
+
+## Pinned projects
+
+A project the config pins under `projects.pinned` gets a header tab of its own, at `/pinned/<label as a slug>`, with three views:
+
+- **By arrival day**: every task under the day it arrived, the date of the first entry of its `history`, else the day its note was last modified (marked `≈`). It filters by status and by the value of any property the tasks have.
+- **History**: every status change of every task, day by day, read from `history`. A status changed outside the app has no entry: it shows on the day the note was last modified, marked `≈`.
+- **Follow-ups**, offered once `followUp` is set: the tasks still in one of its statuses after that many days, counted from the last entry of their `history`, or from the day the note was last modified when that entry names another status (changed outside the app).
+
+Each task's status can be changed from the tab, among the board's columns: the change is written to the note, dated at the end of its `history`, and refused when the status changed on disk meanwhile. A pinned folder with no note yet gives a page that says what to create.
+
+`folder` is matched as written, case included, as for shelves. A pinned project is read as any project (`docs/adr/0010-tasks-are-notes.md`): one note per task, with a `status` property naming one of the columns, which the project note `<folder>/<folder name>.md` lists in a `columns` property. Any other property is the user's own and can be filtered on. A tool that writes these notes (a script, a scheduled routine) should create each one once, with its first `history` entry, and leave it alone afterwards: from then on its status and history are the user's.
+
+For example, a job search where a routine files one note per offer in `Routines/Offers/`:
+
+```json
+"projects": {
+  "pinned": [{ "label": "Job search", "folder": "Routines/Offers", "view": "arrivals", "followUp": { "Applied": 7, "Followed up": 7 } }]
+}
+```
+
+`Routines/Offers/Offers.md`, the project note:
+
+```markdown
+---
+columns:
+  - Found
+  - Applied
+  - Followed up
+  - Interview
+  - Rejected
+---
+```
+
+`Routines/Offers/Acme - Frontend developer.md`, one offer:
+
+```markdown
+---
+status: Found
+company: Acme
+position: Frontend developer
+location: Lyon
+category: Lyon
+link: https://example.com/jobs/acme-frontend
+history:
+  - 2026-12-12 Found
+---
+What the offer says, in a few lines.
+```
+
+- **File name**: `<company> - <position>.md`, unique in the folder (it is the task's title), without the characters a file name or an Obsidian link cannot hold (`/ \ : * ? " < > | # ^ [ ]`).
+- **`status`**: the first column (`Found`), written exactly as the project note writes it.
+- **`history`**: one entry `YYYY-MM-DD <status>`, the day the offer was found; the app adds the next ones. Without it, the offer's arrival follows the note's last change, and its first status change from the app becomes its arrival.
+- **Other properties** (`company`, `position`, `location`, `category`, `link`...) are free: any of them can be filtered on, and a property whose whole value is an `http` or `https` address is shown as a link.
 
 ## Development
 
