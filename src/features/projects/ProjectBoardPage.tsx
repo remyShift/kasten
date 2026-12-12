@@ -48,8 +48,8 @@ function Panel({
   const { card, body, markdown } = opened;
   return (
     <TaskPeek
-      // A save reloads the board: the panel starts again from the task as it now is.
-      key={`${card.path}:${body?.version ?? ''}:${JSON.stringify(card.properties)}`}
+      // Keyed by the task alone: a reload only changes its props, so a conflict keeps what the user typed.
+      key={card.path}
       project={board.name}
       card={card}
       columns={board.columns.map((column) => column.name)}

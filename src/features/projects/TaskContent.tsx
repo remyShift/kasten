@@ -12,18 +12,17 @@ const MarkdownEditor = dynamic(() => import('@/features/editor/MarkdownEditor'),
 export type Content =
   { mode: 'viewing' } | { mode: 'editing'; text: string; base: string; version: string; disk: EditableBody | null };
 
-/** The body: rendered, or in the editor once the user asks; a note that is not text is never edited. */
-export function TaskContent({
-  body,
-  content,
-  onContent,
-  children,
-}: {
+interface TaskContentProps {
   body: EditableBody | null;
   content: Content;
+  /** While a save is under way nothing can be typed, so nothing typed is dropped when the panel starts again. */
+  saving: boolean;
   onContent: React.Dispatch<React.SetStateAction<Content>>;
   children: React.ReactNode;
-}) {
+}
+
+/** The body: rendered, or in the editor once the user asks; a note that is not text is never edited. */
+export function TaskContent({ body, content, saving, onContent, children }: TaskContentProps) {
   const copy = useMessages().projects;
   if (!body) {
     return (
@@ -46,7 +45,7 @@ export function TaskContent({
         value={content.text}
         label={copy.contentLabel}
         lineSeparator={lineSeparatorOf(content.base)}
-        readOnly={false}
+        readOnly={saving}
         onChange={(text) => onContent((current) => (current.mode === 'editing' ? { ...current, text } : current))}
       />
     </ContentSection>
@@ -75,7 +74,7 @@ function RenderedContent({
 }
 
 /** The body in the editor, as read (or as the disk now holds it, after a conflict), to edit from there. */
-const editingFrom = ({ body, version }: EditableBody): Content => ({
+export const editingFrom = ({ body, version }: EditableBody): Content => ({
   mode: 'editing',
   text: body,
   base: body,

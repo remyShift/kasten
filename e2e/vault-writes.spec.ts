@@ -407,6 +407,32 @@ test("a task's content is edited in its panel and saved with its properties in o
   );
 });
 
+test('a content edit is refused when the body changed in Obsidian meanwhile, keeping the text typed', async ({
+  page,
+}) => {
+  const file = `${VAULT}/Projects/Website/Design the homepage.md`;
+  await page.goto('/projects/Website?peek=Projects%2FWebsite%2FDesign%20the%20homepage.md');
+  const panel = page.getByRole('complementary', { name: 'Tâche Design the homepage' });
+  await panel.getByRole('button', { name: 'Modifier le contenu' }).click();
+  const editor = panel.getByRole('textbox', { name: 'Markdown de la tâche' });
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('Mine.');
+  const before = readFileSync(file, 'utf8');
+  const theirs = before.replace('Layout, colours and the hero section.', 'Changed in Obsidian.');
+  writeFileSync(file, theirs);
+
+  await andRefresh(page, () => panel.getByRole('button', { name: 'Enregistrer' }).click());
+  const conflict = panel.getByRole('alert');
+  await expect(conflict).toContainText('Le contenu a changé dans Obsidian entre-temps.');
+  await expect(editor).toContainText('Mine.');
+  expect(readFileSync(file, 'utf8')).toBe(theirs);
+
+  await conflict.getByRole('button', { name: 'Recharger le contenu' }).click();
+  await expect(editor).toContainText('Changed in Obsidian.');
+  await expect(editor).not.toContainText('Mine.');
+});
+
 test('a task template is created from the board, and a task created in a column starts from it', async ({ page }) => {
   await page.goto('/projects/Job%20search');
   await andRefresh(page, () => page.getByRole('button', { name: 'Créer un modèle' }).click());

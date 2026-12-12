@@ -52,19 +52,32 @@ const task: CardView = {
 
 const written: EditableBody = { body: 'Draft the hero.\n', version: 'b1' };
 
+/** The panel as the board page renders it: keyed by the task alone, so a refresh only changes its props. */
+const panel = (card: CardView, body: EditableBody | null) => (
+  <TaskPeek
+    key={card.path}
+    project="Site"
+    card={card}
+    columns={['To do', 'In progress', 'Done']}
+    body={body}
+    closeHref="/projects/Site"
+  >
+    <p>Rendered body</p>
+  </TaskPeek>
+);
+
+let rerender: (ui: React.ReactNode) => void;
+
 function show(card: CardView = task, body: EditableBody | null = written) {
-  render(
-    <TaskPeek
-      project="Site"
-      card={card}
-      columns={['To do', 'In progress', 'Done']}
-      body={body}
-      closeHref="/projects/Site"
-    >
-      <p>Rendered body</p>
-    </TaskPeek>,
-  );
+  ({ rerender } = render(panel(card, body)));
   return screen.getByRole('complementary', { name: fr.projects.taskPanel(card.title) });
+}
+
+/** The props the server sends back once the board reloads. */
+function refreshedWith(properties: CardView['properties'], body: EditableBody | null = written) {
+  act(() =>
+    rerender(panel({ ...task, status: String(properties.status), rawStatus: properties.status, properties }, body)),
+  );
 }
 
 function open() {
@@ -324,5 +337,61 @@ describe('TaskPeek', () => {
     expect(within(dialog).getByRole('link', { name: fr.projects.closePanel }).getAttribute('href')).toBe(
       '/projects/Site',
     );
+  });
+
+  it('keeps the text typed and the conflict when the board reloads after a body conflict', async () => {
+    fetchMock.mockResolvedValueOnce(answer(409, { body: 'Theirs.\n', bodyVersion: 'b2' }));
+    const { user, dialog } = open();
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.editContent }));
+    await typeAtEnd('Mine.');
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
+    await within(dialog).findByRole('alert');
+    refreshedWith(task.properties, { body: 'Theirs.\n', version: 'b2' });
+    expect(within(dialog).getByRole('alert').textContent).toContain(fr.projects.contentConflict);
+    expect(EditorView.findFromDOM(await editor())!.state.sliceDoc()).toBe('Draft the hero.\nMine.');
+  });
+
+  it('keeps the body typed and says so when the board reloads after a property conflict', async () => {
+    fetchMock.mockResolvedValueOnce(answer(409, { properties: { status: 'Done', priority: 'low' } }));
+    const { user, dialog, field } = open();
+    await user.type(field('priority'), '!');
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.editContent }));
+    await typeAtEnd('Mine.');
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
+    await within(dialog).findByRole('alert');
+    refreshedWith({ status: 'Done', priority: 'low' });
+    expect(within(dialog).getByRole('alert').textContent).toBe(fr.projects.taskConflict);
+    expect(field('priority').value).toBe('low');
+    expect(EditorView.findFromDOM(await editor())!.state.sliceDoc()).toBe('Draft the hero.\nMine.');
+  });
+
+  it('starts again from the task as saved once the board reloads after a save', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2' }));
+    const { user, dialog, field } = open();
+    await user.clear(field('priority'));
+    await user.type(field('priority'), 'low');
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.editContent }));
+    await typeAtEnd('More.');
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect((within(dialog).getByRole('button', { name: fr.projects.save }) as HTMLButtonElement).disabled).toBe(false);
+    refreshedWith({ ...task.properties, priority: 'low' }, { body: 'Draft the hero.\nMore.', version: 'b2' });
+    expect(field('priority').value).toBe('low');
+    expect(within(dialog).queryByRole('textbox', { name: fr.projects.contentLabel })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: fr.projects.editContent })).toBeTruthy();
+  });
+
+  it('follows a task changed elsewhere while nothing is being edited in the panel', () => {
+    const dialog = show();
+    refreshedWith({ ...task.properties, status: 'Done' });
+    expect((within(dialog).getByLabelText(fr.projects.status) as HTMLSelectElement).value).toBe('Done');
+  });
+
+  it('leaves Escape to the field or the dialog it was pressed in', async () => {
+    const { user, dialog } = open();
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.addSubtask }));
+    await user.type(within(dialog).getByLabelText(fr.projects.subtaskTitle), 'Hero');
+    await user.keyboard('{Escape}');
+    expect(push).not.toHaveBeenCalled();
   });
 });

@@ -11,10 +11,16 @@ import { NewTaskForm } from './NewTaskForm';
 import type { CardView } from './projects-data';
 import { HTTP_CONFLICT, HTTP_NOT_FOUND, HTTP_UNPROCESSABLE, refusal, sendJson } from './responses';
 import { changesOf, fieldsOf, statusOf, type Field } from './task-fields';
-import { TaskContent, type Content } from './TaskContent';
+import { editingFrom, TaskContent, type Content } from './TaskContent';
 import { NewPropertyFieldset, PropertyFields, StatusField } from './task-property-fields';
 
-type Saving = { state: 'idle' } | { state: 'saving' } | { state: 'nothing' } | { state: 'failed'; message: string };
+type Saving =
+  | { state: 'idle' }
+  | { state: 'saving' }
+  /** Written: the board reloads, and the panel starts again from the task as saved. */
+  | { state: 'saved' }
+  | { state: 'nothing' }
+  | { state: 'failed'; message: string };
 
 /** What a refused save answers when the note changed meanwhile: its properties, or its body, as they are now. */
 type Conflict = { properties: Properties } | { body: string; bodyVersion: string };
@@ -62,21 +68,17 @@ export function TaskPeek({
   );
 }
 
-/** The task's fields and body, saved together by one button or ⌘S. */
-function TaskForm({
-  card,
-  columns,
-  body,
-  closeHref,
-  children,
-}: {
+interface TaskFormProps {
   card: CardView;
   columns: string[];
   body: EditableBody | null;
   closeHref: string;
   children: React.ReactNode;
-}) {
-  const form = useTaskForm(card);
+}
+
+/** The task's fields and body, saved together by one button or ⌘S. */
+function TaskForm({ card, columns, body, closeHref, children }: TaskFormProps) {
+  const form = useTaskForm(card, body);
   usePanelKeys({ closeHref, dirty: form.dirty, save: form.save });
   return (
     <form
@@ -92,7 +94,12 @@ function TaskForm({
         taken={form.fields.map((field) => field.key)}
         onAdd={(field) => form.setFields([...form.fields, field])}
       />
-      <TaskContent body={body} content={form.content} onContent={form.setContent}>
+      <TaskContent
+        body={body}
+        content={form.content}
+        saving={form.saving.state === 'saving'}
+        onContent={form.setContent}
+      >
         {children}
       </TaskContent>
       <TaskHistory history={Array.isArray(form.seen.history) ? form.seen.history.map(String) : []} />
@@ -107,25 +114,21 @@ const whyNotSaved = (status: number | undefined, copy: Messages['projects']) =>
 /**
  * The panel's fields and body, and their save: only the properties that changed, against the values
  * the user saw, and the body when it was edited, against the version it was read at. A conflict shows
- * what changed as it is now; the board reloads after a save and the panel opens again from it.
+ * what changed as it is now; the board reloads after a save, and the form follows the task it sends.
  */
-function useTaskForm(card: CardView) {
+function useTaskForm(card: CardView, body: EditableBody | null) {
   const copy = useMessages().projects;
   const router = useRouter();
-  const [seen, setSeen] = useState<Properties>(card.properties);
-  const [status, setStatus] = useState(card.status);
-  const [fields, setFields] = useState<Field[]>(() => fieldsOf(card.properties));
+  const properties = usePropertyForm(card.properties);
   const [content, setContent] = useState<Content>({ mode: 'viewing' });
   const [saving, setSaving] = useState<Saving>({ state: 'idle' });
-  const outcome = changesOf(fields, status, seen);
   const edited = editedBody(content);
-  const dirty = edited !== undefined || ('changes' in outcome && outcome.changes !== null) || 'invalid' in outcome;
+  const { outcome } = properties;
+  useFollowTask({ card, body }, { properties, edited, saving, setContent, setSaving });
 
   function showConflict(conflict: Conflict) {
     if ('properties' in conflict) {
-      setSeen(conflict.properties);
-      setFields(fieldsOf(conflict.properties));
-      setStatus(statusOf(conflict.properties));
+      properties.show(conflict.properties);
       return setSaving({ state: 'failed', message: copy.taskConflict });
     }
     const disk = { body: conflict.body, version: conflict.bodyVersion };
@@ -140,14 +143,67 @@ function useTaskForm(card: CardView) {
     setSaving({ state: 'saving' });
     const request = { path: card.path, set: {}, expect: {}, ...outcome.changes, ...(edited && { body: edited }) };
     const response = await sendJson('/api/tasks', 'PATCH', request);
-    if (response?.ok) return router.refresh();
+    if (response?.ok) {
+      setSaving({ state: 'saved' });
+      return router.refresh();
+    }
     if (response?.status !== HTTP_CONFLICT)
       return setSaving({ state: 'failed', message: whyNotSaved(response?.status, copy) });
     showConflict((await response.json().catch(() => ({ properties: {} }))) as Conflict);
     router.refresh();
   }
 
-  return { seen, status, setStatus, fields, setFields, content, setContent, saving, save, dirty };
+  const dirty = edited !== undefined || properties.changed;
+  return { ...properties, content, setContent, saving, save, dirty };
+}
+
+/** The task's properties as the panel edits them, from the values the user saw. */
+function usePropertyForm(initial: Properties) {
+  const [seen, setSeen] = useState<Properties>(initial);
+  const [status, setStatus] = useState(() => statusOf(initial));
+  const [fields, setFields] = useState<Field[]>(() => fieldsOf(initial));
+  const outcome = changesOf(fields, status, seen);
+  /** Shows these properties as the ones the user sees, dropping what was typed in the fields. */
+  function show(properties: Properties) {
+    setSeen(properties);
+    setFields(fieldsOf(properties));
+    setStatus(statusOf(properties));
+  }
+  const changed = 'invalid' in outcome || outcome.changes !== null;
+  return { seen, status, setStatus, fields, setFields, outcome, changed, show };
+}
+
+/**
+ * The task as the server sends it again, once the board reloaded: after a save the form starts
+ * again from it; otherwise only what the user is not editing follows it, so a conflict keeps the
+ * text typed and its message, and a change made elsewhere shows.
+ */
+function useFollowTask(
+  task: { card: CardView; body: EditableBody | null },
+  form: {
+    properties: ReturnType<typeof usePropertyForm>;
+    edited: ReturnType<typeof editedBody>;
+    saving: Saving;
+    setContent: React.Dispatch<React.SetStateAction<Content>>;
+    setSaving: (saving: Saving) => void;
+  },
+) {
+  const revision = `${JSON.stringify(task.card.properties)}|${task.body?.version ?? ''}`;
+  const [followed, setFollowed] = useState(revision);
+  if (followed === revision) return;
+  setFollowed(revision);
+  if (form.saving.state === 'saved') {
+    form.properties.show(task.card.properties);
+    form.setContent({ mode: 'viewing' });
+    return form.setSaving({ state: 'idle' });
+  }
+  if (!form.properties.changed) form.properties.show(task.card.properties);
+  if (!form.edited) form.setContent((current) => untouchedContent(current, task.body));
+}
+
+/** An editor left untouched opens on the body as reloaded; a body shown rendered stays so. */
+function untouchedContent(current: Content, body: EditableBody | null): Content {
+  return current.mode === 'viewing' || !body ? { mode: 'viewing' } : editingFrom(body);
 }
 
 /** The body to send, when the user changed it since it was read. */
@@ -155,6 +211,9 @@ function editedBody(content: Content): { text: string; version: string } | undef
   if (content.mode !== 'editing' || content.text === content.base) return undefined;
   return { text: content.text, version: content.version };
 }
+
+/** Where Escape belongs to something else: a field it may clear, a dialog it closes, the body's editor. */
+const KEEPS_ESCAPE = 'input, textarea, select, dialog, [contenteditable="true"]';
 
 /** ⌘S saves the panel; Escape closes it, unless that would drop changes not saved yet. */
 function usePanelKeys({ closeHref, dirty, save }: { closeHref: string; dirty: boolean; save: () => Promise<void> }) {
@@ -164,7 +223,7 @@ function usePanelKeys({ closeHref, dirty, save }: { closeHref: string; dirty: bo
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
         event.preventDefault();
         void save();
-      } else if (event.key === 'Escape' && !dirty) {
+      } else if (event.key === 'Escape' && !dirty && !event.defaultPrevented && !keepsEscape(event.target)) {
         router.push(closeHref, { scroll: false });
       }
     }
@@ -172,6 +231,8 @@ function usePanelKeys({ closeHref, dirty, save }: { closeHref: string; dirty: bo
     return () => window.removeEventListener('keydown', onKey);
   }, [closeHref, dirty, router, save]);
 }
+
+const keepsEscape = (target: EventTarget | null) => target instanceof Element && target.closest(KEEPS_ESCAPE) !== null;
 
 function PeekHeader({ card, closeHref }: { card: CardView; closeHref: string }) {
   const copy = useMessages().projects;
