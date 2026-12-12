@@ -1,0 +1,32 @@
+@AGENTS.md
+
+# Kasten
+
+A local, single-user Next.js site over an Obsidian vault: it reads the vault, shows it as a filing cabinet ("Le Fichier": drawers, index cards, corkboard) and answers questions through an archivist. `README.md` covers setup and config keys, `GLOSSARY.md` the domain words: name things with its terms.
+
+## Invariants
+
+Each one has its ADR in `docs/adr/`; read it before touching the area.
+
+- **Vault-agnostic**: no path, folder, date format or person name in code. Everything vault-specific comes from the user config, then `.obsidian/` settings, then defaults (0003).
+- **Single writer**: every disk write goes through `src/authoring/writer.ts`, only after an explicit user action, refused if the note changed since it was read (0002, 0007). Git is read-only (`git log` for stats).
+- **Loopback only**: bound to 127.0.0.1, `src/proxy.ts` checks Host and Origin (0005).
+- **No daemon**: startup rebuilds the index, a watcher keeps it fresh (0001).
+
+A new architectural decision gets its own ADR, next number, same shape as the existing ones (decision as title, a paragraph, `## Considered Options`, `## Consequences` when there are some).
+
+## Architecture
+
+CQRS with vertical slices, no tactical DDD (0004). Vault files are the write model, the SQLite index in `src/vault-index/` the read model, `src/authoring/` the write side, `src/archivist/` the question answering. Each page is a slice in `src/features/<page>/` (data function, page component, its parts, their tests); `src/app/` routes stay thin and call into slices. Code shared by fewer than three slices stays duplicated; at three it moves to `src/shared/`.
+
+## Interface text and styling
+
+- Every string the site shows lives in both `src/shared/i18n/fr.ts` and `en.ts`; `en` is typed against `fr`, so a key added to one only compiles once added to the other. Server components use `getMessages()`, client components `useMessages()`, a component rendered on both sides takes its strings as props (0008). Write the English in the same playful tone, adapted rather than translated.
+- Styling is Tailwind v4 with the "Le Fichier" design system: read `docs/design-system.md` before styling anything. Tokens and primitives only, class strings as complete literals.
+
+## Working
+
+- TDD: the test comes first, next to the file (`*.test.ts(x)`, Vitest). E2E specs in `e2e/` run on a copy of the fixture vault that `e2e/prepare.mjs` rebuilds in `.cache-e2e/` on every run, so anything left there is wiped. Specs that write into the vault go in `vault-writes.spec.ts`, which runs after the others.
+- Done means `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm e2e` all pass: CI runs the same four.
+- `pnpm dev` reads `~/.config/kasten/config.json`, the owner's real vault. QA there is browse-only; anything that writes points `KASTEN_CONFIG` at a config targeting a copy of `test/fixtures/vault`.
+- Code, tests, ADRs and docs are in English.

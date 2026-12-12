@@ -45,10 +45,13 @@ The app writes only on an explicit action: a capture from the header, an accepte
 
 ## Development
 
+Next.js 16, React 19, TypeScript, SQLite (better-sqlite3) for the index, Tailwind CSS v4 for styling.
+
 ```bash
-pnpm test        # unit tests (Vitest)
+pnpm lint
 pnpm typecheck
-pnpm e2e         # end-to-end tests (Playwright) on the fixture vault
+pnpm test        # unit tests (Vitest)
+pnpm e2e         # end-to-end tests (Playwright) on a copy of the fixture vault
 ```
 
-Architecture decisions live in `docs/adr/`, the project's vocabulary in `GLOSSARY.md`.
+CI runs the same four on every pull request. Architecture decisions live in `docs/adr/`, the project's vocabulary in `GLOSSARY.md`, the design system (tokens, primitives, dark mode) in `docs/design-system.md`. Interface text is in `src/shared/i18n/` (`fr.ts` and `en.ts`, same keys). `CLAUDE.md` sums up the rules for coding agents.
