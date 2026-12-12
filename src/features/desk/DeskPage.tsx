@@ -49,14 +49,16 @@ export async function DeskPage() {
       <div className="grid grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] items-start gap-7.5 max-lg:grid-cols-1">
         <AskCard />
         <div className="flex flex-col gap-6.5">
-          {data.daily && (
-            <DailyCard
-              today={today}
-              exists={data.daily.exists}
-              lastDate={data.daily.last?.date ?? null}
-              href={obsidianOpenUri(settings.vaultDir, data.daily.exists ? data.daily.path : (data.daily.last?.path ?? data.daily.path))}
-            />
-          )}
+          <DailyCard
+            today={today}
+            daily={
+              data.daily && {
+                exists: data.daily.exists,
+                lastDate: data.daily.last?.date ?? null,
+                href: obsidianOpenUri(settings.vaultDir, data.daily.exists ? data.daily.path : (data.daily.last?.path ?? data.daily.path)),
+              }
+            }
+          />
           <OrphansCard orphans={data.totals.orphans} captured={data.totals.capture} />
         </div>
       </div>

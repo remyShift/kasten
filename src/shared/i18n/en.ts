@@ -51,6 +51,11 @@ export const en: Messages = {
     dailyOpen: 'Open in Obsidian',
     dailyToday: "Today's daily",
     dailyFailed: "Today's daily couldn't be opened.",
+    dailyFirstTitle: 'Your first daily is waiting',
+    dailyFirstHint: 'three lines every morning, and this corner keeps count.',
+    dailyFirst: 'Start the first one',
+    dailyOffTitle: 'No daily in this drawer',
+    dailyOffHint: "Turn on Daily notes in Obsidian: three lines every morning, and I'll keep this spot warm for them.",
     toFile: 'TO FILE',
     orphansStamp: (n: number) => `${n} ${plural(n, 'ORPHAN', 'ORPHANS')}`,
     orphansText: (n: number) =>
