@@ -165,9 +165,9 @@ function WebLinks({ task, properties }: { task: PinnedTask; properties: string[]
 }
 
 /**
- * The index card pulled out of the row: ruled paper with its margin, the status stamped across it,
- * the properties typed on the lines, the history written by hand. Always rendered so it can slide
- * open; out of reach (`inert`) while folded.
+ * The index card pulled out of the row: ruled paper with its margin, the properties typed on the
+ * lines, the history written by hand. The status stays in the row, where it can be changed, and is
+ * not repeated here. Always rendered so it can slide open; out of reach (`inert`) while folded.
  */
 function TaskCard(props: {
   id: string;
@@ -186,11 +186,6 @@ function TaskCard(props: {
     >
       <div className="overflow-hidden">
         <div className="ruled margin-rule relative mr-3.5 mb-3.5 -translate-y-2 opacity-0 transition-[opacity,translate] duration-300 ease-out [--margin-rule:8rem] group-data-open:translate-y-0 group-data-open:opacity-100 motion-reduce:transition-none">
-          <span
-            aria-hidden="true"
-            data-status={task.status}
-            className="status-stamp absolute top-4 right-4 -rotate-6 px-3 py-0.5 text-20 tracking-widest opacity-80 before:content-[attr(data-status)]"
-          />
           {properties.length > 0 && <PropertyGrid task={task} properties={properties} />}
           {history.length > 0 && <HistoryLine entries={history} today={props.today} />}
         </div>

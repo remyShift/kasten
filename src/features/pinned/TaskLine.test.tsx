@@ -68,6 +68,8 @@ describe('TaskLine', () => {
     expect(texts('definition')).toEqual(['https://example.com/acme', 'Remote']);
     expect(within(line).getByRole('link', { name: 'https://example.com/acme' })).toBeTruthy();
     expect(details(line).textContent).toContain('Found le 8 décembre · Applied le 9 décembre');
+    // The status shows in the row already: the card does not stamp it again.
+    expect(details(line).querySelector('[data-status]')).toBeNull();
 
     await user.click(toggleOf(line));
     expect(details(line).hasAttribute('inert')).toBe(true);

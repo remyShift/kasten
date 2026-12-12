@@ -49,7 +49,7 @@ Primitives sit in the components layer: any utility on the same element wins ove
 | `line-input` | Text written on the paper's line | The question fields |
 | `field` | Boxed form field | Titles and texts of forms |
 | `dotted-rows` | A dotted rule under each child | Stacked lists: the registers' lists, a pinned project's history (`*:last:border-b-0` drops the last rule) |
-| `status-stamp` | A stamp in its status colour (`--status`, set inline), its ink mixed toward `ink` to read in both themes | A pinned project's statuses: counts, the status select, the stamp across a card |
+| `status-stamp` | A stamp in its status colour (`--status`, set inline), its ink mixed toward `ink` to read in both themes | A pinned project's statuses: the counts, the status select |
 | `ref-link` | A note link in a stacked list, coloured left edge | Backlinks, sources, neighbours (list with `*:-mt-px`) |
 | `dialog` | Modal `<dialog>` over a dimmed desk | Search, capture; set the top margin (`mt-[12vh]`) |
 | `bg-ticks` (utility) | One tick per unit in the current colour | Counts drawn as ticks |
