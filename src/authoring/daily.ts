@@ -1,5 +1,5 @@
 import type { VaultSettings } from '@/settings/settings';
-import { dailyNotePath } from '@/vault-index/daily';
+import { dailyNotePath, findTodaysDaily } from '@/vault-index/daily';
 import { readTemplate, renderDailyTemplate } from './templates';
 import { createNote, findExistingNote, NoteExistsError } from './writer';
 
@@ -11,9 +11,16 @@ export class NoDailyNotesError extends Error {
   }
 }
 
-/** Today's daily note: the one already there (folders and name matched whatever their case), else a new one from the daily template. */
-export async function openTodaysDaily(settings: DailyAuthoringSettings, now: Date): Promise<{ path: string; created: boolean }> {
+/**
+ * Today's daily note: the one already there, else a new one from the daily template. Already there means
+ * recognised among the indexed `knownPaths` (folder names may be in another language than the config's)
+ * and still on disk, or at the configured path, folders and name matched whatever their case.
+ */
+export async function openTodaysDaily(settings: DailyAuthoringSettings, now: Date, knownPaths: string[] = []): Promise<{ path: string; created: boolean }> {
   if (!settings.daily) throw new NoDailyNotesError();
+  const indexed = findTodaysDaily(knownPaths, settings.daily, now);
+  const onDisk = indexed ? await findExistingNote(settings.vaultDir, indexed) : null;
+  if (onDisk) return { path: onDisk, created: false };
   const path = dailyNotePath(now, settings.daily);
   const existing = await findExistingNote(settings.vaultDir, path);
   if (existing) return { path: existing, created: false };

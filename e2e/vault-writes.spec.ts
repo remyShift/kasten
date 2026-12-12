@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 // These tests write notes into the e2e vault. They run after every other spec (project `writes`
@@ -389,4 +389,25 @@ test('the Obsidian view of an existing project is written once, with its columns
   await andRefresh(page, () => page.getByRole('button', { name: 'Créer la vue Obsidian' }).click());
   await expect(page.getByRole('link', { name: 'Vue Obsidian ↗' })).toBeVisible();
   expect(readFileSync(`${VAULT}/Projects/Website/Website.base`, 'utf8')).toContain('groupOrder:\n      - "To do"\n      - "In progress"\n      - "Done"\n');
+});
+
+// Last: it empties the daily folder, which the other tests rely on.
+test('a vault without any daily note invites to start the first one, which the card then creates', async ({ page }) => {
+  rmSync(`${VAULT}/Journal`, { recursive: true, force: true });
+  // The watcher drops the deleted notes from the index shortly after.
+  await expect(async () => {
+    await page.goto('/');
+    await expect(page.getByText("Ta première daily t'attend")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(page.getByRole('link', { name: 'Ouvrir dans Obsidian' })).toHaveCount(0);
+
+  await page.goto('/registers');
+  await expect(page.getByText('Aucune daily trouvée.')).toBeVisible();
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Commencer la première' }).click();
+  await expect(page).toHaveURL(/\/notes\/Journal\//);
+  const path = decodeURIComponent(new URL(page.url()).pathname.replace(/^\/notes\//, ''));
+  const name = path.split('/').at(-1)!;
+  expect(readFileSync(`${VAULT}/${path}.md`, 'utf8')).toBe(`# ${name}\n`);
 });
