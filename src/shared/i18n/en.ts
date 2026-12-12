@@ -360,12 +360,15 @@ export const en: Messages = {
     createObsidianView: 'Create the Obsidian view',
     obsidianViewExists: "An Obsidian view already has this project's name.",
     actionFailed: "That didn't work. Nothing was written.",
+    todayButton: 'Today',
+    scaleLabel: 'Timeline scale',
+    scales: { week: 'Week', month: 'Month' } as Record<string, string>,
+    unscheduledCount: (count: number) => `No date (${count})`,
+    timelineDays: 'Timeline days',
     timelineLabel: (name: string) => `Timeline of the ${name} project`,
     noDates: (start: string, end: string) => `No dated task. Give them a ${start} or ${end} property (YYYY-MM-DD).`,
-    unscheduled: 'NO DATE',
     bar: (title: string, from: string, to: string) =>
       from === to ? `${title}, on ${from}` : `${title}, ${from} to ${to}`,
-    today: 'today',
   },
   pinned: {
     folder: (folder: string) => `FOLDER · ${folder}`,

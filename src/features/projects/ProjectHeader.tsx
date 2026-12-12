@@ -28,7 +28,12 @@ export function ProjectHeader({
       </Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h1 className="font-grotesk text-32 font-bold tracking-tight">{board.name}</h1>
-        <NotesMenu messages={messages} board={board} opened={opened} />
+        <NotesMenu
+          messages={messages}
+          board={board}
+          opened={opened}
+          here={view === 'board' ? projectHref(board.name) : projectTimelineHref(board.name)}
+        />
         <ViewLinks messages={messages} name={board.name} view={view} />
       </div>
       <ProjectSettings messages={messages} board={board} />
@@ -59,13 +64,23 @@ function ViewLinks({ messages, name, view }: { messages: Messages; name: string;
   );
 }
 
-/** The project's notes that are not tasks, each opening in the board's panel. */
-function NotesMenu({ messages, board, opened }: { messages: Messages; board: BoardView; opened: string | null }) {
+/** The project's notes that are not tasks, each opening in the panel of the page they are listed on, `here`. */
+function NotesMenu({
+  messages,
+  board,
+  opened,
+  here,
+}: {
+  messages: Messages;
+  board: BoardView;
+  opened: string | null;
+  here: string;
+}) {
   const copy = messages.projects;
   return (
     <details aria-label={copy.notesLabel} className="relative mr-auto">
       <summary className="btn btn-sm cursor-pointer list-none">{copy.notes(board.notes.length)}</summary>
-      <div className="card absolute left-0 z-1 mt-1.5 w-80 px-3.5 py-2.5 shadow-raised">
+      <div className="popover left-0 w-80">
         {board.notes.length === 0 ? (
           <p className="text-13 text-muted">{copy.noNotes}</p>
         ) : (
@@ -73,7 +88,7 @@ function NotesMenu({ messages, board, opened }: { messages: Messages; board: Boa
             {board.notes.map((note) => (
               <li key={note.path} className="py-1.5">
                 <Link
-                  href={`${projectHref(board.name)}?peek=${encodeURIComponent(note.path)}`}
+                  href={`${here}?peek=${encodeURIComponent(note.path)}`}
                   scroll={false}
                   aria-current={note.path === opened || undefined}
                   className="block truncate text-14 aria-[current=true]:font-bold"

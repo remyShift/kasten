@@ -1,6 +1,12 @@
 import { TimelinePage } from '@/features/projects/TimelinePage';
 
-export default async function Page({ params }: { params: Promise<{ project: string }> }) {
-  const { project } = await params;
-  return <TimelinePage segment={project} />;
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ project: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ project }, { peek }] = await Promise.all([params, searchParams]);
+  return <TimelinePage segment={project} peek={typeof peek === 'string' ? peek : null} />;
 }

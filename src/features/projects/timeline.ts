@@ -30,6 +30,8 @@ export interface TimelineView {
   today: number | null;
   /** Each month the timeline crosses (`YYYY-MM`), where it starts and how many of its days show. */
   months: { month: string; offset: number; length: number }[];
+  /** Each day shown, in order: its day of the month, and whether it falls on a weekend. */
+  axis: { day: number; weekend: boolean }[];
 }
 
 const DAY = 86_400_000;
@@ -49,36 +51,26 @@ const ISO_DAY_LENGTH = 'YYYY-MM-DD'.length;
 const ISO_MONTH_LENGTH = 'YYYY-MM'.length;
 const isoDay = (day: number) => new Date(day * DAY).toISOString().slice(0, ISO_DAY_LENGTH);
 
-/** The tasks of a board placed by their dates, read-only: a task with one date is a one-day bar. */
+/** Days of margin before the first day and after the last one, tasks and today included. */
+const MARGIN_DAYS = 7;
+const SUNDAY = 0;
+const SATURDAY = 6;
+
+/**
+ * The tasks of a board placed by their dates, read-only: a task with one date is a one-day bar. The
+ * timeline runs from a week before the first task, or today, to a week after the last one, or today.
+ */
 export function timelineView(tasks: TimelineTask[], dates: { start: string; end: string }, today: Date): TimelineView {
-  const placed: { task: TimelineTask; from: number; to: number }[] = [];
-  const unscheduled: TimelineTask[] = [];
-  for (const task of tasks) {
-    const start = dayOf(task.properties[dates.start]);
-    const end = dayOf(task.properties[dates.end]);
-    if (start === null && end === null) unscheduled.push(task);
-    else
-      placed.push({ task, from: Math.min(start ?? end!, end ?? start!), to: Math.max(start ?? end!, end ?? start!) });
-  }
-  const undated = unscheduled.toSorted((left, right) => left.title.localeCompare(right.title));
+  const { placed, unscheduled } = placeTasks(tasks, dates);
   if (placed.length === 0)
-    return { start: '', end: '', days: 0, rows: [], unscheduled: undated, today: null, months: [] };
+    return { start: '', end: '', days: 0, rows: [], unscheduled, today: null, months: [], axis: [] };
 
   const ordered = placed.toSorted(
     (left, right) => left.from - right.from || left.to - right.to || left.task.title.localeCompare(right.task.title),
   );
-  const first = Math.min(...ordered.map((bar) => bar.from));
-  const last = Math.max(...ordered.map((bar) => bar.to));
   const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / DAY;
-
-  const months: TimelineView['months'] = [];
-  for (let day = first; day <= last; day++) {
-    const month = isoDay(day).slice(0, ISO_MONTH_LENGTH);
-    const current = months.at(-1);
-    if (current?.month === month) current.length++;
-    else months.push({ month, offset: day - first, length: 1 });
-  }
-
+  const first = Math.min(todayDay, ...ordered.map((bar) => bar.from)) - MARGIN_DAYS;
+  const last = Math.max(todayDay, ...ordered.map((bar) => bar.to)) + MARGIN_DAYS;
   return {
     start: isoDay(first),
     end: isoDay(last),
@@ -90,8 +82,43 @@ export function timelineView(tasks: TimelineTask[], dates: { start: string; end:
       offset: from - first,
       length: to - from + 1,
     })),
-    unscheduled: undated,
-    today: todayDay >= first && todayDay <= last ? todayDay - first : null,
-    months,
+    unscheduled,
+    today: todayDay - first,
+    months: monthsBetween(first, last),
+    axis: axisBetween(first, last),
   };
+}
+
+/** The tasks with a date the timeline can read, from their first to their last day, and the others by title. */
+function placeTasks(tasks: TimelineTask[], dates: { start: string; end: string }) {
+  const placed: { task: TimelineTask; from: number; to: number }[] = [];
+  const undated: TimelineTask[] = [];
+  for (const task of tasks) {
+    const start = dayOf(task.properties[dates.start]);
+    const end = dayOf(task.properties[dates.end]);
+    if (start === null && end === null) undated.push(task);
+    else
+      placed.push({ task, from: Math.min(start ?? end!, end ?? start!), to: Math.max(start ?? end!, end ?? start!) });
+  }
+  return { placed, unscheduled: undated.toSorted((left, right) => left.title.localeCompare(right.title)) };
+}
+
+/** Each month between two days, where it starts and how many of its days fall between them. */
+function monthsBetween(first: number, last: number): TimelineView['months'] {
+  const months: TimelineView['months'] = [];
+  for (let day = first; day <= last; day++) {
+    const month = isoDay(day).slice(0, ISO_MONTH_LENGTH);
+    const current = months.at(-1);
+    if (current?.month === month) current.length++;
+    else months.push({ month, offset: day - first, length: 1 });
+  }
+  return months;
+}
+
+/** Each day between two days: its day of the month, and whether it is a Saturday or a Sunday. */
+function axisBetween(first: number, last: number): TimelineView['axis'] {
+  return Array.from({ length: last - first + 1 }, (_, index) => {
+    const date = new Date((first + index) * DAY);
+    return { day: date.getUTCDate(), weekend: [SATURDAY, SUNDAY].includes(date.getUTCDay()) };
+  });
 }

@@ -358,13 +358,16 @@ export const fr = {
     createObsidianView: 'Créer la vue Obsidian',
     obsidianViewExists: 'Une vue Obsidian porte déjà le nom de ce projet.',
     actionFailed: "Ça n'a pas marché. Rien n'a été écrit.",
+    todayButton: "Aujourd'hui",
+    scaleLabel: 'Échelle de la frise',
+    scales: { week: 'Semaine', month: 'Mois' } as Record<string, string>,
+    unscheduledCount: (count: number) => `Sans date (${count})`,
+    timelineDays: 'Jours de la frise',
     timelineLabel: (name: string) => `Frise du projet ${name}`,
     noDates: (start: string, end: string) =>
       `Aucune tâche datée. Donne-leur une propriété ${start} ou ${end} (AAAA-MM-JJ).`,
-    unscheduled: 'SANS DATE',
     bar: (title: string, from: string, to: string) =>
       from === to ? `${title}, le ${from}` : `${title}, du ${from} au ${to}`,
-    today: "aujourd'hui",
   },
   pinned: {
     folder: (folder: string) => `DOSSIER · ${folder}`,

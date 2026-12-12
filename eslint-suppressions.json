@@ -515,15 +515,10 @@
   },
   "src/features/projects/TimelinePage.tsx": {
     "max-lines-per-function": {
-      "count": 2
-    }
-  },
-  "src/features/projects/projects-data.ts": {
-    "max-lines-per-function": {
       "count": 1
     }
   },
-  "src/features/projects/timeline.ts": {
+  "src/features/projects/projects-data.ts": {
     "max-lines-per-function": {
       "count": 1
     }
