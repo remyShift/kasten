@@ -373,7 +373,7 @@ export const fr = {
     undatedArrival: 'arrivée datée par la dernière modification de la fiche, faute d’historique',
     field: (name: string) => `${name} :`,
     details: (title: string) => `Détails de ${title}`,
-    story: (status: string, day: string) => `${status} le ${day}`,
+    historyEntry: (status: string, day: string) => `${status} le ${day}`,
     rule: (status: string, days: number) => `« ${status} » : relance au bout de ${days} jour${days > 1 ? 's' : ''}`,
     noFollowUps: 'Personne à relancer aujourd’hui. Savoure.',
     waiting: (days: number, status: string) => `${days} jour${days > 1 ? 's' : ''} en « ${status} »`,

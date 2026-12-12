@@ -32,7 +32,7 @@ export function FollowUpsView({
       ) : (
         <ul className="flex flex-col gap-2">
           {followUps.map((followUp) => (
-            <TaskLine key={followUp.task.path} task={followUp.task} columns={columns} colors={colors}>
+            <TaskLine key={followUp.task.path} task={followUp.task} columns={columns} colors={colors} today={today}>
               <p className="mt-0.5 text-14 text-stamp">
                 {messages.pinned.waiting(followUp.days, followUp.task.status)} ·{' '}
                 {messages.pinned.since(dayLabel(followUp.since, today, messages))}

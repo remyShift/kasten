@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useId, useState, type CSSProperties, type ReactNode } from 'react';
-import { formatDate } from '@/shared/dates';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { PropertyValue } from '@/vault-index/frontmatter';
+import { historyDayLabel } from './day-label';
 import { filterableProperties, propertyText } from './filters';
 import type { PinnedTask } from './pinned-data';
+import { colorOf } from './status-colors';
 import { StatusSelect } from './StatusSelect';
 import { historyEntries, type HistoryEntry } from './task-days';
 
@@ -17,6 +18,8 @@ interface TaskLineProps {
   columns: string[];
   /** Each column's colour (ADR 0015); a status outside them takes the line colour. */
   colors: Record<string, string>;
+  /** The page's day, for the year of the history's dates. */
+  today: string;
   /** What the list adds after the title: a mark, the time waited. */
   children?: ReactNode;
 }
@@ -24,27 +27,36 @@ interface TaskLineProps {
 /**
  * One task of a pinned project's lists, an index card behind a tab of its status colour. Folded,
  * its title, its web addresses and its status to change; a click on the row pulls out the card of
- * its own properties and of the story of its statuses.
+ * its own properties and of its history.
  */
-export function TaskLine({ task, columns, colors, children }: TaskLineProps) {
+export function TaskLine({ task, columns, colors, today, children }: TaskLineProps) {
   const detailsId = useId();
   const [open, setOpen] = useState(false);
   const properties = filterableProperties([task]);
-  const story = historyEntries(task);
-  const fold = properties.length > 0 || story.length > 0 ? { open, detailsId, toggle: () => setOpen(!open) } : null;
+  const history = historyEntries(task);
+  const fold = properties.length > 0 || history.length > 0 ? { open, detailsId, toggle: () => setOpen(!open) } : null;
   return (
     <li
       aria-labelledby={`${detailsId}-title`}
       data-open={open || undefined}
       className="group card flex transition-[translate,rotate,box-shadow] duration-300 ease-out data-open:-translate-y-0.5 data-open:-rotate-[0.3deg] data-open:shadow-paper motion-reduce:transition-none"
-      style={{ '--status': colors[task.status] ?? 'var(--color-line)' } as CSSProperties}
+      style={{ '--status': colorOf(colors, task.status) } as CSSProperties}
     >
       <span aria-hidden="true" className="w-3.5 shrink-0 bg-(--status)" />
       <div className="min-w-0 flex-1">
-        <TaskHeader task={task} columns={columns} properties={properties} fold={fold} titleId={`${detailsId}-title`}>
+        <TaskHeader
+          task={task}
+          columns={columns}
+          colors={colors}
+          properties={properties}
+          fold={fold}
+          titleId={`${detailsId}-title`}
+        >
           {children}
         </TaskHeader>
-        {fold && <TaskCard id={detailsId} open={open} task={task} properties={properties} story={story} />}
+        {fold && (
+          <TaskCard id={detailsId} open={open} task={task} properties={properties} history={history} today={today} />
+        )}
       </div>
     </li>
   );
@@ -76,6 +88,7 @@ interface Fold {
 function TaskHeader(props: {
   task: PinnedTask;
   columns: string[];
+  colors: Record<string, string>;
   properties: string[];
   fold: Fold | null;
   titleId: string;
@@ -100,6 +113,7 @@ function TaskHeader(props: {
           status={task.status}
           rawStatus={task.rawStatus}
           columns={props.columns}
+          colors={props.colors}
         />
       </div>
     </div>
@@ -152,11 +166,18 @@ function WebLinks({ task, properties }: { task: PinnedTask; properties: string[]
 
 /**
  * The index card pulled out of the row: ruled paper with its margin, the status stamped across it,
- * the properties typed on the lines, the story written by hand. Always rendered so it can slide
+ * the properties typed on the lines, the history written by hand. Always rendered so it can slide
  * open; out of reach (`inert`) while folded.
  */
-function TaskCard(props: { id: string; open: boolean; task: PinnedTask; properties: string[]; story: HistoryEntry[] }) {
-  const { task, properties, story } = props;
+function TaskCard(props: {
+  id: string;
+  open: boolean;
+  task: PinnedTask;
+  properties: string[];
+  history: HistoryEntry[];
+  today: string;
+}) {
+  const { task, properties, history } = props;
   return (
     <div
       id={props.id}
@@ -168,10 +189,10 @@ function TaskCard(props: { id: string; open: boolean; task: PinnedTask; properti
           <span
             aria-hidden="true"
             data-status={task.status}
-            className="status-stamp absolute top-2 right-3 -rotate-6 px-3 py-0.5 text-20 tracking-widest opacity-80 before:content-[attr(data-status)]"
+            className="status-stamp absolute top-4 right-4 -rotate-6 px-3 py-0.5 text-20 tracking-widest opacity-80 before:content-[attr(data-status)]"
           />
           {properties.length > 0 && <PropertyGrid task={task} properties={properties} />}
-          {story.length > 0 && <Story entries={story} />}
+          {history.length > 0 && <HistoryLine entries={history} today={props.today} />}
         </div>
       </div>
     </div>
@@ -196,16 +217,14 @@ function PropertyGrid({ task, properties }: { task: PinnedTask; properties: stri
   );
 }
 
-/** The task's status changes, written by hand under its properties: `Applied on December 9`. */
-function Story({ entries }: { entries: HistoryEntry[] }) {
+/** The task's history, written by hand under its properties: `Applied on December 9`. */
+function HistoryLine({ entries, today }: { entries: HistoryEntry[]; today: string }) {
   const messages = useMessages();
-  const day = (date: string) => {
-    const [year, month, dayOfMonth] = date.split('-').map(Number);
-    return formatDate(new Date(year, month - 1, dayOfMonth), messages.dates.day, messages.locale);
-  };
   return (
     <p className="pl-36 font-hand text-19 leading-rule text-muted">
-      {entries.map((entry) => messages.pinned.story(entry.status, day(entry.day))).join(' · ')}
+      {entries
+        .map((entry) => messages.pinned.historyEntry(entry.status, historyDayLabel(entry.day, today, messages)))
+        .join(' · ')}
     </p>
   );
 }

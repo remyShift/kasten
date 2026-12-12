@@ -1,10 +1,11 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { Messages } from '@/shared/i18n/fr';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
+import { colorOf } from './status-colors';
 
 type Problem = { kind: 'conflict'; status: string } | { kind: 'gone' } | { kind: 'failed' };
 
@@ -26,7 +27,8 @@ const HTTP_NOT_FOUND = 404;
 /**
  * A task's status, changed in place among the board's columns (ADR 0010). The change expects the
  * status as the note wrote it; when it changed on disk meanwhile, nothing is written and the
- * status found there is shown instead.
+ * status found there is shown instead. The select is stamped in the colour of the status it
+ * shows, which may not yet be the page's after a conflict (ADR 0015).
  */
 export function StatusSelect({
   path,
@@ -34,7 +36,8 @@ export function StatusSelect({
   status,
   rawStatus,
   columns,
-}: TaskStatus & { title: string; columns: string[] }) {
+  colors,
+}: TaskStatus & { title: string; columns: string[]; colors: Record<string, string> }) {
   const messages = useMessages();
   const { known, saving, problem, change } = useStatusChange({ path, status, rawStatus });
   const options = known.shown && !columns.includes(known.shown) ? [...columns, known.shown] : columns;
@@ -43,6 +46,7 @@ export function StatusSelect({
       <select
         aria-label={messages.pinned.statusOf(title)}
         className="field status-stamp w-auto cursor-pointer bg-card py-1 text-13"
+        style={{ '--status': colorOf(colors, known.shown) } as CSSProperties}
         value={known.shown}
         disabled={saving}
         aria-busy={saving}

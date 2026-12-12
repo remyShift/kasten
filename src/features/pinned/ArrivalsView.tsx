@@ -41,6 +41,7 @@ export function ArrivalsView({ tasks, columns, colors, today }: ArrivalsViewProp
           tasks={day.tasks}
           columns={columns}
           colors={colors}
+          today={today}
         />
       ))}
     </div>
@@ -138,11 +139,13 @@ function ArrivalDay({
   tasks,
   columns,
   colors,
+  today,
 }: {
   label: string;
   tasks: ArrivedTask<PinnedTask>[];
   columns: string[];
   colors: Record<string, string>;
+  today: string;
 }) {
   const messages = useMessages();
   return (
@@ -156,7 +159,7 @@ function ArrivalDay({
       </h2>
       <ul className="mt-2 flex flex-col gap-2">
         {tasks.map((task) => (
-          <TaskLine key={task.path} task={task} columns={columns} colors={colors}>
+          <TaskLine key={task.path} task={task} columns={columns} colors={colors} today={today}>
             {!task.dated && <Undated label={messages.pinned.undatedArrival} />}
           </TaskLine>
         ))}

@@ -322,6 +322,18 @@ describe('pinned projects', () => {
     ).rejects.toThrow(/colors/);
   });
 
+  it('composes the statuses it names (NFC), as the notes write them', async () => {
+    const decomposed = 'E\u0301carte\u0301e';
+    const config = {
+      projects: {
+        pinned: [{ label: 'Jobs', folder: 'Jobs', followUp: { [decomposed]: 3 }, colors: { [decomposed]: 'grey' } }],
+      },
+    };
+    const [tab] = (await loadSettings(setup({ config }))).projects.pinned;
+    expect(tab.followUp).toEqual({ ['\u00c9cart\u00e9e']: 3 });
+    expect(tab.colors).toEqual({ ['\u00c9cart\u00e9e']: 'grey' });
+  });
+
   it('refuses a follow-up that is not a whole number of days, or a follow-ups view with none configured', async () => {
     const tab = { label: 'Jobs', folder: 'Jobs' };
     await expect(

@@ -32,7 +32,7 @@ function renderLine(line: PinnedTask, language: 'fr' | 'en' = 'fr') {
   render(
     <I18nProvider language={language}>
       <ul>
-        <TaskLine task={line} columns={COLUMNS} colors={COLORS} />
+        <TaskLine task={line} columns={COLUMNS} colors={COLORS} today="2026-12-12" />
       </ul>
     </I18nProvider>,
   );
@@ -53,7 +53,7 @@ describe('TaskLine', () => {
     expect(line.hasAttribute('data-open')).toBe(false);
   });
 
-  it('unfolds to a card of every property of its own and the story of its statuses, and folds back', async () => {
+  it('unfolds to a card of every property of its own and its history, and folds back', async () => {
     const line = renderLine(ACME);
     const user = userEvent.setup();
     await user.click(toggleOf(line));
@@ -73,9 +73,16 @@ describe('TaskLine', () => {
     expect(details(line).hasAttribute('inert')).toBe(true);
   });
 
-  it('unfolds to its story alone when it has a history but no property of its own', () => {
+  it('unfolds to its history alone when it has no property of its own', () => {
     const line = renderLine(task('Globex', { status: 'Found', history: ['2026-12-10 Found'] }));
     expect(details(line).textContent).toBe('Found le 10 décembre');
+  });
+
+  it('dates its history with the year when it is not the current one', () => {
+    const line = renderLine(
+      task('Initech', { status: 'Applied', history: ['2025-12-20 Found', '2026-01-05 Applied'] }),
+    );
+    expect(details(line).textContent).toBe('Found le 20 décembre 2025 · Applied le 5 janvier');
   });
 
   it('has nothing to unfold when the task holds neither a property of its own nor a history', () => {
@@ -87,6 +94,10 @@ describe('TaskLine', () => {
     expect(renderLine(ACME).style.getPropertyValue('--status')).toBe('var(--color-drawer-2)');
     cleanup();
     expect(renderLine(task('Hooli', { status: 'Ghosted' })).style.getPropertyValue('--status')).toBe(
+      'var(--color-line)',
+    );
+    cleanup();
+    expect(renderLine(task('Vandelay', { status: 'toString' })).style.getPropertyValue('--status')).toBe(
       'var(--color-line)',
     );
   });

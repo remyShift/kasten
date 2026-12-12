@@ -22,6 +22,12 @@ afterEach(() => {
 const answer = (status: number, body: unknown = {}) => Promise.resolve(new Response(JSON.stringify(body), { status }));
 const sent = (call: number) => JSON.parse(String(fetchMock.mock.calls[call][1]?.body));
 const COLUMNS = ['Found', 'Applied', 'Interview'];
+const COLORS = {
+  Found: 'var(--color-drawer-5)',
+  Applied: 'var(--color-drawer-2)',
+  Interview: 'var(--color-drawer-3)',
+  Rejected: 'var(--color-alarm)',
+};
 
 function renderSelect(rawStatus: string | number = 'Found') {
   return render(
@@ -31,6 +37,7 @@ function renderSelect(rawStatus: string | number = 'Found') {
       status={String(rawStatus)}
       rawStatus={rawStatus}
       columns={COLUMNS}
+      colors={COLORS}
     />,
   );
 }
@@ -65,11 +72,24 @@ describe('StatusSelect', () => {
     await user.selectOptions(select, 'Applied');
     expect(screen.getByRole('alert').textContent).toContain('« Rejected »');
     expect(select.value).toBe('Rejected');
+    expect(select.style.getPropertyValue('--status')).toBe('var(--color-alarm)');
     expect(refresh).not.toHaveBeenCalled();
 
     await user.selectOptions(select, 'Interview');
     expect(sent(1)).toEqual({ path: 'Jobs/Acme.md', set: { status: 'Interview' }, expect: { status: 'Rejected' } });
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('is stamped in the colour of the status it shows, the line colour for one without a colour', async () => {
+    fetchMock.mockReturnValueOnce(answer(200));
+    renderSelect();
+    const select = screen.getByRole('combobox', { name: 'Statut de Acme' }) as HTMLSelectElement;
+    expect(select.style.getPropertyValue('--status')).toBe('var(--color-drawer-5)');
+    await userEvent.setup().selectOptions(select, 'Applied');
+    expect(select.style.getPropertyValue('--status')).toBe('var(--color-drawer-2)');
+    cleanup();
+    renderSelect('constructor');
+    expect(screen.getByRole('combobox').style.getPropertyValue('--status')).toBe('var(--color-line)');
   });
 
   it('says so when the note lost its status meanwhile, and expects none next time', async () => {
@@ -104,7 +124,16 @@ describe('StatusSelect', () => {
 
   describe('after the page refreshes', () => {
     const rerendered = (rerender: (ui: ReactElement) => void, status: string) =>
-      rerender(<StatusSelect path="Jobs/Acme.md" title="Acme" status={status} rawStatus={status} columns={COLUMNS} />);
+      rerender(
+        <StatusSelect
+          path="Jobs/Acme.md"
+          title="Acme"
+          status={status}
+          rawStatus={status}
+          columns={COLUMNS}
+          colors={COLORS}
+        />,
+      );
 
     it('expects the status the refreshed page brings', async () => {
       fetchMock.mockReturnValueOnce(answer(200)).mockReturnValueOnce(answer(200));

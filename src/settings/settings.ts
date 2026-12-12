@@ -123,8 +123,20 @@ function projectsSettings(projects: UserConfig['projects']): ProjectsSettings {
     template: projects.template ? folder(projects.template) || null : null,
     timeline: { start: projects.timeline.start.trim(), end: projects.timeline.end.trim() },
     // Composed (NFC), as the index writes paths: a folder typed or pasted decomposed still matches.
-    pinned: projects.pinned.map((pinned) => ({ ...pinned, folder: folder(pinned.folder).normalize('NFC') })),
+    pinned: projects.pinned.map((pinned) => ({
+      ...pinned,
+      folder: folder(pinned.folder).normalize('NFC'),
+      // Statuses composed too, the form text typed in a note takes: a status pasted decomposed in the
+      // config would otherwise never match the one its tasks write.
+      followUp: composedKeys(pinned.followUp),
+      colors: composedKeys(pinned.colors),
+    })),
   };
+}
+
+/** A record keyed by statuses, each key composed (NFC). */
+function composedKeys<T>(record: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(Object.entries(record).map(([key, value]) => [key.normalize('NFC'), value]));
 }
 
 export function defaultConfigPath(): string {
