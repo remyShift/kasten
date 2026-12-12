@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PropertyConflictError } from '@/authoring/properties';
 import { createTaskTemplate } from '@/authoring/projects';
 import { getIndex } from '@/vault-index/index-service';
 import { refreshAfterWrite } from '../../refresh-after-write';
@@ -15,6 +16,8 @@ export async function POST(request: Request) {
     await refreshAfterWrite();
     return Response.json({ path }, { status: 201 });
   } catch (error) {
+    // The project note changed outside the app: the index may not have caught up yet, and the board reloads from it.
+    if (error instanceof PropertyConflictError) await refreshAfterWrite();
     return projectWriteError(error);
   }
 }

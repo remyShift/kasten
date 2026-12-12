@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PropertyConflictError, PropertyWriteError, UnexpectedChangeError, UnreadablePropertiesError, updateTask } from '@/authoring/properties';
+import { PropertyConflictError, PropertyWriteError, UnexpectedChangeError, UnreadablePropertiesError, updateTask, type PropertyChanges } from '@/authoring/properties';
 import { createTask } from '@/authoring/projects';
 import { noteHref } from '@/shared/routes';
 import { vaultSegments } from '@/shared/vault-path';
@@ -19,7 +19,9 @@ const value = z.union([scalar, z.array(scalar).max(500), z.null()]);
 /** A property name YAML reads back as written: starts with a letter or `_`, no colon, no trailing space. */
 const key = z.string().regex(/^[\p{L}_](?:[\p{L}\p{N} _.-]{0,98}[\p{L}\p{N}_.-])?$/u);
 const changes = z.record(key, value).refine((c) => Object.keys(c).length <= 50);
-const bodySchema = z.object({ path: z.string().min(1), set: changes, expect: changes });
+/** The values the user saw are only compared, never written: anything a note holds, an unquoted `[[link]]` read as a list in a list included. */
+const expected = z.record(key, z.json()).refine((c) => Object.keys(c).length <= 50);
+const bodySchema = z.object({ path: z.string().min(1), set: changes, expect: expected });
 
 /** A note inside a project, the project note included; not a loose note of the projects folder. */
 function isInProject(path: string, projects: string): boolean {
@@ -37,7 +39,7 @@ export async function PATCH(request: Request) {
   const projects = findProjectsFolder(db, settings);
   if (!projects || !isInProject(path, projects)) return Response.json({ error: 'not a note of a project' }, { status: 400 });
   try {
-    const saved = await updateTask(settings.vaultDir, path, { set, expect });
+    const saved = await updateTask(settings.vaultDir, path, { set, expect: expect as PropertyChanges });
     await refreshAfterWrite();
     return Response.json(saved);
   } catch (error) {

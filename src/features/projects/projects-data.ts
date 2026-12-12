@@ -54,8 +54,8 @@ export interface BoardView {
   columnsSetting: PropertyValue | null;
   /** The template new tasks start from (ADR 0012), missing when the note it names cannot be read. */
   template: { path: string; name: string; missing: boolean } | null;
-  /** The project's Obsidian Bases file (ADR 0011), when it has one. */
-  base: { path: string; uri: string } | null;
+  /** The project's Obsidian view, its Bases file (ADR 0011), when it has one. */
+  obsidianView: { path: string; uri: string } | null;
   /** Every task, for the timeline. */
   tasks: ProjectBoard['tasks'];
 }
@@ -88,7 +88,7 @@ export async function boardView(db: Database.Database, settings: VaultSettings, 
   const template = await resolveTaskTemplate(settings, { name: project.name, folder: project.folder, root, properties: board.properties }, (target) =>
     resolve(target, project.folder),
   );
-  const basePath = `${project.folder}/${project.name}.base`;
+  const viewPath = `${project.folder}/${project.name}.base`;
 
   return {
     name: project.name,
@@ -98,7 +98,7 @@ export async function boardView(db: Database.Database, settings: VaultSettings, 
     doneColumn,
     columnsSetting: board.properties.columns ?? null,
     template: template ? { path: template.path, name: template.path.split('/').pop()!.replace(/\.md$/, ''), missing: template.content === null } : null,
-    base: existsSync(join(settings.vaultDir, basePath)) ? { path: basePath, uri: obsidianOpenUri(settings.vaultDir, basePath) } : null,
+    obsidianView: existsSync(join(settings.vaultDir, viewPath)) ? { path: viewPath, uri: obsidianOpenUri(settings.vaultDir, viewPath) } : null,
     tasks,
   };
 }

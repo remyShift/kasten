@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { writeProjectBase } from '@/authoring/projects';
+import { writeObsidianView } from '@/authoring/projects';
 import { getIndex } from '@/vault-index/index-service';
 import { findProject, projectWriteError } from '../project-ref';
 
@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const found = findProject(parsed.data.project);
   if (!found) return Response.json({ error: 'no such project' }, { status: 404 });
   try {
-    const path = await writeProjectBase(getIndex().settings, found.ref, found.board.columns);
+    const path = await writeObsidianView(getIndex().settings, found.ref, found.board.columns);
     return Response.json({ path }, { status: 201 });
   } catch (error) {
     return projectWriteError(error);

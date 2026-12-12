@@ -174,7 +174,8 @@ export function projectBoard(db: Database.Database, settings: VaultSettings, fol
   for (const t of tasks) t.subtasks.sort((a, b) => a.localeCompare(b));
 
   const properties = parsed.find((r) => r.path === summary.note)?.props ?? {};
-  const columns = [...(columnsOf(properties) ?? settings.projects.columns ?? defaultColumns(settings.locale))];
+  // A column named twice is kept once, where it first appears: a board has one column per status.
+  const columns = [...new Set(columnsOf(properties) ?? settings.projects.columns ?? defaultColumns(settings.locale))];
   const doneColumn = columns[columns.length - 1];
   for (const t of tasks) if (!columns.includes(t.status)) columns.push(t.status);
 

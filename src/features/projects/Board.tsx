@@ -69,16 +69,18 @@ function Card({ card, pending, onOpen, onDrag }: { card: CardView; pending: bool
 export function Board({ project, columns }: { project: string; columns: BoardColumn[] }) {
   const t = useMessages().projects;
   const router = useRouter();
-  // Moves shown before the server confirms them; a new board from the server replaces them all.
+  // Moves shown before the server confirms them, and cards held until the board the server sends
+  // back carries their new status (a second move must expect that one): a new board clears both.
   const [seen, setSeen] = useState(columns);
   const [moves, setMoves] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState<Set<string>>(new Set());
   if (seen !== columns) {
     setSeen(columns);
     setMoves({});
+    setPending(new Set());
   }
   const [dragged, setDragged] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
-  const [pending, setPending] = useState<Set<string>>(new Set());
   const [alert, setAlert] = useState<string | null>(null);
   const [opened, setOpened] = useState<CardView | null>(null);
 
@@ -96,15 +98,15 @@ export function Board({ project, columns }: { project: string; columns: BoardCol
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ path, set: { status: to }, expect: { status: card.rawStatus } }),
     }).catch(() => null);
+    if (response?.ok) {
+      router.refresh();
+      return;
+    }
     setPending((p) => {
       const next = new Set(p);
       next.delete(path);
       return next;
     });
-    if (response?.ok) {
-      router.refresh();
-      return;
-    }
     setMoves((m) => Object.fromEntries(Object.entries(m).filter(([p]) => p !== path)));
     const status = response?.status;
     setAlert(status === 409 ? t.moveConflict : status === 404 ? t.taskGone : status === 422 ? t.unreadable : t.moveFailed);

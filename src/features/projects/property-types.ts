@@ -17,10 +17,14 @@ export function kindOf(value: PropertyValue): PropertyKind {
   return DATE.test(value) ? 'date' : 'text';
 }
 
+/** A list item as text; an unquoted `[[link]]`, which YAML reads as a list holding the link's name, as the link it was. */
+const itemText = (item: PropertyValue): string =>
+  Array.isArray(item) ? (item.length === 1 && typeof item[0] === 'string' ? `[[${item[0]}]]` : JSON.stringify(item)) : String(item);
+
 /** What a property's field shows: a checkbox's state, else text (a list one item per line). */
 export function toInput(value: PropertyValue, kind: PropertyKind): string | boolean {
   if (kind === 'checkbox') return value === true;
-  if (Array.isArray(value)) return value.map(String).join('\n');
+  if (Array.isArray(value)) return value.map(itemText).join('\n');
   return String(value);
 }
 

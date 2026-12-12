@@ -106,6 +106,34 @@ describe('TaskDialog', () => {
     expect(within(fresh).getByRole('alert').textContent).toBe(fr.projects.propertyTaken);
   });
 
+  it('leaves the properties nobody touched as they are, whatever their values', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200));
+    const user = userEvent.setup();
+    const odd: CardView = { ...task, status: 'To do', rawStatus: 'To do', properties: { status: 'To do', priority: 'high', estimates: [3, 5], reviewed: [true, false], related: [['Brand guide']] } };
+    render(<TaskDialog project="Site" card={odd} columns={['To do', 'Done']} onClose={onClose} />);
+    const dialog = screen.getByRole('dialog', { name: fr.projects.taskDialog('Design') });
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
+    expect(within(dialog).getByRole('status').textContent).toBe(fr.projects.nothingToSave);
+    expect(fetchMock).not.toHaveBeenCalled();
+    await user.clear(within(dialog).getByLabelText('priority'));
+    await user.type(within(dialog).getByLabelText('priority'), 'low');
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
+    expect(sent()).toEqual({ path: 'Projects/Site/Design.md', set: { priority: 'low' }, expect: { priority: 'high' } });
+  });
+
+  it('sends the value an edited property had as written, even one the server could not take as a new value', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200));
+    const user = userEvent.setup();
+    const linked: CardView = { ...task, status: 'To do', rawStatus: 'To do', properties: { status: 'To do', related: [['Brand guide']] } };
+    render(<TaskDialog project="Site" card={linked} columns={['To do', 'Done']} onClose={onClose} />);
+    const related = within(screen.getByRole('dialog')).getByLabelText('related') as HTMLTextAreaElement;
+    expect(related.value).toBe('[[Brand guide]]');
+    // `[[` is how user-event types a single `[`.
+    await user.type(related, '{Enter}[[[[Logo]]');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: fr.projects.save }));
+    expect(sent()).toEqual({ path: 'Projects/Site/Design.md', set: { related: ['[[Brand guide]]', '[[Logo]]'] }, expect: { related: [['Brand guide']] } });
+  });
+
   it('says when there is nothing to save, and removes a property left empty', async () => {
     fetchMock.mockResolvedValueOnce(answer(200));
     const { user, dialog, field } = open();

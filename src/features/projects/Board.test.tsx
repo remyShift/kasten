@@ -74,6 +74,21 @@ describe('Board', () => {
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
+  it('holds a moved card until the reloaded board brings its new status, so a second move sends that status', async () => {
+    fetchMock.mockResolvedValue(answer(200, { version: 'v2' }));
+    const { rerender } = render(<Board project="Site" columns={columns()} />);
+    drag('Docs', 'In progress');
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    drag('Docs', 'Done');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const moved = columns();
+    moved[1].cards.push({ ...moved[0].cards.pop()!, status: 'In progress', rawStatus: 'In progress' });
+    rerender(<Board project="Site" columns={moved} />);
+    drag('Docs', 'Done');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ path: 'Projects/Site/Docs.md', set: { status: 'Done' }, expect: { status: 'In progress' } });
+  });
+
   it('puts the card back, says why and reloads when the task changed in Obsidian meanwhile', async () => {
     fetchMock.mockResolvedValueOnce(answer(409, { properties: { status: 'Blocked' } }));
     render(<Board project="Site" columns={columns()} />);

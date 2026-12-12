@@ -16,6 +16,9 @@ interface Field {
   key: string;
   kind: PropertyKind;
   input: string | boolean;
+  /** The value the note had and what its field first showed: an untouched field sends that value back, never its text. */
+  value?: PropertyValue;
+  initial?: string | boolean;
 }
 
 const fieldsOf = (properties: Properties): Field[] =>
@@ -23,7 +26,8 @@ const fieldsOf = (properties: Properties): Field[] =>
     .filter(([key]) => !APART.has(key))
     .map(([key, value]) => {
       const kind = kindOf(value);
-      return { key, kind, input: toInput(value, kind) };
+      const input = toInput(value, kind);
+      return { key, kind, input, value, initial: input };
     });
 const statusOf = (properties: Properties) => (typeof properties.status === 'number' ? String(properties.status) : typeof properties.status === 'string' ? properties.status.trim() : '');
 
@@ -68,6 +72,11 @@ export function TaskDialog({ project, card, columns, onClose }: { project: strin
     if (saving.state === 'saving') return;
     const after: Record<string, PropertyValue | null> = {};
     for (const field of fields) {
+      // A list of numbers or a hand-written link reads back otherwise from its text: only a field the user edited is parsed.
+      if (field.value !== undefined && field.input === field.initial) {
+        after[field.key] = field.value;
+        continue;
+      }
       const parsed = fromInput(field.kind, field.input);
       if (!parsed.ok) return setSaving({ state: 'failed', message: t.invalidValue(field.key) });
       after[field.key] = parsed.value;

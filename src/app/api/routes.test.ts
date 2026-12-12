@@ -50,7 +50,7 @@ const search = await import('./search/route');
 const vaultFile = await import('./vault-file/route');
 const tasks = await import('./tasks/route');
 const projects = await import('./projects/route');
-const projectBase = await import('./projects/base/route');
+const obsidianView = await import('./projects/obsidian-view/route');
 const projectTemplate = await import('./projects/template/route');
 
 const json = (method: string, url: string, body?: unknown) =>
@@ -372,6 +372,13 @@ describe('PATCH /api/tasks', () => {
     expect((await patch(null)).status).toBe(400);
   });
 
+  it('takes as the value the user saw anything a note can hold, an unquoted link read as a list in a list included', async () => {
+    writeFileSync(plan(), '---\nstatus: To do\nrelated: [[Brand guide]]\n---\nBody');
+    const response = await patch({ path: 'Projects/Site/Plan.md', set: { related: ['[[Brand guide]]'] }, expect: { related: [['Brand guide']] } });
+    expect(response.status).toBe(200);
+    expect(readFileSync(plan(), 'utf8')).toBe('---\nstatus: To do\nrelated:\n  - "[[Brand guide]]"\n---\nBody');
+  });
+
   it('answers 422 for a task whose frontmatter it cannot read', async () => {
     writeFileSync(plan(), '---\nstatus: To do\ntitle: Offer: frontend\n---\nBody');
     expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(422);
@@ -481,9 +488,20 @@ describe('PATCH /api/projects', () => {
     expect(state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Site.md')).toContain('"columns":["A"]');
   });
 
-  it('only changes the columns and the template, with columns that are a list of distinct names', async () => {
-    const change = (set: unknown) => patch({ project: 'Site', set, expect: { columns: null, template: null, status: null } });
-    expect((await change({ status: 'Done' })).status).toBe(400);
+  it('replaces columns the project note wrote as a text or as numbers, checked against them as written', async () => {
+    writeFileSync(join(site(), 'Site.md'), '---\ncolumns: To do, Doing, Done\n---\n');
+    await useVault(state.settings);
+    expect((await patch({ project: 'Site', set: { columns: ['To do', 'Done'] }, expect: { columns: 'To do, Doing, Done' } })).status).toBe(200);
+    writeFileSync(join(site(), 'Site.md'), '---\ncolumns: [1, 2]\n---\n');
+    await useVault(state.settings);
+    expect((await patch({ project: 'Site', set: { columns: ['1', '2', '3'] }, expect: { columns: [1, 2] } })).status).toBe(200);
+    expect(readFileSync(join(site(), 'Site.md'), 'utf8')).toBe('---\ncolumns:\n  - "1"\n  - "2"\n  - "3"\n---\n');
+  });
+
+  it('only changes the columns, with columns that are a list of distinct names', async () => {
+    const change = (set: unknown) => patch({ project: 'Site', set, expect: { columns: null } });
+    expect((await patch({ project: 'Site', set: { status: 'Done' }, expect: { status: null } })).status).toBe(400);
+    expect((await patch({ project: 'Site', set: { template: 'x' }, expect: { template: null } })).status).toBe(400);
     expect((await change({ columns: [] })).status).toBe(400);
     expect((await change({ columns: ['A', ' '] })).status).toBe(400);
     expect((await change({ columns: ['A', 'A'] })).status).toBe(400);
@@ -493,7 +511,7 @@ describe('PATCH /api/projects', () => {
   });
 });
 
-describe('POST /api/projects/base and /api/projects/template', () => {
+describe('POST /api/projects/obsidian-view and /api/projects/template', () => {
   const site = () => join(state.settings.vaultDir, 'Projects', 'Site');
   beforeEach(async () => {
     mkdirSync(site(), { recursive: true });
@@ -502,12 +520,12 @@ describe('POST /api/projects/base and /api/projects/template', () => {
   });
 
   it("writes the project's Bases file once, with the board's columns, then answers 409", async () => {
-    const response = await projectBase.POST(json('POST', '/api/projects/base', { project: 'Site' }));
+    const response = await obsidianView.POST(json('POST', '/api/projects/obsidian-view', { project: 'Site' }));
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ path: 'Projects/Site/Site.base' });
     expect(readFileSync(join(site(), 'Site.base'), 'utf8')).toContain('      - "Done"\n      - "Blocked"\n');
-    expect((await projectBase.POST(json('POST', '/api/projects/base', { project: 'Site' }))).status).toBe(409);
-    expect((await projectBase.POST(json('POST', '/api/projects/base', { project: 'Nope' }))).status).toBe(404);
+    expect((await obsidianView.POST(json('POST', '/api/projects/obsidian-view', { project: 'Site' }))).status).toBe(409);
+    expect((await obsidianView.POST(json('POST', '/api/projects/obsidian-view', { project: 'Nope' }))).status).toBe(404);
   });
 
   it("writes a task template into Obsidian's templates folder and links it, once", async () => {
@@ -517,5 +535,12 @@ describe('POST /api/projects/base and /api/projects/template', () => {
     expect(readFileSync(join(site(), 'Site.md'), 'utf8')).toBe('---\ntemplate: "[[Templates/Task template - Site]]"\n---\n');
     expect((await projectTemplate.POST(json('POST', '/api/projects/template', { project: 'Site' }))).status).toBe(409);
     expect((await projectTemplate.POST(json('POST', '/api/projects/template', {}))).status).toBe(400);
+  });
+
+  it('refreshes the index when the project note got a template meanwhile, so the board stops offering one', async () => {
+    writeFileSync(join(site(), 'Site.md'), '---\ntemplate: "[[Mine]]"\n---\n');
+    expect((await projectTemplate.POST(json('POST', '/api/projects/template', { project: 'Site' }))).status).toBe(409);
+    expect(state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Site.md')).toContain('[[Mine]]');
+    expect(existsSync(join(state.settings.vaultDir, 'Templates', 'Task template - Site.md'))).toBe(false);
   });
 });

@@ -36,12 +36,12 @@ export function ProjectHeader({ t, board, view }: { t: Messages; board: BoardVie
             </>
           )}
         </span>
-        {board.base ? (
-          <a href={board.base.uri} className="font-grotesk font-bold">
-            {p.openBase}
+        {board.obsidianView ? (
+          <a href={board.obsidianView.uri} className="font-grotesk font-bold">
+            {p.openObsidianView}
           </a>
         ) : (
-          <ActionButton url="/api/projects/base" body={{ project: board.name }} label={p.createBase} conflict={p.baseExists} failed={p.actionFailed} />
+          <ActionButton url="/api/projects/obsidian-view" body={{ project: board.name }} label={p.createObsidianView} conflict={p.obsidianViewExists} failed={p.actionFailed} />
         )}
       </div>
     </header>

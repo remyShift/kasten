@@ -73,15 +73,15 @@ describe('a board', () => {
     expect((await boardView(jobs.db, jobs.settings, 'Jobs'))!.columnsSetting).toEqual(['Found', 'Closed']);
   });
 
-  it('says which task template new tasks start from, and whether the project has its Bases file', async () => {
+  it('says which task template new tasks start from, and whether the project has its Obsidian view', async () => {
     const vault = await indexVault(files);
     const board = (await boardView(vault.db, vault.settings, 'Site'))!;
     expect(board.template).toEqual({ path: 'Templates/Task.md', name: 'Task', missing: false });
-    expect(board.base).toEqual({ path: 'Projects/Site/Site.base', uri: expect.stringMatching(/^obsidian:\/\/open\?vault=.*&file=Projects%2FSite%2FSite.base$/) });
+    expect(board.obsidianView).toEqual({ path: 'Projects/Site/Site.base', uri: expect.stringMatching(/^obsidian:\/\/open\?vault=.*&file=Projects%2FSite%2FSite.base$/) });
     const bare = await indexVault({ 'Projects/App/A.md': task('To do'), 'Projects/App/App.md': '---\ntemplate: "[[Gone]]"\n---\n' });
     const app = (await boardView(bare.db, bare.settings, 'App'))!;
     expect(app.template).toEqual({ path: 'Gone.md', name: 'Gone', missing: true });
-    expect(app.base).toBeNull();
+    expect(app.obsidianView).toBeNull();
   });
 
   it('is null for a project that does not exist', async () => {

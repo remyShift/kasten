@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { corkboardHref, folderHref, folderFromSegments, noteHref, notePathFromSegments } from './routes';
+import { corkboardHref, folderHref, folderFromSegments, noteHref, notePathFromSegments, projectFromSegment, projectHref, projectTimelineHref } from './routes';
 
 describe('note routes', () => {
   it('builds a readable note URL without the .md extension', () => {
@@ -52,5 +52,20 @@ describe('corkboard routes', () => {
   it('round-trips through the note route segments', () => {
     const path = 'Area/Ça & Là/x.md';
     expect(notePathFromSegments(corkboardHref(path).split('/').slice(2))).toBe(path);
+  });
+});
+
+describe('project routes', () => {
+  it("builds a project's board and timeline URLs from its name, encoded", () => {
+    expect(projectHref('Job search')).toBe('/projects/Job%20search');
+    expect(projectTimelineHref('Q4 #1 / v2')).toBe('/projects/Q4%20%231%20%2F%20v2/timeline');
+  });
+
+  it('turns the route segment back into the name, decoded or not, composed, and survives a malformed one', () => {
+    expect(projectFromSegment('Job%20search')).toBe('Job search');
+    expect(projectFromSegment('Job search')).toBe('Job search');
+    expect(projectFromSegment('Ide\u0301es')).toBe('Idées');
+    expect(projectFromSegment('%%')).toBe('%%');
+    expect(projectFromSegment(encodeURIComponent(projectHref('a/b').split('/').pop()!))).not.toContain('/projects');
   });
 });

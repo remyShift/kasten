@@ -3,7 +3,7 @@
  * as a kanban grouped by `status`, then as a table that lists every task whatever its status.
  */
 
-export interface ProjectBaseInput {
+export interface ObsidianViewInput {
   folder: string;
   /** The project note, left out of the view: it is never a task. */
   note: string | null;
@@ -25,7 +25,7 @@ const quoted = (value: string) => JSON.stringify(value);
 /** A Bases expression as a YAML single-quoted string, so its own double quotes stay as they are. */
 const expression = (value: string) => `'${value.replace(/'/g, "''")}'`;
 
-export function projectBase({ folder, note, columns, locale, timeline }: ProjectBaseInput): string {
+export function obsidianView({ folder, note, columns, locale, timeline }: ObsidianViewInput): string {
   const names = VIEW_NAMES[locale.toLowerCase().split(/[-_]/)[0]] ?? VIEW_NAMES.en;
   const filters = [
     `file.inFolder(${quoted(folder)})`,

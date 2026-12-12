@@ -11,7 +11,7 @@ import {
   ProjectExistsError,
   resolveTaskTemplate,
   updateProjectNote,
-  writeProjectBase,
+  writeObsidianView,
   type ProjectAuthoringSettings,
   type ProjectRef,
 } from './projects';
@@ -44,7 +44,7 @@ describe('creating a project', () => {
       name: 'New site',
       folder: 'Projects/New site',
       note: 'Projects/New site/New site.md',
-      base: 'Projects/New site/New site.base',
+      view: 'Projects/New site/New site.base',
     });
     expect(read('Projects/New site/New site.md')).toBe('');
     expect(read('Projects/New site/New site.base')).toContain('groupOrder:\n      - "To do"\n      - "In progress"\n      - "Done"\n');
@@ -71,12 +71,12 @@ describe('creating a project', () => {
   });
 });
 
-describe("a project's Bases file", () => {
+describe("a project's Obsidian view", () => {
   it('is written next to the project note with the columns given, never over an existing one', async () => {
-    expect(await writeProjectBase(settings, site(), ['To do', 'Blocked'])).toBe('Projects/Site/Site.base');
+    expect(await writeObsidianView(settings, site(), ['To do', 'Blocked'])).toBe('Projects/Site/Site.base');
     expect(read('Projects/Site/Site.base')).toContain('groupOrder:\n      - "To do"\n      - "Blocked"\n');
     expect(read('Projects/Site/Site.base')).toContain('file.path != "Projects/Site/Site.md"');
-    await expect(writeProjectBase(settings, site(), ['Other'])).rejects.toBeInstanceOf(NoteExistsError);
+    await expect(writeObsidianView(settings, site(), ['Other'])).rejects.toBeInstanceOf(NoteExistsError);
     expect(read('Projects/Site/Site.base')).toContain('"Blocked"');
   });
 });
@@ -119,6 +119,22 @@ describe('the task template', () => {
     expect((await resolveTaskTemplate(settings, site({ template: '[[Elsewhere]]' }), findNote))?.path).toBe('Meta/Deep/Elsewhere.md');
   });
 
+  it('reads the link however Obsidian wrote it: in a list property, or unquoted, which YAML reads as a list in a list', async () => {
+    expect((await resolveTaskTemplate(settings, site({ template: ['[[Models/Offer]]'] })))?.path).toBe('Models/Offer.md');
+    expect((await resolveTaskTemplate(settings, site({ template: [['Models/Offer']] })))?.path).toBe('Models/Offer.md');
+  });
+
+  it('is missing, never absent, when the project note names one it cannot make sense of', async () => {
+    expect(await resolveTaskTemplate(settings, site({ template: 42 }))).toEqual({ path: '42.md', content: null });
+  });
+
+  it('is none for an empty list property, which a new template then fills', async () => {
+    expect(await resolveTaskTemplate(settings, site({ template: [] }))).toBeNull();
+    tempVault({ 'Projects/Site/Site.md': '---\ntemplate: []\n---\n' }, vault);
+    expect(await createTaskTemplate(settings, site({ template: [] }))).toBe('Projects/Task template - Site.md');
+    expect(readProperties(read('Projects/Site/Site.md'))).toEqual({ template: '[[Projects/Task template - Site]]' });
+  });
+
   it('is named but missing when the note it names cannot be read', async () => {
     expect(await resolveTaskTemplate(settings, site({ template: '[[Nowhere]]' }))).toEqual({ path: 'Nowhere.md', content: null });
   });
@@ -137,6 +153,19 @@ describe('the task template', () => {
     expect(read('Projects/Modèle de tâche - Site.md')).toBe('---\nstatus:\ncreated: "{{date}}"\ndébut:\néchéance:\n---\n');
   });
 
+  it('writes nothing when the project note got a template in Obsidian since the board was read', async () => {
+    tempVault({ 'Projects/Site/Site.md': '---\ntemplate: "[[Mine]]"\n---\n' }, vault);
+    await expect(createTaskTemplate(settings, site())).rejects.toBeInstanceOf(PropertyConflictError);
+    expect(existsSync(join(vault, 'Projects/Task template - Site.md'))).toBe(false);
+  });
+
+  it('links nothing when its name is taken', async () => {
+    tempVault({ 'Projects/Task template - Site.md': 'someone else' }, vault);
+    await expect(createTaskTemplate(settings, site())).rejects.toBeInstanceOf(NoteExistsError);
+    expect(existsSync(join(vault, 'Projects/Site/Site.md'))).toBe(false);
+    expect(read('Projects/Task template - Site.md')).toBe('someone else');
+  });
+
   it('is not written when the project already has one', async () => {
     await expect(createTaskTemplate(settings, site({ template: '[[Models/Offer]]' }))).rejects.toBeInstanceOf(PropertyConflictError);
     expect(existsSync(join(vault, 'Projects/Task template - Site.md'))).toBe(false);
@@ -150,6 +179,12 @@ describe('creating a task', () => {
     expect(read(path)).toBe('---\nstatus: Found\ncompany:\nreceived: "12-12-2026"\nhistory:\n  - 2026-12-12 Found\n---\n# Acme frontend\n');
   });
 
+  it('starts from a template saved with a byte order mark as from any other', async () => {
+    tempVault({ 'Models/Bom.md': '\uFEFF---\nstatus:\ncompany: Acme\n---\n# {{title}}\n' }, vault);
+    const path = await createTask(settings, site({ template: '[[Models/Bom]]' }), { title: 'Job', status: 'To do' }, now);
+    expect(read(path)).toBe('---\nstatus: To do\ncompany: Acme\nhistory:\n  - 2026-12-12 To do\n---\n# Job\n');
+  });
+
   it('is a bare note with its status without a template', async () => {
     const path = await createTask(settings, site(), { title: 'Ship', status: 'To do' }, now);
     expect(read(path)).toBe('---\nstatus: To do\nhistory:\n  - 2026-12-12 To do\n---\n');
@@ -158,6 +193,11 @@ describe('creating a task', () => {
   it('links a sub-task to its parent', async () => {
     const path = await createTask(settings, site(), { title: 'Write docs', status: 'To do', parent: 'Projects/Site/Plan.md' }, now);
     expect(readProperties(read(path))).toMatchObject({ status: 'To do', parent: '[[Projects/Site/Plan|Plan]]' });
+  });
+
+  it("keeps the project note's name for the project note, even before it exists", async () => {
+    await expect(createTask(settings, site(), { title: 'site', status: 'To do' }, now)).rejects.toBeInstanceOf(NoteExistsError);
+    expect(readdirSync(join(vault, 'Projects', 'Site'))).toEqual(['Plan.md']);
   });
 
   it('never overwrites a note, and refuses a title that leaves nothing usable', async () => {

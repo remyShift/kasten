@@ -210,7 +210,7 @@ test('writes sent by another site are refused', async ({ request }) => {
     request.post('/api/archivist', { headers: evil, data: { question: 'q', mode: 'claude' } }),
     request.post('/api/projects', { headers: evil, data: { name: 'Planted' } }),
     request.patch('/api/projects', { headers: evil, data: { project: 'Website', set: { columns: ['Planted'] }, expect: { columns: null } } }),
-    request.post('/api/projects/base', { headers: evil, data: { project: 'Website' } }),
+    request.post('/api/projects/obsidian-view', { headers: evil, data: { project: 'Website' } }),
     request.post('/api/projects/template', { headers: evil, data: { project: 'Website' } }),
     request.post('/api/tasks', { headers: evil, data: { project: 'Website', title: 'Planted', status: 'To do' } }),
     request.patch('/api/tasks', { headers: evil, data: { path: 'Projects/Website/Launch.md', set: { status: 'Planted' }, expect: { status: 'Done' } } }),

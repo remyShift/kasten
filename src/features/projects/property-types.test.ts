@@ -23,6 +23,12 @@ describe('property types', () => {
     expect(fromInput('text', ' kept as typed ')).toEqual({ ok: true, value: ' kept as typed ' });
   });
 
+  it('shows an unquoted link, which YAML reads as a list in a list, as the link it was written as', () => {
+    expect(kindOf([['Brand guide']])).toBe('list');
+    expect(toInput([['Brand guide'], 'x'], 'list')).toBe('[[Brand guide]]\nx');
+    expect(fromInput('list', '[[Brand guide]]\nx')).toEqual({ ok: true, value: ['[[Brand guide]]', 'x'] });
+  });
+
   it('removes a property left empty, since an empty property reads as none', () => {
     expect(fromInput('text', '   ')).toEqual({ ok: true, value: null });
     expect(fromInput('number', '')).toEqual({ ok: true, value: null });

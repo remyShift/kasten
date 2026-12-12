@@ -21,9 +21,9 @@ const answer = (status: number) => new Response('{}', { status, headers: { 'cont
 describe('ActionButton', () => {
   it('posts its request and reloads the page once it was done', async () => {
     fetchMock.mockResolvedValueOnce(answer(201));
-    render(<ActionButton url="/api/projects/base" body={{ project: 'Site' }} label="Create" conflict="Exists" failed="Failed" />);
+    render(<ActionButton url="/api/projects/obsidian-view" body={{ project: 'Site' }} label="Create" conflict="Exists" failed="Failed" />);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Create' }));
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/projects/base');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/projects/obsidian-view');
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ project: 'Site' });
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
   });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { renderDailyTemplate, renderTemplate } from './templates';
+import { tempVault } from '@/testing/temp-vault';
+import { readTemplate, renderDailyTemplate, renderTemplate } from './templates';
 
 const now = new Date(2026, 11, 11, 9, 5);
 const context = { title: 'Idea', now, locale: 'en', formats: { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' } };
@@ -55,5 +56,15 @@ describe('renderDailyTemplate', () => {
 
   it('leaves unknown variables as they are', () => {
     expect(renderDailyTemplate('{{foo}} {{tp.date.now()}}', daily)).toBe('{{foo}} {{tp.date.now()}}');
+  });
+});
+
+describe('readTemplate', () => {
+  it('reads a template by its vault path, with or without .md, and leaves out a byte order mark', async () => {
+    const vault = tempVault({ 'Models/Task.md': '\uFEFF---\nstatus:\n---\n', 'Models/Plain.md': '# {{title}}\n' });
+    expect(await readTemplate(vault, 'Models/Task')).toBe('---\nstatus:\n---\n');
+    expect(await readTemplate(vault, 'Models/Plain.md')).toBe('# {{title}}\n');
+    expect(await readTemplate(vault, 'Models/Missing')).toBeNull();
+    expect(await readTemplate(vault, null)).toBeNull();
   });
 });
