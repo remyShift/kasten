@@ -286,6 +286,39 @@ test('the registers keep long names inside their cards at every desktop width', 
   }
 });
 
+test('a status changed from a pinned tab is written to the task and dated in its history', async ({ page }) => {
+  const file = `${VAULT}/Projects/Job search/Globex - Fullstack engineer.md`;
+  const before = readFileSync(file, 'utf8');
+  await page.goto('/pinned/job-search');
+  const select = page.getByRole('combobox', { name: 'Statut de Globex - Fullstack engineer' });
+  await andRefresh(page, async () => {
+    await select.selectOption('Applied');
+  });
+  await expect(select).toHaveValue('Applied');
+  // Only the status line changes, and one dated entry joins the history.
+  const after = readFileSync(file, 'utf8');
+  expect(after).toMatch(/^---\nstatus: Applied\n/);
+  expect(after.replace('status: Applied', 'status: Found').replace(/  - \d{4}-\d{2}-\d{2} Applied\n/, '')).toBe(before);
+
+  await page.getByRole('navigation', { name: 'Vues' }).getByRole('link', { name: 'Historique' }).click();
+  await expect(page.getByRole('region').first().getByRole('listitem').filter({ hasText: 'Globex' })).toHaveText('Applied : Globex - Fullstack engineer');
+});
+
+test('a status changed on disk meanwhile is not overwritten: the pinned tab shows the one found there', async ({ page }) => {
+  const file = `${VAULT}/Projects/Job search/Initech - Node developer.md`;
+  await page.goto('/pinned/job-search');
+  const initech = page.getByRole('listitem', { name: 'Initech - Node developer' });
+  const select = initech.getByRole('combobox', { name: 'Statut de Initech - Node developer' });
+  await expect(select).toHaveValue('Interview');
+  const onDisk = readFileSync(file, 'utf8').replace('status: Interview', 'status: Rejected');
+  writeFileSync(file, onDisk);
+
+  await select.selectOption('Applied');
+  await expect(initech.getByRole('alert')).toContainText('c’est maintenant « Rejected »');
+  await expect(select).toHaveValue('Rejected');
+  expect(readFileSync(file, 'utf8')).toBe(onDisk);
+});
+
 // Last: it empties the daily folder, which the other tests rely on.
 test('a vault without any daily note invites to start the first one, which the card then creates', async ({ page }) => {
   rmSync(`${VAULT}/Journal`, { recursive: true, force: true });

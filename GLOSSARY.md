@@ -41,8 +41,12 @@ _Avoid_: inbox (unless the user's own folder is called that)
 ## Projects
 
 **Project**:
-A subfolder of the projects folder, shown as a **Board**; its **Project note** (named like the folder) holds its own settings.
+A subfolder of the projects folder, or a folder the config pins, shown as a **Board**; its **Project note** (named like the folder) holds its own settings.
 _Avoid_: workspace, space
+
+**Pinned project**:
+A **Project** the config gives a header tab of its own, wherever its folder is in the **Vault**.
+_Avoid_: favourite, starred project
 
 **Task**:
 A **Note** of a **Project** with a `status` property; its other properties are the user's own.
@@ -58,6 +62,13 @@ _Avoid_: kanban (the name of the view, not of the thing)
 **History**:
 The dated list of the statuses a **Task** went through, kept in its `history` property.
 _Avoid_: log, changelog
+
+**Arrival**:
+The day a **Task** arrived: the first entry of its **History**, else the day its **Note** was last modified.
+
+**Follow-up**:
+A **Task** still in a status after as many days as its **Pinned project** allows for that status.
+_Avoid_: reminder, nudge, overdue (a **Shelf**'s word)
 
 ## Links
 

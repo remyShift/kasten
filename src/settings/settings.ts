@@ -6,7 +6,7 @@ import type { TemplateFormats } from '@/authoring/templates';
 import type { DailySettings } from '@/vault-index/daily';
 import type { DrawerInput } from '@/vault-index/drawers';
 import { readObsidianSettings, type ObsidianSettings } from './obsidian-settings';
-import { userConfigSchema, type ArchivistConfig, type ArchivistMode, type McpSearch, type Shelf, type UserConfig } from './user-config';
+import { userConfigSchema, type ArchivistConfig, type ArchivistMode, type McpSearch, type PinnedView, type Shelf, type UserConfig } from './user-config';
 
 export interface VaultSettings {
   vaultDir: string;
@@ -34,6 +34,17 @@ export interface ProjectsSettings {
   folder: string | null;
   /** Columns the config sets for every board, or null for the defaults. */
   columns: string[] | null;
+  /** Projects shown as header tabs of their own, in the config's order (ADR 0012). */
+  pinned: PinnedProject[];
+}
+
+export interface PinnedProject {
+  label: string;
+  /** Any folder of the vault, read as a project. */
+  folder: string;
+  view: PinnedView;
+  /** Days a task may stay in a status before it is due for a follow-up, by status. */
+  followUp: Record<string, number>;
 }
 
 /** A mode with no config block is not offered; `search` needs none. */
@@ -82,6 +93,8 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     projects: {
       folder: user.projects.folder ? folder(user.projects.folder) || null : null,
       columns: user.projects.columns?.map((column) => column.trim()).filter(Boolean) ?? null,
+      // Composed (NFC), as the index writes paths: a folder typed or pasted decomposed still matches.
+      pinned: user.projects.pinned.map((pinned) => ({ ...pinned, folder: folder(pinned.folder).normalize('NFC') })),
     },
   };
 }

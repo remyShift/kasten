@@ -251,6 +251,42 @@ describe('archivist modes', () => {
   });
 });
 
+describe('pinned projects', () => {
+  it('pins none unless configured', async () => {
+    expect((await loadSettings(setup())).projects.pinned).toEqual([]);
+  });
+
+  it('reads each tab with its folder normalised, the arrivals view and no follow-up by default', async () => {
+    const config = { projects: { pinned: [{ label: 'Job search', folder: '/Routines/Offers/' }] } };
+    expect((await loadSettings(setup({ config }))).projects.pinned).toEqual([{ label: 'Job search', folder: 'Routines/Offers', view: 'arrivals', followUp: {} }]);
+  });
+
+  it('keeps the view and the days before a follow-up the config sets, statuses trimmed', async () => {
+    const config = { projects: { pinned: [{ label: 'Jobs', folder: 'Jobs', view: 'history', followUp: { ' Applied ': 7, 'Followed up': 10 } }] } };
+    expect((await loadSettings(setup({ config }))).projects.pinned[0]).toMatchObject({ view: 'history', followUp: { Applied: 7, 'Followed up': 10 } });
+  });
+
+  it('refuses a follow-up that is not a whole number of days, or a follow-ups view with none configured', async () => {
+    const tab = { label: 'Jobs', folder: 'Jobs' };
+    await expect(loadSettings(setup({ config: { projects: { pinned: [{ ...tab, followUp: { Applied: 0 } }] } } }))).rejects.toThrow(/followUp/);
+    await expect(loadSettings(setup({ config: { projects: { pinned: [{ ...tab, followUp: { Applied: 1.5 } }] } } }))).rejects.toThrow(/followUp/);
+    await expect(loadSettings(setup({ config: { projects: { pinned: [{ ...tab, view: 'followUps' }] } } }))).rejects.toThrow(/followUp/);
+    await expect(loadSettings(setup({ config: { projects: { pinned: [{ ...tab, view: 'board' }] } } }))).rejects.toThrow(/view/);
+    await expect(loadSettings(setup({ config: { projects: { pinned: [{ label: 'Jobs', folder: '/' }] } } }))).rejects.toThrow(/folder/);
+  });
+
+  it('refuses a folder the index never reads: hidden, or with `.` or `..` segments', async () => {
+    for (const folder of ['.private/Offers', 'Notes/.hidden', 'Real/../Real/Offers', 'Real/./Offers', 'A//B']) {
+      await expect(loadSettings(setup({ config: { projects: { pinned: [{ label: 'Jobs', folder }] } } })), folder).rejects.toThrow(/folder/);
+    }
+  });
+
+  it('writes the folder composed (NFC), as the index writes paths', async () => {
+    const config = { projects: { pinned: [{ label: 'Jobs', folder: 'Candidatures/Repérées'.normalize('NFD') }] } };
+    expect((await loadSettings(setup({ config }))).projects.pinned[0].folder).toBe('Candidatures/Repérées'.normalize('NFC'));
+  });
+});
+
 describe('semantic search', () => {
   it('requires the name of the MCP tool that searches, since it depends on the server', async () => {
     await expect(loadSettings(setup({ config: { semanticSearch: { command: 'node' } } }))).rejects.toThrow(/tool/);
