@@ -5,7 +5,6 @@ import { useEffect, useRef, type MouseEvent } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { BoardCard } from './corkboard-data';
 import { CARD } from './card';
-import styles from './corkboard.module.css';
 
 /**
  * How long a single click waits before recentring, in case it is the first half of a double click.
@@ -49,12 +48,12 @@ export function Board({
   const byPath = new Map(cards.map((c) => [c.path, c]));
   const at = (path: string) => byPath.get(path) ?? { x: 0, y: 0 };
   return (
-    <svg className={styles.board} viewBox={`0 0 ${size.width} ${size.height}`} role="group" aria-label={label}>
+    <svg className="block h-auto max-h-[78vh] w-full" viewBox={`0 0 ${size.width} ${size.height}`} role="group" aria-label={label}>
       <g aria-hidden="true">
         {links.map((l) => {
           const a = at(l.source);
           const b = at(l.target);
-          return <line key={`${l.source}\0${l.target}`} className={l.mutual ? styles.stringMutual : styles.string} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
+          return <line key={`${l.source}\0${l.target}`} className={l.mutual ? 'stroke-string stroke-3 opacity-90' : 'stroke-string stroke-[1.6] opacity-85'} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
         })}
       </g>
       {cards.map((card, i) => {
@@ -64,7 +63,7 @@ export function Board({
           <a
             key={card.path}
             href={card.boardHref}
-            className={styles.card}
+            className="group cursor-pointer focus:outline-none"
             aria-label={t.corkboard.card(card.title, card.backlinks)}
             aria-current={centre ? 'page' : undefined}
             onClick={(e) => onClick(e, card)}
@@ -73,7 +72,7 @@ export function Board({
             <title>{card.title}</title>
             <g transform={`translate(${x} ${y}) rotate(${centre ? 0 : TILTS[i % TILTS.length]})`}>
               <rect
-                className={centre ? styles.cardCentre : styles.cardPaper}
+                className={centre ? 'fill-card stroke-line drop-shadow-pinned group-focus-visible:stroke-ink group-focus-visible:stroke-[2.5] stroke-3' : 'fill-card stroke-line drop-shadow-pinned group-focus-visible:stroke-ink group-focus-visible:stroke-[2.5] stroke-1 group-hover:stroke-ink group-hover:stroke-[2.5]'}
                 x={-CARD.width / 2}
                 y={-CARD.height / 2}
                 width={CARD.width}
@@ -83,15 +82,15 @@ export function Board({
               <rect x={-CARD.width / 2} y={-CARD.height / 2} width={CARD.width} height={5} style={{ fill: card.color }} />
               {/* HTML inside the card, clipped by it: a long title wraps on two lines, then ends with an ellipsis. */}
               <foreignObject x={-CARD.width / 2 + 10} y={-CARD.height / 2 + 9} width={CARD.width - 20} height={CARD.height - 14}>
-                <div className={styles.cardText}>
-                  <span className={`grotesk ${styles.cardTitle}`}>{card.title}</span>
-                  <span className={styles.cardMeta}>
+                <div className="flex h-full flex-col overflow-hidden text-ink">
+                  <span className="line-clamp-2 font-grotesk text-14 leading-4 font-bold wrap-anywhere">{card.title}</span>
+                  <span className="mt-auto truncate text-11 leading-3.5 text-muted">
                     {card.key ? `${card.key} · ` : ''}
                     {t.corkboard.citations(card.backlinks)}
                   </span>
                 </div>
               </foreignObject>
-              <circle className={styles.pin} cx={0} cy={-CARD.height / 2 + 2} r={6} style={{ fill: card.color }} />
+              <circle className="stroke-pin-edge stroke-1" cx={0} cy={-CARD.height / 2 + 2} r={6} style={{ fill: card.color }} />
             </g>
           </a>
         );

@@ -4,7 +4,6 @@ import { useTransition } from 'react';
 import { setLanguage } from '@/shared/i18n/actions';
 import { useLanguage, useMessages } from '@/shared/i18n/I18nProvider';
 import { LANGUAGES, type Language } from '@/shared/i18n/language';
-import styles from './header.module.css';
 
 // Each language is named in itself, so it can be found whatever the current one.
 const NAMES: Record<Language, string> = { fr: 'Français', en: 'English' };
@@ -20,7 +19,7 @@ export function LanguageToggle() {
   }
 
   return (
-    <div role="group" aria-label={t.header.language} className={styles.language}>
+    <div role="group" aria-label={t.header.language} className="flex h-control-lg border border-line bg-card">
       {LANGUAGES.map((language) => (
         <button
           key={language}
@@ -28,7 +27,7 @@ export function LanguageToggle() {
           lang={language}
           aria-label={NAMES[language]}
           aria-pressed={language === current}
-          className={`grotesk ${styles.languageOption}`}
+          className="min-w-9.5 cursor-pointer px-2 font-grotesk text-13 font-bold tracking-wider text-ink aria-pressed:cursor-default aria-pressed:bg-accent aria-pressed:text-on-accent"
           onClick={() => choose(language)}
         >
           {language.toUpperCase()}
