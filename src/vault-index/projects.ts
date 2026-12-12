@@ -155,6 +155,21 @@ export function projectBoard(db: Database.Database, settings: VaultSettings, fol
   return boardOf(db, settings, found);
 }
 
+/**
+ * Any folder of the vault read as a project (ADR 0012): a pinned project may live outside the
+ * projects folder. Its project note is `<folder>/<name>.md`; null when the folder holds no note.
+ */
+export function folderBoard(db: Database.Database, settings: VaultSettings, folder: string): ProjectBoard | null {
+  // SQLite's LIKE ignores case: keep the folder as the config writes it, as shelves do and as the write guard does.
+  const rows = notesUnder(db, folder).filter((row) => row.folder === folder || row.folder.startsWith(`${folder}/`));
+  if (rows.length === 0) return null;
+  const name = folder.split('/').pop() ?? folder;
+  const notePath = `${folder}/${name}.md`;
+  const note = rows.some((row) => row.path === notePath) ? notePath : null;
+  const tasks = rows.filter((row) => row.path !== note && statusOf(JSON.parse(row.properties)) !== null).length;
+  return boardOf(db, settings, { summary: { name, folder, note, tasks }, rows });
+}
+
 function boardOf(db: Database.Database, settings: VaultSettings, { summary, rows }: { summary: ProjectSummary; rows: NoteRow[] }): ProjectBoard {
   const parsed: ParsedRow[] = rows.map((row) => ({ ...row, props: JSON.parse(row.properties) as Properties }));
   const tasks = tasksOf(parsed, summary.note);
@@ -215,19 +230,4 @@ function boardColumns(configured: string[], tasks: Task[]): string[] {
   const columns = [...configured];
   for (const task of tasks) if (!columns.includes(task.status)) columns.push(task.status);
   return columns;
-}
-
-/**
- * Any folder of the vault read as a project (ADR 0012): a pinned project may live outside the
- * projects folder. Its project note is `<folder>/<name>.md`; null when the folder holds no note.
- */
-export function folderBoard(db: Database.Database, settings: VaultSettings, folder: string): ProjectBoard | null {
-  // SQLite's LIKE ignores case: keep the folder as the config writes it, as shelves do and as the write guard does.
-  const rows = notesUnder(db, folder).filter((row) => row.folder === folder || row.folder.startsWith(`${folder}/`));
-  if (rows.length === 0) return null;
-  const name = folder.split('/').pop() ?? folder;
-  const notePath = `${folder}/${name}.md`;
-  const note = rows.some((row) => row.path === notePath) ? notePath : null;
-  const tasks = rows.filter((row) => row.path !== note && statusOf(JSON.parse(row.properties)) !== null).length;
-  return boardOf(db, settings, { summary: { name, folder, note, tasks }, rows });
 }

@@ -43,7 +43,7 @@ describe('StatusSelect', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('shows the status found on disk after a conflict, and expects that one next time', async () => {
+  it('shows the status found on disk after a conflict, without a refresh that could move the task away from its notice, and expects that one next time', async () => {
     fetchMock.mockReturnValueOnce(answer(409, { properties: { status: 'Rejected', company: 'Acme' } }));
     fetchMock.mockReturnValueOnce(answer(200));
     renderSelect();
@@ -52,7 +52,7 @@ describe('StatusSelect', () => {
     await user.selectOptions(select, 'Applied');
     expect(screen.getByRole('alert').textContent).toContain('« Rejected »');
     expect(select.value).toBe('Rejected');
-    expect(refresh).toHaveBeenCalledOnce();
+    expect(refresh).not.toHaveBeenCalled();
 
     await user.selectOptions(select, 'Interview');
     expect(sent(1)).toEqual({ path: 'Jobs/Acme.md', set: { status: 'Interview' }, expect: { status: 'Rejected' } });
@@ -112,6 +112,8 @@ describe('StatusSelect', () => {
       expect(screen.getByRole('alert').textContent).toContain('« Rejected »');
       rerendered(rerender, 'Interview');
       expect(select.value).toBe('Interview');
+      // The notice named a status the page no longer shows.
+      expect(screen.queryByRole('alert')).toBeNull();
     });
   });
 });

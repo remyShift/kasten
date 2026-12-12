@@ -32,6 +32,17 @@ describe('pinned tabs', () => {
     expect(findPinnedTab(settings, 'nope')).toBeNull();
   });
 
+  it('numbers tabs whose label makes no slug by their position, and composes what the slugger leaves decomposed', async () => {
+    const { settings } = await indexVault({}, pinnedConfig([
+      { label: '!!!', folder: 'A' },
+      { label: '???', folder: 'B' },
+      { label: 'Cafe!\u0301', folder: 'C' },
+    ]));
+    const tabs = pinnedTabs(settings);
+    expect(tabs.map((tab) => tab.slug)).toEqual(['1', '2', 'café']);
+    expect(findPinnedTab(settings, tabs[2].href.slice('/pinned/'.length))?.folder).toBe('C');
+  });
+
   it('finds a tab from its own address when its label was written decomposed (NFD)', async () => {
     const { settings } = await indexVault({}, pinnedConfig([{ label: 'Lectures à faire'.normalize('NFD'), folder: 'Reading' }]));
     const [tab] = pinnedTabs(settings);

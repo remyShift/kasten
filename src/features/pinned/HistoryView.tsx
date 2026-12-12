@@ -6,10 +6,12 @@ import type { PinnedTask } from './pinned-data';
 import { historyByDay } from './task-days';
 import { Undated } from './TaskLine';
 
-/** The status changes of every task of a pinned project, day by day. */
+/**
+ * The status changes of every task of a pinned project, day by day. Never empty: the page shows no
+ * view without tasks, and a task without history still has a day, its note's last change.
+ */
 export function HistoryView({ tasks, today, messages }: { tasks: PinnedTask[]; today: string; messages: Messages }) {
   const days = historyByDay(tasks);
-  if (days.length === 0) return <p className="card px-5 py-4">{messages.pinned.noHistory}</p>;
   return (
     <div className="flex flex-col gap-6">
       {days.map((day) => (
