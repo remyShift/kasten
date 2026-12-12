@@ -16,7 +16,9 @@ export function HistoryView({ tasks, today, messages }: { tasks: PinnedTask[]; t
     <div className="flex flex-col gap-6">
       {days.map((day) => (
         <section key={day.day} aria-label={dayLabel(day.day, today, messages)}>
-          <h2 className="font-grotesk text-18 font-bold first-letter:uppercase">{dayLabel(day.day, today, messages)}</h2>
+          <h2 className="font-grotesk text-18 font-bold first-letter:uppercase">
+            {dayLabel(day.day, today, messages)}
+          </h2>
           <ul className="card dotted-rows mt-2 px-4 py-1.5 *:last:border-b-0">
             {day.entries.map((entry, order) => (
               <li key={`${entry.path}-${order}`} className="py-1.5">

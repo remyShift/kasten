@@ -56,7 +56,11 @@ export function wikilinksToMarkdown(markdown: string, resolvers: WikilinkResolve
       }
       return line
         .split(/(`[^`]*`)/)
-        .map((part) => (part.startsWith('`') ? part : part.replace(LINK, (_m, bang: string, inner: string) => convertLink(bang, inner, resolvers))))
+        .map((part) =>
+          part.startsWith('`')
+            ? part
+            : part.replace(LINK, (_m, bang: string, inner: string) => convertLink(bang, inner, resolvers)),
+        )
         .join('');
     })
     .join('\n');

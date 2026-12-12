@@ -12,7 +12,10 @@ let settings: DailyAuthoringSettings;
 beforeEach(() => {
   vault = mkdtempSync(join(tmpdir(), 'kasten-daily-'));
   mkdirSync(join(vault, 'Templates'));
-  writeFileSync(join(vault, 'Templates', 'Day.md'), '# {{date:dddd D MMMM}}\n\n{{date}} at {{time}}, after {{yesterday}}\n');
+  writeFileSync(
+    join(vault, 'Templates', 'Day.md'),
+    '# {{date:dddd D MMMM}}\n\n{{date}} at {{time}}, after {{yesterday}}\n',
+  );
   settings = {
     vaultDir: vault,
     daily: { folder: 'Journal', pathFormat: 'YYYY/MMMM/DD-MM-YYYY', locale: 'fr' },
@@ -22,27 +25,41 @@ beforeEach(() => {
 
 describe('openTodaysDaily', () => {
   it("creates today's daily note from the daily template, folders included", async () => {
-    expect(await openTodaysDaily(settings, now)).toEqual({ path: 'Journal/2026/décembre/11-12-2026.md', created: true });
-    expect(readFileSync(join(vault, 'Journal', '2026', 'décembre', '11-12-2026.md'), 'utf8')).toBe('# vendredi 11 décembre\n\n11-12-2026 at 08:30, after 10-12-2026\n');
+    expect(await openTodaysDaily(settings, now)).toEqual({
+      path: 'Journal/2026/décembre/11-12-2026.md',
+      created: true,
+    });
+    expect(readFileSync(join(vault, 'Journal', '2026', 'décembre', '11-12-2026.md'), 'utf8')).toBe(
+      '# vendredi 11 décembre\n\n11-12-2026 at 08:30, after 10-12-2026\n',
+    );
   });
 
   it('returns the note already there without touching it', async () => {
     mkdirSync(join(vault, 'Journal', '2026', 'décembre'), { recursive: true });
     writeFileSync(join(vault, 'Journal', '2026', 'décembre', '11-12-2026.md'), 'already written');
-    expect(await openTodaysDaily(settings, now)).toEqual({ path: 'Journal/2026/décembre/11-12-2026.md', created: false });
+    expect(await openTodaysDaily(settings, now)).toEqual({
+      path: 'Journal/2026/décembre/11-12-2026.md',
+      created: false,
+    });
     expect(readFileSync(join(vault, 'Journal', '2026', 'décembre', '11-12-2026.md'), 'utf8')).toBe('already written');
   });
 
   it('finds the note in a folder whose name differs only by case, and never makes a twin folder', async () => {
     mkdirSync(join(vault, 'journal', '2026', 'Décembre'), { recursive: true });
     writeFileSync(join(vault, 'journal', '2026', 'Décembre', '11-12-2026.md'), 'already written');
-    expect(await openTodaysDaily(settings, now)).toEqual({ path: 'journal/2026/Décembre/11-12-2026.md', created: false });
+    expect(await openTodaysDaily(settings, now)).toEqual({
+      path: 'journal/2026/Décembre/11-12-2026.md',
+      created: false,
+    });
     expect(readdirSync(vault).sort()).toEqual(['Templates', 'journal']);
   });
 
   it('creates the note in an existing folder whose name differs only by case', async () => {
     mkdirSync(join(vault, 'Journal', '2026', 'Décembre'), { recursive: true });
-    expect(await openTodaysDaily(settings, now)).toEqual({ path: 'Journal/2026/Décembre/11-12-2026.md', created: true });
+    expect(await openTodaysDaily(settings, now)).toEqual({
+      path: 'Journal/2026/Décembre/11-12-2026.md',
+      created: true,
+    });
     expect(readdirSync(join(vault, 'Journal', '2026'))).toEqual(['Décembre']);
   });
 
@@ -50,17 +67,26 @@ describe('openTodaysDaily', () => {
     mkdirSync(join(vault, 'Journal', '2026', 'December'), { recursive: true });
     writeFileSync(join(vault, 'Journal', '2026', 'December', '11-12-2026.md'), 'already written');
     const known = ['Journal/2026/December/11-12-2026.md', 'Journal/2026/December/10-12-2026.md'];
-    expect(await openTodaysDaily(settings, now, known)).toEqual({ path: 'Journal/2026/December/11-12-2026.md', created: false });
+    expect(await openTodaysDaily(settings, now, known)).toEqual({
+      path: 'Journal/2026/December/11-12-2026.md',
+      created: false,
+    });
     expect(readdirSync(join(vault, 'Journal', '2026'))).toEqual(['December']);
   });
 
   it('creates the note when the indexed daily of today is gone from disk', async () => {
-    expect(await openTodaysDaily(settings, now, ['Journal/2026/December/11-12-2026.md'])).toEqual({ path: 'Journal/2026/décembre/11-12-2026.md', created: true });
+    expect(await openTodaysDaily(settings, now, ['Journal/2026/December/11-12-2026.md'])).toEqual({
+      path: 'Journal/2026/décembre/11-12-2026.md',
+      created: true,
+    });
   });
 
   it('opens it twice without a duplicate', async () => {
     await openTodaysDaily(settings, now);
-    expect(await openTodaysDaily(settings, now)).toEqual({ path: 'Journal/2026/décembre/11-12-2026.md', created: false });
+    expect(await openTodaysDaily(settings, now)).toEqual({
+      path: 'Journal/2026/décembre/11-12-2026.md',
+      created: false,
+    });
     expect(readdirSync(join(vault, 'Journal', '2026', 'décembre'))).toEqual(['11-12-2026.md']);
   });
 

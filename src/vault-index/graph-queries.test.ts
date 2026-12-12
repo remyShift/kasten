@@ -1,6 +1,18 @@
 import type Database from 'better-sqlite3';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { backlinks, drawerStats, HIT_END, HIT_START, hubs, neighbourhood, noIncoming, orphans, outgoing, searchAnyWord, searchText } from './graph-queries';
+import {
+  backlinks,
+  drawerStats,
+  HIT_END,
+  HIT_START,
+  hubs,
+  neighbourhood,
+  noIncoming,
+  orphans,
+  outgoing,
+  searchAnyWord,
+  searchText,
+} from './graph-queries';
 import { indexVault } from '@/testing/temp-vault';
 
 const K = 'Knowledge/';
@@ -17,11 +29,11 @@ beforeAll(async () => {
 });
 
 describe('links between notes and search', () => {
-  it('a note\'s backlinks are the distinct notes linking to it, itself left out', () => {
+  it("a note's backlinks are the distinct notes linking to it, itself left out", () => {
     expect(backlinks(db, `${K}CQRS.md`).map((n) => n.title)).toEqual(['DTO', 'Repository']);
   });
 
-  it('a note\'s outgoing links are the notes it reaches, itself left out', () => {
+  it("a note's outgoing links are the notes it reaches, itself left out", () => {
     expect(outgoing(db, `${K}CQRS.md`).map((n) => n.title)).toEqual(['Repository']);
   });
 
@@ -97,7 +109,10 @@ describe('search ranking', () => {
 
 describe('questions to the archive', () => {
   it('finds notes matching any word of a question, best match first', () => {
-    expect(searchAnyWord(db, "qu'est-ce que j'ai noté sur transfer et writes ?", 5)).toEqual([`${K}DTO.md`, `${K}CQRS.md`]);
+    expect(searchAnyWord(db, "qu'est-ce que j'ai noté sur transfer et writes ?", 5)).toEqual([
+      `${K}DTO.md`,
+      `${K}CQRS.md`,
+    ]);
   });
 
   it('ignores words too short to mean anything and survives any input', () => {
@@ -111,7 +126,14 @@ describe('the neighbourhood of a note', () => {
   let graph: Database.Database;
   const titles = (n: { nodes: { title: string }[] } | null) => n?.nodes.map((x) => x.title);
   const pairs = (n: { links: { source: string; target: string }[] } | null) =>
-    n?.links.map((l) => [l.source, l.target].map((p) => p.slice(G.length, -3)).sort().join('-')).sort();
+    n?.links
+      .map((l) =>
+        [l.source, l.target]
+          .map((p) => p.slice(G.length, -3))
+          .sort()
+          .join('-'),
+      )
+      .sort();
 
   beforeAll(async () => {
     ({ db: graph } = await indexVault({

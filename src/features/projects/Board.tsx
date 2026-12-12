@@ -34,7 +34,11 @@ const chipsOf = (properties: Properties) =>
     .slice(0, MAX_ON_CARD);
 
 const whyNotMoved = (status: number | undefined, copy: Messages['projects']) =>
-  refusal(status, { [HTTP_CONFLICT]: copy.moveConflict, [HTTP_NOT_FOUND]: copy.taskGone, [HTTP_UNPROCESSABLE]: copy.unreadable }, copy.moveFailed);
+  refusal(
+    status,
+    { [HTTP_CONFLICT]: copy.moveConflict, [HTTP_NOT_FOUND]: copy.taskGone, [HTTP_UNPROCESSABLE]: copy.unreadable },
+    copy.moveFailed,
+  );
 
 /**
  * Moves shown before the server confirms them, and cards held until the board the server sends back
@@ -61,7 +65,11 @@ function useMoves(columns: BoardColumn[]) {
     setMoves((current) => ({ ...current, [path]: to }));
     setPending((current) => new Set(current).add(path));
     setAlert(null);
-    const response = await sendJson('/api/tasks', 'PATCH', { path, set: { status: to }, expect: { status: card.rawStatus } });
+    const response = await sendJson('/api/tasks', 'PATCH', {
+      path,
+      set: { status: to },
+      expect: { status: card.rawStatus },
+    });
     if (response?.ok) return router.refresh();
     setPending((current) => new Set([...current].filter((held) => held !== path)));
     setMoves((current) => Object.fromEntries(Object.entries(current).filter(([moved]) => moved !== path)));
@@ -95,18 +103,42 @@ export function Board({ project, columns }: { project: string; columns: BoardCol
             {cards
               .filter((card) => columnOf(card) === column.name)
               .map((card) => (
-                <Card key={card.path} card={card} pending={pending.has(card.path)} onOpen={() => setOpened(card)} onDrag={setDragged} />
+                <Card
+                  key={card.path}
+                  card={card}
+                  pending={pending.has(card.path)}
+                  onOpen={() => setOpened(card)}
+                  onDrag={setDragged}
+                />
               ))}
           </ColumnView>
         ))}
       </div>
-      {opened && <TaskDialog key={opened.path} project={project} card={opened} columns={columns.map((column) => column.name)} onClose={() => setOpened(null)} />}
+      {opened && (
+        <TaskDialog
+          key={opened.path}
+          project={project}
+          card={opened}
+          columns={columns.map((column) => column.name)}
+          onClose={() => setOpened(null)}
+        />
+      )}
     </>
   );
 }
 
 /** One column: a drop target for cards, its cards, and the form for a new task in it. */
-function ColumnView({ project, name, onDrop, children }: { project: string; name: string; onDrop: (column: string, fallback: string | undefined) => void; children: React.ReactNode[] }) {
+function ColumnView({
+  project,
+  name,
+  onDrop,
+  children,
+}: {
+  project: string;
+  name: string;
+  onDrop: (column: string, fallback: string | undefined) => void;
+  children: React.ReactNode[];
+}) {
   const copy = useMessages().projects;
   const [over, setOver] = useState(false);
   return (
@@ -129,13 +161,27 @@ function ColumnView({ project, name, onDrop, children }: { project: string; name
         <span className="truncate">{name}</span>
         <span className="stamp -rotate-3 px-1.5 text-12">{children.length}</span>
       </h2>
-      {children.length === 0 ? <p className="px-0.5 text-13 text-kraft-ink opacity-70">{copy.emptyColumn}</p> : <ul className="flex flex-col gap-2">{children}</ul>}
+      {children.length === 0 ? (
+        <p className="px-0.5 text-13 text-kraft-ink opacity-70">{copy.emptyColumn}</p>
+      ) : (
+        <ul className="flex flex-col gap-2">{children}</ul>
+      )}
       <NewTaskForm project={project} status={name} openLabel={copy.addTask} fieldLabel={copy.newTaskIn(name)} />
     </section>
   );
 }
 
-function Card({ card, pending, onOpen, onDrag }: { card: CardView; pending: boolean; onOpen: () => void; onDrag: (path: string | null) => void }) {
+function Card({
+  card,
+  pending,
+  onOpen,
+  onDrag,
+}: {
+  card: CardView;
+  pending: boolean;
+  onOpen: () => void;
+  onDrag: (path: string | null) => void;
+}) {
   const copy = useMessages().projects;
   return (
     <li
@@ -150,7 +196,12 @@ function Card({ card, pending, onOpen, onDrag }: { card: CardView; pending: bool
     >
       <article aria-label={card.title} className="card flex flex-col gap-1.5 px-3 py-2.5 shadow-pile hover:shadow-lift">
         {card.parent && <p className="text-12 text-muted">{copy.subtaskOf(card.parent.title)}</p>}
-        <button type="button" aria-label={copy.details(card.title)} className="cursor-pointer text-left font-grotesk text-15 font-bold leading-snug hover:underline" onClick={onOpen}>
+        <button
+          type="button"
+          aria-label={copy.details(card.title)}
+          className="cursor-pointer text-left font-grotesk text-15 leading-snug font-bold hover:underline"
+          onClick={onOpen}
+        >
           {card.title}
         </button>
         <CardChips properties={card.properties} />
@@ -166,7 +217,11 @@ function CardChips({ properties }: { properties: Properties }) {
   return (
     <ul className="flex flex-wrap gap-1">
       {chips.map(([key, value]) => (
-        <li key={key} title={key} className="max-w-full truncate rounded-cell border border-line px-1.5 text-12 text-muted">
+        <li
+          key={key}
+          title={key}
+          className="max-w-full truncate rounded-cell border border-line px-1.5 text-12 text-muted"
+        >
           {value}
         </li>
       ))}

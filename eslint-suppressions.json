@@ -36,6 +36,9 @@
     },
     "id-length": {
       "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 1
     }
   },
   "src/app/api/capture/route.ts": {
@@ -206,6 +209,9 @@
     "max-depth": {
       "count": 1
     },
+    "max-lines": {
+      "count": 1
+    },
     "max-lines-per-function": {
       "count": 2
     },
@@ -265,7 +271,7 @@
       "count": 7
     },
     "max-lines-per-function": {
-      "count": 1
+      "count": 2
     }
   },
   "src/features/corkboard/CorkboardPage.tsx": {
@@ -458,6 +464,11 @@
       "count": 1
     }
   },
+  "src/features/note/NoteBody.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
   "src/features/note/NotePage.tsx": {
     "@typescript-eslint/no-magic-numbers": {
       "count": 1
@@ -487,6 +498,49 @@
       "count": 1
     }
   },
+  "src/features/projects/Board.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/features/projects/ColumnsEditor.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/features/projects/NewProjectForm.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/projects/NewTaskForm.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/projects/TaskDialog.tsx": {
+    "max-lines": {
+      "count": 1
+    },
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/features/projects/TimelinePage.tsx": {
+    "max-lines-per-function": {
+      "count": 2
+    }
+  },
+  "src/features/projects/projects-data.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
+  "src/features/projects/timeline.ts": {
+    "max-lines-per-function": {
+      "count": 1
+    }
+  },
   "src/features/registers/RegistersPage.tsx": {
     "@typescript-eslint/no-magic-numbers": {
       "count": 15
@@ -498,7 +552,7 @@
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 1
+      "count": 2
     },
     "no-restricted-syntax": {
       "count": 3
@@ -546,6 +600,9 @@
     },
     "id-length": {
       "count": 14
+    },
+    "max-lines-per-function": {
+      "count": 1
     },
     "no-restricted-syntax": {
       "count": 2

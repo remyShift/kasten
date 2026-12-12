@@ -1,5 +1,17 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { chmod, link, lstat, mkdir, readdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  link,
+  lstat,
+  mkdir,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  stat,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, join, relative, sep } from 'node:path';
 import { isInsideVault, vaultSegments } from '@/shared/vault-path';
 
@@ -59,7 +71,10 @@ export function contentVersion(content: string | Uint8Array): string {
 // One write at a time per note in this process: two saves from the same version must not both pass
 // the version check. Kept on globalThis because Next bundles each route with its own module copy.
 const LOCKS_KEY = Symbol.for('kasten.writer-locks');
-const locks = ((globalThis as Record<symbol, unknown>)[LOCKS_KEY] ??= new Map<string, Promise<unknown>>()) as Map<string, Promise<unknown>>;
+const locks = ((globalThis as Record<symbol, unknown>)[LOCKS_KEY] ??= new Map<string, Promise<unknown>>()) as Map<
+  string,
+  Promise<unknown>
+>;
 
 /**
  * One lock per note whatever the spelling of its path: on a case-insensitive disk (macOS, Windows),
@@ -115,7 +130,9 @@ const sameName = (a: string, b: string) => a.normalize('NFC').toLowerCase() === 
 /** The entry of a folder with this name, ignoring case, so a note never lands in a twin folder. */
 async function existingEntry(dir: string, name: string, kind: 'dir' | 'any'): Promise<string | null> {
   const entries = await readdir(dir, { withFileTypes: true });
-  const match = entries.find((e) => sameName(e.name, name) && (kind === 'any' || e.isDirectory() || e.isSymbolicLink()));
+  const match = entries.find(
+    (e) => sameName(e.name, name) && (kind === 'any' || e.isDirectory() || e.isSymbolicLink()),
+  );
   return match?.name ?? null;
 }
 
@@ -127,7 +144,11 @@ export async function findExistingNote(vaultDir: string, relativePath: string): 
   if (!segments) return null;
   const found: string[] = [];
   for (const [i, segment] of segments.entries()) {
-    const entry = await existingEntry(join(vaultDir, ...found), segment, i === segments.length - 1 ? 'any' : 'dir').catch(() => null);
+    const entry = await existingEntry(
+      join(vaultDir, ...found),
+      segment,
+      i === segments.length - 1 ? 'any' : 'dir',
+    ).catch(() => null);
     if (!entry) return null;
     found.push(entry);
   }
@@ -136,12 +157,16 @@ export async function findExistingNote(vaultDir: string, relativePath: string): 
 
 /** Creates a note at a vault-relative path and returns the path it was written to. */
 export function createNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
-  return withLock(`create:${noteLockKey(join(vaultDir, relativePath))}`, () => writeNewFile(vaultDir, withExtension(relativePath, '.md'), body));
+  return withLock(`create:${noteLockKey(join(vaultDir, relativePath))}`, () =>
+    writeNewFile(vaultDir, withExtension(relativePath, '.md'), body),
+  );
 }
 
 /** Creates an Obsidian Bases file (`.base`), on the same terms as a new note (ADR 0013), and returns its path. */
 export function createBase(vaultDir: string, relativePath: string, body: string): Promise<string> {
-  return withLock(`create:${noteLockKey(join(vaultDir, relativePath))}`, () => writeNewFile(vaultDir, withExtension(relativePath, '.base'), body));
+  return withLock(`create:${noteLockKey(join(vaultDir, relativePath))}`, () =>
+    writeNewFile(vaultDir, withExtension(relativePath, '.base'), body),
+  );
 }
 
 /** The path, refused unless its file has this extension: each kind of file the writer creates is named. */
@@ -153,14 +178,16 @@ function withExtension(relativePath: string, extension: '.md' | '.base'): string
 async function writeNewFile(vaultDir: string, relativePath: string, body: string): Promise<string> {
   const segments = vaultSegments(relativePath);
   if (!segments || !segments.at(-1)) throw new InvalidNotePathError(relativePath);
-  if (segments.some((s) => Buffer.byteLength(s, 'utf8') > MAX_SEGMENT_BYTES || /\p{Cc}/u.test(s))) throw new InvalidNotePathError(relativePath);
+  if (segments.some((s) => Buffer.byteLength(s, 'utf8') > MAX_SEGMENT_BYTES || /\p{Cc}/u.test(s)))
+    throw new InvalidNotePathError(relativePath);
   const fileName = segments.pop() as string;
 
   const folders: string[] = [];
   for (const segment of segments) {
     const parent = join(vaultDir, ...folders);
     const existing = await existingEntry(parent, segment, 'dir');
-    if (!existing) await mkdir(join(parent, segment)).catch((e) => (errorCode(e) === 'EEXIST' ? undefined : Promise.reject(e)));
+    if (!existing)
+      await mkdir(join(parent, segment)).catch((e) => (errorCode(e) === 'EEXIST' ? undefined : Promise.reject(e)));
     folders.push(existing ?? segment);
     if (!isInsideVault(vaultDir, join(vaultDir, ...folders))) throw new InvalidNotePathError(relativePath);
   }
@@ -192,7 +219,8 @@ async function writeNewFile(vaultDir: string, relativePath: string, body: string
 /** The real path of an existing note, symlinks resolved, refused unless it is a regular, visible file inside the vault. */
 async function locateNote(vaultDir: string, relativePath: string): Promise<string> {
   const segments = vaultSegments(relativePath);
-  if (!segments || !segments.at(-1)?.toLowerCase().endsWith('.md') || /\p{Cc}/u.test(relativePath)) throw new InvalidNotePathError(relativePath);
+  if (!segments || !segments.at(-1)?.toLowerCase().endsWith('.md') || /\p{Cc}/u.test(relativePath))
+    throw new InvalidNotePathError(relativePath);
   const candidate = join(vaultDir, ...segments);
   const refused = (error: unknown) => {
     const code = errorCode(error);
@@ -205,7 +233,8 @@ async function locateNote(vaultDir: string, relativePath: string): Promise<strin
   const real = await realpath(candidate).catch((error) => Promise.reject(refused(error)));
   const inside = relative(await realpath(vaultDir), real);
   // The resolved path must stay out of hidden folders too: a link may point into `.obsidian`.
-  if (!isInsideVault(vaultDir, real) || inside.split(sep).some((s) => s.startsWith('.'))) throw new InvalidNotePathError(relativePath);
+  if (!isInsideVault(vaultDir, real) || inside.split(sep).some((s) => s.startsWith('.')))
+    throw new InvalidNotePathError(relativePath);
   if (!(await stat(real)).isFile()) throw new InvalidNotePathError(relativePath);
   return real;
 }
@@ -242,7 +271,12 @@ const editable = ({ body, version }: CurrentNote): EditableNote => ({ body, vers
  * Replaces a note's content, only if it is still at the version it was read at; otherwise throws a
  * NoteConflictError with what the disk holds now. No merge is ever attempted (ADR 0007).
  */
-export async function updateNote(vaultDir: string, relativePath: string, body: string, version: string): Promise<{ version: string }> {
+export async function updateNote(
+  vaultDir: string,
+  relativePath: string,
+  body: string,
+  version: string,
+): Promise<{ version: string }> {
   const file = await locateNote(vaultDir, relativePath);
   return withLock(`update:${noteLockKey(file)}`, async () => {
     const before = await readCurrent(file, relativePath);

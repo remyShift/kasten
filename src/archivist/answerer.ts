@@ -64,7 +64,10 @@ export function createLocalAnswerer({
         if (!line.startsWith('data:')) continue; // comments, event names, blank separators
         const data = line.slice(5).trim();
         if (data === '[DONE]') return;
-        const event = JSON.parse(data) as { error?: { message?: string }; choices?: { delta?: { content?: string | null } }[] };
+        const event = JSON.parse(data) as {
+          error?: { message?: string };
+          choices?: { delta?: { content?: string | null } }[];
+        };
         if (event.error) throw new Error(`The local model failed: ${event.error.message ?? data}`);
         // Reasoning models also stream `reasoning_content`: only the answer is kept.
         const text = event.choices?.[0]?.delta?.content;
@@ -89,14 +92,30 @@ interface StreamLine {
  * `claude -p` on the user's own subscription: the API key is removed from its environment, it gets
  * no tools and no MCP server, and runs from an empty folder so no project instructions are loaded.
  */
-export function createClaudeAnswerer({ model, command, instructions = '' }: { model: string; command: string; instructions?: string }): Answerer {
+export function createClaudeAnswerer({
+  model,
+  command,
+  instructions = '',
+}: {
+  model: string;
+  command: string;
+  instructions?: string;
+}): Answerer {
   return {
     async *answer(context, signal) {
       signal.throwIfAborted();
       const cwd = await mkdtemp(join(tmpdir(), 'kasten-archivist-'));
       const env = { ...process.env };
       delete env.ANTHROPIC_API_KEY;
-      const args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--model', model];
+      const args = [
+        '-p',
+        '--output-format',
+        'stream-json',
+        '--verbose',
+        '--include-partial-messages',
+        '--model',
+        model,
+      ];
       args.push('--tools', '', '--strict-mcp-config', '--append-system-prompt', systemPrompt(instructions));
       const child = spawn(command, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
       const exited = new Promise<{ code: number | null; error?: Error }>((resolve) => {
@@ -121,7 +140,11 @@ export function createClaudeAnswerer({ model, command, instructions = '' }: { mo
           } catch {
             continue; // not a stream-json line
           }
-          if (parsed.type === 'stream_event' && parsed.event?.type === 'content_block_delta' && parsed.event.delta?.type === 'text_delta') {
+          if (
+            parsed.type === 'stream_event' &&
+            parsed.event?.type === 'content_block_delta' &&
+            parsed.event.delta?.type === 'text_delta'
+          ) {
             if (parsed.event.delta.text) yield parsed.event.delta.text;
           } else if (parsed.type === 'result') {
             result = parsed;
@@ -130,7 +153,8 @@ export function createClaudeAnswerer({ model, command, instructions = '' }: { mo
         const { code, error } = await exited;
         signal.throwIfAborted();
         if (error) throw new Error(`Could not start ${command}: ${error.message}`);
-        if (result?.is_error || (result && result.subtype !== 'success')) throw new Error(`claude failed: ${result.result || stderr.trim()}`);
+        if (result?.is_error || (result && result.subtype !== 'success'))
+          throw new Error(`claude failed: ${result.result || stderr.trim()}`);
         if (code !== 0) throw new Error(`claude exited with ${code}: ${stderr.trim()}`);
         if (!result) throw new Error(`claude ended without a result: ${stderr.trim()}`);
       } finally {
@@ -144,7 +168,9 @@ export function createClaudeAnswerer({ model, command, instructions = '' }: { mo
 
 /** The answerer of a mode, or null for `search` (no model) and for a mode that is not configured. */
 export function answererFor(mode: string, settings: ArchivistSettings): Answerer | null {
-  if (mode === 'local' && settings.local) return createLocalAnswerer({ ...settings.local, instructions: settings.instructions });
-  if (mode === 'claude' && settings.claude) return createClaudeAnswerer({ ...settings.claude, instructions: settings.instructions });
+  if (mode === 'local' && settings.local)
+    return createLocalAnswerer({ ...settings.local, instructions: settings.instructions });
+  if (mode === 'claude' && settings.claude)
+    return createClaudeAnswerer({ ...settings.claude, instructions: settings.instructions });
   return null;
 }

@@ -39,7 +39,12 @@ describe('which files of the vault are read', () => {
   });
 
   it('skips hidden folders and dotfiles', async () => {
-    for (const path of ['Knowledge/.draft.md', 'Knowledge/.cache/hidden.md', '.obsidian/workspace.md', '.trash/Deleted.md']) {
+    for (const path of [
+      'Knowledge/.draft.md',
+      'Knowledge/.cache/hidden.md',
+      '.obsidian/workspace.md',
+      '.trash/Deleted.md',
+    ]) {
       expect(await isIndexed(vault, path)).toBe(false);
     }
     expect(searchText(vault.db, 'thrown', 5)).toEqual([]);
@@ -56,7 +61,12 @@ describe('which files of the vault are read', () => {
   });
 
   it('lists the notes the settings exclude, still skipping hidden ones', () => {
-    expect(vault.excludedNotes).toEqual(['Archive/Deep/Older.md', 'Archive/Old.md', 'Inbox/idea.md', 'Templates/Daily.md']);
+    expect(vault.excludedNotes).toEqual([
+      'Archive/Deep/Older.md',
+      'Archive/Old.md',
+      'Inbox/idea.md',
+      'Templates/Daily.md',
+    ]);
   });
 
   it('reads every visible note when nothing is excluded', async () => {
@@ -69,7 +79,11 @@ describe('which files of the vault are read', () => {
 
 describe('symbolic links in the vault', () => {
   it('are skipped, files and folders alike, as they could point outside the vault', async () => {
-    const outside = tempVault({ 'secret.md': 'Outside the vault.', 'secret.png': 'png', 'Folder/inner.md': 'Also outside.' });
+    const outside = tempVault({
+      'secret.md': 'Outside the vault.',
+      'secret.png': 'png',
+      'Folder/inner.md': 'Also outside.',
+    });
     const dir = tempVault({ 'real.md': 'Inside.' });
     symlinkSync(join(outside, 'secret.md'), join(dir, 'linked.md'));
     symlinkSync(join(outside, 'secret.png'), join(dir, 'linked.png'));
@@ -83,7 +97,10 @@ describe('symbolic links in the vault', () => {
 
 describe('Unicode file names', () => {
   it('a decomposed file name is reached by a composed link', async () => {
-    const vault = await indexVault({ ['Notes/Café.md'.normalize('NFD')]: 'Coffee.', 'Notes/Menu.md': `See [[${'Café'.normalize('NFC')}]].` });
+    const vault = await indexVault({
+      ['Notes/Café.md'.normalize('NFD')]: 'Coffee.',
+      'Notes/Menu.md': `See [[${'Café'.normalize('NFC')}]].`,
+    });
     expect(readdirSync(join(vault.vaultDir, 'Notes'))).toContain('Café.md'.normalize('NFD'));
     expect(outgoing(vault.db, 'Notes/Menu.md').map((n) => n.title)).toEqual(['Café'.normalize('NFC')]);
     expect(backlinks(vault.db, 'Notes/Café.md'.normalize('NFC')).map((n) => n.title)).toEqual(['Menu']);

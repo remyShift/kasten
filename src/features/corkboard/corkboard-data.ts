@@ -25,7 +25,10 @@ export function corkboardView(db: Database.Database, drawers: Drawer[], path: st
   if (!hood) return null;
   const ids = drawers.map((d) => d.id);
   // Laid out here, on the server: the client only draws, and never loads d3.
-  const board = layoutBoard({ nodes: hood.nodes.map((n) => ({ id: n.path, distance: n.distance })), links: hood.links });
+  const board = layoutBoard({
+    nodes: hood.nodes.map((n) => ({ id: n.path, distance: n.distance })),
+    links: hood.links,
+  });
   const byId = new Map(drawers.map((d) => [d.id, d]));
   const nodes = hood.nodes.map((n) => ({
     ...n,
@@ -44,7 +47,9 @@ export function corkboardView(db: Database.Database, drawers: Drawer[], path: st
     hidden: hood.hidden,
     depth,
     legend: [
-      ...drawers.filter((d) => onBoard.has(d.id)).map((d) => ({ label: d.label as string | null, key: d.key, color: drawerColor(ids, d.id) })),
+      ...drawers
+        .filter((d) => onBoard.has(d.id))
+        .map((d) => ({ label: d.label as string | null, key: d.key, color: drawerColor(ids, d.id) })),
       // Cards in no drawer: a null label, named by the page.
       ...(onBoard.has(null) ? [{ label: null, key: '', color: drawerColor(ids, null) }] : []),
     ],

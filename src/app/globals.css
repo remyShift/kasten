@@ -136,7 +136,8 @@
   --shadow-lift: 0 6px 14px rgb(40 30 20 / 0.14);
   --shadow-dialog: 0 24px 60px rgb(20 14 8 / 0.35);
   --shadow-plate: inset 0 1px 0 var(--color-metal-shine), 0 1px 0 rgb(0 0 0 / 0.15);
-  --shadow-frame: inset 0 0 0 1px var(--color-cork-frame-edge), 0 2px 0 var(--color-line), 0 12px 26px var(--color-paper-shade);
+  --shadow-frame:
+    inset 0 0 0 1px var(--color-cork-frame-edge), 0 2px 0 var(--color-line), 0 12px 26px var(--color-paper-shade);
   --shadow-selected: inset 4px 0 0 var(--color-accent);
 
   --drop-shadow-*: initial;

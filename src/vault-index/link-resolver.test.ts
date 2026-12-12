@@ -60,4 +60,3 @@ describe('a link and Unicode file names', () => {
     expect(createLinkResolver([nfd])('Café'.normalize('NFC'))).toBe('Café.md'.normalize('NFC'));
   });
 });
-

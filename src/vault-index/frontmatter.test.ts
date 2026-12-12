@@ -8,7 +8,10 @@ describe('readProperties', () => {
   });
 
   it('keeps a date as the day Obsidian shows, not a timestamp', () => {
-    expect(readProperties('---\ndue: 2026-12-24\nstart: 2026-12-01T09:30\n---\n')).toEqual({ due: '2026-12-24', start: '2026-12-01T09:30' });
+    expect(readProperties('---\ndue: 2026-12-24\nstart: 2026-12-01T09:30\n---\n')).toEqual({
+      due: '2026-12-24',
+      start: '2026-12-01T09:30',
+    });
   });
 
   it('keeps the time of a full timestamp, as written when it has no zone', () => {
@@ -61,7 +64,10 @@ describe('splitNote', () => {
   it('reads no frontmatter from a first line that only starts with ---, or from a block never closed, as Obsidian does', () => {
     expect(splitNote('--- Draft ---\nBody')).toEqual({ frontmatter: {}, body: '--- Draft ---\nBody' });
     expect(splitNote('---\ntitle: a: b\nBody')).toEqual({ frontmatter: {}, body: '---\ntitle: a: b\nBody' });
-    expect(splitNote('---\nA note opened by a rule.\nMore prose.\n')).toEqual({ frontmatter: {}, body: '---\nA note opened by a rule.\nMore prose.\n' });
+    expect(splitNote('---\nA note opened by a rule.\nMore prose.\n')).toEqual({
+      frontmatter: {},
+      body: '---\nA note opened by a rule.\nMore prose.\n',
+    });
   });
 
   it('never runs the code of a `---js` block, which gray-matter would, nor reads any language but YAML', () => {

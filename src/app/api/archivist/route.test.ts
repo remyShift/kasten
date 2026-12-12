@@ -30,10 +30,12 @@ const { POST } = await import('./route');
 const requests: { model?: string; messages: { role: string; content: string }[] }[] = [];
 let reply: (res: ServerResponse) => void;
 const sse = (delta: object) => `data: ${JSON.stringify({ choices: [{ index: 0, delta }] })}\n\n`;
-const answering = (...chunks: string[]) => (res: ServerResponse) => {
-  res.writeHead(200, { 'content-type': 'text/event-stream' });
-  res.end([...chunks.map((content) => sse({ content })), 'data: [DONE]\n\n'].join(''));
-};
+const answering =
+  (...chunks: string[]) =>
+  (res: ServerResponse) => {
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    res.end([...chunks.map((content) => sse({ content })), 'data: [DONE]\n\n'].join(''));
+  };
 const server = createServer((req, res) => {
   let body = '';
   req.on('data', (d) => (body += d));
@@ -63,7 +65,12 @@ async function vault(files: Record<string, string>): Promise<VaultSettings> {
     mkdirSync(dirname(join(settings.vaultDir, path)), { recursive: true });
     writeFileSync(join(settings.vaultDir, path), content);
   }
-  settings.archivist = { defaultMode: 'search', local: { url: localUrl, model: '', options: {} }, claude: { model: 'haiku', command: FAKE_CLAUDE }, instructions: '' };
+  settings.archivist = {
+    defaultMode: 'search',
+    local: { url: localUrl, model: '', options: {} },
+    claude: { model: 'haiku', command: FAKE_CLAUDE },
+    instructions: '',
+  };
   const db = new Database(':memory:');
   await rebuildIndex(db, settings);
   index = { db, settings };
@@ -122,9 +129,14 @@ describe('POST /api/archivist', () => {
     expect(response.headers.get('content-type')).toBe('application/x-ndjson; charset=utf-8');
     expect(events.map((e) => e.type)).toEqual(['sources', 'text', 'text', 'done']);
     expect(events[0]).toMatchObject({ sources: [{ path: 'Knowledge/CQRS.md', cited: false }] });
-    expect(events.filter((e) => e.type === 'text').map((e) => e.text)).toEqual(['Reads and writes ', 'split ([[CQRS]]).']);
+    expect(events.filter((e) => e.type === 'text').map((e) => e.text)).toEqual([
+      'Reads and writes ',
+      'split ([[CQRS]]).',
+    ]);
     const done = doneOf(events);
-    expect(done.sources).toEqual([{ path: 'Knowledge/CQRS.md', title: 'CQRS', cited: true, snippet: 'CQRS splits reads from writes.' }]);
+    expect(done.sources).toEqual([
+      { path: 'Knowledge/CQRS.md', title: 'CQRS', cited: true, snippet: 'CQRS splits reads from writes.' },
+    ]);
     expect(readAnswer(openHistory(), done.historyId)).toMatchObject({
       question: 'What is CQRS?',
       answer: 'Reads and writes split ([[CQRS]]).',
@@ -153,7 +165,11 @@ describe('POST /api/archivist', () => {
     await vault(KNOWLEDGE);
     reply = answering('[[CQRS#Reads|reads]] and [[Logs/Repository|the log]]');
     const { events } = await ask('aggregates writes', 'local');
-    expect(doneOf(events).sources.filter((s) => s.cited).map((s) => s.path)).toEqual(['Knowledge/CQRS.md', 'Logs/Repository.md']);
+    expect(
+      doneOf(events)
+        .sources.filter((s) => s.cited)
+        .map((s) => s.path),
+    ).toEqual(['Knowledge/CQRS.md', 'Logs/Repository.md']);
   });
 
   it('opens any wikilink of the answer across the vault, but only cites the notes consulted', async () => {
@@ -172,7 +188,11 @@ describe('POST /api/archivist', () => {
     expect(requests.length).toBe(asked);
     const done = doneOf(events);
     expect(done.sources).toHaveLength(3);
-    expect(readAnswer(openHistory(), done.historyId)).toMatchObject({ answer: '', mode: 'search', sources: done.sources });
+    expect(readAnswer(openHistory(), done.historyId)).toMatchObject({
+      answer: '',
+      mode: 'search',
+      sources: done.sources,
+    });
   });
 
   it('gives each source a short snippet of its excerpt on one line', async () => {
@@ -212,7 +232,10 @@ describe('POST /api/archivist', () => {
       res.writeHead(500, { 'content-type': 'application/json' });
       res.end('{"error":{"message":"model not loaded"}}');
     };
-    expect((await ask('What is CQRS?', 'local')).events.at(-1)).toMatchObject({ type: 'error', message: expect.stringMatching(/500.*model not loaded/) });
+    expect((await ask('What is CQRS?', 'local')).events.at(-1)).toMatchObject({
+      type: 'error',
+      message: expect.stringMatching(/500.*model not loaded/),
+    });
   });
 
   it('reports an error the local server sends in the middle of its stream, and saves nothing', async () => {
@@ -265,7 +288,9 @@ describe('POST /api/archivist', () => {
       }
       expect(events.map((e) => e.type)).toEqual(['sources', 'text']);
       expect(newestSaved()).toBe(before);
-      await vi.waitFor(() => expect(alive(Number(readFileSync(pidFile, 'utf8').trim()))).toBe(false), { timeout: 3_000 });
+      await vi.waitFor(() => expect(alive(Number(readFileSync(pidFile, 'utf8').trim()))).toBe(false), {
+        timeout: 3_000,
+      });
     }, 10_000);
 
     it('stops claude when the response stream is cancelled', async () => {
@@ -283,7 +308,9 @@ describe('POST /api/archivist', () => {
       } finally {
         delete process.env.FAKE_CLAUDE_PID_FILE;
       }
-      await vi.waitFor(() => expect(alive(Number(readFileSync(pidFile, 'utf8').trim()))).toBe(false), { timeout: 3_000 });
+      await vi.waitFor(() => expect(alive(Number(readFileSync(pidFile, 'utf8').trim()))).toBe(false), {
+        timeout: 3_000,
+      });
       expect(newestSaved()).toBe(before);
     }, 10_000);
   });
@@ -291,19 +318,43 @@ describe('POST /api/archivist', () => {
   describe('the context the model answers from', () => {
     it('is the notes of the semantic search, in its order, labelled by file name and path rather than by what the search called them', async () => {
       const settings = await vault(KNOWLEDGE);
-      settings.semanticSearch = { command: process.execPath, args: [FAKE_MCP], tool: 'search', queryArgument: 'query', limitArgument: 'limit' };
+      settings.semanticSearch = {
+        command: process.execPath,
+        args: [FAKE_MCP],
+        tool: 'search',
+        queryArgument: 'query',
+        limitArgument: 'limit',
+      };
       const { events } = await ask('What hides aggregates?', 'local');
-      expect(doneOf(events).sources.map((s) => s.path)).toEqual(['Knowledge/Architecture/Repository.md', 'Knowledge/Blind spots.md']);
+      expect(doneOf(events).sources.map((s) => s.path)).toEqual([
+        'Knowledge/Architecture/Repository.md',
+        'Knowledge/Blind spots.md',
+      ]);
       const prompt = requests.at(-1)!.messages.at(-1)!.content;
-      expect(prompt.match(/^### .*$/gm)).toEqual(['### [[Repository]] (Knowledge/Architecture/Repository.md)', '### [[Blind spots]] (Knowledge/Blind spots.md)']);
+      expect(prompt.match(/^### .*$/gm)).toEqual([
+        '### [[Repository]] (Knowledge/Architecture/Repository.md)',
+        '### [[Blind spots]] (Knowledge/Blind spots.md)',
+      ]);
       expect(excerptsSent().get('Knowledge/Blind spots.md')).toBe('Things a repository hides from aggregates.');
     }, 20_000);
 
     it('falls back to full-text search when the semantic search finds nothing or fails', async () => {
       const settings = await vault({ 'Pets/Otter.md': 'An otter note.' });
-      settings.semanticSearch = { command: process.execPath, args: [FAKE_MCP], tool: 'search', queryArgument: 'query', limitArgument: 'limit' };
+      settings.semanticSearch = {
+        command: process.execPath,
+        args: [FAKE_MCP],
+        tool: 'search',
+        queryArgument: 'query',
+        limitArgument: 'limit',
+      };
       expect(doneOf((await ask('otter', 'search')).events).sources.map((s) => s.path)).toEqual(['Pets/Otter.md']);
-      settings.semanticSearch = { command: '/nowhere/search-server', args: [], tool: 'search', queryArgument: 'query', limitArgument: 'limit' };
+      settings.semanticSearch = {
+        command: '/nowhere/search-server',
+        args: [],
+        tool: 'search',
+        queryArgument: 'query',
+        limitArgument: 'limit',
+      };
       expect(doneOf((await ask('otter', 'search')).events).sources.map((s) => s.path)).toEqual(['Pets/Otter.md']);
     }, 20_000);
 
@@ -317,7 +368,9 @@ describe('POST /api/archivist', () => {
       expect(system.content).toMatch(/language of the question/);
       expect(system.content).toMatch(/only the excerpts/);
       expect(user.content).toContain('### [[CQRS]] (Knowledge/CQRS.md)');
-      expect(user.content.slice(user.content.indexOf("Question: Qu'est-ce que CQRS ?"))).toMatch(/^Question: .*\n.*same language as the question/);
+      expect(user.content.slice(user.content.indexOf("Question: Qu'est-ce que CQRS ?"))).toMatch(
+        /^Question: .*\n.*same language as the question/,
+      );
     });
 
     it('cuts a long note, and stops adding notes once the whole context is full', async () => {

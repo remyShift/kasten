@@ -9,7 +9,14 @@ afterEach(cleanup);
 
 const page = (language: Language, history: PastQuestion[]) => (
   <I18nProvider language={language}>
-    <Archivist modes={['search']} defaultMode="search" initialQuestion={null} entry={null} history={history} strictLineBreaks={false} />
+    <Archivist
+      modes={['search']}
+      defaultMode="search"
+      initialQuestion={null}
+      entry={null}
+      history={history}
+      strictLineBreaks={false}
+    />
   </I18nProvider>
 );
 

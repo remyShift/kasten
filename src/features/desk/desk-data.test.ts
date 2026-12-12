@@ -19,10 +19,18 @@ beforeAll(async () => {
 
 describe('getDeskData', () => {
   const today = new Date(2026, 11, 11, 8, 42);
-  const activity = new Map([['2026-12-10', 30], ['2026-11-02', 6]]);
+  const activity = new Map([
+    ['2026-12-10', 30],
+    ['2026-11-02', 6],
+  ]);
 
   it('counts notes, links, orphans and captured notes', () => {
-    expect(getDeskData(db, settings, { today, activity, drawers }).totals).toEqual({ notes: 15, links: 3, orphans: 12, capture: 1 });
+    expect(getDeskData(db, settings, { today, activity, drawers }).totals).toEqual({
+      notes: 15,
+      links: 3,
+      orphans: 12,
+      capture: 1,
+    });
   });
 
   it('reports drawers with their size and the most linked notes', () => {
@@ -46,22 +54,38 @@ describe('getDeskData', () => {
   it('lists shelves and flags notes whose date has passed', () => {
     const desk = getDeskData(db, settings, { today, activity, drawers });
     expect(desk.shelves).toEqual([
-      { label: 'Scheduled', items: [{ path: 'Writing/Scheduled/09-12-2026 - first event.md', title: '09-12-2026 - first event', overdue: true }] },
+      {
+        label: 'Scheduled',
+        items: [
+          { path: 'Writing/Scheduled/09-12-2026 - first event.md', title: '09-12-2026 - first event', overdue: true },
+        ],
+      },
     ]);
   });
 
   it('summarises activity by month and lists recent notes', () => {
     const desk = getDeskData(db, settings, { today, activity, drawers });
-    expect(desk.months).toEqual([{ month: '2026-11', files: 6 }, { month: '2026-12', files: 30 }]);
+    expect(desk.months).toEqual([
+      { month: '2026-11', files: 6 },
+      { month: '2026-12', files: 30 },
+    ]);
     expect(desk.recent).toHaveLength(4);
   });
 
   it('lists the four notes modified last, the most recent first', async () => {
     const day = (d: number) => new Date(2026, 11, d);
     const notes = ['Oldest', 'Newest', 'Middle', 'Older', 'Newer'];
-    const vault = await indexVault(Object.fromEntries(notes.map((n) => [`${n}.md`, n])), {}, {
-      'Oldest.md': day(1), 'Older.md': day(2), 'Middle.md': day(3), 'Newer.md': day(4), 'Newest.md': day(5),
-    });
+    const vault = await indexVault(
+      Object.fromEntries(notes.map((n) => [`${n}.md`, n])),
+      {},
+      {
+        'Oldest.md': day(1),
+        'Older.md': day(2),
+        'Middle.md': day(3),
+        'Newer.md': day(4),
+        'Newest.md': day(5),
+      },
+    );
     const desk = getDeskData(vault.db, vault.settings, { today, activity, drawers: vault.drawers });
     expect(desk.recent.map((n) => n.title)).toEqual(['Newest', 'Newer', 'Middle', 'Older']);
   });

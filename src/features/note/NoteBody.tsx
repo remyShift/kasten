@@ -13,7 +13,17 @@ const VAULT_FILE = /^\/api\/vault-file\?/;
  * loads without a click, so one pointing elsewhere could carry vault content out in its URL.
  * `missingLinkTitle` comes from the caller's dictionary: this component renders on the server and in the client.
  */
-export function NoteBody({ markdown, strictLineBreaks, missingLinkTitle, imagesFromVaultOnly = false }: { markdown: string; strictLineBreaks: boolean; missingLinkTitle: string; imagesFromVaultOnly?: boolean }) {
+export function NoteBody({
+  markdown,
+  strictLineBreaks,
+  missingLinkTitle,
+  imagesFromVaultOnly = false,
+}: {
+  markdown: string;
+  strictLineBreaks: boolean;
+  missingLinkTitle: string;
+  imagesFromVaultOnly?: boolean;
+}) {
   return (
     <div className="note-prose">
       <Markdown
@@ -31,15 +41,27 @@ export function NoteBody({ markdown, strictLineBreaks, missingLinkTitle, imagesF
             }
             const external = href !== undefined && /^(https?|obsidian):/.test(href);
             return (
-              <a href={href} className="text-accent-text underline decoration-2" {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}>
+              <a
+                href={href}
+                className="text-accent-text underline decoration-2"
+                {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}
+              >
                 {children}
               </a>
             );
           },
           img({ src, alt }) {
-            if (imagesFromVaultOnly && !(typeof src === 'string' && VAULT_FILE.test(src))) return <span>{alt ?? ''}</span>;
-            // eslint-disable-next-line @next/next/no-img-element -- vault images are served as-is, not optimised
-            return <img src={typeof src === 'string' ? src : undefined} alt={alt ?? ''} className="my-4 block h-auto max-w-full border border-line" loading="lazy" />;
+            if (imagesFromVaultOnly && !(typeof src === 'string' && VAULT_FILE.test(src)))
+              return <span>{alt ?? ''}</span>;
+            return (
+              // eslint-disable-next-line @next/next/no-img-element -- vault images are served as-is, not optimised
+              <img
+                src={typeof src === 'string' ? src : undefined}
+                alt={alt ?? ''}
+                className="my-4 block h-auto max-w-full border border-line"
+                loading="lazy"
+              />
+            );
           },
         }}
       >

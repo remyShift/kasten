@@ -25,5 +25,7 @@ it('reads the note again and retries once when it changed during the write', asy
   mkdirSync(join(vault, 'Projects', 'Site'), { recursive: true });
   writeFileSync(join(vault, 'Projects', 'Site', 'Plan.md'), '---\nstatus: To do\n---\nBody');
   await updateTask(vault, 'Projects/Site/Plan.md', { set: { owner: 'me' }, expect: { owner: null } });
-  expect(readFileSync(join(vault, 'Projects', 'Site', 'Plan.md'), 'utf8')).toBe('---\nstatus: To do\nowner: me\n---\nBody edited meanwhile');
+  expect(readFileSync(join(vault, 'Projects', 'Site', 'Plan.md'), 'utf8')).toBe(
+    '---\nstatus: To do\nowner: me\n---\nBody edited meanwhile',
+  );
 });

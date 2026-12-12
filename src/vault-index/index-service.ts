@@ -54,7 +54,8 @@ export async function rebuildIndex(db: Database.Database, settings: VaultSetting
     scanAttachments(settings.vaultDir, settings.exclude),
     scanExcludedNotes(settings.vaultDir, settings.exclude),
   ]);
-  const drawers = settings.drawers === 'auto' ? autoDrawers(files.map((f) => f.relativePath)) : toDrawers(settings.drawers);
+  const drawers =
+    settings.drawers === 'auto' ? autoDrawers(files.map((f) => f.relativePath)) : toDrawers(settings.drawers);
   replaceGraph(db, buildGraph(files, drawers));
   return { count: files.length, drawers, attachments, excludedNotes };
 }

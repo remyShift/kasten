@@ -13,9 +13,13 @@ import { indexFolder, indexVault, tempVault, writeFiles, type IndexedVault } fro
 function gitVault() {
   const dir = tempVault({});
   const git = (args: string[], date = '2026-01-01T12:00:00+00:00') =>
-    execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], {
-      env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date },
-    });
+    execFileSync(
+      'git',
+      ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args],
+      {
+        env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date },
+      },
+    );
   git(['init', '-q']);
   return {
     dir,
@@ -112,7 +116,11 @@ describe('activity with a fake git history', () => {
     let logs = 0;
     const git = { head: async () => 'aaa', log: async () => (logs++, new Map([['2026-12-10', 1]])) };
     const s = settings();
-    await Promise.all([readVaultActivity(vault.db, s, git), readVaultActivity(vault.db, s, git), readVaultActivity(vault.db, s, git)]);
+    await Promise.all([
+      readVaultActivity(vault.db, s, git),
+      readVaultActivity(vault.db, s, git),
+      readVaultActivity(vault.db, s, git),
+    ]);
     expect(logs).toBe(1);
   });
 
@@ -120,7 +128,9 @@ describe('activity with a fake git history', () => {
   const answering = { head: async () => 'aaa', log: async () => new Map([['2000-01-01', 1]]) };
 
   it('uses modification times when the settings say so, without asking git', async () => {
-    expect(Object.fromEntries(await readVaultActivity(vault.db, { ...settings(), activity: 'mtime' }, answering))).toEqual(fromMtimes);
+    expect(
+      Object.fromEntries(await readVaultActivity(vault.db, { ...settings(), activity: 'mtime' }, answering)),
+    ).toEqual(fromMtimes);
   });
 
   it('uses modification times when the vault is not a git repository', async () => {

@@ -3,9 +3,7 @@ import { extractWikilinks } from './wikilinks';
 
 describe('wikilink syntax', () => {
   it('a plain link', () => {
-    expect(extractWikilinks('see [[CQRS]]')).toEqual([
-      { target: 'CQRS', alias: null, heading: null, embed: false },
-    ]);
+    expect(extractWikilinks('see [[CQRS]]')).toEqual([{ target: 'CQRS', alias: null, heading: null, embed: false }]);
   });
 
   it('a link with a heading and an alias', () => {

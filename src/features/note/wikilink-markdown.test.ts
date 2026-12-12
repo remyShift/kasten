@@ -21,7 +21,9 @@ describe('wikilinksToMarkdown', () => {
   });
 
   it('links a heading of the same note', () => {
-    expect(convert('[[#Local heading]] and [[#Local heading|up]]')).toBe('[Local heading](#local-heading) and [up](#local-heading)');
+    expect(convert('[[#Local heading]] and [[#Local heading|up]]')).toBe(
+      '[Local heading](#local-heading) and [up](#local-heading)',
+    );
   });
 
   it('ignores the size given to an embedded image', () => {
@@ -46,7 +48,9 @@ describe('wikilinksToMarkdown', () => {
 
   it('only closes a code fence with the same marker, at least as long', () => {
     const md = '````\n```\n[[CQRS]]\n````\n~~~\n[[CQRS]]\n```\n[[CQRS]]\n~~~\n[[CQRS]]';
-    expect(convert(md)).toBe('````\n```\n[[CQRS]]\n````\n~~~\n[[CQRS]]\n```\n[[CQRS]]\n~~~\n[CQRS](</notes/Knowledge/CQRS>)');
+    expect(convert(md)).toBe(
+      '````\n```\n[[CQRS]]\n````\n~~~\n[[CQRS]]\n```\n[[CQRS]]\n~~~\n[CQRS](</notes/Knowledge/CQRS>)',
+    );
   });
 
   it('leaves code untouched', () => {

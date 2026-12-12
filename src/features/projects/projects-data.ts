@@ -7,7 +7,13 @@ import { obsidianOpenUri } from '@/shared/obsidian-uri';
 import { noteHref, projectHref } from '@/shared/routes';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 import { createLinkResolver } from '@/vault-index/link-resolver';
-import { findProjectsFolder, listProjects, projectBoard, projectsFolderName, type ProjectBoard } from '@/vault-index/projects';
+import {
+  findProjectsFolder,
+  listProjects,
+  projectBoard,
+  projectsFolderName,
+  type ProjectBoard,
+} from '@/vault-index/projects';
 
 export interface ProjectsOverview {
   /** The projects folder, or null when the vault has none yet. */
@@ -61,7 +67,11 @@ export interface BoardView {
 }
 
 /** A task as its card shows it: the reminder of its parent, how far its own sub-tasks are. */
-function cardOf(task: ProjectBoard['tasks'][number], byPath: Map<string, ProjectBoard['tasks'][number]>, doneColumn: string): CardView {
+function cardOf(
+  task: ProjectBoard['tasks'][number],
+  byPath: Map<string, ProjectBoard['tasks'][number]>,
+  doneColumn: string,
+): CardView {
   const parent = task.parent ? byPath.get(task.parent) : undefined;
   const subtasks = task.subtasks.map((path) => byPath.get(path)).filter((subtask) => subtask !== undefined);
   return {
@@ -72,12 +82,19 @@ function cardOf(task: ProjectBoard['tasks'][number], byPath: Map<string, Project
     rawStatus: task.properties.status,
     properties: task.properties,
     parent: parent ? { path: parent.path, title: parent.title } : null,
-    subtasks: subtasks.length > 0 ? { done: subtasks.filter((subtask) => subtask.status === doneColumn).length, total: subtasks.length } : null,
+    subtasks:
+      subtasks.length > 0
+        ? { done: subtasks.filter((subtask) => subtask.status === doneColumn).length, total: subtasks.length }
+        : null,
   };
 }
 
 /** A project's board by its name, or null when there is no such project. */
-export async function boardView(db: Database.Database, settings: VaultSettings, name: string): Promise<BoardView | null> {
+export async function boardView(
+  db: Database.Database,
+  settings: VaultSettings,
+  name: string,
+): Promise<BoardView | null> {
   const root = findProjectsFolder(db, settings);
   if (!root || !name || name.includes('/') || name.startsWith('.')) return null;
   const board = projectBoard(db, settings, `${root}/${name}`);
@@ -89,7 +106,13 @@ export async function boardView(db: Database.Database, settings: VaultSettings, 
 
   const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
   const findNote = (target: string) => resolve(target, project.folder);
-  const template = await resolveTaskTemplate(settings, { name: project.name, folder: project.folder, root, properties: board.properties, findNote });
+  const template = await resolveTaskTemplate(settings, {
+    name: project.name,
+    folder: project.folder,
+    root,
+    properties: board.properties,
+    findNote,
+  });
   const viewPath = `${project.folder}/${project.name}.base`;
 
   return {
@@ -99,8 +122,16 @@ export async function boardView(db: Database.Database, settings: VaultSettings, 
     ownColumns: board.columns.slice(0, board.columns.indexOf(doneColumn) + 1),
     doneColumn,
     columnsSetting: board.properties.columns ?? null,
-    template: template ? { path: template.path, name: template.path.split('/').pop()!.replace(/\.md$/, ''), missing: template.content === null } : null,
-    obsidianView: existsSync(join(settings.vaultDir, viewPath)) ? { path: viewPath, uri: obsidianOpenUri(settings.vaultDir, viewPath) } : null,
+    template: template
+      ? {
+          path: template.path,
+          name: template.path.split('/').pop()!.replace(/\.md$/, ''),
+          missing: template.content === null,
+        }
+      : null,
+    obsidianView: existsSync(join(settings.vaultDir, viewPath))
+      ? { path: viewPath, uri: obsidianOpenUri(settings.vaultDir, viewPath) }
+      : null,
     tasks,
   };
 }

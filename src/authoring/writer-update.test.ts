@@ -1,8 +1,26 @@
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { contentVersion, InvalidNotePathError, NoteConflictError, NoteEncodingError, NoteNotFoundError, readForEdit, updateNote } from './writer';
+import {
+  contentVersion,
+  InvalidNotePathError,
+  NoteConflictError,
+  NoteEncodingError,
+  NoteNotFoundError,
+  readForEdit,
+  updateNote,
+} from './writer';
 
 let vault: string;
 beforeEach(() => {
@@ -21,7 +39,12 @@ describe('versions', () => {
   });
 
   it('answers a save with the version the next read gives', async () => {
-    const saved = await updateNote(vault, 'Inbox/Note.md', 'Second', (await readForEdit(vault, 'Inbox/Note.md')).version);
+    const saved = await updateNote(
+      vault,
+      'Inbox/Note.md',
+      'Second',
+      (await readForEdit(vault, 'Inbox/Note.md')).version,
+    );
     expect((await readForEdit(vault, 'Inbox/Note.md')).version).toBe(saved.version);
   });
 });
@@ -49,7 +72,9 @@ describe('updateNote', () => {
   const original = '---\ntags: [a]\n---\nFirst';
 
   it('replaces the note when its version is the one given, and returns the new version', async () => {
-    expect(await updateNote(vault, 'Inbox/Note.md', 'Second', contentVersion(original))).toEqual({ version: contentVersion('Second') });
+    expect(await updateNote(vault, 'Inbox/Note.md', 'Second', contentVersion(original))).toEqual({
+      version: contentVersion('Second'),
+    });
     expect(readFileSync(join(vault, 'Inbox', 'Note.md'), 'utf8')).toBe('Second');
   });
 
@@ -63,7 +88,9 @@ describe('updateNote', () => {
 
   it('says the note was deleted rather than recreating it', async () => {
     unlinkSync(join(vault, 'Inbox', 'Note.md'));
-    await expect(updateNote(vault, 'Inbox/Note.md', 'Mine', contentVersion(original))).rejects.toBeInstanceOf(NoteNotFoundError);
+    await expect(updateNote(vault, 'Inbox/Note.md', 'Mine', contentVersion(original))).rejects.toBeInstanceOf(
+      NoteNotFoundError,
+    );
     expect(readdirSync(join(vault, 'Inbox'))).toEqual([]);
   });
 
@@ -94,17 +121,24 @@ describe('updateNote', () => {
     writeFileSync(join(outside, 'Secret.md'), 'secret');
     symlinkSync(outside, join(vault, 'Escape'));
     symlinkSync(join(outside, 'Secret.md'), join(vault, 'Inbox', 'Linked.md'));
-    await expect(updateNote(vault, 'Escape/Secret.md', 'x', contentVersion('secret'))).rejects.toBeInstanceOf(InvalidNotePathError);
-    await expect(updateNote(vault, 'Inbox/Linked.md', 'x', contentVersion('secret'))).rejects.toBeInstanceOf(InvalidNotePathError);
+    await expect(updateNote(vault, 'Escape/Secret.md', 'x', contentVersion('secret'))).rejects.toBeInstanceOf(
+      InvalidNotePathError,
+    );
+    await expect(updateNote(vault, 'Inbox/Linked.md', 'x', contentVersion('secret'))).rejects.toBeInstanceOf(
+      InvalidNotePathError,
+    );
     await expect(readForEdit(vault, 'Inbox/Linked.md')).rejects.toBeInstanceOf(InvalidNotePathError);
     expect(readFileSync(join(outside, 'Secret.md'), 'utf8')).toBe('secret');
   });
 
   it('lets only one of simultaneous saves from the same version win, the others conflict', async () => {
-    const saves = Array.from({ length: 6 }, (_, i) => updateNote(vault, 'Inbox/Note.md', `Save ${i}`, contentVersion(original)));
+    const saves = Array.from({ length: 6 }, (_, i) =>
+      updateNote(vault, 'Inbox/Note.md', `Save ${i}`, contentVersion(original)),
+    );
     const results = await Promise.allSettled(saves);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-    for (const r of results.filter((r) => r.status === 'rejected')) expect((r as PromiseRejectedResult).reason).toBeInstanceOf(NoteConflictError);
+    for (const r of results.filter((r) => r.status === 'rejected'))
+      expect((r as PromiseRejectedResult).reason).toBeInstanceOf(NoteConflictError);
     expect(readdirSync(join(vault, 'Inbox'))).toEqual(['Note.md']);
   });
 
@@ -113,7 +147,9 @@ describe('updateNote', () => {
     writeFileSync(join(vault, '.obsidian', 'workspace.md'), 'hidden');
     symlinkSync('../.obsidian/workspace.md', join(vault, 'Inbox', 'ws.md'));
     await expect(readForEdit(vault, 'Inbox/ws.md')).rejects.toBeInstanceOf(InvalidNotePathError);
-    await expect(updateNote(vault, 'Inbox/ws.md', 'x', contentVersion('hidden'))).rejects.toBeInstanceOf(InvalidNotePathError);
+    await expect(updateNote(vault, 'Inbox/ws.md', 'x', contentVersion('hidden'))).rejects.toBeInstanceOf(
+      InvalidNotePathError,
+    );
     expect(readFileSync(join(vault, '.obsidian', 'workspace.md'), 'utf8')).toBe('hidden');
   });
 
@@ -134,7 +170,9 @@ describe('updateNote', () => {
     const bytes = Buffer.from([0x61, 0xff, 0xfe, 0x62]);
     writeFileSync(join(vault, 'Inbox', 'Binary.md'), bytes);
     await expect(readForEdit(vault, 'Inbox/Binary.md')).rejects.toBeInstanceOf(NoteEncodingError);
-    await expect(updateNote(vault, 'Inbox/Binary.md', 'a\uFFFD\uFFFDb', contentVersion('a\uFFFD\uFFFDb'))).rejects.toBeInstanceOf(NoteEncodingError);
+    await expect(
+      updateNote(vault, 'Inbox/Binary.md', 'a\uFFFD\uFFFDb', contentVersion('a\uFFFD\uFFFDb')),
+    ).rejects.toBeInstanceOf(NoteEncodingError);
     expect(readFileSync(join(vault, 'Inbox', 'Binary.md')).equals(bytes)).toBe(true);
   });
 

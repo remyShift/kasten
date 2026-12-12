@@ -28,7 +28,11 @@ export interface PastQuestion {
 }
 
 type Status = 'idle' | 'searching' | 'writing' | 'done' | 'error' | 'stopped';
-type Filing = { state: 'editing' } | { state: 'sending' } | { state: 'filed'; path: string; href: string } | { state: 'failed'; status: number | null };
+type Filing =
+  | { state: 'editing' }
+  | { state: 'sending' }
+  | { state: 'filed'; path: string; href: string }
+  | { state: 'failed'; status: number | null };
 
 interface Props {
   modes: string[];
@@ -46,7 +50,14 @@ function answerMarkdown(answer: string, links: Record<string, string>, sources: 
   return wikilinksToMarkdown(answer, { resolveNote, resolveAttachment: () => null });
 }
 
-export function Archivist({ modes, defaultMode, initialQuestion, entry, history: initialHistory, strictLineBreaks }: Props) {
+export function Archivist({
+  modes,
+  defaultMode,
+  initialQuestion,
+  entry,
+  history: initialHistory,
+  strictLineBreaks,
+}: Props) {
   const t = useMessages();
   const [question, setQuestion] = useState(entry?.question ?? initialQuestion ?? '');
   const [asked, setAsked] = useState(entry?.question ?? '');
@@ -59,7 +70,12 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
   const [error, setError] = useState('');
   // Questions asked here since the page came from the server; the server's list wins once it has them, in the current language.
   const [askedHere, setAskedHere] = useState<Omit<PastQuestion, 'when'>[]>([]);
-  const history = [...askedHere.filter((a) => !initialHistory.some((h) => h.id === a.id)).map((a) => ({ ...a, when: t.archivist.justNow })), ...initialHistory];
+  const history = [
+    ...askedHere
+      .filter((a) => !initialHistory.some((h) => h.id === a.id))
+      .map((a) => ({ ...a, when: t.archivist.justNow })),
+    ...initialHistory,
+  ];
   const [draft, setDraft] = useState<Draft | null>(null);
   const [filing, setFiling] = useState<Filing>({ state: 'editing' });
   const running = useRef<AbortController | null>(null);
@@ -112,7 +128,6 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
     }
   }
 
-
   function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (question.trim()) void ask(question.trim(), mode);
@@ -122,7 +137,11 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
     event.preventDefault();
     if (!draft) return;
     setFiling({ state: 'sending' });
-    const response = await fetch('/api/drafts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(draft) }).catch(() => null);
+    const response = await fetch('/api/drafts', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(draft),
+    }).catch(() => null);
     if (response?.status === 201) {
       const { path, href } = (await response.json()) as { path: string; href: string };
       setFiling({ state: 'filed', path, href });
@@ -139,7 +158,10 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
     <main className="mx-auto max-w-page px-gutter pt-7 pb-16">
       <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-8 max-xl:grid-cols-1">
         <div className="flex min-w-0 flex-col gap-7">
-          <form className="paper ruled margin-rule bg-position-[0_14px] pt-3.5 pr-9 pb-7 pl-19 max-md:pr-4.5 max-md:pl-10 max-md:[--margin-rule:24px]" onSubmit={onSubmit}>
+          <form
+            className="paper ruled margin-rule bg-position-[0_14px] pt-3.5 pr-9 pb-7 pl-19 max-md:pr-4.5 max-md:pl-10 max-md:[--margin-rule:24px]"
+            onSubmit={onSubmit}
+          >
             <div className="flex justify-between gap-2 text-13 leading-rule text-muted">
               <span>{t.archivist.label}</span>
             </div>
@@ -160,7 +182,10 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
               <fieldset className="flex flex-wrap items-center gap-2">
                 <legend className="eyebrow float-left mr-1.5 px-0.5">{t.archivist.modeLabel}</legend>
                 {modes.map((m) => (
-                  <label key={m} className="inline-flex cursor-pointer items-center gap-1.5 border bg-card px-2.5 py-1 text-14 [&_input]:accent-accent border-line has-checked:border-ink">
+                  <label
+                    key={m}
+                    className="inline-flex cursor-pointer items-center gap-1.5 border border-line bg-card px-2.5 py-1 text-14 has-checked:border-ink [&_input]:accent-accent"
+                  >
                     <input type="radio" name="mode" value={m} checked={m === mode} onChange={() => setMode(m)} />
                     {t.archivist.modes[m] ?? m}
                   </label>
@@ -180,13 +205,28 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
           </form>
 
           {status !== 'idle' && (
-            <article className="paper ruled border-t-8 border-t-accent bg-position-[0_14px] pt-3.5 pr-9 pb-9 pl-19 max-md:pr-4.5 max-md:pb-7 max-md:pl-10" aria-label={asked} aria-busy={busy}>
+            <article
+              className="paper ruled border-t-8 border-t-accent bg-position-[0_14px] pt-3.5 pr-9 pb-9 pl-19 max-md:pr-4.5 max-md:pb-7 max-md:pl-10"
+              aria-label={asked}
+              aria-busy={busy}
+            >
               <h1 className="mt-2 font-grotesk text-32 leading-12 font-bold wrap-anywhere">{asked}</h1>
               {status === 'searching' && <p className="mt-1.5 text-13 text-muted">{t.archivist.searching}</p>}
-              {status === 'writing' && !answer && answeredMode !== 'search' && <p className="mt-1.5 text-13 text-muted">{t.archivist.writing}</p>}
-              {answer && <NoteBody markdown={answerMarkdown(answer, links, sources)} strictLineBreaks={strictLineBreaks} missingLinkTitle={t.note.missingLink} imagesFromVaultOnly />}
+              {status === 'writing' && !answer && answeredMode !== 'search' && (
+                <p className="mt-1.5 text-13 text-muted">{t.archivist.writing}</p>
+              )}
+              {answer && (
+                <NoteBody
+                  markdown={answerMarkdown(answer, links, sources)}
+                  strictLineBreaks={strictLineBreaks}
+                  missingLinkTitle={t.note.missingLink}
+                  imagesFromVaultOnly
+                />
+              )}
               {status === 'done' && answeredMode === 'search' && (
-                <p className="mt-1.5 text-13 text-muted">{sources.length > 0 ? t.archivist.searchOnly : t.archivist.noNotes}</p>
+                <p className="mt-1.5 text-13 text-muted">
+                  {sources.length > 0 ? t.archivist.searchOnly : t.archivist.noNotes}
+                </p>
               )}
               {status === 'done' && answeredMode === 'search' && sources.length > 0 && (
                 <ul className="mt-4 flex flex-col gap-3.5">
@@ -229,18 +269,33 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
               <label className="text-13" htmlFor="draft-title">
                 {t.archivist.draftTitle}
               </label>
-              <input id="draft-title" className="field border-kraft-line bg-card text-18 font-bold" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+              <input
+                id="draft-title"
+                className="field border-kraft-line bg-card text-18 font-bold"
+                value={draft.title}
+                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+              />
               <label className="text-13" htmlFor="draft-body">
                 {t.archivist.draftBody}
               </label>
-              <textarea id="draft-body" className="field resize-y border-kraft-line bg-card font-code text-14 leading-code" rows={12} value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
+              <textarea
+                id="draft-body"
+                className="field resize-y border-kraft-line bg-card font-code text-14 leading-code"
+                rows={12}
+                value={draft.body}
+                onChange={(e) => setDraft({ ...draft, body: e.target.value })}
+              />
               {filing.state === 'filed' ? (
                 <p role="status" className="mt-2 font-bold [&_a]:underline">
                   {t.archivist.filed} <Link href={filing.href}>{filing.path}</Link>
                 </p>
               ) : (
                 <div className="mt-4.5 flex flex-wrap items-center justify-between gap-3">
-                  <button type="submit" className="btn btn-primary" disabled={filing.state === 'sending' || !draft.title.trim()}>
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={filing.state === 'sending' || !draft.title.trim()}
+                  >
                     {t.archivist.file}
                   </button>
                   <button type="button" className="btn" onClick={() => setDraft(null)}>
@@ -250,7 +305,11 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
               )}
               {filing.state === 'failed' && (
                 <p role="alert" className="mt-4 text-stamp">
-                  {filing.status === 409 ? t.archivist.exists : filing.status === 400 ? t.archivist.invalidTitle : t.archivist.fileFailed}
+                  {filing.status === 409
+                    ? t.archivist.exists
+                    : filing.status === 400
+                      ? t.archivist.invalidTitle
+                      : t.archivist.fileFailed}
                 </p>
               )}
             </form>
@@ -266,8 +325,12 @@ export function Archivist({ modes, defaultMode, initialQuestion, entry, history:
               <ul className="mt-2.5 *:-mt-px">
                 {[...cited, ...consulted].map((s) => (
                   <li key={s.path}>
-                    <Link href={noteHref(s.path)} className={`ref-link flex justify-between gap-2 ${s.cited ? '' : 'border-l-line'}`}>
-                      {s.title} <span className="text-12 text-muted">{s.cited ? t.archivist.cited : t.archivist.consulted}</span>
+                    <Link
+                      href={noteHref(s.path)}
+                      className={`ref-link flex justify-between gap-2 ${s.cited ? '' : 'border-l-line'}`}
+                    >
+                      {s.title}{' '}
+                      <span className="text-12 text-muted">{s.cited ? t.archivist.cited : t.archivist.consulted}</span>
                     </Link>
                   </li>
                 ))}

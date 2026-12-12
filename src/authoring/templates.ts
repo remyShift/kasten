@@ -65,10 +65,13 @@ export function renderDailyTemplate(template: string, context: DailyTemplateCont
     .replace(/\{\{\s*date\s*\}\}/gi, name)
     .replace(/\{\{\s*time\s*\}\}/gi, at(now, 'HH:mm'))
     .replace(/\{\{\s*title\s*\}\}/gi, name)
-    .replace(/\{\{\s*(?:date|time)\s*(?:([+-]\d+)([yqmwdhs]))?\s*(:.+?)?\}\}/gi, (_match, amount: string | undefined, unit: string | undefined, format: string | undefined) => {
-      const date = amount && unit ? shift(day, Number.parseInt(amount, 10), unit) : day;
-      return at(date, format ? format.slice(1).trim() : context.format);
-    })
+    .replace(
+      /\{\{\s*(?:date|time)\s*(?:([+-]\d+)([yqmwdhs]))?\s*(:.+?)?\}\}/gi,
+      (_match, amount: string | undefined, unit: string | undefined, format: string | undefined) => {
+        const date = amount && unit ? shift(day, Number.parseInt(amount, 10), unit) : day;
+        return at(date, format ? format.slice(1).trim() : context.format);
+      },
+    )
     .replace(/\{\{\s*yesterday\s*\}\}/gi, at(day.subtract(1, 'day'), context.format))
     .replace(/\{\{\s*tomorrow\s*\}\}/gi, at(day.add(1, 'day'), context.format));
 }

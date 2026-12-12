@@ -31,7 +31,12 @@ export async function ArchivistPage({ question, historyId }: { question: string 
     const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
     shown = { ...entry, createdAt: when(entry.createdAt), links: answerLinks(entry.answer, (t) => resolve(t)) };
   }
-  const past: PastQuestion[] = latestAnswers(history).map((e) => ({ id: e.id, question: e.question, mode: e.mode, when: when(e.createdAt) }));
+  const past: PastQuestion[] = latestAnswers(history).map((e) => ({
+    id: e.id,
+    question: e.question,
+    mode: e.mode,
+    when: when(e.createdAt),
+  }));
 
   return (
     <Archivist

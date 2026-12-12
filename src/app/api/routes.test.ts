@@ -1,5 +1,14 @@
 import Database from 'better-sqlite3';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -54,7 +63,11 @@ const obsidianView = await import('./projects/obsidian-view/route');
 const projectTemplate = await import('./projects/template/route');
 
 const json = (method: string, url: string, body?: unknown) =>
-  new Request(`http://127.0.0.1:3000${url}`, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  new Request(`http://127.0.0.1:3000${url}`, {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
 
 async function useVault(settings: VaultSettings) {
   const db = new Database(':memory:');
@@ -63,7 +76,9 @@ async function useVault(settings: VaultSettings) {
 
 /** What a search in the app finds now, by path. */
 const found = async (query: string): Promise<string[]> =>
-  ((await (await search.GET(json('GET', `/api/search?q=${encodeURIComponent(query)}`))).json()) as { path: string }[]).map((r) => r.path);
+  (
+    (await (await search.GET(json('GET', `/api/search?q=${encodeURIComponent(query)}`))).json()) as { path: string }[]
+  ).map((r) => r.path);
 
 beforeEach(async () => {
   refreshFails = false;
@@ -96,15 +111,18 @@ describe('GET /api/notes', () => {
   });
 
   // Root reads any file whatever its mode, so this one needs an ordinary user to mean anything.
-  it.skipIf(process.getuid?.() === 0)('answers 403 for a note the app may not read (skipped when running as root)', async () => {
-    const file = join(state.settings.vaultDir, 'Inbox', 'Note.md');
-    chmodSync(file, 0o000);
-    try {
-      expect((await notes.GET(json('GET', '/api/notes?path=Inbox%2FNote.md'))).status).toBe(403);
-    } finally {
-      chmodSync(file, 0o644);
-    }
-  });
+  it.skipIf(process.getuid?.() === 0)(
+    'answers 403 for a note the app may not read (skipped when running as root)',
+    async () => {
+      const file = join(state.settings.vaultDir, 'Inbox', 'Note.md');
+      chmodSync(file, 0o000);
+      try {
+        expect((await notes.GET(json('GET', '/api/notes?path=Inbox%2FNote.md'))).status).toBe(403);
+      } finally {
+        chmodSync(file, 0o644);
+      }
+    },
+  );
 
   it.each([
     ['EACCES', 403],
@@ -124,7 +142,8 @@ describe('GET /api/notes', () => {
 });
 
 describe('PUT /api/notes', () => {
-  const put = (path: string, body: unknown) => notes.PUT(json('PUT', `/api/notes?path=${encodeURIComponent(path)}`, body));
+  const put = (path: string, body: unknown) =>
+    notes.PUT(json('PUT', `/api/notes?path=${encodeURIComponent(path)}`, body));
 
   it('saves at the version read, answers the new version, and the edit is found by search at once', async () => {
     const response = await put('Inbox/Note.md', { body: 'Edited with zebras', version: contentVersion('On disk') });
@@ -160,18 +179,26 @@ describe('PUT /api/notes', () => {
   });
 
   it('refuses a note over 2 MB and leaves the note as it was', async () => {
-    expect((await put('Inbox/Note.md', { body: 'a'.repeat(2_000_001), version: contentVersion('On disk') })).status).toBe(400);
+    expect(
+      (await put('Inbox/Note.md', { body: 'a'.repeat(2_000_001), version: contentVersion('On disk') })).status,
+    ).toBe(400);
     expect(readFileSync(join(state.settings.vaultDir, 'Inbox', 'Note.md'), 'utf8')).toBe('On disk');
-    expect((await put('Inbox/Note.md', { body: 'a'.repeat(2_000_000), version: contentVersion('On disk') })).status).toBe(200);
+    expect(
+      (await put('Inbox/Note.md', { body: 'a'.repeat(2_000_000), version: contentVersion('On disk') })).status,
+    ).toBe(200);
   });
 });
 
 describe('POST /api/capture', () => {
   it('files the capture after the capture template, answers its path, and search finds it at once', async () => {
-    const response = await capture.POST(json('POST', '/api/capture', { title: 'Quick', text: 'Thought about zebras.' }));
+    const response = await capture.POST(
+      json('POST', '/api/capture', { title: 'Quick', text: 'Thought about zebras.' }),
+    );
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ path: 'Inbox/Quick.md', href: '/notes/Inbox/Quick' });
-    expect(readFileSync(join(state.settings.vaultDir, 'Inbox', 'Quick.md'), 'utf8')).toBe('#capture\n\nThought about zebras.');
+    expect(readFileSync(join(state.settings.vaultDir, 'Inbox', 'Quick.md'), 'utf8')).toBe(
+      '#capture\n\nThought about zebras.',
+    );
     expect(await found('zebras')).toEqual(['Inbox/Quick.md']);
   });
 
@@ -190,9 +217,13 @@ describe('POST /api/capture', () => {
 
   it('refuses a title over 500 characters or a text over 200,000, and files nothing', async () => {
     expect((await capture.POST(json('POST', '/api/capture', { title: 'a'.repeat(501), text: 'x' }))).status).toBe(400);
-    expect((await capture.POST(json('POST', '/api/capture', { title: 'Long', text: 'a'.repeat(200_001) }))).status).toBe(400);
+    expect(
+      (await capture.POST(json('POST', '/api/capture', { title: 'Long', text: 'a'.repeat(200_001) }))).status,
+    ).toBe(400);
     expect(existsSync(join(state.settings.vaultDir, 'Inbox', 'Long.md'))).toBe(false);
-    expect((await capture.POST(json('POST', '/api/capture', { title: 'Long', text: 'a'.repeat(200_000) }))).status).toBe(201);
+    expect(
+      (await capture.POST(json('POST', '/api/capture', { title: 'Long', text: 'a'.repeat(200_000) }))).status,
+    ).toBe(201);
   });
 
   it('answers 400 to a body that is not JSON', async () => {
@@ -211,8 +242,12 @@ describe('POST /api/drafts', () => {
   it('refuses a Draft without a body, over the size limits, or not JSON, and files nothing', async () => {
     expect((await drafts.POST(json('POST', '/api/drafts', { title: 'Answer', text: 'Filed.' }))).status).toBe(400);
     expect((await drafts.POST(json('POST', '/api/drafts', { title: 'a'.repeat(501), body: 'x' }))).status).toBe(400);
-    expect((await drafts.POST(json('POST', '/api/drafts', { title: 'Answer', body: 'a'.repeat(200_001) }))).status).toBe(400);
-    expect((await drafts.POST(new Request('http://127.0.0.1:3000/api/drafts', { method: 'POST', body: '{' }))).status).toBe(400);
+    expect(
+      (await drafts.POST(json('POST', '/api/drafts', { title: 'Answer', body: 'a'.repeat(200_001) }))).status,
+    ).toBe(400);
+    expect(
+      (await drafts.POST(new Request('http://127.0.0.1:3000/api/drafts', { method: 'POST', body: '{' }))).status,
+    ).toBe(400);
     expect(existsSync(join(state.settings.vaultDir, 'Inbox', 'Answer.md'))).toBe(false);
   });
 
@@ -256,7 +291,8 @@ describe('GET /api/search', () => {
 
   it('answers an empty list without a query, and never fails on search syntax', async () => {
     expect(await (await search.GET(json('GET', '/api/search'))).json()).toEqual([]);
-    for (const q of ['"', 'disk OR', '*', 'NEAR(', '-disk']) expect((await search.GET(json('GET', `/api/search?q=${encodeURIComponent(q)}`))).status, q).toBe(200);
+    for (const q of ['"', 'disk OR', '*', 'NEAR(', '-disk'])
+      expect((await search.GET(json('GET', `/api/search?q=${encodeURIComponent(q)}`))).status, q).toBe(200);
   });
 
   it('answers at most 12 notes', async () => {
@@ -275,7 +311,10 @@ describe('GET /api/vault-file', () => {
     mkdirSync(join(vault, 'Images'));
     mkdirSync(join(vault, 'Private'));
     writeFileSync(join(vault, 'Images', 'diagram.png'), png);
-    writeFileSync(join(vault, 'Images', 'Logo.SVG'), '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    writeFileSync(
+      join(vault, 'Images', 'Logo.SVG'),
+      '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+    );
     writeFileSync(join(vault, 'Images', 'notes.txt'), 'plain text');
     writeFileSync(join(vault, 'Images', 'page.html'), '<script>alert(1)</script>');
     writeFileSync(join(vault, 'Private', 'photo.png'), png);
@@ -332,27 +371,45 @@ describe('PATCH /api/tasks', () => {
   const patch = (body: unknown) => tasks.PATCH(json('PATCH', '/api/tasks', body));
 
   it('moves a task and refreshes the index, so the board shows it in its new column', async () => {
-    const response = await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } });
+    const response = await patch({
+      path: 'Projects/Site/Plan.md',
+      set: { status: 'Done' },
+      expect: { status: 'To do' },
+    });
     expect(response.status).toBe(200);
-    expect(readFileSync(plan(), 'utf8')).toMatch(/^---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\nBody$/);
-    expect(state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Plan.md')).toContain('"status":"Done"');
+    expect(readFileSync(plan(), 'utf8')).toMatch(
+      /^---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\nBody$/,
+    );
+    expect(
+      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Plan.md'),
+    ).toContain('"status":"Done"');
   });
 
   it('answers 409 with the properties as they are when one changed since it was read', async () => {
     writeFileSync(plan(), '---\nstatus: Doing\n---\nBody');
-    const response = await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } });
+    const response = await patch({
+      path: 'Projects/Site/Plan.md',
+      set: { status: 'Done' },
+      expect: { status: 'To do' },
+    });
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ properties: { status: 'Doing' } });
   });
 
   it('refreshes the index on a conflict, so the board that reloads shows the task where it is now', async () => {
     writeFileSync(plan(), '---\nstatus: Doing\n---\nBody');
-    expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(409);
-    expect(state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Plan.md')).toContain('"status":"Doing"');
+    expect(
+      (await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status,
+    ).toBe(409);
+    expect(
+      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Plan.md'),
+    ).toContain('"status":"Doing"');
   });
 
   it('answers 404 for a task that is gone', async () => {
-    expect((await patch({ path: 'Projects/Site/Gone.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(404);
+    expect(
+      (await patch({ path: 'Projects/Site/Gone.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status,
+    ).toBe(404);
   });
 
   it('refuses a note outside the projects folder, or a request it cannot read', async () => {
@@ -362,11 +419,21 @@ describe('PATCH /api/tasks', () => {
     writeFileSync(join(state.settings.vaultDir, 'Projects', 'Loose.md'), '---\nstatus: To do\n---\n');
     expect((await patch({ path: 'Projects/Loose.md', ...move })).status).toBe(400);
     expect(readFileSync(join(state.settings.vaultDir, 'Inbox', 'Note.md'), 'utf8')).toBe('On disk');
-    expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: { nested: true } }, expect: {} })).status).toBe(400);
-    expect((await patch({ path: 'Projects/Site/Plan.md', set: { 'bad: key': 'x' }, expect: { 'bad: key': null } })).status).toBe(400);
-    expect((await patch({ path: 'Projects/Site/Plan.md', set: { 'status ': 'Done' }, expect: { 'status ': null } })).status).toBe(400);
-    expect((await patch({ path: 'Projects/Site/Plan.md', set: { '1e3': 'x' }, expect: { '1e3': null } })).status).toBe(400);
-    expect((await patch({ path: 'Projects/Site/Plan.md', set: { owner: 'a\u0000b' }, expect: { owner: null } })).status).toBe(400);
+    expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: { nested: true } }, expect: {} })).status).toBe(
+      400,
+    );
+    expect(
+      (await patch({ path: 'Projects/Site/Plan.md', set: { 'bad: key': 'x' }, expect: { 'bad: key': null } })).status,
+    ).toBe(400);
+    expect(
+      (await patch({ path: 'Projects/Site/Plan.md', set: { 'status ': 'Done' }, expect: { 'status ': null } })).status,
+    ).toBe(400);
+    expect((await patch({ path: 'Projects/Site/Plan.md', set: { '1e3': 'x' }, expect: { '1e3': null } })).status).toBe(
+      400,
+    );
+    expect(
+      (await patch({ path: 'Projects/Site/Plan.md', set: { owner: 'a\u0000b' }, expect: { owner: null } })).status,
+    ).toBe(400);
     expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: {} })).status).toBe(400);
     expect(readFileSync(plan(), 'utf8')).toBe('---\nstatus: To do\n---\nBody');
     expect((await patch(null)).status).toBe(400);
@@ -374,7 +441,11 @@ describe('PATCH /api/tasks', () => {
 
   it('takes as the value the user saw anything a note can hold, an unquoted link read as a list in a list included', async () => {
     writeFileSync(plan(), '---\nstatus: To do\nrelated: [[Brand guide]]\n---\nBody');
-    const response = await patch({ path: 'Projects/Site/Plan.md', set: { related: ['[[Brand guide]]'] }, expect: { related: [['Brand guide']] } });
+    const response = await patch({
+      path: 'Projects/Site/Plan.md',
+      set: { related: ['[[Brand guide]]'] },
+      expect: { related: [['Brand guide']] },
+    });
     expect(response.status).toBe(200);
     expect(readFileSync(plan(), 'utf8')).toBe('---\nstatus: To do\nrelated:\n  - "[[Brand guide]]"\n---\nBody');
   });
@@ -384,14 +455,24 @@ describe('PATCH /api/tasks', () => {
     mkdirSync(offers, { recursive: true });
     writeFileSync(join(offers, 'Acme.md'), '---\nstatus: Found\n---\n');
     writeFileSync(join(state.settings.vaultDir, 'Routines', 'Loose.md'), '---\nstatus: Found\n---\n');
-    await useVault({ ...state.settings, projects: { ...state.settings.projects, pinned: [{ label: 'Offers', folder: 'Routines/Offers', view: 'arrivals', followUp: {} }] } });
+    await useVault({
+      ...state.settings,
+      projects: {
+        ...state.settings.projects,
+        pinned: [{ label: 'Offers', folder: 'Routines/Offers', view: 'arrivals', followUp: {} }],
+      },
+    });
     const move = { set: { status: 'Applied' }, expect: { status: 'Found' } };
     expect((await patch({ path: 'Routines/Offers/Acme.md', ...move })).status).toBe(200);
-    expect(readFileSync(join(offers, 'Acme.md'), 'utf8')).toMatch(/^---\nstatus: Applied\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Applied\n---\n$/);
+    expect(readFileSync(join(offers, 'Acme.md'), 'utf8')).toMatch(
+      /^---\nstatus: Applied\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Applied\n---\n$/,
+    );
     expect((await patch({ path: 'Routines/Loose.md', ...move })).status).toBe(400);
     expect((await patch({ path: 'Routines/Offers/../Loose.md', ...move })).status).toBe(400);
     expect((await patch({ path: 'Routines/Offers 2/Acme.md', ...move })).status).toBe(400);
-    expect(readFileSync(join(state.settings.vaultDir, 'Routines', 'Loose.md'), 'utf8')).toBe('---\nstatus: Found\n---\n');
+    expect(readFileSync(join(state.settings.vaultDir, 'Routines', 'Loose.md'), 'utf8')).toBe(
+      '---\nstatus: Found\n---\n',
+    );
   });
 
   it('refuses a symlink inside a pinned or project folder, which the index never holds, whatever it points at', async () => {
@@ -403,7 +484,13 @@ describe('PATCH /api/tasks', () => {
     symlinkSync(join(vault, 'Private', 'Diary.md'), join(vault, 'Routines', 'Offers', 'Linked.md'));
     symlinkSync(join(vault, 'Private'), join(vault, 'Routines', 'Offers', 'Dir'));
     symlinkSync(join(vault, 'Private', 'Diary.md'), join(vault, 'Projects', 'Site', 'Linked.md'));
-    await useVault({ ...state.settings, projects: { ...state.settings.projects, pinned: [{ label: 'Offers', folder: 'Routines/Offers', view: 'arrivals', followUp: {} }] } });
+    await useVault({
+      ...state.settings,
+      projects: {
+        ...state.settings.projects,
+        pinned: [{ label: 'Offers', folder: 'Routines/Offers', view: 'arrivals', followUp: {} }],
+      },
+    });
     const move = { set: { status: 'Applied' }, expect: { status: 'Found' } };
     for (const path of ['Routines/Offers/Linked.md', 'Routines/Offers/Dir/Diary.md', 'Projects/Site/Linked.md']) {
       expect((await patch({ path, ...move })).status, path).toBe(404);
@@ -415,24 +502,40 @@ describe('PATCH /api/tasks', () => {
     const settings = testVault();
     mkdirSync(join(settings.vaultDir, 'Offers'));
     writeFileSync(join(settings.vaultDir, 'Offers', 'Acme.md'), '---\nstatus: Found\n---\n');
-    await useVault({ ...settings, projects: { ...settings.projects, pinned: [{ label: 'Offers', folder: 'Offers', view: 'arrivals', followUp: {} }] } });
-    expect((await patch({ path: 'Offers/Acme.md', set: { status: 'Applied' }, expect: { status: 'Found' } })).status).toBe(200);
+    await useVault({
+      ...settings,
+      projects: {
+        ...settings.projects,
+        pinned: [{ label: 'Offers', folder: 'Offers', view: 'arrivals', followUp: {} }],
+      },
+    });
+    expect(
+      (await patch({ path: 'Offers/Acme.md', set: { status: 'Applied' }, expect: { status: 'Found' } })).status,
+    ).toBe(200);
   });
 
   it('answers 422 for a task whose frontmatter it cannot read', async () => {
     writeFileSync(plan(), '---\nstatus: To do\ntitle: Offer: frontend\n---\nBody');
-    expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(422);
+    expect(
+      (await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status,
+    ).toBe(422);
   });
 
   it('answers 422 for a task whose frontmatter is a lone value rather than properties, and leaves it as it was', async () => {
     writeFileSync(plan(), '---\njust some text\n---\nBody');
-    expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(422);
+    expect(
+      (await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status,
+    ).toBe(422);
     expect(readFileSync(plan(), 'utf8')).toBe('---\njust some text\n---\nBody');
   });
 
   it('answers 409 for a note whose --- is never closed: like Obsidian, it reads no status there', async () => {
     writeFileSync(plan(), '---\nstatus: To do\nBody');
-    const response = await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } });
+    const response = await patch({
+      path: 'Projects/Site/Plan.md',
+      set: { status: 'Done' },
+      expect: { status: 'To do' },
+    });
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ properties: {} });
     expect(readFileSync(plan(), 'utf8')).toBe('---\nstatus: To do\nBody');
@@ -440,8 +543,12 @@ describe('PATCH /api/tasks', () => {
 
   it('moves a task saved with a byte order mark, which it keeps', async () => {
     writeFileSync(plan(), '\uFEFF---\nstatus: To do\n---\nBody');
-    expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(200);
-    expect(readFileSync(plan(), 'utf8')).toMatch(/^\uFEFF---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\nBody$/);
+    expect(
+      (await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status,
+    ).toBe(200);
+    expect(readFileSync(plan(), 'utf8')).toMatch(
+      /^\uFEFF---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\nBody$/,
+    );
   });
 });
 
@@ -459,8 +566,12 @@ describe('POST /api/tasks', () => {
     const response = await post({ project: 'Site', title: 'Ship it', status: 'Done' });
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ path: 'Projects/Site/Ship it.md', href: '/notes/Projects/Site/Ship%20it' });
-    expect(readFileSync(join(vault(), 'Projects', 'Site', 'Ship it.md'), 'utf8')).toMatch(/^---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\n$/);
-    expect(state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Ship it.md')).toContain('"status":"Done"');
+    expect(readFileSync(join(vault(), 'Projects', 'Site', 'Ship it.md'), 'utf8')).toMatch(
+      /^---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\n$/,
+    );
+    expect(
+      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Ship it.md'),
+    ).toContain('"status":"Done"');
   });
 
   it('starts it from the template the project note links to, found by name in the templates folder', async () => {
@@ -468,13 +579,21 @@ describe('POST /api/tasks', () => {
     writeFileSync(join(vault(), 'Projects', 'Site', 'Site.md'), '---\ntemplate: "[[Task]]"\n---\n');
     await useVault(state.settings);
     expect((await post({ project: 'Site', title: 'From template', status: 'To do' })).status).toBe(201);
-    expect(readFileSync(join(vault(), 'Projects', 'Site', 'From template.md'), 'utf8')).toMatch(/^---\nstatus: To do\nowner: me\nhistory:\n.*\n---\n# From template\n$/);
+    expect(readFileSync(join(vault(), 'Projects', 'Site', 'From template.md'), 'utf8')).toMatch(
+      /^---\nstatus: To do\nowner: me\nhistory:\n.*\n---\n# From template\n$/,
+    );
   });
 
   it('makes a sub-task of a task of the same project, and of nothing else', async () => {
-    expect((await post({ project: 'Site', title: 'Child', status: 'To do', parent: 'Projects/Site/Plan.md' })).status).toBe(201);
-    expect(readFileSync(join(vault(), 'Projects', 'Site', 'Child.md'), 'utf8')).toContain('parent: "[[Projects/Site/Plan|Plan]]"');
-    expect((await post({ project: 'Site', title: 'Stray', status: 'To do', parent: 'Inbox/Plan.md' })).status).toBe(400);
+    expect(
+      (await post({ project: 'Site', title: 'Child', status: 'To do', parent: 'Projects/Site/Plan.md' })).status,
+    ).toBe(201);
+    expect(readFileSync(join(vault(), 'Projects', 'Site', 'Child.md'), 'utf8')).toContain(
+      'parent: "[[Projects/Site/Plan|Plan]]"',
+    );
+    expect((await post({ project: 'Site', title: 'Stray', status: 'To do', parent: 'Inbox/Plan.md' })).status).toBe(
+      400,
+    );
     expect(existsSync(join(vault(), 'Projects', 'Site', 'Stray.md'))).toBe(false);
   });
 
@@ -500,7 +619,9 @@ describe('POST /api/tasks', () => {
     writeFileSync(join(vault(), 'Templates', 'Rule.md'), '---\nContext: why: and how\n');
     await useVault(state.settings);
     expect((await post({ project: 'Site', title: 'X', status: 'Done' })).status).toBe(201);
-    expect(readFileSync(join(vault(), 'Projects', 'Site', 'X.md'), 'utf8')).toMatch(/^---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\n---\nContext: why: and how\n$/);
+    expect(readFileSync(join(vault(), 'Projects', 'Site', 'X.md'), 'utf8')).toMatch(
+      /^---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\n---\nContext: why: and how\n$/,
+    );
   });
 });
 
@@ -513,7 +634,9 @@ describe('POST /api/projects', () => {
     expect(await response.json()).toEqual({ name: 'Garden', folder: 'Projects/Garden', href: '/projects/Garden' });
     expect(existsSync(join(state.settings.vaultDir, 'Projects', 'Garden', 'Garden.md'))).toBe(true);
     expect(existsSync(join(state.settings.vaultDir, 'Projects', 'Garden', 'Garden.base'))).toBe(true);
-    expect(state.db.prepare('SELECT COUNT(*) FROM notes WHERE path = ?').pluck().get('Projects/Garden/Garden.md')).toBe(1);
+    expect(state.db.prepare('SELECT COUNT(*) FROM notes WHERE path = ?').pluck().get('Projects/Garden/Garden.md')).toBe(
+      1,
+    );
   });
 
   it('puts a new project in the projects folder the vault already has', async () => {
@@ -542,9 +665,13 @@ describe('PATCH /api/projects', () => {
   const patch = (body: unknown) => projects.PATCH(json('PATCH', '/api/projects', body));
 
   it("sets a project's columns in its project note, creating the note when it has none", async () => {
-    expect((await patch({ project: 'Site', set: { columns: ['Backlog', 'Done'] }, expect: { columns: null } })).status).toBe(200);
+    expect(
+      (await patch({ project: 'Site', set: { columns: ['Backlog', 'Done'] }, expect: { columns: null } })).status,
+    ).toBe(200);
     expect(readFileSync(join(site(), 'Site.md'), 'utf8')).toBe('---\ncolumns:\n  - Backlog\n  - Done\n---\n');
-    expect(state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Site.md')).toContain('Backlog');
+    expect(
+      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Site.md'),
+    ).toContain('Backlog');
   });
 
   it('answers 409 with the properties as they are when they changed since the board was read, the index refreshed', async () => {
@@ -552,16 +679,23 @@ describe('PATCH /api/projects', () => {
     const response = await patch({ project: 'Site', set: { columns: ['B'] }, expect: { columns: null } });
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ properties: { columns: ['A'] } });
-    expect(state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Site.md')).toContain('"columns":["A"]');
+    expect(
+      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Site.md'),
+    ).toContain('"columns":["A"]');
   });
 
   it('replaces columns the project note wrote as a text or as numbers, checked against them as written', async () => {
     writeFileSync(join(site(), 'Site.md'), '---\ncolumns: To do, Doing, Done\n---\n');
     await useVault(state.settings);
-    expect((await patch({ project: 'Site', set: { columns: ['To do', 'Done'] }, expect: { columns: 'To do, Doing, Done' } })).status).toBe(200);
+    expect(
+      (await patch({ project: 'Site', set: { columns: ['To do', 'Done'] }, expect: { columns: 'To do, Doing, Done' } }))
+        .status,
+    ).toBe(200);
     writeFileSync(join(site(), 'Site.md'), '---\ncolumns: [1, 2]\n---\n');
     await useVault(state.settings);
-    expect((await patch({ project: 'Site', set: { columns: ['1', '2', '3'] }, expect: { columns: [1, 2] } })).status).toBe(200);
+    expect(
+      (await patch({ project: 'Site', set: { columns: ['1', '2', '3'] }, expect: { columns: [1, 2] } })).status,
+    ).toBe(200);
     expect(readFileSync(join(site(), 'Site.md'), 'utf8')).toBe('---\ncolumns:\n  - "1"\n  - "2"\n  - "3"\n---\n');
   });
 
@@ -591,15 +725,21 @@ describe('POST /api/projects/obsidian-view and /api/projects/template', () => {
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ path: 'Projects/Site/Site.base' });
     expect(readFileSync(join(site(), 'Site.base'), 'utf8')).toContain('      - "Done"\n      - "Blocked"\n');
-    expect((await obsidianView.POST(json('POST', '/api/projects/obsidian-view', { project: 'Site' }))).status).toBe(409);
-    expect((await obsidianView.POST(json('POST', '/api/projects/obsidian-view', { project: 'Nope' }))).status).toBe(404);
+    expect((await obsidianView.POST(json('POST', '/api/projects/obsidian-view', { project: 'Site' }))).status).toBe(
+      409,
+    );
+    expect((await obsidianView.POST(json('POST', '/api/projects/obsidian-view', { project: 'Nope' }))).status).toBe(
+      404,
+    );
   });
 
   it("writes a task template into Obsidian's templates folder and links it, once", async () => {
     const response = await projectTemplate.POST(json('POST', '/api/projects/template', { project: 'Site' }));
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ path: 'Templates/Task template - Site.md' });
-    expect(readFileSync(join(site(), 'Site.md'), 'utf8')).toBe('---\ntemplate: "[[Templates/Task template - Site]]"\n---\n');
+    expect(readFileSync(join(site(), 'Site.md'), 'utf8')).toBe(
+      '---\ntemplate: "[[Templates/Task template - Site]]"\n---\n',
+    );
     expect((await projectTemplate.POST(json('POST', '/api/projects/template', { project: 'Site' }))).status).toBe(409);
     expect((await projectTemplate.POST(json('POST', '/api/projects/template', {}))).status).toBe(400);
   });
@@ -607,7 +747,9 @@ describe('POST /api/projects/obsidian-view and /api/projects/template', () => {
   it('refreshes the index when the project note got a template meanwhile, so the board stops offering one', async () => {
     writeFileSync(join(site(), 'Site.md'), '---\ntemplate: "[[Mine]]"\n---\n');
     expect((await projectTemplate.POST(json('POST', '/api/projects/template', { project: 'Site' }))).status).toBe(409);
-    expect(state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Site.md')).toContain('[[Mine]]');
+    expect(
+      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Site.md'),
+    ).toContain('[[Mine]]');
     expect(existsSync(join(state.settings.vaultDir, 'Templates', 'Task template - Site.md'))).toBe(false);
   });
 });

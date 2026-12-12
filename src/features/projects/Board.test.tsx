@@ -26,7 +26,8 @@ afterEach(() => {
   refresh.mockReset();
 });
 
-const answer = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const answer = (status: number, body: unknown = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const card = (title: string, status: string, extra: Partial<CardView> = {}): CardView => ({
   path: `Projects/Site/${title}.md`,
   title,
@@ -39,13 +40,25 @@ const card = (title: string, status: string, extra: Partial<CardView> = {}): Car
   ...extra,
 });
 const columns = (): BoardColumn[] => [
-  { name: 'To do', cards: [card('Docs', 'To do', { rawStatus: ' To do ', parent: { path: 'Projects/Site/Ship.md', title: 'Ship' }, properties: { status: ' To do ', priority: 'high' } })] },
+  {
+    name: 'To do',
+    cards: [
+      card('Docs', 'To do', {
+        rawStatus: ' To do ',
+        parent: { path: 'Projects/Site/Ship.md', title: 'Ship' },
+        properties: { status: ' To do ', priority: 'high' },
+      }),
+    ],
+  },
   { name: 'In progress', cards: [card('Ship', 'In progress', { subtasks: { done: 1, total: 2 } })] },
   { name: 'Done', cards: [] },
 ];
 
 const column = (name: string) => screen.getByRole('region', { name: new RegExp(`^${name},`) });
-const titlesIn = (name: string) => within(column(name)).queryAllByRole('article').map((article) => article.getAttribute('aria-label'));
+const titlesIn = (name: string) =>
+  within(column(name))
+    .queryAllByRole('article')
+    .map((article) => article.getAttribute('aria-label'));
 
 function drag(title: string, to: string) {
   fireEvent.dragStart(screen.getByRole('article', { name: title }));
@@ -56,7 +69,11 @@ function drag(title: string, to: string) {
 describe('Board', () => {
   it('shows a column per status, a sub-task with its parent and a parent with its progress', () => {
     render(<Board project="Site" columns={columns()} />);
-    expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual(['To do, 1 carte', 'In progress, 1 carte', 'Done, 0 carte']);
+    expect(screen.getAllByRole('region').map((region) => region.getAttribute('aria-label'))).toEqual([
+      'To do, 1 carte',
+      'In progress, 1 carte',
+      'Done, 0 carte',
+    ]);
     expect(within(screen.getByRole('article', { name: 'Docs' })).getByText(fr.projects.subtaskOf('Ship'))).toBeTruthy();
     expect(within(screen.getByRole('article', { name: 'Docs' })).getByText('high')).toBeTruthy();
     expect(within(screen.getByRole('article', { name: 'Ship' })).getByText(fr.projects.subtasks(1, 2))).toBeTruthy();
@@ -70,7 +87,11 @@ describe('Board', () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('/api/tasks');
     expect(init?.method).toBe('PATCH');
-    expect(JSON.parse(String(init?.body))).toEqual({ path: 'Projects/Site/Docs.md', set: { status: 'Done' }, expect: { status: ' To do ' } });
+    expect(JSON.parse(String(init?.body))).toEqual({
+      path: 'Projects/Site/Docs.md',
+      set: { status: 'Done' },
+      expect: { status: ' To do ' },
+    });
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
@@ -86,7 +107,11 @@ describe('Board', () => {
     rerender(<Board project="Site" columns={moved} />);
     drag('Docs', 'Done');
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ path: 'Projects/Site/Docs.md', set: { status: 'Done' }, expect: { status: 'In progress' } });
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
+      path: 'Projects/Site/Docs.md',
+      set: { status: 'Done' },
+      expect: { status: 'In progress' },
+    });
   });
 
   it('puts the card back, says why and reloads when the task changed in Obsidian meanwhile', async () => {
@@ -117,12 +142,18 @@ describe('Board', () => {
   });
 
   it('creates a task in the column it was asked from', async () => {
-    fetchMock.mockResolvedValueOnce(answer(201, { path: 'Projects/Site/Deploy.md', href: '/notes/Projects/Site/Deploy' }));
+    fetchMock.mockResolvedValueOnce(
+      answer(201, { path: 'Projects/Site/Deploy.md', href: '/notes/Projects/Site/Deploy' }),
+    );
     const user = userEvent.setup();
     render(<Board project="Site" columns={columns()} />);
     await user.click(within(column('Done')).getByRole('button', { name: fr.projects.addTask }));
     await user.type(within(column('Done')).getByLabelText(fr.projects.newTaskIn('Done')), 'Deploy{Enter}');
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ project: 'Site', title: 'Deploy', status: 'Done' });
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+      project: 'Site',
+      title: 'Deploy',
+      status: 'Done',
+    });
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(within(column('Done')).queryByLabelText(fr.projects.newTaskIn('Done'))).toBeNull();
   });

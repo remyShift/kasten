@@ -29,11 +29,15 @@ export async function POST(request: Request) {
   const { db, settings } = getIndex();
   const root = findProjectsFolder(db, settings) ?? projectsFolderName(settings.locale);
   const wanted = parsed.data.name.trim().normalize('NFC').toLowerCase();
-  if (listProjects(db, settings).some((project) => project.name.normalize('NFC').toLowerCase() === wanted)) return Response.json({ error: 'exists' }, { status: 409 });
+  if (listProjects(db, settings).some((project) => project.name.normalize('NFC').toLowerCase() === wanted))
+    return Response.json({ error: 'exists' }, { status: 409 });
   try {
     const project = await createProject(settings, root, parsed.data.name);
     await refreshAfterWrite();
-    return Response.json({ name: project.name, folder: project.folder, href: projectHref(project.name) }, { status: 201 });
+    return Response.json(
+      { name: project.name, folder: project.folder, href: projectHref(project.name) },
+      { status: 201 },
+    );
   } catch (error) {
     return projectWriteError(error);
   }

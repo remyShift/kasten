@@ -24,7 +24,9 @@ test('the projects tab lists each project, and a board shows its tasks by status
   await expect(board.getByRole('article', { name: 'Design the homepage' })).toContainText('0/1 sous-tâches faites');
   await expect(board.getByRole('article', { name: 'Launch' })).toContainText('low');
   await expect(board.getByText('Hosting notes')).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Les projets' })).toHaveAttribute('aria-current', 'page');
+  await expect(
+    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Les projets' }),
+  ).toHaveAttribute('aria-current', 'page');
 });
 
 test("a board takes its columns from its project note, in that note's order", async ({ page }) => {

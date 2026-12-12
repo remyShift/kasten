@@ -32,9 +32,15 @@ const formats = (t: Messages) => {
   };
 };
 /** Cards beyond the drawers' palette take the stamp colour. */
-const PALETTE_BY_POSITION = ['var(--color-drawer-1)', 'var(--color-drawer-2)', 'var(--color-drawer-3)', 'var(--color-drawer-4)'];
+const PALETTE_BY_POSITION = [
+  'var(--color-drawer-1)',
+  'var(--color-drawer-2)',
+  'var(--color-drawer-3)',
+  'var(--color-drawer-4)',
+];
 /** A day of the date stamp, inked by its level (0 to 4); its size is set where it is used. */
-const DAY = 'block rounded-cell data-[level=0]:border data-[level=0]:border-kraft-line data-[level=1]:bg-accent/30 data-[level=2]:bg-accent/55 data-[level=3]:bg-accent/80 data-[level=4]:bg-stamp';
+const DAY =
+  'block rounded-cell data-[level=0]:border data-[level=0]:border-kraft-line data-[level=1]:bg-accent/30 data-[level=2]:bg-accent/55 data-[level=3]:bg-accent/80 data-[level=4]:bg-stamp';
 /** The ledgers: figures on the right, the row's name on the left in grotesk. */
 const LEDGER = [
   'w-full border-collapse text-15 tabular-nums',
@@ -45,7 +51,19 @@ const LEDGER = [
 /** A bar of a ledger, drawn to scale by its inline width. */
 const BAR = 'block h-2.5 bg-stamp';
 
-function Card({ title, caption, className, small, children }: { title: string; caption?: string; className?: string; small?: boolean; children: ReactNode }) {
+function Card({
+  title,
+  caption,
+  className,
+  small,
+  children,
+}: {
+  title: string;
+  caption?: string;
+  className?: string;
+  small?: boolean;
+  children: ReactNode;
+}) {
   const id = useId();
   return (
     <section aria-labelledby={id} className={`card min-w-0 px-5 pt-4 pb-4.5 ${className ?? ''}`}>
@@ -58,14 +76,35 @@ function Card({ title, caption, className, small, children }: { title: string; c
   );
 }
 
-function Kpi({ label, value, note, color, alert }: { label: string; value: string; note: string; color: string; alert?: boolean }) {
+function Kpi({
+  label,
+  value,
+  note,
+  color,
+  alert,
+}: {
+  label: string;
+  value: string;
+  note: string;
+  color: string;
+  alert?: boolean;
+}) {
   const id = useId();
   return (
-    <div role="group" aria-labelledby={id} className="card min-w-0 border-t-5 px-4 pt-3.5 pb-4 shadow-raised" style={{ borderTopColor: color }}>
+    <div
+      role="group"
+      aria-labelledby={id}
+      className="card min-w-0 border-t-5 px-4 pt-3.5 pb-4 shadow-raised"
+      style={{ borderTopColor: color }}
+    >
       <div id={id} className="text-12 text-muted uppercase">
         {label}
       </div>
-      <div className={`mt-1.5 font-grotesk text-40 leading-tight font-bold tabular-nums wrap-anywhere ${alert ? 'text-stamp' : ''}`}>{value}</div>
+      <div
+        className={`mt-1.5 font-grotesk text-40 leading-tight font-bold wrap-anywhere tabular-nums ${alert ? 'text-stamp' : ''}`}
+      >
+        {value}
+      </div>
       <div className="mt-1 font-hand text-20 leading-tight text-accent-text">{note}</div>
     </div>
   );
@@ -82,12 +121,21 @@ function Calendar({ calendar, t }: { calendar: ActivityCalendar; t: Messages }) 
   });
   return (
     <div className="mt-3.5 overflow-x-auto pb-1">
-      <div role="img" aria-label={t.registers.calendarLabel(calendar.activeDays, calendar.coveredDays)} className="flex w-max gap-1">
+      <div
+        role="img"
+        aria-label={t.registers.calendarLabel(calendar.activeDays, calendar.coveredDays)}
+        className="flex w-max gap-1"
+      >
         {calendar.weeks.map((week, i) => (
           <div key={i} className="grid grid-rows-[repeat(7,16px)] gap-1">
             {week.map((day, j) =>
               day ? (
-                <span key={j} className={`${DAY} size-4`} data-level={day.level} title={t.registers.calendarDay(dayLabel(day.date), day.count)} />
+                <span
+                  key={j}
+                  className={`${DAY} size-4`}
+                  data-level={day.level}
+                  title={t.registers.calendarDay(dayLabel(day.date), day.count)}
+                />
               ) : (
                 <span key={j} className="block size-4" />
               ),
@@ -108,14 +156,16 @@ function NoteList({ list, t }: { list: { total: number; notes: NoteRef[] }; t: M
   if (list.total === 0) return <p className="mt-2.5 text-muted">{t.registers.none}</p>;
   return (
     <>
-      <ul className="mt-2.5 *:py-1.25 *:text-14 *:wrap-anywhere dotted-rows">
+      <ul className="dotted-rows mt-2.5 *:py-1.25 *:text-14 *:wrap-anywhere">
         {list.notes.map((n) => (
           <li key={n.path}>
             <Link href={noteHref(n.path)}>{n.title}</Link>
           </li>
         ))}
       </ul>
-      {list.total > list.notes.length && <p className="mt-1 text-13 text-muted">{t.registers.more(list.total - list.notes.length)}</p>}
+      {list.total > list.notes.length && (
+        <p className="mt-1 text-13 text-muted">{t.registers.more(list.total - list.notes.length)}</p>
+      )}
     </>
   );
 }
@@ -125,14 +175,22 @@ export async function RegistersPage() {
   const { number, monthLabel, dayLabel, silenceBounds, compact } = formats(t);
   await connection();
   const { db, settings, drawers, attachments, excludedNotes } = getIndex();
-  const data = getRegistersData(db, settings, { drawers, attachments, excludedNotes, activity: await readVaultActivity(db, settings), today: new Date() });
+  const data = getRegistersData(db, settings, {
+    drawers,
+    attachments,
+    excludedNotes,
+    activity: await readVaultActivity(db, settings),
+    today: new Date(),
+  });
   const ids = drawers.map((d) => d.id);
   const keyOf = new Map(drawers.map((d) => [d.id, d.key]));
   const { totals, calendar, records } = data;
   const mostWords = Math.max(1, ...data.drawers.map((d) => d.words));
   const mostCited = Math.max(1, ...data.hubs.map((h) => h.count));
   const average = totals.notes === 0 ? 0 : totals.words / totals.notes;
-  const wordiest = [...data.drawers].filter((d) => d.notes > 0).sort((a, b) => b.words / b.notes - a.words / a.notes)[0];
+  const wordiest = [...data.drawers]
+    .filter((d) => d.notes > 0)
+    .sort((a, b) => b.words / b.notes - a.words / a.notes)[0];
   const wordiestRatio = wordiest && average > 0 ? wordiest.words / wordiest.notes / average : 0;
   const dailies = data.dailies ? [...data.dailies].reverse() : null;
   const mostDailies = Math.max(1, ...(dailies ?? []).map((d) => d.notes));
@@ -144,16 +202,54 @@ export async function RegistersPage() {
         <p className="font-serif text-16 text-muted italic">{t.registers.subtitle}</p>
       </header>
 
-      <section aria-label={t.registers.figures} className="grid grid-cols-6 gap-4 max-2xl:grid-cols-3 max-sm:grid-cols-2">
-        <Kpi label={t.registers.kpi.notes} value={number(totals.notes)} note={data.captured === null ? t.registers.kpiNote.filed : t.registers.kpiNote.captured(data.captured)} color={PALETTE_BY_POSITION[0]} />
-        <Kpi label={t.registers.kpi.words} value={compact(totals.words)} note={t.registers.kpiNote.novels(totals.words)} color={PALETTE_BY_POSITION[1]} />
-        <Kpi label={t.registers.kpi.links} value={number(totals.links)} note={t.registers.kpiNote.perNote(totals.notes === 0 ? 0 : totals.links / totals.notes)} color={PALETTE_BY_POSITION[2]} />
-        <Kpi label={t.registers.kpi.activeDays} value={number(calendar.activeDays)} note={t.registers.kpiNote.outOf(calendar.coveredDays)} color={PALETTE_BY_POSITION[3]} />
-        <Kpi label={t.registers.kpi.orphans} value={number(data.orphans.total)} note={t.registers.kpiNote.orphans} color="var(--color-stamp)" alert />
-        <Kpi label={t.registers.kpi.unreferenced} value={number(data.unreferenced.total)} note={t.registers.kpiNote.unreferenced} color="var(--color-stamp)" alert />
+      <section
+        aria-label={t.registers.figures}
+        className="grid grid-cols-6 gap-4 max-2xl:grid-cols-3 max-sm:grid-cols-2"
+      >
+        <Kpi
+          label={t.registers.kpi.notes}
+          value={number(totals.notes)}
+          note={data.captured === null ? t.registers.kpiNote.filed : t.registers.kpiNote.captured(data.captured)}
+          color={PALETTE_BY_POSITION[0]}
+        />
+        <Kpi
+          label={t.registers.kpi.words}
+          value={compact(totals.words)}
+          note={t.registers.kpiNote.novels(totals.words)}
+          color={PALETTE_BY_POSITION[1]}
+        />
+        <Kpi
+          label={t.registers.kpi.links}
+          value={number(totals.links)}
+          note={t.registers.kpiNote.perNote(totals.notes === 0 ? 0 : totals.links / totals.notes)}
+          color={PALETTE_BY_POSITION[2]}
+        />
+        <Kpi
+          label={t.registers.kpi.activeDays}
+          value={number(calendar.activeDays)}
+          note={t.registers.kpiNote.outOf(calendar.coveredDays)}
+          color={PALETTE_BY_POSITION[3]}
+        />
+        <Kpi
+          label={t.registers.kpi.orphans}
+          value={number(data.orphans.total)}
+          note={t.registers.kpiNote.orphans}
+          color="var(--color-stamp)"
+          alert
+        />
+        <Kpi
+          label={t.registers.kpi.unreferenced}
+          value={number(data.unreferenced.total)}
+          note={t.registers.kpiNote.unreferenced}
+          color="var(--color-stamp)"
+          alert
+        />
       </section>
 
-      <Card title={calendar.firstDay ? t.registers.calendar(dayLabel(calendar.firstDay)) : t.registers.calendarTitle} className="kraft shadow-kraft [&_h2]:text-15 [&_h2]:tracking-widest">
+      <Card
+        title={calendar.firstDay ? t.registers.calendar(dayLabel(calendar.firstDay)) : t.registers.calendarTitle}
+        className="kraft shadow-kraft [&_h2]:text-15 [&_h2]:tracking-widest"
+      >
         {calendar.weeks.length === 0 ? (
           <p className="mt-2.5 text-muted">{t.registers.noActivity}</p>
         ) : (
@@ -169,7 +265,10 @@ export async function RegistersPage() {
             </div>
             {calendar.longestSilence && (
               <p className="mt-2 origin-left -rotate-1 font-hand text-24 leading-tight text-stamp">
-                {t.registers.silence(calendar.longestSilence.days, ...silenceBounds(calendar.longestSilence.from, calendar.longestSilence.to))}
+                {t.registers.silence(
+                  calendar.longestSilence.days,
+                  ...silenceBounds(calendar.longestSilence.from, calendar.longestSilence.to),
+                )}
               </p>
             )}
           </>
@@ -192,13 +291,21 @@ export async function RegistersPage() {
                 {data.drawers.map((d) => (
                   <tr key={d.folder}>
                     <th scope="row">
-                      <span className="mr-2 inline-block size-3 align-baseline" style={{ background: d.color }} aria-hidden="true" />
+                      <span
+                        className="mr-2 inline-block size-3 align-baseline"
+                        style={{ background: d.color }}
+                        aria-hidden="true"
+                      />
                       <Link href={folderHref(d.folder)}>{`${d.key} · ${d.label}`}</Link>
                     </th>
                     <td>{number(d.notes)}</td>
                     <td>
                       <span className="flex min-w-37.5 items-center justify-end gap-2">
-                        <span className={`${BAR} max-w-27.5 flex-none`} style={{ width: `${Math.round((d.words / mostWords) * 100)}%`, background: d.color }} aria-hidden="true" />
+                        <span
+                          className={`${BAR} max-w-27.5 flex-none`}
+                          style={{ width: `${Math.round((d.words / mostWords) * 100)}%`, background: d.color }}
+                          aria-hidden="true"
+                        />
                         <span>{compact(d.words)}</span>
                       </span>
                     </td>
@@ -210,14 +317,20 @@ export async function RegistersPage() {
                     <th scope="row">{t.registers.outsideDrawers}</th>
                     <td>{number(data.outsideDrawers.notes)}</td>
                     <td>{compact(data.outsideDrawers.words)}</td>
-                    <td>{data.outsideDrawers.notes === 0 ? t.registers.noValue : number(Math.round(data.outsideDrawers.words / data.outsideDrawers.notes))}</td>
+                    <td>
+                      {data.outsideDrawers.notes === 0
+                        ? t.registers.noValue
+                        : number(Math.round(data.outsideDrawers.words / data.outsideDrawers.notes))}
+                    </td>
                   </tr>
                 )}
               </tbody>
             </table>
           </div>
           {wordiest && wordiestRatio >= 1.5 && (
-            <p className="mt-2.5 font-hand text-22 leading-tight text-accent-text">{t.registers.longest(wordiest.label, number(wordiestRatio, { maximumFractionDigits: 1 }))}</p>
+            <p className="mt-2.5 font-hand text-22 leading-tight text-accent-text">
+              {t.registers.longest(wordiest.label, number(wordiestRatio, { maximumFractionDigits: 1 }))}
+            </p>
           )}
         </Card>
 
@@ -229,12 +342,19 @@ export async function RegistersPage() {
               {data.hubs.map((h) => {
                 const color = drawerColor(ids, h.drawer);
                 return (
-                  <li key={h.path} className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_30px] items-center gap-2.5 py-1.25 text-14">
+                  <li
+                    key={h.path}
+                    className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_30px] items-center gap-2.5 py-1.25 text-14"
+                  >
                     <span className="min-w-0 wrap-anywhere">
-                      <b style={{ color }}>{h.drawer ? keyOf.get(h.drawer) : ''}</b> <Link href={noteHref(h.path)}>{h.title}</Link>
+                      <b style={{ color }}>{h.drawer ? keyOf.get(h.drawer) : ''}</b>{' '}
+                      <Link href={noteHref(h.path)}>{h.title}</Link>
                     </span>
                     <span className="block h-4" aria-hidden="true">
-                      <span className="block h-full bg-ticks" style={{ width: `${Math.round((h.count / mostCited) * 100)}%`, color }} />
+                      <span
+                        className="block h-full bg-ticks"
+                        style={{ width: `${Math.round((h.count / mostCited) * 100)}%`, color }}
+                      />
                     </span>
                     <span className="text-right text-13 text-muted tabular-nums">{h.count}</span>
                   </li>
@@ -247,7 +367,7 @@ export async function RegistersPage() {
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] items-start gap-7">
         <Card title={t.registers.linksState} small>
-          <dl className="mt-2.5 text-15 *:flex *:justify-between *:gap-3 *:py-1.75 dotted-rows [&_dd]:text-right [&_dd]:font-bold [&_dt]:min-w-0">
+          <dl className="dotted-rows mt-2.5 text-15 *:flex *:justify-between *:gap-3 *:py-1.75 [&_dd]:text-right [&_dd]:font-bold [&_dt]:min-w-0">
             <div>
               <dt>{t.registers.linksPerNote}</dt>
               <dd>{number(totals.notes === 0 ? 0 : totals.links / totals.notes, { maximumFractionDigits: 1 })}</dd>
@@ -268,7 +388,7 @@ export async function RegistersPage() {
         </Card>
 
         <Card title={t.registers.records} small>
-          <dl className="mt-2.5 text-15 *:py-1.75 dotted-rows [&_dd]:mt-0.5 [&_dd]:font-bold [&_dt]:text-13 [&_dt]:text-muted">
+          <dl className="dotted-rows mt-2.5 text-15 *:py-1.75 [&_dd]:mt-0.5 [&_dd]:font-bold [&_dt]:text-13 [&_dt]:text-muted">
             {records.busiestMonth && (
               <div>
                 <dt>{t.registers.busiestMonth}</dt>
@@ -316,7 +436,11 @@ export async function RegistersPage() {
                       <th scope="row">{monthLabel(d.month)}</th>
                       <td>{number(d.notes)}</td>
                       <td className="w-2/5">
-                        <span className={BAR} style={{ width: `${Math.round((d.notes / mostDailies) * 100)}%` }} aria-hidden="true" />
+                        <span
+                          className={BAR}
+                          style={{ width: `${Math.round((d.notes / mostDailies) * 100)}%` }}
+                          aria-hidden="true"
+                        />
                       </td>
                     </tr>
                   ))}
@@ -338,7 +462,7 @@ export async function RegistersPage() {
           {data.unresolved.length === 0 ? (
             <p className="mt-2.5 text-muted">{t.registers.noUnresolved}</p>
           ) : (
-            <ul className="mt-2.5 *:flex *:flex-wrap *:justify-between *:gap-x-3 *:gap-y-0.5 *:py-1.25 *:text-14 *:wrap-anywhere dotted-rows">
+            <ul className="dotted-rows mt-2.5 *:flex *:flex-wrap *:justify-between *:gap-x-3 *:gap-y-0.5 *:py-1.25 *:text-14 *:wrap-anywhere">
               {data.unresolved.map((u) => (
                 <li key={u.target}>
                   <span className="min-w-0 text-accent-text italic">{u.target}</span>

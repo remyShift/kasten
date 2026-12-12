@@ -43,7 +43,8 @@ function setup({ config = {}, obsidian, notes = {} }: Setup = {}): string {
 
 const vaultOf = (configPath: string) => join(dirname(configPath), 'vault');
 const todaysDaily = async (configPath: string) => (await openTodaysDaily(await loadSettings(configPath), now)).path;
-const capture = async (configPath: string, text = 'x') => captureNote(await loadSettings(configPath), { title: 'Idea', text }, now);
+const capture = async (configPath: string, text = 'x') =>
+  captureNote(await loadSettings(configPath), { title: 'Idea', text }, now);
 const index = async (configPath: string) => {
   const db = new Database(':memory:');
   const settings = await loadSettings(configPath);
@@ -86,7 +87,10 @@ describe('daily notes: user config, then Obsidian, then none', () => {
   const coreDaily = { 'daily-notes.json': { folder: 'Journal', format: 'DD-MM-YYYY' } };
 
   it('puts the daily note where the user config says, over Obsidian', async () => {
-    const configPath = setup({ config: { daily: { folder: 'Days', pathFormat: 'YYYY/DD-MM-YYYY' } }, obsidian: coreDaily });
+    const configPath = setup({
+      config: { daily: { folder: 'Days', pathFormat: 'YYYY/DD-MM-YYYY' } },
+      obsidian: coreDaily,
+    });
     expect(await todaysDaily(configPath)).toBe('Days/2026/11-12-2026.md');
   });
 
@@ -105,20 +109,31 @@ describe('daily notes: user config, then Obsidian, then none', () => {
 
   it('has no daily notes when neither the user config nor Obsidian sets them', async () => {
     await expect(todaysDaily(setup())).rejects.toBeInstanceOf(NoDailyNotesError);
-    await expect(todaysDaily(setup({ obsidian: { 'core-plugins.json': { 'daily-notes': false } } }))).rejects.toBeInstanceOf(NoDailyNotesError);
+    await expect(
+      todaysDaily(setup({ obsidian: { 'core-plugins.json': { 'daily-notes': false } } })),
+    ).rejects.toBeInstanceOf(NoDailyNotesError);
   });
 
   it('uses the core plugin defaults when Daily notes is on but was never configured', async () => {
-    expect(await todaysDaily(setup({ obsidian: { 'core-plugins.json': { 'daily-notes': true } } }))).toBe('2026-12-11.md');
+    expect(await todaysDaily(setup({ obsidian: { 'core-plugins.json': { 'daily-notes': true } } }))).toBe(
+      '2026-12-11.md',
+    );
   });
 
   it('reads the older core-plugins.json, a list of enabled plugins', async () => {
-    expect(await todaysDaily(setup({ obsidian: { 'core-plugins.json': ['file-explorer', 'daily-notes'] } }))).toBe('2026-12-11.md');
-    await expect(todaysDaily(setup({ obsidian: { 'core-plugins.json': ['file-explorer'] } }))).rejects.toBeInstanceOf(NoDailyNotesError);
+    expect(await todaysDaily(setup({ obsidian: { 'core-plugins.json': ['file-explorer', 'daily-notes'] } }))).toBe(
+      '2026-12-11.md',
+    );
+    await expect(todaysDaily(setup({ obsidian: { 'core-plugins.json': ['file-explorer'] } }))).rejects.toBeInstanceOf(
+      NoDailyNotesError,
+    );
   });
 
   it('lets an enabled Periodic Notes daily win over the core plugin, and ignores it when disabled', async () => {
-    const periodic = (enabled: boolean) => ({ ...coreDaily, 'plugins/periodic-notes/data.json': { daily: { enabled, folder: 'Periodic', format: 'YYYY/MM-DD' } } });
+    const periodic = (enabled: boolean) => ({
+      ...coreDaily,
+      'plugins/periodic-notes/data.json': { daily: { enabled, folder: 'Periodic', format: 'YYYY/MM-DD' } },
+    });
     expect(await todaysDaily(setup({ obsidian: periodic(true) }))).toBe('Periodic/2026/12-11.md');
     expect(await todaysDaily(setup({ obsidian: periodic(false) }))).toBe('Journal/11-12-2026.md');
   });
@@ -133,7 +148,9 @@ describe('daily notes: user config, then Obsidian, then none', () => {
   });
 
   it('treats an Obsidian settings file that is not JSON as absent', async () => {
-    await expect(todaysDaily(setup({ obsidian: { 'daily-notes.json': '{ not json' } }))).rejects.toBeInstanceOf(NoDailyNotesError);
+    await expect(todaysDaily(setup({ obsidian: { 'daily-notes.json': '{ not json' } }))).rejects.toBeInstanceOf(
+      NoDailyNotesError,
+    );
   });
 });
 
@@ -206,13 +223,18 @@ describe('templates are not notes', () => {
       },
     });
     const { db, excludedNotes } = await index(configPath);
-    expect(excludedNotes).toEqual(expect.arrayContaining(['Models/Meeting.md', 'Days/Template.md', 'Capture/Quick.md']));
+    expect(excludedNotes).toEqual(
+      expect.arrayContaining(['Models/Meeting.md', 'Days/Template.md', 'Capture/Quick.md']),
+    );
     expect(excludedNotes).not.toContain('Capture/Kept.md');
     expect(searchResults(db, 'zebra').map((r) => r.path)).toEqual(['Capture/Kept.md']);
   });
 
   it('keeps the notes the user config excludes out of the index too', async () => {
-    const configPath = setup({ config: { exclude: ['Private/**'] }, notes: { 'Private/Diary.md': 'zebra', 'Public.md': 'zebra' } });
+    const configPath = setup({
+      config: { exclude: ['Private/**'] },
+      notes: { 'Private/Diary.md': 'zebra', 'Public.md': 'zebra' },
+    });
     const { db } = await index(configPath);
     expect(searchResults(db, 'zebra').map((r) => r.path)).toEqual(['Public.md']);
   });
@@ -220,7 +242,9 @@ describe('templates are not notes', () => {
 
 describe('reading view', () => {
   it("follows Obsidian's Strict line breaks setting, off by default", async () => {
-    expect((await loadSettings(setup({ obsidian: { 'app.json': { strictLineBreaks: true } } }))).strictLineBreaks).toBe(true);
+    expect((await loadSettings(setup({ obsidian: { 'app.json': { strictLineBreaks: true } } }))).strictLineBreaks).toBe(
+      true,
+    );
     expect((await loadSettings(setup({ obsidian: { 'app.json': {} } }))).strictLineBreaks).toBe(false);
     expect((await loadSettings(setup())).strictLineBreaks).toBe(false);
   });
@@ -235,7 +259,8 @@ describe('archivist modes', () => {
   });
 
   it('offers a mode only once it has its config block, defaults filled', async () => {
-    const claudeOnly = (await loadSettings(setup({ config: { archivist: { defaultMode: 'claude', claude: {} } } }))).archivist;
+    const claudeOnly = (await loadSettings(setup({ config: { archivist: { defaultMode: 'claude', claude: {} } } })))
+      .archivist;
     expect(claudeOnly.defaultMode).toBe('claude');
     expect(claudeOnly.local).toBeNull();
     expect(claudeOnly.claude).toMatchObject({ command: 'claude', model: 'sonnet' });
@@ -247,13 +272,17 @@ describe('archivist modes', () => {
 
   it('refuses a default mode that is not configured, naming it', async () => {
     await expect(loadSettings(setup({ config: { archivist: { defaultMode: 'local' } } }))).rejects.toThrow(/local/);
-    await expect(loadSettings(setup({ config: { archivist: { defaultMode: 'nope' } } }))).rejects.toThrow(/defaultMode/);
+    await expect(loadSettings(setup({ config: { archivist: { defaultMode: 'nope' } } }))).rejects.toThrow(
+      /defaultMode/,
+    );
   });
 });
 
 describe('project columns', () => {
   it('refuses a column whose name is only spaces, which would leave a board without its columns', async () => {
-    await expect(loadSettings(setup({ config: { projects: { columns: ['To do', '  '] } } }))).rejects.toThrow(/columns/);
+    await expect(loadSettings(setup({ config: { projects: { columns: ['To do', '  '] } } }))).rejects.toThrow(
+      /columns/,
+    );
   });
 });
 
@@ -264,32 +293,56 @@ describe('pinned projects', () => {
 
   it('reads each tab with its folder normalised, the arrivals view and no follow-up by default', async () => {
     const config = { projects: { pinned: [{ label: 'Job search', folder: '/Routines/Offers/' }] } };
-    expect((await loadSettings(setup({ config }))).projects.pinned).toEqual([{ label: 'Job search', folder: 'Routines/Offers', view: 'arrivals', followUp: {} }]);
+    expect((await loadSettings(setup({ config }))).projects.pinned).toEqual([
+      { label: 'Job search', folder: 'Routines/Offers', view: 'arrivals', followUp: {} },
+    ]);
   });
 
   it('keeps the view and the days before a follow-up the config sets, statuses trimmed', async () => {
-    const config = { projects: { pinned: [{ label: 'Jobs', folder: 'Jobs', view: 'history', followUp: { ' Applied ': 7, 'Followed up': 10 } }] } };
-    expect((await loadSettings(setup({ config }))).projects.pinned[0]).toMatchObject({ view: 'history', followUp: { Applied: 7, 'Followed up': 10 } });
+    const config = {
+      projects: {
+        pinned: [{ label: 'Jobs', folder: 'Jobs', view: 'history', followUp: { ' Applied ': 7, 'Followed up': 10 } }],
+      },
+    };
+    expect((await loadSettings(setup({ config }))).projects.pinned[0]).toMatchObject({
+      view: 'history',
+      followUp: { Applied: 7, 'Followed up': 10 },
+    });
   });
 
   it('refuses a follow-up that is not a whole number of days, or a follow-ups view with none configured', async () => {
     const tab = { label: 'Jobs', folder: 'Jobs' };
-    await expect(loadSettings(setup({ config: { projects: { pinned: [{ ...tab, followUp: { Applied: 0 } }] } } }))).rejects.toThrow(/followUp/);
-    await expect(loadSettings(setup({ config: { projects: { pinned: [{ ...tab, followUp: { Applied: 1.5 } }] } } }))).rejects.toThrow(/followUp/);
-    await expect(loadSettings(setup({ config: { projects: { pinned: [{ ...tab, view: 'followUps' }] } } }))).rejects.toThrow(/followUp/);
-    await expect(loadSettings(setup({ config: { projects: { pinned: [{ ...tab, view: 'board' }] } } }))).rejects.toThrow(/view/);
-    await expect(loadSettings(setup({ config: { projects: { pinned: [{ label: 'Jobs', folder: '/' }] } } }))).rejects.toThrow(/folder/);
+    await expect(
+      loadSettings(setup({ config: { projects: { pinned: [{ ...tab, followUp: { Applied: 0 } }] } } })),
+    ).rejects.toThrow(/followUp/);
+    await expect(
+      loadSettings(setup({ config: { projects: { pinned: [{ ...tab, followUp: { Applied: 1.5 } }] } } })),
+    ).rejects.toThrow(/followUp/);
+    await expect(
+      loadSettings(setup({ config: { projects: { pinned: [{ ...tab, view: 'followUps' }] } } })),
+    ).rejects.toThrow(/followUp/);
+    await expect(
+      loadSettings(setup({ config: { projects: { pinned: [{ ...tab, view: 'board' }] } } })),
+    ).rejects.toThrow(/view/);
+    await expect(
+      loadSettings(setup({ config: { projects: { pinned: [{ label: 'Jobs', folder: '/' }] } } })),
+    ).rejects.toThrow(/folder/);
   });
 
   it('refuses a folder the index never reads: hidden, or with `.` or `..` segments', async () => {
     for (const folder of ['.private/Offers', 'Notes/.hidden', 'Real/../Real/Offers', 'Real/./Offers', 'A//B']) {
-      await expect(loadSettings(setup({ config: { projects: { pinned: [{ label: 'Jobs', folder }] } } })), folder).rejects.toThrow(/folder/);
+      await expect(
+        loadSettings(setup({ config: { projects: { pinned: [{ label: 'Jobs', folder }] } } })),
+        folder,
+      ).rejects.toThrow(/folder/);
     }
   });
 
   it('writes the folder composed (NFC), as the index writes paths', async () => {
     const config = { projects: { pinned: [{ label: 'Jobs', folder: 'Candidatures/Repérées'.normalize('NFD') }] } };
-    expect((await loadSettings(setup({ config }))).projects.pinned[0].folder).toBe('Candidatures/Repérées'.normalize('NFC'));
+    expect((await loadSettings(setup({ config }))).projects.pinned[0].folder).toBe(
+      'Candidatures/Repérées'.normalize('NFC'),
+    );
   });
 });
 
@@ -299,9 +352,14 @@ describe('semantic search', () => {
   });
 
   it('asks the tool for `query` and `limit` unless the config names its arguments', async () => {
-    const plain = (await loadSettings(setup({ config: { semanticSearch: { command: 'node', tool: 'search' } } }))).semanticSearch;
+    const plain = (await loadSettings(setup({ config: { semanticSearch: { command: 'node', tool: 'search' } } })))
+      .semanticSearch;
     expect(plain).toMatchObject({ tool: 'search', args: [], queryArgument: 'query', limitArgument: 'limit' });
-    const named = (await loadSettings(setup({ config: { semanticSearch: { command: 'node', tool: 's', queryArgument: 'q', limitArgument: 'k' } } }))).semanticSearch;
+    const named = (
+      await loadSettings(
+        setup({ config: { semanticSearch: { command: 'node', tool: 's', queryArgument: 'q', limitArgument: 'k' } } }),
+      )
+    ).semanticSearch;
     expect(named).toMatchObject({ queryArgument: 'q', limitArgument: 'k' });
   });
 
@@ -342,7 +400,9 @@ describe('archivist options', () => {
 
   it('parses extra request fields for the local endpoint, none by default, and refuses anything but an object', async () => {
     expect((await load({ local }))?.local?.options).toEqual({});
-    expect((await load({ local: { ...local, options: { reasoning_effort: 'none' } } }))?.local?.options).toEqual({ reasoning_effort: 'none' });
+    expect((await load({ local: { ...local, options: { reasoning_effort: 'none' } } }))?.local?.options).toEqual({
+      reasoning_effort: 'none',
+    });
     await expect(load({ local: { ...local, options: [] } })).rejects.toThrow();
   });
 
@@ -355,23 +415,38 @@ describe('archivist options', () => {
 describe('projects', () => {
   it('has no task template and places tasks by `start` and `due` unless the config says otherwise', async () => {
     const settings = await loadSettings(setup());
-    expect(settings.projects).toEqual({ folder: null, columns: null, template: null, timeline: { start: 'start', end: 'due' }, pinned: [] });
+    expect(settings.projects).toEqual({
+      folder: null,
+      columns: null,
+      template: null,
+      timeline: { start: 'start', end: 'due' },
+      pinned: [],
+    });
   });
 
   it('reads the task template and the names of the date properties from the config, folders normalised', async () => {
-    const settings = await loadSettings(setup({ config: { projects: { template: '/Models/Task/', timeline: { start: 'begin', end: 'deadline' } } } }));
+    const settings = await loadSettings(
+      setup({ config: { projects: { template: '/Models/Task/', timeline: { start: 'begin', end: 'deadline' } } } }),
+    );
     expect(settings.projects.template).toBe('Models/Task');
     expect(settings.projects.timeline).toEqual({ start: 'begin', end: 'deadline' });
-    expect((await loadSettings(setup({ config: { projects: { timeline: { end: 'deadline' } } } }))).projects.timeline).toEqual({ start: 'start', end: 'deadline' });
+    expect(
+      (await loadSettings(setup({ config: { projects: { timeline: { end: 'deadline' } } } }))).projects.timeline,
+    ).toEqual({ start: 'start', end: 'deadline' });
   });
 
   it("knows Obsidian's templates folder, where a new task template goes", async () => {
-    expect((await loadSettings(setup({ obsidian: { 'templates.json': { folder: '/Models/' } } }))).templatesFolder).toBe('Models');
+    expect(
+      (await loadSettings(setup({ obsidian: { 'templates.json': { folder: '/Models/' } } }))).templatesFolder,
+    ).toBe('Models');
     expect((await loadSettings(setup())).templatesFolder).toBeNull();
   });
 
   it('keeps the configured task template out of the index, like the capture template', async () => {
-    const configPath = setup({ config: { projects: { template: 'Models/Task' } }, notes: { 'Models/Task.md': 'zebratemplate', 'Models/Kept.md': 'zebrakept' } });
+    const configPath = setup({
+      config: { projects: { template: 'Models/Task' } },
+      notes: { 'Models/Task.md': 'zebratemplate', 'Models/Kept.md': 'zebrakept' },
+    });
     const { db, excludedNotes } = await index(configPath);
     expect(excludedNotes).toContain('Models/Task.md');
     expect(searchResults(db, 'zebra').map((result) => result.path)).toEqual(['Models/Kept.md']);

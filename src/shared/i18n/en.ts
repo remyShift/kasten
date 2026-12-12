@@ -82,7 +82,8 @@ export const en: Messages = {
     pathLabel: 'Card path',
     meta: (words: number, date: string) => `${number(words)} ${plural(words, 'word', 'words')} · edited ${date}`,
     openInObsidian: 'Open in Obsidian ↗',
-    backlinks: (n: number) => (n === 0 ? 'BACKLINKS' : `BACKLINKS · ${n} ${plural(n, 'card cites', 'cards cite')} this one`),
+    backlinks: (n: number) =>
+      n === 0 ? 'BACKLINKS' : `BACKLINKS · ${n} ${plural(n, 'card cites', 'cards cite')} this one`,
     noBacklinks: 'Nobody cites this card. Not yet.',
     outgoing: 'THIS CARD POINTS TO',
     unresolved: 'LINKS TO MISSING CARDS',
@@ -135,10 +136,13 @@ export const en: Messages = {
     },
     calendarTitle: 'DATE STAMP',
     calendar: (since: string) => `DATE STAMP · EVERY DAY SINCE ${since.toUpperCase()}`,
-    calendarSummary: (active: number, covered: number) => `${number(active)} ${plural(active, 'day', 'days')} stamped out of ${number(covered)}`,
-    calendarLabel: (active: number, covered: number) => `Activity calendar: ${active} active ${plural(active, 'day', 'days')} out of ${covered}`,
+    calendarSummary: (active: number, covered: number) =>
+      `${number(active)} ${plural(active, 'day', 'days')} stamped out of ${number(covered)}`,
+    calendarLabel: (active: number, covered: number) =>
+      `Activity calendar: ${active} active ${plural(active, 'day', 'days')} out of ${covered}`,
     calendarDay: (date: string, n: number) => `${date}: ${n} ${plural(n, 'visit', 'visits')}`,
-    silence: (days: number, from: string, to: string) => `${days} ${plural(days, 'day', 'days')} without a single visit, from ${from} to ${to}. no judgment.`,
+    silence: (days: number, from: string, to: string) =>
+      `${days} ${plural(days, 'day', 'days')} without a single visit, from ${from} to ${to}. no judgment.`,
     legendLess: 'none',
     legendMore: 'lots',
     noActivity: 'No visits on record.',
@@ -240,7 +244,8 @@ export const en: Messages = {
     saving: 'Saving…',
     cancel: 'Cancel',
     shortcut: '⌘S to save',
-    conflict: 'The card changed on disk while you were writing. Nothing was saved: reload it, or copy your text to redo your change.',
+    conflict:
+      'The card changed on disk while you were writing. Nothing was saved: reload it, or copy your text to redo your change.',
     reload: 'Reload',
     copy: 'Copy my text',
     copied: 'Text copied.',
@@ -296,7 +301,10 @@ export const en: Messages = {
     newProperty: 'NEW PROPERTY',
     propertyName: 'Name',
     propertyKind: 'Type',
-    kinds: { text: 'Text', number: 'Number', date: 'Date', checkbox: 'Checkbox', list: 'List' } as Record<string, string>,
+    kinds: { text: 'Text', number: 'Number', date: 'Date', checkbox: 'Checkbox', list: 'List' } as Record<
+      string,
+      string
+    >,
     listHint: 'one value per line',
     addProperty: 'Add',
     invalidPropertyName: "That name won't do: start with a letter, no colons.",
@@ -305,7 +313,8 @@ export const en: Messages = {
     save: 'Save',
     saving: 'Saving…',
     nothingToSave: 'Nothing to save.',
-    taskConflict: 'This task changed in Obsidian meanwhile. Nothing was written: here are its fresh properties, make your change again.',
+    taskConflict:
+      'This task changed in Obsidian meanwhile. Nothing was written: here are its fresh properties, make your change again.',
     saveFailed: 'Saving failed. Your changes are still here.',
     openNote: 'Open the card →',
     addSubtask: '+ sub-task',
@@ -313,7 +322,7 @@ export const en: Messages = {
     close: 'Close',
     editColumns: 'Columns',
     columnsDialog: 'Board columns',
-    columnsHint: "Kept in the project card. A task whose status matches no column opens its own: nothing gets lost.",
+    columnsHint: 'Kept in the project card. A task whose status matches no column opens its own: nothing gets lost.',
     columnName: (count: number) => `Column ${count}`,
     moveColumnUp: (name: string) => `Move ${name} up`,
     moveColumnDown: (name: string) => `Move ${name} down`,
@@ -333,7 +342,8 @@ export const en: Messages = {
     timelineLabel: (name: string) => `Timeline of the ${name} project`,
     noDates: (start: string, end: string) => `No dated task. Give them a ${start} or ${end} property (YYYY-MM-DD).`,
     unscheduled: 'NO DATE',
-    bar: (title: string, from: string, to: string) => (from === to ? `${title}, on ${from}` : `${title}, ${from} to ${to}`),
+    bar: (title: string, from: string, to: string) =>
+      from === to ? `${title}, on ${from}` : `${title}, ${from} to ${to}`,
     today: 'today',
   },
   pinned: {
@@ -345,8 +355,10 @@ export const en: Messages = {
     views: { arrivals: 'By arrival day', history: 'History', followUps: 'Follow-ups' },
     noTasks: 'No tasks here: no card in this folder has a status property.',
     missingTitle: 'Nothing to follow here… yet.',
-    missing: (folder: string) => `The folder ${folder} has no card yet. Create it in the vault, then put one card per task in it, with a status property:`,
-    missingColumns: (note: string, columns: string[]) => `Columns, in order, live in ${note} as a columns property; without one: ${columns.join(', ')}.`,
+    missing: (folder: string) =>
+      `The folder ${folder} has no card yet. Create it in the vault, then put one card per task in it, with a status property:`,
+    missingColumns: (note: string, columns: string[]) =>
+      `Columns, in order, live in ${note} as a columns property; without one: ${columns.join(', ')}.`,
     filtersLabel: 'Filters',
     statusFilter: 'Status',
     allStatuses: 'All',
@@ -354,13 +366,15 @@ export const en: Messages = {
     noProperty: 'None',
     valueFilter: 'Value',
     allValues: 'All',
-    shown: (count: number, total: number) => (count === total ? `${number(total)} ${plural(total, 'task', 'tasks')}` : `${number(count)} of ${number(total)}`),
+    shown: (count: number, total: number) =>
+      count === total ? `${number(total)} ${plural(total, 'task', 'tasks')}` : `${number(count)} of ${number(total)}`,
     noMatch: 'Nothing gets through these filters. Loosen up a little.',
     arrivals: (count: number) => `${number(count)} ${plural(count, 'arrival', 'arrivals')}`,
     undated: "dated by the card's last change: the status moved outside Kasten",
     undatedArrival: "arrival dated by the card's last change, for want of a history",
     field: (name: string) => `${name}:`,
-    rule: (status: string, days: number) => `“${status}”: follow up after ${number(days)} ${plural(days, 'day', 'days')}`,
+    rule: (status: string, days: number) =>
+      `“${status}”: follow up after ${number(days)} ${plural(days, 'day', 'days')}`,
     noFollowUps: 'Nobody to chase today. Enjoy it.',
     waiting: (days: number, status: string) => `${number(days)} ${plural(days, 'day', 'days')} in “${status}”`,
     since: (date: string) => `since ${date}`,

@@ -120,7 +120,9 @@ function folderAndAncestors(folder: string): string[] {
 function notesUnder(db: Database.Database, folder: string): NoteRow[] {
   const escaped = folder.replace(/[\\%_]/g, '\\$&');
   const candidates = db
-    .prepare("SELECT path, title, folder, properties FROM notes WHERE folder = ? OR folder LIKE ? ESCAPE '\\' ORDER BY title COLLATE NOCASE, path")
+    .prepare(
+      "SELECT path, title, folder, properties FROM notes WHERE folder = ? OR folder LIKE ? ESCAPE '\\' ORDER BY title COLLATE NOCASE, path",
+    )
     .all(folder, `${escaped}/%`) as NoteRow[];
   return candidates.filter((row) => row.folder === folder || row.folder.startsWith(`${folder}/`));
 }
@@ -174,15 +176,27 @@ export function folderBoard(db: Database.Database, settings: VaultSettings, fold
   return boardOf(db, settings, { summary: { name, folder, note, tasks }, rows });
 }
 
-function boardOf(db: Database.Database, settings: VaultSettings, { summary, rows }: { summary: ProjectSummary; rows: NoteRow[] }): ProjectBoard {
+function boardOf(
+  db: Database.Database,
+  settings: VaultSettings,
+  { summary, rows }: { summary: ProjectSummary; rows: NoteRow[] },
+): ProjectBoard {
   const parsed: ParsedRow[] = rows.map((row) => ({ ...row, props: JSON.parse(row.properties) as Properties }));
   const tasks = tasksOf(parsed, summary.note);
   attachToParents(tasks, createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]));
 
   const properties = parsed.find((row) => row.path === summary.note)?.props ?? {};
   // A column named twice is kept once, where it first appears: a board has one column per status.
-  const configured = [...new Set(columnsOf(properties) ?? settings.projects.columns ?? defaultColumns(settings.locale))];
-  return { project: summary, columns: boardColumns(configured, tasks), doneColumn: configured[configured.length - 1], properties, tasks };
+  const configured = [
+    ...new Set(columnsOf(properties) ?? settings.projects.columns ?? defaultColumns(settings.locale)),
+  ];
+  return {
+    project: summary,
+    columns: boardColumns(configured, tasks),
+    doneColumn: configured[configured.length - 1],
+    properties,
+    tasks,
+  };
 }
 
 /** Every note of the project with a status, except the project note itself. */

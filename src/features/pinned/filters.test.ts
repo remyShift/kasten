@@ -4,7 +4,12 @@ import { filterableProperties, filterTasks, propertyText, propertyValues } from 
 
 const task = (title: string, properties: Properties) => ({ title, status: String(properties.status), properties });
 const tasks = [
-  task('Acme', { status: 'Applied', location: 'Remote', category: ['Remote', 'Freelance'], history: ['2026-12-08 Found'] }),
+  task('Acme', {
+    status: 'Applied',
+    location: 'Remote',
+    category: ['Remote', 'Freelance'],
+    history: ['2026-12-08 Found'],
+  }),
   task('Globex', { status: 'Found', location: 'Lyon', category: 'Lyon', parent: '[[Acme]]' }),
   task('Initech', { status: 'Found', location: 'Paris', remote: false, size: 3 }),
 ];

@@ -23,9 +23,13 @@ export function SectionTabs({ pinned }: { pinned: { href: string; label: string 
   const pathname = usePathname();
   const t = useMessages();
   return (
-    <nav aria-label={t.header.sectionsLabel} className="mt-4.5 flex items-end gap-1.5 overflow-x-auto border-b-3 border-accent">
+    <nav
+      aria-label={t.header.sectionsLabel}
+      className="mt-4.5 flex items-end gap-1.5 overflow-x-auto border-b-3 border-accent"
+    >
       {SECTIONS.map((s) => {
-        const current = s.href === '/' ? pathname === '/' : s.prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+        const current =
+          s.href === '/' ? pathname === '/' : s.prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
         return (
           <Link key={s.href} href={s.href} aria-current={current ? 'page' : undefined} className={TAB}>
             {t.sections[s.label]}
@@ -33,7 +37,12 @@ export function SectionTabs({ pinned }: { pinned: { href: string; label: string 
         );
       })}
       {pinned.map((tab) => (
-        <Link key={tab.href} href={tab.href} aria-current={isOpen(pathname, tab.href) ? 'page' : undefined} className={TAB}>
+        <Link
+          key={tab.href}
+          href={tab.href}
+          aria-current={isOpen(pathname, tab.href) ? 'page' : undefined}
+          className={TAB}
+        >
           {tab.label}
         </Link>
       ))}

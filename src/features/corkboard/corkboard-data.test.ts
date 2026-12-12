@@ -54,11 +54,15 @@ describe('corkboardView', () => {
   });
 
   it('keeps the depth in the links to other boards', () => {
-    expect(corkboardView(db, drawers, CQRS, 2)?.nodes[1].boardHref).toBe('/corkboard/Knowledge/Architecture/Repository?depth=2');
+    expect(corkboardView(db, drawers, CQRS, 2)?.nodes[1].boardHref).toBe(
+      '/corkboard/Knowledge/Architecture/Repository?depth=2',
+    );
   });
 
   it('lists in its legend only the drawers on the board', () => {
-    expect(corkboardView(db, drawers, CQRS, 1)?.legend).toEqual([{ label: 'Knowledge', key: 'K', color: 'var(--color-drawer-2)' }]);
+    expect(corkboardView(db, drawers, CQRS, 1)?.legend).toEqual([
+      { label: 'Knowledge', key: 'K', color: 'var(--color-drawer-2)' },
+    ]);
   });
 
   it('adds a legend entry for cards in no drawer, only when one is on the board', () => {

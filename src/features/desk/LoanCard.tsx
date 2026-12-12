@@ -27,7 +27,11 @@ export async function LoanCard({ months, today }: { months: { month: string; fil
             <tr>
               {stamps.map((s, i) => (
                 <td key={i}>
-                  <span data-quiet={s.quiet || undefined} className="stamp px-1.75 py-px data-quiet:border-dashed data-quiet:border-kraft-line data-quiet:font-normal data-quiet:text-muted" style={{ transform: `rotate(${s.quiet ? '0deg' : TILTS[i % TILTS.length]})` }}>
+                  <span
+                    data-quiet={s.quiet || undefined}
+                    className="stamp px-1.75 py-px data-quiet:border-dashed data-quiet:border-kraft-line data-quiet:font-normal data-quiet:text-muted"
+                    style={{ transform: `rotate(${s.quiet ? '0deg' : TILTS[i % TILTS.length]})` }}
+                  >
                     {s.files.toLocaleString(t.locale)}
                   </span>
                 </td>

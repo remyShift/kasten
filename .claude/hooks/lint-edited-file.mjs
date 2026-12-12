@@ -2,17 +2,17 @@
 // violation comes back to Claude right away instead of at `pnpm lint` or in CI (ADR 0011).
 // Exit code 2 feeds stderr back to Claude, for violations and for an ESLint that could not run;
 // a clean file lets the edit through silently.
-import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { extname, isAbsolute, join, relative } from "node:path";
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { extname, isAbsolute, join, relative } from 'node:path';
 
 const FEEDBACK_EXIT_CODE = 2;
 const ESLINT_FOUND_ERRORS = 1;
 const STALE_SUPPRESSIONS = /suppressions left that do not occur anymore/;
-const LINTED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".js", ".mjs"]);
+const LINTED_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.js', '.mjs']);
 const BASELINE_NOTE =
-  "Once a file goes past its baseline count for a rule, ESLint lists every violation of that rule in it: " +
-  "fix the ones this edit introduced, the others are frozen in eslint-suppressions.json.";
+  'Once a file goes past its baseline count for a rule, ESLint lists every violation of that rule in it: ' +
+  'fix the ones this edit introduced, the others are frozen in eslint-suppressions.json.';
 
 const projectDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 const editedFile = readEditedFile();
@@ -23,33 +23,33 @@ if (editedFile && isLintedProjectFile(editedFile)) {
 }
 
 function readEditedFile() {
-  const event = JSON.parse(readFileSync(0, "utf8"));
+  const event = JSON.parse(readFileSync(0, 'utf8'));
   return event.tool_input?.file_path;
 }
 
 function isLintedProjectFile(file) {
   const pathInProject = relative(projectDir, file);
-  const insideProject = !pathInProject.startsWith("..") && !isAbsolute(pathInProject);
+  const insideProject = !pathInProject.startsWith('..') && !isAbsolute(pathInProject);
   return insideProject && LINTED_EXTENSIONS.has(extname(file));
 }
 
 function lint(pathInProject) {
-  const eslint = join(projectDir, "node_modules", ".bin", "eslint");
+  const eslint = join(projectDir, 'node_modules', '.bin', 'eslint');
   try {
-    execFileSync(eslint, ["--no-warn-ignored", pathInProject], { cwd: projectDir, encoding: "utf8", stdio: "pipe" });
-    return "";
+    execFileSync(eslint, ['--no-warn-ignored', pathInProject], { cwd: projectDir, encoding: 'utf8', stdio: 'pipe' });
+    return '';
   } catch (failure) {
     return describeFailure(failure);
   }
 }
 
 function describeFailure(failure) {
-  const output = `${failure.stdout ?? ""}${failure.stderr ?? ""}`.trim();
+  const output = `${failure.stdout ?? ''}${failure.stderr ?? ''}`.trim();
   if (!output) {
     return `ESLint did not run on this file (${failure.code ?? failure.message}): run pnpm install, then pnpm lint.`;
   }
   if (STALE_SUPPRESSIONS.test(output)) {
-    return "This edit fixed violations frozen in the baseline: run pnpm exec eslint --prune-suppressions and keep the smaller eslint-suppressions.json.";
+    return 'This edit fixed violations frozen in the baseline: run pnpm exec eslint --prune-suppressions and keep the smaller eslint-suppressions.json.';
   }
   if (failure.status === ESLINT_FOUND_ERRORS) {
     return `ESLint flags this change (clean code rules, CLAUDE.md "Clean code"). ${BASELINE_NOTE}\n${output}`;

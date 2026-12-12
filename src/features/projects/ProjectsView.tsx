@@ -29,7 +29,7 @@ export function ProjectsView({ messages, overview }: { messages: Messages; overv
 /** A vault without a projects folder: what creating a first project will make, and the form for it. */
 function Invitation({ messages, folder }: { messages: Messages; folder: string }) {
   return (
-    <section className="paper ruled margin-rule mt-6 max-w-[46em] py-6 pr-8 pl-18 bg-position-[0_14px] leading-rule">
+    <section className="paper ruled margin-rule mt-6 max-w-[46em] bg-position-[0_14px] py-6 pr-8 pl-18 leading-rule">
       <h2 className="font-grotesk text-24 font-bold">{messages.projects.inviteTitle}</h2>
       <p className="mt-2 text-15">{messages.projects.inviteBody(folder)}</p>
       <div className="mt-5">
@@ -43,7 +43,10 @@ function ProjectFolder({ messages, project }: { messages: Messages; project: Pro
   const copy = messages.projects;
   const share = project.tasks === 0 ? 0 : (project.done / project.tasks) * 100;
   return (
-    <Link href={project.href} className="kraft flex flex-col gap-2 rounded-t-folder px-4 pt-3.5 pb-4 shadow-kraft hover:no-underline hover:shadow-lift">
+    <Link
+      href={project.href}
+      className="kraft flex flex-col gap-2 rounded-t-folder px-4 pt-3.5 pb-4 shadow-kraft hover:no-underline hover:shadow-lift"
+    >
       <span className="font-grotesk text-20 font-bold">{project.name}</span>
       <span className="flex items-baseline justify-between gap-3 text-13">
         <span>{copy.tasks(project.tasks)}</span>

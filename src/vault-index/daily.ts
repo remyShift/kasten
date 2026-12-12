@@ -29,7 +29,11 @@ function dailyNames(nameFormat: string, locale: string, today: Date): Map<string
     if (namesCache.size >= MAX_CACHED_NAME_TABLES) namesCache.clear();
     names = new Map();
     const end = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate());
-    for (let day = new Date(today.getFullYear() - YEARS_BACK, 0, 1); day <= end; day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)) {
+    for (
+      let day = new Date(today.getFullYear() - YEARS_BACK, 0, 1);
+      day <= end;
+      day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)
+    ) {
       names.set(formatDate(day, nameFormat, locale).normalize('NFC').toLowerCase(), day);
     }
     namesCache.set(key, names);
@@ -43,7 +47,11 @@ function dailyNames(nameFormat: string, locale: string, today: Date): Map<string
  * elsewhere is not taken for one. Folders named in words (months, weekdays) are not compared: they
  * may be in another language than the config's.
  */
-export function findDailyNotes(paths: string[], settings: DailySettings, today = new Date()): { path: string; date: Date }[] {
+export function findDailyNotes(
+  paths: string[],
+  settings: DailySettings,
+  today = new Date(),
+): { path: string; date: Date }[] {
   const names = dailyNames(nameFormatOf(settings), settings.locale, today);
   const prefix = settings.folder ? `${settings.folder}/` : '';
   return paths
@@ -77,7 +85,10 @@ function inFoldersOfDate(path: string, date: Date, settings: DailySettings): boo
   if (folders.length !== formats.length) return false;
   return formats.every((format, index) => {
     if (WORDY_TOKENS.test(format.replace(/\[[^\]]*\]/g, ''))) return true;
-    return formatDate(date, format, settings.locale).normalize('NFC').toLowerCase() === folders[index].normalize('NFC').toLowerCase();
+    return (
+      formatDate(date, format, settings.locale).normalize('NFC').toLowerCase() ===
+      folders[index].normalize('NFC').toLowerCase()
+    );
   });
 }
 

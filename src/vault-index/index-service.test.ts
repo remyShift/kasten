@@ -36,7 +36,10 @@ describe('starting the index', () => {
 
   it('follows the vault: a burst of changes gives one rebuild, changes to hidden files none', async () => {
     // The vault itself sits under a dot-folder: only what is hidden inside the vault is ignored.
-    const vaultDir = tempVault({ 'Anchor.md': 'Always there.', 'Knowledge/CQRS.md': 'Split reads from writes.' }, join(mkdtempSync(join(tmpdir(), 'kasten-live-')), '.notes', 'vault'));
+    const vaultDir = tempVault(
+      { 'Anchor.md': 'Always there.', 'Knowledge/CQRS.md': 'Split reads from writes.' },
+      join(mkdtempSync(join(tmpdir(), 'kasten-live-')), '.notes', 'vault'),
+    );
     const { configPath } = await settingsFor(vaultDir);
     vi.stubEnv('KASTEN_CONFIG', configPath);
     vi.stubEnv('KASTEN_CACHE_DIR', mkdtempSync(join(tmpdir(), 'kasten-cache-')));
@@ -53,7 +56,7 @@ describe('starting the index', () => {
     const found = (word: string) => searchText(db, word, 20).length;
     // Waits until no rebuild has started for longer than the watcher's debounce (500 ms).
     const settle = async () => {
-      for (let last = rebuilds(), quietSince = Date.now(); Date.now() - quietSince < 1_200; ) {
+      for (let last = rebuilds(), quietSince = Date.now(); Date.now() - quietSince < 1_200;) {
         await pause(100);
         if (rebuilds() !== last) [last, quietSince] = [rebuilds(), Date.now()];
       }

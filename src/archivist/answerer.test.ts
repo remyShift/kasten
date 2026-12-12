@@ -9,7 +9,10 @@ import { createClaudeAnswerer, createLocalAnswerer } from './answerer';
 import { SYSTEM_PROMPT, systemPrompt, type ArchivistContext } from './context';
 
 const FAKE_CLAUDE = fileURLToPath(new URL('../../test/fixtures/archivist/fake-claude.mjs', import.meta.url));
-const context = (question: string): ArchivistContext => ({ question, notes: [{ path: 'Knowledge/CQRS.md', title: 'CQRS', excerpt: 'Split reads from writes.' }] });
+const context = (question: string): ArchivistContext => ({
+  question,
+  notes: [{ path: 'Knowledge/CQRS.md', title: 'CQRS', excerpt: 'Split reads from writes.' }],
+});
 
 async function collect(chunks: AsyncIterable<string>): Promise<string[]> {
   const all: string[] = [];
@@ -31,7 +34,11 @@ describe('createClaudeAnswerer', () => {
 
   it('streams the text deltas only', async () => {
     const chunks = await collect(claude.answer(context('What is CQRS?'), new AbortController().signal));
-    expect(chunks).toEqual(['CQRS splits reads ', 'from writes ([[CQRS]]). ', 'See also [[Repository|the repository]].']);
+    expect(chunks).toEqual([
+      'CQRS splits reads ',
+      'from writes ([[CQRS]]). ',
+      'See also [[Repository|the repository]].',
+    ]);
   });
 
   it('runs without tools from an empty folder, off the API key, with the prompt on stdin', async () => {
@@ -44,7 +51,12 @@ describe('createClaudeAnswerer', () => {
       delete process.env.FAKE_CLAUDE_RECORD;
       delete process.env.ANTHROPIC_API_KEY;
     }
-    const seen = JSON.parse(await readFile(record, 'utf8')) as { args: string[]; cwd: string; hasApiKey: boolean; prompt: string };
+    const seen = JSON.parse(await readFile(record, 'utf8')) as {
+      args: string[];
+      cwd: string;
+      hasApiKey: boolean;
+      prompt: string;
+    };
     const valueOf = (flag: string) => seen.args[seen.args.indexOf(flag) + 1];
     expect(seen.args).toContain('-p');
     expect(seen.args).toContain('--tools');
@@ -69,7 +81,11 @@ describe('createClaudeAnswerer', () => {
     const record = join(await mkdtemp(join(tmpdir(), 'kasten-claude-')), 'record.json');
     process.env.FAKE_CLAUDE_RECORD = record;
     try {
-      const withInstructions = createClaudeAnswerer({ model: 'haiku', command: FAKE_CLAUDE, instructions: 'Tutoie-moi.' });
+      const withInstructions = createClaudeAnswerer({
+        model: 'haiku',
+        command: FAKE_CLAUDE,
+        instructions: 'Tutoie-moi.',
+      });
       await collect(withInstructions.answer(context('What is CQRS?'), new AbortController().signal));
     } finally {
       delete process.env.FAKE_CLAUDE_RECORD;
@@ -79,11 +95,15 @@ describe('createClaudeAnswerer', () => {
   });
 
   it('fails with the error claude reports', async () => {
-    await expect(collect(claude.answer(context('FAKE_ERROR'), new AbortController().signal))).rejects.toThrow(/refused/);
+    await expect(collect(claude.answer(context('FAKE_ERROR'), new AbortController().signal))).rejects.toThrow(
+      /refused/,
+    );
   });
 
   it('keeps only the end of a flood of errors', async () => {
-    const failure = await collect(claude.answer(context('FAKE_NOISY'), new AbortController().signal)).catch((e: Error) => e);
+    const failure = await collect(claude.answer(context('FAKE_NOISY'), new AbortController().signal)).catch(
+      (e: Error) => e,
+    );
     expect(failure).toBeInstanceOf(Error);
     expect((failure as Error).message).toMatch(/the real error/);
     expect((failure as Error).message.length).toBeLessThan(9000);
@@ -171,7 +191,11 @@ describe('createLocalAnswerer', () => {
     const local = createLocalAnswerer({ url, model: 'qwen' });
     const chunks = await collect(local.answer(context('What is CQRS?'), new AbortController().signal));
     expect(chunks.join('')).toBe('CQRS splits reads [[CQRS]].');
-    expect(requests.at(-1)).toMatchObject({ model: 'qwen', stream: true, messages: [{ role: 'system' }, { role: 'user' }] });
+    expect(requests.at(-1)).toMatchObject({
+      model: 'qwen',
+      stream: true,
+      messages: [{ role: 'system' }, { role: 'user' }],
+    });
   });
 
   it('never takes the model from the extra fields, even when the config names none', async () => {
@@ -190,14 +214,26 @@ describe('createLocalAnswerer', () => {
   });
 
   it('sends the extra request fields of the config, defaults included, never overriding model, stream or messages', async () => {
-    const local = createLocalAnswerer({ url, model: 'qwen', options: { reasoning_effort: 'none', temperature: 0.7, model: 'other', stream: false, messages: [] } });
+    const local = createLocalAnswerer({
+      url,
+      model: 'qwen',
+      options: { reasoning_effort: 'none', temperature: 0.7, model: 'other', stream: false, messages: [] },
+    });
     await collect(local.answer(context('What is CQRS?'), new AbortController().signal));
-    expect(requests.at(-1)).toMatchObject({ reasoning_effort: 'none', temperature: 0.7, model: 'qwen', stream: true, messages: [{ role: 'system' }, { role: 'user' }] });
+    expect(requests.at(-1)).toMatchObject({
+      reasoning_effort: 'none',
+      temperature: 0.7,
+      model: 'qwen',
+      stream: true,
+      messages: [{ role: 'system' }, { role: 'user' }],
+    });
   });
 
   it('fails with the error the endpoint reports', async () => {
     const local = createLocalAnswerer({ url, model: '' });
-    await expect(collect(local.answer(context('FAKE_ERROR'), new AbortController().signal))).rejects.toThrow(/500.*model not loaded/);
+    await expect(collect(local.answer(context('FAKE_ERROR'), new AbortController().signal))).rejects.toThrow(
+      /500.*model not loaded/,
+    );
   });
 
   it('stops reading when the question is abandoned', async () => {

@@ -34,7 +34,10 @@ describe('noteView', () => {
   });
 
   it('lists link targets that match no note, but not missing embeds', async () => {
-    const vault = await indexVault({ 'Inbox/idea.md': 'See [[Ghost]], [[Real]] and ![[missing.png]].', 'Real.md': 'here' });
+    const vault = await indexVault({
+      'Inbox/idea.md': 'See [[Ghost]], [[Real]] and ![[missing.png]].',
+      'Real.md': 'here',
+    });
     expect((await noteView(vault.db, vault.settings.vaultDir, 'Inbox/idea.md'))?.unresolved).toEqual(['Ghost']);
   });
 
@@ -45,8 +48,15 @@ describe('noteView', () => {
 
   it('reads a note whose frontmatter stopped being valid YAML since it was indexed, with its body and no tags', async () => {
     const vault = await indexVault({ 'Offer.md': '---\ntags: [job]\n---\nApply before Friday.' });
-    writeFileSync(join(vault.vaultDir, 'Offer.md'), '---\ntags: [job]\ntitle: Offer: frontend\n---\nApply before Friday.');
-    expect(await noteView(vault.db, vault.vaultDir, 'Offer.md')).toMatchObject({ title: 'Offer', tags: [], body: 'Apply before Friday.' });
+    writeFileSync(
+      join(vault.vaultDir, 'Offer.md'),
+      '---\ntags: [job]\ntitle: Offer: frontend\n---\nApply before Friday.',
+    );
+    expect(await noteView(vault.db, vault.vaultDir, 'Offer.md')).toMatchObject({
+      title: 'Offer',
+      tags: [],
+      body: 'Apply before Friday.',
+    });
   });
 
   it('returns null for a note that is not in the index', async () => {

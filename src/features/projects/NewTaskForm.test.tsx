@@ -22,12 +22,25 @@ describe('NewTaskForm', () => {
   it('opens on demand, sends the status and the parent it was given, then closes and reloads', async () => {
     fetchMock.mockResolvedValueOnce(answer(201));
     const user = userEvent.setup();
-    render(<NewTaskForm project="Site" status="Doing" parent="Projects/Site/Ship.md" openLabel="+ sub" fieldLabel="Sub title" />);
+    render(
+      <NewTaskForm
+        project="Site"
+        status="Doing"
+        parent="Projects/Site/Ship.md"
+        openLabel="+ sub"
+        fieldLabel="Sub title"
+      />,
+    );
     expect(screen.queryByLabelText('Sub title')).toBeNull();
     await user.click(screen.getByRole('button', { name: '+ sub' }));
     expect((screen.getByRole('button', { name: fr.projects.add }) as HTMLButtonElement).disabled).toBe(true);
     await user.type(screen.getByLabelText('Sub title'), 'Hero{Enter}');
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ project: 'Site', title: 'Hero', status: 'Doing', parent: 'Projects/Site/Ship.md' });
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+      project: 'Site',
+      title: 'Hero',
+      status: 'Doing',
+      parent: 'Projects/Site/Ship.md',
+    });
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(screen.queryByLabelText('Sub title')).toBeNull();
   });

@@ -40,7 +40,8 @@ function useTaskForm(card: CardView, onSaved: () => void) {
       router.refresh();
       return onSaved();
     }
-    if (response?.status !== HTTP_CONFLICT) return setSaving({ state: 'failed', message: whyNotSaved(response?.status, copy) });
+    if (response?.status !== HTTP_CONFLICT)
+      return setSaving({ state: 'failed', message: whyNotSaved(response?.status, copy) });
     const { properties } = (await response.json().catch(() => ({ properties: {} }))) as { properties: Properties };
     setSeen(properties);
     setFields(fieldsOf(properties));
@@ -53,7 +54,17 @@ function useTaskForm(card: CardView, onSaved: () => void) {
 }
 
 /** A task's details: its status, its free properties to edit, add or remove, its history, and a new sub-task. */
-export function TaskDialog({ project, card, columns, onClose }: { project: string; card: CardView; columns: string[]; onClose: () => void }) {
+export function TaskDialog({
+  project,
+  card,
+  columns,
+  onClose,
+}: {
+  project: string;
+  card: CardView;
+  columns: string[];
+  onClose: () => void;
+}) {
   const copy = useMessages().projects;
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -66,7 +77,12 @@ export function TaskDialog({ project, card, columns, onClose }: { project: strin
   const form = useTaskForm(card, close);
 
   return (
-    <dialog ref={dialog} className="dialog mt-[8vh] border-t-8 border-t-accent" aria-label={copy.taskDialog(card.title)} onClose={onClose}>
+    <dialog
+      ref={dialog}
+      className="dialog mt-[8vh] border-t-8 border-t-accent"
+      aria-label={copy.taskDialog(card.title)}
+      onClose={onClose}
+    >
       <div className="flex flex-col gap-3 px-6 pt-4.5 pb-5.5">
         <div className="flex items-baseline justify-between gap-4">
           <h2 className="font-grotesk text-22 font-bold">{card.title}</h2>
@@ -83,17 +99,34 @@ export function TaskDialog({ project, card, columns, onClose }: { project: strin
         >
           <StatusField status={form.status} columns={columns} onChange={form.setStatus} />
           <PropertyFields fields={form.fields} onChange={form.setFields} />
-          <NewPropertyFieldset taken={form.fields.map((field) => field.key)} onAdd={(field) => form.setFields([...form.fields, field])} />
+          <NewPropertyFieldset
+            taken={form.fields.map((field) => field.key)}
+            onAdd={(field) => form.setFields([...form.fields, field])}
+          />
           <TaskHistory history={Array.isArray(form.seen.history) ? form.seen.history.map(String) : []} />
           <SaveActions saving={form.saving} onClose={close} />
         </form>
-        <NewTaskForm project={project} status={card.status} parent={card.path} openLabel={copy.addSubtask} fieldLabel={copy.subtaskTitle} />
+        <NewTaskForm
+          project={project}
+          status={card.status}
+          parent={card.path}
+          openLabel={copy.addSubtask}
+          fieldLabel={copy.subtaskTitle}
+        />
       </div>
     </dialog>
   );
 }
 
-function StatusField({ status, columns, onChange }: { status: string; columns: string[]; onChange: (status: string) => void }) {
+function StatusField({
+  status,
+  columns,
+  onChange,
+}: {
+  status: string;
+  columns: string[];
+  onChange: (status: string) => void;
+}) {
   const copy = useMessages().projects;
   const id = useId();
   // A status no column names is still offered, so the field never shows another one.
@@ -103,7 +136,12 @@ function StatusField({ status, columns, onChange }: { status: string; columns: s
       <label className="eyebrow" htmlFor={id}>
         {copy.status}
       </label>
-      <select id={id} className="field w-auto font-grotesk font-bold" value={status} onChange={(event) => onChange(event.target.value)}>
+      <select
+        id={id}
+        className="field w-auto font-grotesk font-bold"
+        value={status}
+        onChange={(event) => onChange(event.target.value)}
+      >
         {statuses.map((column) => (
           <option key={column} value={column}>
             {column}
@@ -127,7 +165,9 @@ function PropertyFields({ fields, onChange }: { fields: Field[]; onChange: (fiel
             <PropertyRow
               key={field.key}
               field={field}
-              onInput={(input) => onChange(fields.map((other) => (other.key === field.key ? { ...other, input } : other)))}
+              onInput={(input) =>
+                onChange(fields.map((other) => (other.key === field.key ? { ...other, input } : other)))
+              }
               onRemove={() => onChange(fields.filter((other) => other.key !== field.key))}
             />
           ))}
@@ -137,7 +177,15 @@ function PropertyFields({ fields, onChange }: { fields: Field[]; onChange: (fiel
   );
 }
 
-function PropertyRow({ field, onInput, onRemove }: { field: Field; onInput: (input: string | boolean) => void; onRemove: () => void }) {
+function PropertyRow({
+  field,
+  onInput,
+  onRemove,
+}: {
+  field: Field;
+  onInput: (input: string | boolean) => void;
+  onRemove: () => void;
+}) {
   const copy = useMessages().projects;
   const id = useId();
   return (
@@ -146,7 +194,12 @@ function PropertyRow({ field, onInput, onRemove }: { field: Field; onInput: (inp
         {field.key}
       </label>
       <PropertyInput id={id} field={field} onInput={onInput} />
-      <button type="button" className="btn btn-sm px-2.5" aria-label={copy.removeProperty(field.key)} onClick={onRemove}>
+      <button
+        type="button"
+        className="btn btn-sm px-2.5"
+        aria-label={copy.removeProperty(field.key)}
+        onClick={onRemove}
+      >
         ✕
       </button>
     </li>
@@ -154,18 +207,58 @@ function PropertyRow({ field, onInput, onRemove }: { field: Field; onInput: (inp
 }
 
 /** The field fit for a property's kind: a checkbox, a list one item per line, a number, a date, or text. */
-function PropertyInput({ id, field, onInput }: { id: string; field: Field; onInput: (input: string | boolean) => void }) {
+function PropertyInput({
+  id,
+  field,
+  onInput,
+}: {
+  id: string;
+  field: Field;
+  onInput: (input: string | boolean) => void;
+}) {
   const copy = useMessages().projects;
   if (field.kind === 'checkbox') {
-    return <input id={id} type="checkbox" className="size-4.5 justify-self-start accent-accent" checked={field.input === true} onChange={(event) => onInput(event.target.checked)} />;
+    return (
+      <input
+        id={id}
+        type="checkbox"
+        className="size-4.5 justify-self-start accent-accent"
+        checked={field.input === true}
+        onChange={(event) => onInput(event.target.checked)}
+      />
+    );
   }
   const text = String(field.input);
   if (field.kind === 'list') {
     const rows = Math.min(MAX_LIST_ROWS, text.split('\n').length + 1);
-    return <textarea id={id} className="field resize-y text-14 leading-normal" rows={rows} value={text} title={copy.listHint} onChange={(event) => onInput(event.target.value)} />;
+    return (
+      <textarea
+        id={id}
+        className="field resize-y text-14 leading-normal"
+        rows={rows}
+        value={text}
+        title={copy.listHint}
+        onChange={(event) => onInput(event.target.value)}
+      />
+    );
   }
-  const types: Record<PropertyKind, string> = { text: 'text', number: 'number', date: 'date', checkbox: 'checkbox', list: 'text' };
-  return <input id={id} type={types[field.kind]} step={field.kind === 'number' ? 'any' : undefined} className="field text-14" value={text} onChange={(event) => onInput(event.target.value)} />;
+  const types: Record<PropertyKind, string> = {
+    text: 'text',
+    number: 'number',
+    date: 'date',
+    checkbox: 'checkbox',
+    list: 'text',
+  };
+  return (
+    <input
+      id={id}
+      type={types[field.kind]}
+      step={field.kind === 'number' ? 'any' : undefined}
+      className="field text-14"
+      value={text}
+      onChange={(event) => onInput(event.target.value)}
+    />
+  );
 }
 
 /** A new property's name and kind, added as an empty field once the name is one YAML reads back and no field has. */
@@ -226,7 +319,12 @@ function KindSelect({ kind, onChange }: { kind: PropertyKind; onChange: (kind: P
   return (
     <div className="flex flex-col gap-1 text-12">
       <label htmlFor={id}>{copy.propertyKind}</label>
-      <select id={id} className="field w-auto bg-card text-14" value={kind} onChange={(event) => onChange(event.target.value as PropertyKind)}>
+      <select
+        id={id}
+        className="field w-auto bg-card text-14"
+        value={kind}
+        onChange={(event) => onChange(event.target.value as PropertyKind)}
+      >
         {PROPERTY_KINDS.map((option) => (
           <option key={option} value={option}>
             {copy.kinds[option]}

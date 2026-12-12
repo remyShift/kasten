@@ -32,10 +32,13 @@ export function editSession(state: EditState, action: EditAction): EditState {
   if (action.type === 'cancelled') return { mode: 'viewing' };
   if (action.type === 'saved') {
     // Text typed while the save was under way is not lost: keep editing, from the version just saved.
-    return state.mode === 'editing' && state.text !== action.sent ? { ...state, version: action.version, status: 'idle', disk: undefined } : { mode: 'viewing' };
+    return state.mode === 'editing' && state.text !== action.sent
+      ? { ...state, version: action.version, status: 'idle', disk: undefined }
+      : { mode: 'viewing' };
   }
   if (state.mode === 'loading') {
-    if (action.type === 'loaded') return { mode: 'editing', text: action.body, version: action.version, status: 'idle' };
+    if (action.type === 'loaded')
+      return { mode: 'editing', text: action.body, version: action.version, status: 'idle' };
     if (action.type === 'notText') return { mode: 'viewing', failed: 'notText' };
     if (action.type === 'failed' || action.type === 'deleted') return { mode: 'viewing', failed: 'unreadable' };
     return state;
@@ -49,7 +52,9 @@ export function editSession(state: EditState, action: EditAction): EditState {
     case 'conflict':
       return { ...state, status: 'conflict', disk: { body: action.body, version: action.version } };
     case 'reloaded':
-      return state.disk ? { mode: 'editing', text: state.disk.body, version: state.disk.version, status: 'idle' } : state;
+      return state.disk
+        ? { mode: 'editing', text: state.disk.body, version: state.disk.version, status: 'idle' }
+        : state;
     case 'deleted':
     case 'failed':
       return { ...state, status: action.type };

@@ -5,16 +5,24 @@ test('browse the drawer down to a note, follow its wikilinks and backlinks', asy
   await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le tiroir' }).click();
   await expect(page).toHaveURL('/drawer');
 
-  await page.getByRole('navigation', { name: 'Tiroirs' }).getByRole('link', { name: /Knowledge/ }).click();
+  await page
+    .getByRole('navigation', { name: 'Tiroirs' })
+    .getByRole('link', { name: /Knowledge/ })
+    .click();
   await expect(page).toHaveURL('/drawer/Knowledge');
   await page.getByRole('link', { name: /Architecture/ }).click();
   await page.getByRole('link', { name: 'CQRS', exact: true }).click();
 
   await expect(page).toHaveURL('/notes/Knowledge/Architecture/CQRS');
   await expect(page.getByRole('heading', { level: 1, name: 'CQRS' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le tiroir' })).toHaveAttribute('aria-current', 'page');
+  await expect(
+    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le tiroir' }),
+  ).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('#ddd')).toBeVisible();
-  await expect(page.getByRole('img', { name: 'diagram.png' })).toHaveAttribute('src', '/api/vault-file?path=Images%2Fdiagram.png');
+  await expect(page.getByRole('img', { name: 'diagram.png' })).toHaveAttribute(
+    'src',
+    '/api/vault-file?path=Images%2Fdiagram.png',
+  );
 
   await page.getByRole('article').getByRole('link', { name: 'Repository' }).click();
   await expect(page).toHaveURL('/notes/Knowledge/Architecture/Repository');
@@ -29,10 +37,22 @@ test('browse the drawer down to a note, follow its wikilinks and backlinks', asy
 });
 
 test('a bad URL is a 404 or a client error, never a server error', async ({ page }) => {
-  for (const url of ['/notes/Nowhere/Missing', '/drawer/Nowhere', '/corkboard/Nowhere/Missing', '/notes/..%2F..%2Fetc%2Fpasswd']) {
+  for (const url of [
+    '/notes/Nowhere/Missing',
+    '/drawer/Nowhere',
+    '/corkboard/Nowhere/Missing',
+    '/notes/..%2F..%2Fetc%2Fpasswd',
+  ]) {
     expect((await page.goto(url))?.status(), url).toBe(404);
   }
-  for (const url of ['/notes/Knowledge/%%', '/drawer/%%', '/corkboard/Knowledge/%%', '/notes/a%E0%A4%A', '/drawer/a%E0%A4%A', '/corkboard/a%E0%A4%A']) {
+  for (const url of [
+    '/notes/Knowledge/%%',
+    '/drawer/%%',
+    '/corkboard/Knowledge/%%',
+    '/notes/a%E0%A4%A',
+    '/drawer/a%E0%A4%A',
+    '/corkboard/a%E0%A4%A',
+  ]) {
     const status = (await page.goto(url))?.status() ?? 0;
     expect([400, 404], `${url} answered ${status}`).toContain(status);
   }

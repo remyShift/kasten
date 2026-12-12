@@ -6,7 +6,11 @@ import { useRef, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { filingError } from './filing';
 
-type Filing = { state: 'idle' } | { state: 'sending' } | { state: 'filed'; path: string; href: string } | { state: 'failed'; status: number | null };
+type Filing =
+  | { state: 'idle' }
+  | { state: 'sending' }
+  | { state: 'filed'; path: string; href: string }
+  | { state: 'failed'; status: number | null };
 
 /** The header's "+ nouvelle fiche": a title and a text, filed into the Capture folder. */
 export function CaptureDialog({ className }: { className: string }) {
@@ -53,11 +57,23 @@ export function CaptureDialog({ className }: { className: string }) {
           <label className="mt-1.5 text-13 text-muted" htmlFor="capture-title">
             {t.capture.title}
           </label>
-          <input id="capture-title" className="field text-22 font-bold" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+          <input
+            id="capture-title"
+            className="field text-22 font-bold"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            autoFocus
+          />
           <label className="mt-1.5 text-13 text-muted" htmlFor="capture-text">
             {t.capture.text}
           </label>
-          <textarea id="capture-text" className="field resize-y leading-normal" rows={8} value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea
+            id="capture-text"
+            className="field resize-y leading-normal"
+            rows={8}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
           {filing.state === 'filed' && (
             <p role="status" className="mt-1 text-14">
               {t.capture.filed}{' '}

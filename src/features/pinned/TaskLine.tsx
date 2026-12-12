@@ -21,7 +21,13 @@ export function TaskLine({ task, columns, children }: { task: PinnedTask; column
         {children}
         <PropertyList task={task} />
       </div>
-      <StatusSelect path={task.path} title={task.title} status={task.status} rawStatus={task.rawStatus} columns={columns} />
+      <StatusSelect
+        path={task.path}
+        title={task.title}
+        status={task.status}
+        rawStatus={task.rawStatus}
+        columns={columns}
+      />
     </li>
   );
 }

@@ -41,7 +41,8 @@ export class PropertyWriteError extends Error {
 }
 
 const RESERVED = /^(true|false|yes|no|on|off|y|n|null|~)$/i;
-const NUMBER = /^[-+]?(\d[\d_]*(\.[\d_]*)?|\.\d+)([eE][-+]?\d+)?$|^0x[0-9a-f_]+$|^0o[0-7_]+$|^[-+]?0b[01_]+$|^[-+]?\.(inf|nan)$/i;
+const NUMBER =
+  /^[-+]?(\d[\d_]*(\.[\d_]*)?|\.\d+)([eE][-+]?\d+)?$|^0x[0-9a-f_]+$|^0o[0-7_]+$|^[-+]?0b[01_]+$|^[-+]?\.(inf|nan)$/i;
 /** Base 60 (`10:30`), which the YAML parser reads as a number. */
 const SEXAGESIMAL = /^[-+]?\d[\d_]*(:[0-5]?\d)+(\.[\d_]*)?$/;
 const CONTROL = /\p{Cc}/u;
@@ -113,7 +114,10 @@ interface Frontmatter {
 
 function frontmatterOf(text: string): Frontmatter {
   const lines = splitLines(text);
-  const end = lines.length > 0 && DELIMITER.test(lines[0].text) ? lines.findIndex((line, index) => index > 0 && DELIMITER.test(line.text)) : -1;
+  const end =
+    lines.length > 0 && DELIMITER.test(lines[0].text)
+      ? lines.findIndex((line, index) => index > 0 && DELIMITER.test(line.text))
+      : -1;
   const eol = lines[0]?.eol || '\n';
   return { lines, inner: end === -1 ? null : lines.slice(1, end), end, eol };
 }
@@ -180,7 +184,11 @@ export function appendListItem(raw: string, key: string, item: PropertyValue): s
 }
 
 const canonical = (properties: Properties) =>
-  JSON.stringify(Object.keys(properties).toSorted().map((key) => [key, properties[key]]));
+  JSON.stringify(
+    Object.keys(properties)
+      .toSorted()
+      .map((key) => [key, properties[key]]),
+  );
 const sameValue = (actual: PropertyValue | null | undefined, expected: PropertyValue | null | undefined) =>
   JSON.stringify(actual ?? null) === JSON.stringify(expected ?? null);
 
@@ -192,7 +200,11 @@ export interface TaskUpdate {
   at?: Date;
 }
 
-async function attempt(vaultDir: string, relativePath: string, update: Required<TaskUpdate>): Promise<{ version: string }> {
+async function attempt(
+  vaultDir: string,
+  relativePath: string,
+  update: Required<TaskUpdate>,
+): Promise<{ version: string }> {
   const note = await readForEdit(vaultDir, relativePath);
   const current = parseProperties(note.body);
   if (current === null) throw new UnreadablePropertiesError(relativePath);
@@ -225,7 +237,11 @@ async function attempt(vaultDir: string, relativePath: string, update: Required<
  * A new status is also dated at the end of the task's `history` list. A note that changed between
  * the read and the write (a body edit landing in those milliseconds) is read again, once.
  */
-export async function updateTask(vaultDir: string, relativePath: string, update: TaskUpdate): Promise<{ version: string }> {
+export async function updateTask(
+  vaultDir: string,
+  relativePath: string,
+  update: TaskUpdate,
+): Promise<{ version: string }> {
   const unchecked = Object.keys(update.set).filter((key) => !(key in update.expect));
   if (unchecked.length > 0) throw new UnexpectedChangeError(unchecked);
   const dated = { ...update, at: update.at ?? new Date() };

@@ -2,11 +2,11 @@
 // owner's hands (ADR 0011). Claude may shrink the baseline with --prune-suppressions; loosening
 // a rule or suppressing new violations is the owner's decision.
 // Exit code 2 blocks the tool call and feeds stderr back to Claude.
-import { readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 
 const BLOCKING_EXIT_CODE = 2;
-const PROTECTED_FILES = new Set(["eslint.config.mjs", "eslint-suppressions.json"]);
+const PROTECTED_FILES = new Set(['eslint.config.mjs', 'eslint-suppressions.json']);
 const PROTECTED_NAME = /eslint\.config\.mjs|eslint-suppressions\.json/;
 const SUPPRESSING_FLAG = /--suppress-(all|rule)\b/;
 // A shell segment that names a protected file and writes to it: a redirection, a command that
@@ -20,17 +20,17 @@ const SHELL_WRITES = [
 ];
 const SHELL_SEPARATOR = /&&|\|\||[;|\n]/;
 
-const { tool_name: toolName, tool_input: toolInput = {} } = JSON.parse(readFileSync(0, "utf8"));
+const { tool_name: toolName, tool_input: toolInput = {} } = JSON.parse(readFileSync(0, 'utf8'));
 
-if (toolName === "Bash") guardCommand(toolInput.command ?? "");
-else guardEditedFile(basename(toolInput.file_path ?? ""));
+if (toolName === 'Bash') guardCommand(toolInput.command ?? '');
+else guardEditedFile(basename(toolInput.file_path ?? ''));
 
 function guardCommand(command) {
   if (SUPPRESSING_FLAG.test(command)) {
     block("Suppressing lint violations adds to the baseline, which is the owner's decision.");
   }
   if (writesProtectedFile(command)) {
-    block("This command writes to the clean code rules or their baseline, which the owner changes.");
+    block('This command writes to the clean code rules or their baseline, which the owner changes.');
   }
 }
 
@@ -47,6 +47,8 @@ function guardEditedFile(fileName) {
 }
 
 function block(reason) {
-  process.stderr.write(`${reason} Explain in your answer which rule blocks the change and why (CLAUDE.md "Clean code").\n`);
+  process.stderr.write(
+    `${reason} Explain in your answer which rule blocks the change and why (CLAUDE.md "Clean code").\n`,
+  );
   process.exit(BLOCKING_EXIT_CODE);
 }
