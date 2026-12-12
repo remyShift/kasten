@@ -52,10 +52,8 @@ describe('ArrivalsView', () => {
     expect(titles()).toEqual(['Globex', 'Acme', 'Initech']);
     const acme = screen.getByRole('listitem', { name: 'Acme' });
     expect(within(acme).getByRole('combobox', { name: 'Statut de Acme' })).toBeTruthy();
-    expect(within(acme).getByRole('link', { name: 'https://example.com/acme' }).getAttribute('href')).toBe(
-      'https://example.com/acme',
-    );
-    expect(acme.textContent).toContain('location : Remote');
+    expect(within(acme).getByRole('link', { name: 'link ↗' }).getAttribute('href')).toBe('https://example.com/acme');
+    expect(within(acme).getByRole('button', { name: 'Détails de Acme' })).toBeTruthy();
     expect(
       within(screen.getByRole('listitem', { name: 'Initech' })).getByTitle(
         'arrivée datée par la dernière modification de la fiche, faute d’historique',

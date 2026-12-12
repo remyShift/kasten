@@ -9,7 +9,7 @@ The site looks like a filing cabinet: drawers, index cards, ruled paper, kraft f
 | `src/app/globals.css` | Tailwind import, the tokens (`@theme`), dark values, the base layer |
 | `src/shared/ui/primitives.css` | The primitives: one class per recurring pattern (components layer) |
 | `src/features/note/note-prose.css` | Rendered markdown of a note (`.note-prose`), which cannot take utilities |
-| `src/shared/ui/drawer-colors.ts` | A drawer's colour from its position, as a `var(--color-drawer-n)` |
+| `src/shared/ui/drawer-colors.ts` | A colour from a position (a drawer among the drawers, a status among a project's), as a `var(--color-drawer-n)` |
 
 Components use utilities and primitives in `className`. There are no CSS modules.
 
