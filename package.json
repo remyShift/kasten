@@ -13,7 +13,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
-    "test:coverage": "vitest run --coverage --coverage.include='src/**'"
+    "test:coverage": "vitest run --coverage --coverage.include='src/**'",
+    "prepare": "husky"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -55,12 +56,21 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "eslint-plugin-sonarjs": "^4.2.3",
+    "husky": "^9.1.7",
     "jsdom": "^31.2.0",
+    "lint-staged": "^17.7.0",
     "prettier": "^3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@10.18.2"
+  "packageManager": "pnpm@10.18.2",
+  "lint-staged": {
+    "*.{js,mjs,cjs,ts,tsx}": [
+      "eslint --fix --no-warn-ignored --pass-on-unpruned-suppressions",
+      "prettier --write"
+    ],
+    "!(*.js|*.mjs|*.cjs|*.ts|*.tsx)": "prettier --write --ignore-unknown"
+  }
 }

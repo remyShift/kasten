@@ -1,0 +1,5 @@
+# Husky remplace le core.hooksPath global : on relaie le commit-msg global s'il existe.
+global_hook="$HOME/.config/git/hooks/commit-msg"
+if [ -x "$global_hook" ]; then
+  "$global_hook" "$1"
+fi
