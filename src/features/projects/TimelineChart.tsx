@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 
 /** A task as its bar shows it. */
@@ -73,7 +73,11 @@ export function TimelineChart({
   const showToday = useShowToday(scroller, view.today, width);
   return (
     <section aria-label={label} className="paper mt-5">
-      <Toolbar scale={scale} onScale={setScale} onToday={showToday} unscheduled={unscheduled} />
+      <div className="flex min-h-13 flex-wrap items-center gap-3 border-b border-line px-3 py-2">
+        <UndatedMenu tasks={unscheduled} />
+        {/* Without a dated task there is no day to scale or to go back to. */}
+        {view.days > 0 && <ScaleControls scale={scale} onScale={setScale} onToday={showToday} />}
+      </div>
       <div ref={scroller} data-scroller className="overflow-x-auto">
         <div className="relative" style={{ width: px(view.days * width) }}>
           <Axis view={view} width={width} />
@@ -91,9 +95,13 @@ export function TimelineChart({
   );
 }
 
-/** Scrolls today into view when the timeline opens or changes scale, and on demand, smoothly. */
+/**
+ * Scrolls today into view when the timeline opens or changes scale, and on demand, smoothly. Only
+ * then: a save that moves the timeline's first day moves today's offset, and leaves the view alone.
+ */
 function useShowToday(scroller: React.RefObject<HTMLDivElement | null>, today: number | null, width: number) {
-  useEffect(() => scrollToToday(scroller.current, { today, width, behavior: 'instant' }), [scroller, today, width]);
+  const showNow = useEffectEvent(() => scrollToToday(scroller.current, { today, width, behavior: 'instant' }));
+  useEffect(() => showNow(), [width]);
   return () => scrollToToday(scroller.current, { today, width, behavior: 'smooth' });
 }
 
@@ -105,21 +113,19 @@ function scrollToToday(
   element.scrollTo({ left: Math.max(0, today * width - element.clientWidth * TODAY_POSITION), behavior });
 }
 
-function Toolbar({
+/** The scales of the timeline and the way back to today. */
+function ScaleControls({
   scale,
   onScale,
   onToday,
-  unscheduled,
 }: {
   scale: Scale;
   onScale: (scale: Scale) => void;
   onToday: () => void;
-  unscheduled: UndatedTask[];
 }) {
   const copy = useMessages().projects;
   return (
-    <div className="flex flex-wrap items-center gap-3 border-b border-line px-3 py-2">
-      <UndatedMenu tasks={unscheduled} />
+    <>
       <div role="group" aria-label={copy.scaleLabel} className="ml-auto flex gap-1.5">
         {SCALES.map((option) => (
           <button
@@ -136,7 +142,7 @@ function Toolbar({
       <button type="button" className="btn btn-sm" onClick={onToday}>
         {copy.todayButton}
       </button>
-    </div>
+    </>
   );
 }
 

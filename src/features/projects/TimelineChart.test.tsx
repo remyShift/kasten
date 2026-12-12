@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
-import { TimelineChart, type ChartBar } from './TimelineChart';
+import { TimelineChart, type ChartBar, type ChartView } from './TimelineChart';
 
 const scrollTo = vi.fn();
 beforeEach(() => {
@@ -30,11 +30,18 @@ const bar = (title: string, [offset, length]: [number, number], extra: Partial<C
 });
 const axis = Array.from({ length: 30 }, (_, index) => ({ day: index + 1, weekend: index % 7 >= 5 }));
 
-function show(bars: ChartBar[], extra: { opened?: string; unscheduled?: number } = {}) {
-  render(
+const thirtyDays: ChartView = {
+  days: 30,
+  today: 10,
+  months: [{ label: 'décembre 2026', offset: 0, length: 30 }],
+  axis,
+};
+
+function chart(bars: ChartBar[], extra: { opened?: string; unscheduled?: number; view?: ChartView } = {}) {
+  return (
     <TimelineChart
       label="Frise du projet Site"
-      view={{ days: 30, today: 10, months: [{ label: 'décembre 2026', offset: 0, length: 30 }], axis }}
+      view={extra.view ?? thirtyDays}
       bars={bars}
       unscheduled={Array.from({ length: extra.unscheduled ?? 0 }, (_, index) => ({
         path: `Projects/Site/U${index}.md`,
@@ -43,8 +50,12 @@ function show(bars: ChartBar[], extra: { opened?: string; unscheduled?: number }
         href: `/projects/Site/timeline?peek=U${index}`,
       }))}
       opened={extra.opened ?? null}
-    />,
+    />
   );
+}
+
+function show(bars: ChartBar[], extra: { opened?: string; unscheduled?: number; view?: ChartView } = {}) {
+  render(chart(bars, extra));
   return screen.getByRole('region', { name: 'Frise du projet Site' });
 }
 
@@ -117,5 +128,22 @@ describe('TimelineChart', () => {
     await user.click(within(chart).getByRole('button', { name: fr.projects.todayButton }));
     expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ left: expect.any(Number) }));
     expect(chart).toBeTruthy();
+  });
+
+  it('opens on today and goes back there on a new scale, but stays put when a save moves the first day', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(chart([bar('Design', [2, 12])]));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    rerender(chart([bar('Design', [5, 12])], { view: { ...thirtyDays, today: 13 } }));
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: 'Mois' }));
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+  });
+
+  it('offers no scale and no way to today when no task has a date, only the undated tasks', () => {
+    const chart = show([], { view: { days: 0, today: null, months: [], axis: [] }, unscheduled: 2 });
+    expect(within(chart).queryByRole('group', { name: fr.projects.scaleLabel })).toBeNull();
+    expect(within(chart).queryByRole('button', { name: fr.projects.todayButton })).toBeNull();
+    expect(within(chart).getByText(fr.projects.unscheduledCount(2))).toBeTruthy();
   });
 });

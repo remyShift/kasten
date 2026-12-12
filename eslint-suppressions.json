@@ -513,11 +513,6 @@
       "count": 1
     }
   },
-  "src/features/projects/TimelinePage.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/features/projects/projects-data.ts": {
     "max-lines-per-function": {
       "count": 1

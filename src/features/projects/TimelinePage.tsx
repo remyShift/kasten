@@ -26,11 +26,8 @@ export async function TimelinePage({ segment, peek }: { segment: string; peek: s
   const index = getIndex();
   const board = await boardView(index.db, index.settings, projectFromSegment(segment));
   if (!board) notFound();
-  const { timeline } = index.settings.projects;
-  const view = timelineView(board.tasks, timeline, new Date());
   const opened = peek ? await peekView(index, board, peek) : null;
   const here = projectTimelineHref(board.name);
-  const peekHref = (path: string) => `${here}?peek=${encodeURIComponent(path)}`;
   return (
     <main className="mx-auto max-w-page px-gutter pt-5 pb-16">
       <ProjectHeader
@@ -40,18 +37,12 @@ export async function TimelinePage({ segment, peek }: { segment: string; peek: s
         opened={opened?.kind === 'note' ? opened.note.path : null}
       />
       <div className="mt-5 grid grid-cols-1 items-start gap-5 has-[aside]:grid-cols-[minmax(0,1fr)_minmax(380px,520px)]">
-        <div className="min-w-0">
-          {view.rows.length === 0 && (
-            <p className="text-15 text-muted">{messages.projects.noDates(timeline.start, timeline.end)}</p>
-          )}
-          <TimelineChart
-            label={messages.projects.timelineLabel(board.name)}
-            view={chartView(view, messages)}
-            bars={barsOf(view, board, { messages, peekHref })}
-            unscheduled={view.unscheduled.map((task): UndatedTask => ({ ...task, href: peekHref(task.path) }))}
-            opened={opened?.kind === 'task' ? opened.card.path : null}
-          />
-        </div>
+        <Timeline
+          messages={messages}
+          board={board}
+          dates={index.settings.projects.timeline}
+          place={{ here, opened: opened?.kind === 'task' ? opened.card.path : null }}
+        />
         {opened && (
           <PeekSlot
             messages={messages}
@@ -63,6 +54,36 @@ export async function TimelinePage({ segment, peek }: { segment: string; peek: s
         )}
       </div>
     </main>
+  );
+}
+
+/** The project's tasks along the days; `place.here` is the timeline's page, `place.opened` the task in its panel. */
+function Timeline({
+  messages,
+  board,
+  dates,
+  place,
+}: {
+  messages: Messages;
+  board: BoardView;
+  dates: { start: string; end: string };
+  place: { here: string; opened: string | null };
+}) {
+  const view = timelineView(board.tasks, dates, new Date());
+  const peekHref = (path: string) => `${place.here}?peek=${encodeURIComponent(path)}`;
+  return (
+    <div className="min-w-0">
+      {view.rows.length === 0 && (
+        <p className="text-15 text-muted">{messages.projects.noDates(dates.start, dates.end)}</p>
+      )}
+      <TimelineChart
+        label={messages.projects.timelineLabel(board.name)}
+        view={chartView(view, messages)}
+        bars={barsOf(view, board, { messages, peekHref })}
+        unscheduled={view.unscheduled.map((task): UndatedTask => ({ ...task, href: peekHref(task.path) }))}
+        opened={place.opened}
+      />
+    </div>
   );
 }
 
