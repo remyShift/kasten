@@ -37,7 +37,10 @@ const thirtyDays: ChartView = {
   axis,
 };
 
-function chart(bars: ChartBar[], extra: { opened?: string; unscheduled?: number; view?: ChartView } = {}) {
+function chart(
+  bars: ChartBar[],
+  extra: { opened?: string; unscheduled?: number; farOff?: number; view?: ChartView } = {},
+) {
   return (
     <TimelineChart
       label="Frise du projet Site"
@@ -49,12 +52,21 @@ function chart(bars: ChartBar[], extra: { opened?: string; unscheduled?: number;
         status: 'To do',
         href: `/projects/Site/timeline?peek=U${index}`,
       }))}
+      farOff={Array.from({ length: extra.farOff ?? 0 }, (_, index) => ({
+        path: `Projects/Site/F${index}.md`,
+        title: `Far ${index}`,
+        status: 'To do',
+        href: `/projects/Site/timeline?peek=F${index}`,
+      }))}
       opened={extra.opened ?? null}
     />
   );
 }
 
-function show(bars: ChartBar[], extra: { opened?: string; unscheduled?: number; view?: ChartView } = {}) {
+function show(
+  bars: ChartBar[],
+  extra: { opened?: string; unscheduled?: number; farOff?: number; view?: ChartView } = {},
+) {
   render(chart(bars, extra));
   return screen.getByRole('region', { name: 'Frise du projet Site' });
 }
@@ -145,5 +157,15 @@ describe('TimelineChart', () => {
     expect(within(chart).queryByRole('group', { name: fr.projects.scaleLabel })).toBeNull();
     expect(within(chart).queryByRole('button', { name: fr.projects.todayButton })).toBeNull();
     expect(within(chart).getByText(fr.projects.unscheduledCount(2))).toBeTruthy();
+  });
+
+  it('lists the tasks dated beyond its reach behind a button of their own, each a link to its panel', async () => {
+    const user = userEvent.setup();
+    const chart = show([bar('Design', [2, 12])], { farOff: 1 });
+    await user.click(within(chart).getByText(fr.projects.farOffCount(1)));
+    expect(within(chart).getByRole('link', { name: /Far 0/ }).getAttribute('href')).toBe(
+      '/projects/Site/timeline?peek=F0',
+    );
+    expect(within(chart).queryByText(fr.projects.unscheduledCount(0))).toBeNull();
   });
 });

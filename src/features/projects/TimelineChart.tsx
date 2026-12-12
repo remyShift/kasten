@@ -30,7 +30,8 @@ export interface ChartView {
   axis: { day: number; weekend: boolean }[];
 }
 
-export interface UndatedTask {
+/** A task listed apart from the bars: undated, or dated beyond the timeline's reach. */
+export interface ListedTask {
   path: string;
   title: string;
   status: string;
@@ -49,24 +50,23 @@ const TODAY_POSITION = 0.3;
 const MIDDLE_OF_DAY = 0.5;
 const px = (pixels: number) => `${pixels}px`;
 
-/**
- * A project's tasks along the days, as Notion's timeline shows them: a bar per task carrying its
- * title, status and sub-tasks, a day axis with the weekends shaded and today marked, two scales, and
- * the undated tasks behind a button. A bar opens its task in the page's panel.
- */
-export function TimelineChart({
-  label,
-  view,
-  bars,
-  unscheduled,
-  opened,
-}: {
+interface TimelineChartProps {
   label: string;
   view: ChartView;
   bars: ChartBar[];
-  unscheduled: UndatedTask[];
+  unscheduled: ListedTask[];
+  farOff: ListedTask[];
   opened: string | null;
-}) {
+}
+
+/**
+ * A project's tasks along the days, as Notion's timeline shows them: a bar per task carrying its
+ * title, status and sub-tasks, a day axis with the weekends shaded and today marked, two scales, and
+ * the undated tasks, and those dated beyond its reach, behind buttons. A bar opens its task in the
+ * page's panel.
+ */
+export function TimelineChart({ label, view, bars, unscheduled, farOff, opened }: TimelineChartProps) {
+  const copy = useMessages().projects;
   const [scale, setScale] = useState<Scale>('week');
   const scroller = useRef<HTMLDivElement>(null);
   const width = DAY_WIDTH[scale];
@@ -74,7 +74,8 @@ export function TimelineChart({
   return (
     <section aria-label={label} className="paper mt-5">
       <div className="flex min-h-13 flex-wrap items-center gap-3 border-b border-line px-3 py-2">
-        <UndatedMenu tasks={unscheduled} />
+        <TaskListMenu label={copy.unscheduledCount(unscheduled.length)} tasks={unscheduled} />
+        <TaskListMenu label={copy.farOffCount(farOff.length)} tasks={farOff} />
         {/* Without a dated task there is no day to scale or to go back to. */}
         {view.days > 0 && <ScaleControls scale={scale} onScale={setScale} onToday={showToday} />}
       </div>
@@ -146,13 +147,12 @@ function ScaleControls({
   );
 }
 
-/** The tasks without a date, behind a button, each opening in the panel; nothing when every task has one. */
-function UndatedMenu({ tasks }: { tasks: UndatedTask[] }) {
-  const copy = useMessages().projects;
+/** Tasks listed apart, behind a button, each opening in the panel; nothing when there are none. */
+function TaskListMenu({ label, tasks }: { label: string; tasks: ListedTask[] }) {
   if (tasks.length === 0) return null;
   return (
     <details className="relative">
-      <summary className="btn btn-sm cursor-pointer list-none">{copy.unscheduledCount(tasks.length)}</summary>
+      <summary className="btn btn-sm cursor-pointer list-none">{label}</summary>
       <div className="popover left-0 w-80">
         <ul className="dotted-rows *:last:border-b-0">
           {tasks.map((task) => (

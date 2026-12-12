@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
-import { formatDate, parseDate } from '@/shared/dates';
+import { formatDate, parseDate, timelineToday } from '@/shared/dates';
 import type { Messages } from '@/shared/i18n/fr';
 import { getMessages } from '@/shared/i18n/server';
 import { projectFromSegment, projectTimelineHref } from '@/shared/routes';
@@ -10,7 +10,7 @@ import { PeekSlot } from './PeekSlot';
 import { ProjectHeader } from './ProjectHeader';
 import { boardView, type BoardView } from './projects-data';
 import { timelineView, type TimelineView } from './timeline';
-import { TimelineChart, type ChartBar, type ChartView, type UndatedTask } from './TimelineChart';
+import { TimelineChart, type ChartBar, type ChartView, type ListedTask } from './TimelineChart';
 
 /** A `YYYY-MM-DD` day or a `YYYY-MM` month of the timeline, as a date to format. */
 const isoDate = (iso: string) =>
@@ -69,18 +69,18 @@ function Timeline({
   dates: { start: string; end: string };
   place: { here: string; opened: string | null };
 }) {
-  const view = timelineView(board.tasks, dates, new Date());
+  const view = timelineView(board.tasks, dates, timelineToday());
   const peekHref = (path: string) => `${place.here}?peek=${encodeURIComponent(path)}`;
   return (
     <div className="min-w-0">
-      {view.rows.length === 0 && (
-        <p className="text-15 text-muted">{messages.projects.noDates(dates.start, dates.end)}</p>
-      )}
+      {/* No day at all: no task has a date. Tasks dated only beyond the timeline's reach still give it days. */}
+      {view.days === 0 && <p className="text-15 text-muted">{messages.projects.noDates(dates.start, dates.end)}</p>}
       <TimelineChart
         label={messages.projects.timelineLabel(board.name)}
         view={chartView(view, messages)}
         bars={barsOf(view, board, { messages, peekHref })}
-        unscheduled={view.unscheduled.map((task): UndatedTask => ({ ...task, href: peekHref(task.path) }))}
+        unscheduled={view.unscheduled.map((task): ListedTask => ({ ...task, href: peekHref(task.path) }))}
+        farOff={view.farOff.map((task): ListedTask => ({ ...task, href: peekHref(task.path) }))}
         opened={place.opened}
       />
     </div>

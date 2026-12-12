@@ -10,10 +10,10 @@ export interface TimelineTask {
 }
 
 export interface TimelineRow extends TimelineTask {
-  /** First and last day of the bar, `YYYY-MM-DD`. */
+  /** First and last day of the task, `YYYY-MM-DD`, as its dates say. */
   from: string;
   to: string;
-  /** Days from the start of the timeline to the bar, and the bar's length in days. */
+  /** Days from the start of the timeline to the bar, and the bar's length in days, cut to the year around today. */
   offset: number;
   length: number;
 }
@@ -26,6 +26,8 @@ export interface TimelineView {
   rows: TimelineRow[];
   /** Tasks without a date the timeline can read. */
   unscheduled: TimelineTask[];
+  /** Tasks dated only more than a year from today, a typo in a year often: listed apart, not drawn. */
+  farOff: TimelineTask[];
   /** Today's offset, or null when today is outside the timeline. */
   today: number | null;
   /** Each month the timeline crosses (`YYYY-MM`), where it starts and how many of its days show. */
@@ -53,39 +55,62 @@ const isoDay = (day: number) => new Date(day * DAY).toISOString().slice(0, ISO_D
 
 /** Days of margin before the first day and after the last one, tasks and today included. */
 const MARGIN_DAYS = 7;
+/**
+ * Days the timeline reaches on either side of today. It draws one element per day, so a date a
+ * typo puts decades away would make it thousands of days wide; a task past this is listed apart.
+ */
+const REACH_DAYS = 365;
 const SUNDAY = 0;
 const SATURDAY = 6;
 
 /**
  * The tasks of a board placed by their dates, read-only: a task with one date is a one-day bar. The
- * timeline runs from a week before the first task, or today, to a week after the last one, or today.
+ * timeline runs from a week before the first task, or today, to a week after the last one, or today,
+ * and reaches a year at most on either side of today.
  */
 export function timelineView(tasks: TimelineTask[], dates: { start: string; end: string }, today: Date): TimelineView {
   const { placed, unscheduled } = placeTasks(tasks, dates);
   if (placed.length === 0)
-    return { start: '', end: '', days: 0, rows: [], unscheduled, today: null, months: [], axis: [] };
+    return { start: '', end: '', days: 0, rows: [], unscheduled, farOff: [], today: null, months: [], axis: [] };
 
-  const ordered = placed.toSorted(
-    (left, right) => left.from - right.from || left.to - right.to || left.task.title.localeCompare(right.task.title),
-  );
   const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / DAY;
-  const first = Math.min(todayDay, ...ordered.map((bar) => bar.from)) - MARGIN_DAYS;
-  const last = Math.max(todayDay, ...ordered.map((bar) => bar.to)) + MARGIN_DAYS;
+  const { shown, farOff } = withinReach(placed, todayDay);
+  const first = Math.min(todayDay, ...shown.map((bar) => bar.start)) - MARGIN_DAYS;
+  const last = Math.max(todayDay, ...shown.map((bar) => bar.end)) + MARGIN_DAYS;
   return {
     start: isoDay(first),
     end: isoDay(last),
     days: last - first + 1,
-    rows: ordered.map(({ task, from, to }) => ({
+    rows: shown.map(({ task, from, to, start, end }) => ({
       ...task,
       from: isoDay(from),
       to: isoDay(to),
-      offset: from - first,
-      length: to - from + 1,
+      offset: start - first,
+      length: end - start + 1,
     })),
     unscheduled,
+    farOff,
     today: todayDay - first,
     months: monthsBetween(first, last),
     axis: axisBetween(first, last),
+  };
+}
+
+/**
+ * The tasks a year or less from today, in order, each bar cut to that year (`start`, `end`), and
+ * the tasks entirely beyond it.
+ */
+function withinReach(placed: { task: TimelineTask; from: number; to: number }[], todayDay: number) {
+  const [reachFrom, reachTo] = [todayDay - REACH_DAYS, todayDay + REACH_DAYS];
+  const ordered = placed.toSorted(
+    (left, right) => left.from - right.from || left.to - right.to || left.task.title.localeCompare(right.task.title),
+  );
+  const inReach = (bar: (typeof placed)[number]) => bar.to >= reachFrom && bar.from <= reachTo;
+  return {
+    shown: ordered
+      .filter(inReach)
+      .map((bar) => ({ ...bar, start: Math.max(bar.from, reachFrom), end: Math.min(bar.to, reachTo) })),
+    farOff: ordered.filter((bar) => !inReach(bar)).map((bar) => bar.task),
   };
 }
 

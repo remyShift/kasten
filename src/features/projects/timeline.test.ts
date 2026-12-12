@@ -97,11 +97,38 @@ describe('the timeline', () => {
     expect(view.axis).toHaveLength(view.days);
   });
 
+  it('keeps a year on either side of today: a task beyond it is listed apart, a task across it is cut at its edge', () => {
+    const view = timelineView(
+      [
+        task('Typo', { start: '2062-12-01' }),
+        task('Long', { start: '2024-01-01', due: '2026-12-20' }),
+        task('Near', { start: '2026-12-10' }),
+      ],
+      dates,
+      today,
+    );
+    expect(view.farOff.map((far) => far.title)).toEqual(['Typo']);
+    expect([view.start, view.end, view.days]).toEqual(['2025-12-05', '2026-12-27', 388]);
+    expect(view.rows.map((row) => [row.title, row.from, row.to, row.offset, row.length])).toEqual([
+      ['Long', '2024-01-01', '2026-12-20', 7, 374],
+      ['Near', '2026-12-10', '2026-12-10', 370, 1],
+    ]);
+  });
+
+  it('still runs around today when every dated task is beyond its reach, so the project is not taken for one without dates', () => {
+    const view = timelineView([task('Typo', { start: '2062-12-01' })], dates, today);
+    expect(view.rows).toEqual([]);
+    expect(view.farOff.map((far) => far.title)).toEqual(['Typo']);
+    expect(view.days).toBeGreaterThan(0);
+    expect(view.today).toBe(7);
+  });
+
   it('is empty when no task has a date', () => {
     const view = timelineView([task('None', {})], dates, today);
     expect(view.rows).toEqual([]);
     expect(view.days).toBe(0);
     expect(view.axis).toEqual([]);
+    expect(view.farOff).toEqual([]);
     expect(view.unscheduled).toHaveLength(1);
   });
 });
