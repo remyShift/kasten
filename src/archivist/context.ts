@@ -1,6 +1,6 @@
-import matter from 'gray-matter';
 import { readFile } from 'node:fs/promises';
 import { resolveVaultPath } from '@/shared/vault-path';
+import { splitNote } from '@/vault-index/frontmatter';
 import type { SemanticSearch } from './semantic-search';
 
 export const SYSTEM_PROMPT =
@@ -62,7 +62,7 @@ export async function buildContext(question: string, sources: ContextSources): P
     if (budget < MIN_EXCERPT_CHARS) break;
     const absolute = resolveVaultPath(sources.vaultDir, path);
     if (!absolute) continue;
-    const body = matter(await readFile(absolute, 'utf8')).content.trim();
+    const body = splitNote(await readFile(absolute, 'utf8')).body.trim();
     const excerpt = cut(body, Math.min(MAX_CHARS_PER_NOTE, budget));
     budget -= Math.min(body.length, MAX_CHARS_PER_NOTE, budget);
     notes.push({ path, title: titleOf(path), excerpt });

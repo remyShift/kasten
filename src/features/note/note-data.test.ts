@@ -1,4 +1,6 @@
 import Database from 'better-sqlite3';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadSettings, type VaultSettings } from '@/settings/settings';
@@ -39,6 +41,12 @@ describe('noteView', () => {
   it('reads tags written as one string, split on commas and spaces', async () => {
     const vault = await indexVault({ 'Tagged.md': '---\ntags: a, b c\n---\nBody' });
     expect((await noteView(vault.db, vault.settings.vaultDir, 'Tagged.md'))?.tags).toEqual(['a', 'b', 'c']);
+  });
+
+  it('reads a note whose frontmatter stopped being valid YAML since it was indexed, with its body and no tags', async () => {
+    const vault = await indexVault({ 'Offer.md': '---\ntags: [job]\n---\nApply before Friday.' });
+    writeFileSync(join(vault.vaultDir, 'Offer.md'), '---\ntags: [job]\ntitle: Offer: frontend\n---\nApply before Friday.');
+    expect(await noteView(vault.db, vault.vaultDir, 'Offer.md')).toMatchObject({ title: 'Offer', tags: [], body: 'Apply before Friday.' });
   });
 
   it('returns null for a note that is not in the index', async () => {

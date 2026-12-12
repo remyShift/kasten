@@ -38,3 +38,14 @@ describe('indexing a note', () => {
     expect((await view('A/Other.md')).backlinks.map((n) => n.path)).toEqual(['A/B/Note.md']);
   });
 });
+
+describe('indexing a note whose frontmatter is not valid YAML', () => {
+  it('indexes its body without the frontmatter and with no properties, and the other notes beside it', async () => {
+    const broken = await indexVault({ 'Jobs/Offer.md': '---\ntitle: Offer: frontend\n---\nApply before Friday.', 'Jobs/Other.md': 'Nothing yet.' });
+    expect(broken.count).toBe(2);
+    expect(searchText(broken.db, 'friday', 5).map((found) => found.title)).toEqual(['Offer']);
+    expect(searchText(broken.db, 'frontend', 5)).toEqual([]);
+    expect(broken.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Jobs/Offer.md')).toBe('{}');
+    expect(await noteView(broken.db, broken.vaultDir, 'Jobs/Offer.md')).toMatchObject({ words: 3, tags: [], body: 'Apply before Friday.' });
+  });
+});

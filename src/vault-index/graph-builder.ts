@@ -1,9 +1,8 @@
-import matter from 'gray-matter';
 import { drawerOf, type Drawer } from './drawers';
 import { createLinkResolver } from './link-resolver';
 import { countWords, folderOf, titleOf } from './note-meta';
 import { extractWikilinks } from './wikilinks';
-import { readProperties, type Properties } from './frontmatter';
+import { propertiesOf, splitNote, type Properties } from './frontmatter';
 
 export interface SourceFile {
   relativePath: string;
@@ -38,20 +37,21 @@ export function buildGraph(files: SourceFile[], drawers: Drawer[]): Graph {
   const notes: NoteRecord[] = [];
   const links = new Map<string, LinkRecord[]>();
   for (const file of files) {
-    const { content } = matter(file.raw);
+    const { frontmatter, body } = splitNote(file.raw);
     notes.push({
       path: file.relativePath,
       title: titleOf(file.relativePath),
       folder: folderOf(file.relativePath),
       drawer: drawerOf(file.relativePath, drawers),
-      words: countWords(content),
+      words: countWords(body),
       mtimeMs: file.mtimeMs,
-      body: content,
-      properties: readProperties(file.raw),
+      body,
+      // A frontmatter that cannot be read gives no properties.
+      properties: propertiesOf(frontmatter ?? {}),
     });
     links.set(
       file.relativePath,
-      extractWikilinks(content).map((l) => ({ target: l.target, targetPath: resolve(l.target, file.relativePath), embed: l.embed })),
+      extractWikilinks(body).map((l) => ({ target: l.target, targetPath: resolve(l.target, file.relativePath), embed: l.embed })),
     );
   }
   return { notes, links };
