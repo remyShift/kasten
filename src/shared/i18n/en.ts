@@ -355,6 +355,8 @@ export const en: Messages = {
     },
     deleteHasSubtasks: 'This task still has sub-tasks: delete them or give them another parent first.',
     deleteConflict: 'This task changed in Obsidian meanwhile. Nothing was deleted: have a look, then try again.',
+    deleteTrashChanged:
+      "Obsidian's trash setting changed meanwhile. Nothing was deleted: the panel reloads, try again to see where the task goes.",
     deleteFailed: "The deletion didn't go through. The task is still there.",
     close: 'Close',
     editColumns: 'Columns',

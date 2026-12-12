@@ -48,7 +48,7 @@ describe('DeleteTask', () => {
     expect(confirm).toHaveBeenCalledWith(fr.projects.deleteConfirm.local('Draft'));
     const [url, init] = fetchMock.mock.calls[0];
     expect([url, init?.method]).toEqual(['/api/tasks', 'DELETE']);
-    expect(JSON.parse(String(init?.body))).toEqual({ path: 'Projects/Site/Draft.md', version: 'v1' });
+    expect(JSON.parse(String(init?.body))).toEqual({ path: 'Projects/Site/Draft.md', version: 'v1', trash: 'local' });
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/projects/Site', { scroll: false }));
   });
 
@@ -60,7 +60,7 @@ describe('DeleteTask', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('says why a deletion was refused: sub-tasks left, a change made meanwhile, the task gone', async () => {
+  it('says why a deletion was refused: sub-tasks left, a change made meanwhile, another trash setting, the task gone', async () => {
     confirm.mockReturnValue(true);
     const { user, button } = show();
     fetchMock.mockResolvedValueOnce(answer(409, { code: 'has-subtasks' }));
@@ -70,6 +70,9 @@ describe('DeleteTask', () => {
     await user.click(button);
     await vi.waitFor(() => expect(screen.getByRole('alert').textContent).toBe(fr.projects.deleteConflict));
     expect(refresh).toHaveBeenCalled();
+    fetchMock.mockResolvedValueOnce(answer(409, { code: 'trash-changed' }));
+    await user.click(button);
+    await vi.waitFor(() => expect(screen.getByRole('alert').textContent).toBe(fr.projects.deleteTrashChanged));
     fetchMock.mockResolvedValueOnce(answer(404));
     await user.click(button);
     await vi.waitFor(() => expect(screen.getByRole('alert').textContent).toBe(fr.projects.taskGone));

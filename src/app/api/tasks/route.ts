@@ -118,27 +118,35 @@ export async function POST(request: Request) {
   }
 }
 
-/** The code of a refused deletion of a task that still has sub-tasks, for the panel to say so. */
+/** The codes of a refused deletion the panel tells apart: sub-tasks left, another trash than the one confirmed. */
 const HAS_SUBTASKS = 'has-subtasks';
+const TRASH_CHANGED = 'trash-changed';
+/** The note's version as the panel read it, and the trash its confirmation named (ADR 0019). */
 const deletionSchema = z.object({
   path: z.string().min(1).max(MAX_PATH_LENGTH),
   version: z.string().regex(/^[0-9a-f]{64}$/),
+  trash: z.enum(['system', 'local', 'none']),
 });
 
 /**
  * Deletes a task of a project's board where Obsidian would put it, only if it is still the note the
- * panel read and has no sub-task left (ADR 0019).
+ * panel read, has no sub-task left, and Obsidian still sends a deleted note where the user was told
+ * it would go (ADR 0019).
  */
 export async function DELETE(request: Request) {
   const parsed = deletionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid task deletion' }, { status: 400 });
-  const { path, version } = parsed.data;
+  const { path, version, trash } = parsed.data;
   const task = boardTask(path);
   if (!task) return Response.json({ error: 'not a task of a project' }, { status: 400 });
   if (task.subtasks.length > 0) return Response.json({ error: 'has sub-tasks', code: HAS_SUBTASKS }, { status: 409 });
   const { settings } = getIndex();
+  const trashOption = await readTrashOption(settings.vaultDir);
+  // A deletion confirmed as recoverable must never become one for good, nor the reverse.
+  if (trashOption !== trash)
+    return Response.json({ error: 'trash setting changed', code: TRASH_CHANGED }, { status: 409 });
   try {
-    await deleteNote(settings.vaultDir, { path, version }, await readTrashOption(settings.vaultDir));
+    await deleteNote(settings.vaultDir, { path, version }, trashOption);
     await refreshAfterWrite();
     return Response.json({ deleted: path });
   } catch (error) {

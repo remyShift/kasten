@@ -354,6 +354,8 @@ export const fr = {
     deleteHasSubtasks: "Cette tâche a encore des sous-tâches : supprime-les ou rattache-les ailleurs d'abord.",
     deleteConflict:
       "Cette tâche a changé dans Obsidian entre-temps. Rien n'a été supprimé : relis-la, puis recommence.",
+    deleteTrashChanged:
+      "Le réglage de corbeille d'Obsidian a changé entre-temps. Rien n'a été supprimé : le panneau est rechargé, recommence pour voir où part la tâche.",
     deleteFailed: "La suppression n'a pas marché. La tâche est toujours là.",
     close: 'Fermer',
     editColumns: 'Colonnes',

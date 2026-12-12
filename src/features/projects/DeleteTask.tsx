@@ -7,8 +7,9 @@ import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { TaskDeletion } from './peek-data';
 import { HTTP_CONFLICT, HTTP_NOT_FOUND, refusal, sendJson } from './responses';
 
-/** The code the server gives a deletion refused because the task still has sub-tasks. */
+/** The codes the server gives a deletion refused because the task still has sub-tasks, or because Obsidian's trash setting changed since the panel read it. */
 const HAS_SUBTASKS = 'has-subtasks';
+const TRASH_CHANGED = 'trash-changed';
 
 /**
  * Deletes the task where Obsidian would put a deleted note (ADR 0019), after asking, from the version
@@ -32,7 +33,8 @@ export function DeleteTask({
   async function remove() {
     if (state.deleting || !window.confirm(copy.deleteConfirm[deletion.trash](title))) return;
     setState({ deleting: true, refused: null });
-    const response = await sendJson('/api/tasks', 'DELETE', { path, version: deletion.version });
+    // The trash named in the confirmation goes along: the server refuses if Obsidian now sends notes elsewhere.
+    const response = await sendJson('/api/tasks', 'DELETE', { path, version: deletion.version, trash: deletion.trash });
     if (response?.ok) return router.push(closeHref, { scroll: false });
     setState({ deleting: false, refused: await whyNotDeleted(response, copy) });
     if (response?.status === HTTP_CONFLICT || response?.status === HTTP_NOT_FOUND) router.refresh();
@@ -60,6 +62,7 @@ export function DeleteTask({
 async function whyNotDeleted(response: Response | null, copy: Messages['projects']): Promise<string> {
   const { code } = ((await response?.json().catch(() => null)) ?? {}) as { code?: string };
   if (code === HAS_SUBTASKS) return copy.deleteHasSubtasks;
+  if (code === TRASH_CHANGED) return copy.deleteTrashChanged;
   return refusal(
     response?.status,
     { [HTTP_CONFLICT]: copy.deleteConflict, [HTTP_NOT_FOUND]: copy.taskGone },
