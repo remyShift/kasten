@@ -113,11 +113,16 @@ function folderAndAncestors(folder: string): string[] {
   return parts.map((_, depth) => parts.slice(0, depth + 1).join('/'));
 }
 
+/**
+ * The notes in a folder and below it, the folder matched as written: SQLite's LIKE ignores case, so
+ * its candidates are checked again, as shelves and the write guard match folders.
+ */
 function notesUnder(db: Database.Database, folder: string): NoteRow[] {
   const escaped = folder.replace(/[\\%_]/g, '\\$&');
-  return db
+  const candidates = db
     .prepare("SELECT path, title, folder, properties FROM notes WHERE folder = ? OR folder LIKE ? ESCAPE '\\' ORDER BY title COLLATE NOCASE, path")
     .all(folder, `${escaped}/%`) as NoteRow[];
+  return candidates.filter((row) => row.folder === folder || row.folder.startsWith(`${folder}/`));
 }
 
 function summaries(db: Database.Database, root: string): { summary: ProjectSummary; rows: NoteRow[] }[] {
@@ -160,8 +165,7 @@ export function projectBoard(db: Database.Database, settings: VaultSettings, fol
  * projects folder. Its project note is `<folder>/<name>.md`; null when the folder holds no note.
  */
 export function folderBoard(db: Database.Database, settings: VaultSettings, folder: string): ProjectBoard | null {
-  // SQLite's LIKE ignores case: keep the folder as the config writes it, as shelves do and as the write guard does.
-  const rows = notesUnder(db, folder).filter((row) => row.folder === folder || row.folder.startsWith(`${folder}/`));
+  const rows = notesUnder(db, folder);
   if (rows.length === 0) return null;
   const name = folder.split('/').pop() ?? folder;
   const notePath = `${folder}/${name}.md`;
