@@ -15,9 +15,6 @@
     }
   },
   "e2e/vault-writes.spec.ts": {
-    "id-denylist": {
-      "count": 10
-    },
     "id-length": {
       "count": 7
     }
@@ -85,9 +82,6 @@
     "@typescript-eslint/no-magic-numbers": {
       "count": 4
     },
-    "id-denylist": {
-      "count": 3
-    },
     "id-length": {
       "count": 1
     },
@@ -96,6 +90,9 @@
     },
     "max-lines-per-function": {
       "count": 3
+    },
+    "no-restricted-syntax": {
+      "count": 1
     },
     "sonarjs/cognitive-complexity": {
       "count": 1
@@ -175,8 +172,8 @@
     }
   },
   "src/authoring/writer-failure.test.ts": {
-    "id-denylist": {
-      "count": 2
+    "no-restricted-syntax": {
+      "count": 1
     }
   },
   "src/authoring/writer-update.test.ts": {
@@ -196,9 +193,6 @@
     "@typescript-eslint/no-magic-numbers": {
       "count": 7
     },
-    "id-denylist": {
-      "count": 2
-    },
     "id-length": {
       "count": 8
     },
@@ -207,6 +201,9 @@
     },
     "max-params": {
       "count": 1
+    },
+    "no-restricted-syntax": {
+      "count": 2
     }
   },
   "src/features/archivist/Archivist.tsx": {
@@ -335,13 +332,13 @@
     }
   },
   "src/features/desk/DeskPage.tsx": {
-    "id-denylist": {
-      "count": 17
-    },
     "id-length": {
       "count": 6
     },
     "max-lines-per-function": {
+      "count": 1
+    },
+    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -392,11 +389,11 @@
     }
   },
   "src/features/desk/desk-data.test.ts": {
-    "id-denylist": {
-      "count": 16
-    },
     "id-length": {
       "count": 3
+    },
+    "no-restricted-syntax": {
+      "count": 6
     }
   },
   "src/features/desk/desk-data.ts": {
@@ -498,11 +495,6 @@
       "count": 2
     }
   },
-  "src/features/note/note-data.ts": {
-    "id-denylist": {
-      "count": 3
-    }
-  },
   "src/features/note/wikilink-markdown.ts": {
     "id-length": {
       "count": 1
@@ -515,9 +507,6 @@
     "@typescript-eslint/no-magic-numbers": {
       "count": 15
     },
-    "id-denylist": {
-      "count": 29
-    },
     "id-length": {
       "count": 26
     },
@@ -528,7 +517,7 @@
       "count": 1
     },
     "no-restricted-syntax": {
-      "count": 2
+      "count": 3
     }
   },
   "src/features/registers/activity-calendar.test.ts": {
@@ -560,11 +549,11 @@
     }
   },
   "src/features/registers/registers-data.test.ts": {
-    "id-denylist": {
-      "count": 13
-    },
     "id-length": {
       "count": 3
+    },
+    "no-restricted-syntax": {
+      "count": 4
     }
   },
   "src/features/registers/registers-data.ts": {
@@ -821,9 +810,6 @@
     }
   },
   "src/vault-index/vault-files.ts": {
-    "id-denylist": {
-      "count": 2
-    },
     "max-depth": {
       "count": 2
     },

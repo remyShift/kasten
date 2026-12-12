@@ -1,18 +1,23 @@
 // PostToolUse hook on Edit|Write|MultiEdit: lints the file Claude just changed, so a clean code
 // violation comes back to Claude right away instead of at `pnpm lint` or in CI (ADR 0011).
-// Exit code 2 feeds stderr back to Claude; any other outcome lets the edit through silently.
+// Exit code 2 feeds stderr back to Claude, for violations and for an ESLint that could not run;
+// a clean file lets the edit through silently.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { extname, isAbsolute, join, relative } from "node:path";
 
 const FEEDBACK_EXIT_CODE = 2;
 const LINTED_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".js", ".mjs"]);
+const BASELINE_NOTE =
+  "Once a file goes past its baseline count for a rule, ESLint lists every violation of that rule in it: " +
+  "fix the ones this edit introduced, the others are frozen in eslint-suppressions.json.";
 
 const projectDir = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 const editedFile = readEditedFile();
 
 if (editedFile && isLintedProjectFile(editedFile)) {
-  reportViolations(lint(relative(projectDir, editedFile)));
+  const feedback = lint(relative(projectDir, editedFile));
+  if (feedback) giveFeedback(feedback);
 }
 
 function readEditedFile() {
@@ -32,14 +37,19 @@ function lint(pathInProject) {
     execFileSync(eslint, ["--no-warn-ignored", pathInProject], { cwd: projectDir, encoding: "utf8", stdio: "pipe" });
     return "";
   } catch (failure) {
-    return `${failure.stdout ?? ""}${failure.stderr ?? ""}`.trim();
+    return describeFailure(failure);
   }
 }
 
-function reportViolations(report) {
-  if (!report) return;
-  process.stderr.write(
-    `ESLint rejects this change (clean code rules, see CLAUDE.md "Clean code"):\n${report}\n`,
-  );
+function describeFailure(failure) {
+  const output = `${failure.stdout ?? ""}${failure.stderr ?? ""}`.trim();
+  if (!output) {
+    return `ESLint did not run on this file (${failure.code ?? failure.message}): run pnpm install, then pnpm lint.`;
+  }
+  return `ESLint flags this change (clean code rules, CLAUDE.md "Clean code"). ${BASELINE_NOTE}\n${output}`;
+}
+
+function giveFeedback(feedback) {
+  process.stderr.write(`${feedback}\n`);
   process.exit(FEEDBACK_EXIT_CODE);
 }

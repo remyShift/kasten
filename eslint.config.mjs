@@ -15,8 +15,17 @@ const TEST_AND_TOOLING_FILES = [
   "**/*.config.*",
 ];
 
+// Inline callbacks are left out: a library dictates their signature (`onOpenChange(open: boolean)`).
+const NAMED_FUNCTION =
+  ":matches(FunctionDeclaration, MethodDefinition > FunctionExpression, Property[method=true] > FunctionExpression, " +
+  "VariableDeclarator > ArrowFunctionExpression, VariableDeclarator > FunctionExpression, PropertyDefinition > ArrowFunctionExpression)";
+// Declarations only: object keys and destructuring often follow a shape set outside the code (`{ data }`).
+const CATCH_ALL_NAME = "/^(data|info|manager|helper|util|utils|tmp|temp|obj)$/";
+
 const FLAG_ARGUMENT_MESSAGE =
   "Flag argument: the function does two things, split it into two functions with explicit names.";
+const CATCH_ALL_NAME_MESSAGE =
+  "Catch-all name: name what the value is in this context (data, info, manager, utils... say nothing).";
 const MUTATING_SORT_MESSAGE =
   "sort() and reverse() mutate the array in place: use toSorted() or toReversed().";
 
@@ -29,7 +38,6 @@ const cleanCodeRules = {
   "sonarjs/cognitive-complexity": ["error", 15],
 
   "id-length": ["error", { min: 2, exceptions: ["_"], properties: "never" }],
-  "id-denylist": ["error", "data", "info", "manager", "helper", "util", "utils", "tmp", "temp", "obj"],
 
   "@typescript-eslint/no-magic-numbers": [
     "error",
@@ -56,12 +64,20 @@ const cleanCodeRules = {
   "no-restricted-syntax": [
     "error",
     {
-      selector: ":function > Identifier.params[typeAnnotation.typeAnnotation.type='TSBooleanKeyword']",
+      selector: `${NAMED_FUNCTION} > Identifier.params[typeAnnotation.typeAnnotation.type='TSBooleanKeyword']`,
       message: FLAG_ARGUMENT_MESSAGE,
     },
     {
-      selector: ":function > AssignmentPattern.params[right.raw=/^(true|false)$/]",
+      selector: `${NAMED_FUNCTION} > AssignmentPattern.params[right.raw=/^(true|false)$/]`,
       message: FLAG_ARGUMENT_MESSAGE,
+    },
+    {
+      selector: `VariableDeclarator > Identifier.id[name=${CATCH_ALL_NAME}]`,
+      message: CATCH_ALL_NAME_MESSAGE,
+    },
+    {
+      selector: `:function > Identifier.params[name=${CATCH_ALL_NAME}]`,
+      message: CATCH_ALL_NAME_MESSAGE,
     },
     {
       selector: "CallExpression[callee.property.name=/^(sort|reverse)$/]",

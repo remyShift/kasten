@@ -7,15 +7,41 @@ import { basename } from "node:path";
 
 const BLOCKING_EXIT_CODE = 2;
 const PROTECTED_FILES = new Set(["eslint.config.mjs", "eslint-suppressions.json"]);
+const PROTECTED_NAME = /eslint\.config\.mjs|eslint-suppressions\.json/;
 const SUPPRESSING_FLAG = /--suppress-(all|rule)\b/;
+// A shell segment that names a protected file and does one of these writes to it.
+const SHELL_WRITES = [
+  />>?\s*["']?[^\s"';&|]*(eslint\.config\.mjs|eslint-suppressions\.json)/,
+  /\b(sed|perl)\s(.*\s)?-[a-zA-Z]*i/,
+  /\b(tee|cp|mv|rm|truncate)\s/,
+  /\b(writeFile|appendFile|unlink|rename)(Sync)?\(/,
+];
+const SHELL_SEPARATOR = /&&|\|\||[;|\n]/;
 
 const { tool_name: toolName, tool_input: toolInput = {} } = JSON.parse(readFileSync(0, "utf8"));
 
-if (toolName === "Bash" && SUPPRESSING_FLAG.test(toolInput.command ?? "")) {
-  block("Suppressing lint violations adds to the baseline, which is the owner's decision.");
+if (toolName === "Bash") guardCommand(toolInput.command ?? "");
+else guardEditedFile(basename(toolInput.file_path ?? ""));
+
+function guardCommand(command) {
+  if (SUPPRESSING_FLAG.test(command)) {
+    block("Suppressing lint violations adds to the baseline, which is the owner's decision.");
+  }
+  if (writesProtectedFile(command)) {
+    block("This command writes to the clean code rules or their baseline, which the owner changes.");
+  }
 }
-if (toolName !== "Bash" && PROTECTED_FILES.has(basename(toolInput.file_path ?? ""))) {
-  block(`${basename(toolInput.file_path)} holds the clean code rules and their baseline, which the owner changes.`);
+
+function writesProtectedFile(command) {
+  return command
+    .split(SHELL_SEPARATOR)
+    .some((segment) => PROTECTED_NAME.test(segment) && SHELL_WRITES.some((write) => write.test(segment)));
+}
+
+function guardEditedFile(fileName) {
+  if (PROTECTED_FILES.has(fileName)) {
+    block(`${fileName} holds the clean code rules or their baseline, which the owner changes.`);
+  }
 }
 
 function block(reason) {
