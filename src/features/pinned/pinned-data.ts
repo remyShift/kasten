@@ -1,5 +1,5 @@
 import type Database from 'better-sqlite3';
-import GithubSlugger from 'github-slugger';
+import GithubSlugger, { slug as slugOf } from 'github-slugger';
 import type { PinnedProject, VaultSettings } from '@/settings/settings';
 import type { PinnedView } from '@/settings/user-config';
 import { decodeSegments, noteHref } from '@/shared/routes';
@@ -11,32 +11,6 @@ import { followUpsDue, localDay, type DatedTask, type FollowUp } from './task-da
 export interface PinnedTab extends PinnedProject {
   slug: string;
   href: string;
-}
-
-/** The tabs the config pins, in its order; a tab's address is its label as a slug, unique among them. */
-export function pinnedTabs(settings: VaultSettings): PinnedTab[] {
-  const slugger = new GithubSlugger();
-  return settings.projects.pinned.map((pinned, index) => {
-    // Composed (NFC), as the router's address reads back (`decodeSegments`).
-    const slug = slugger.slug(pinned.label.normalize('NFC')) || slugger.slug(String(index + 1));
-    return { ...pinned, slug, href: `/pinned/${encodeURIComponent(slug)}` };
-  });
-}
-
-/** The tab at this address, which the router may give encoded or not. */
-export function findPinnedTab(settings: VaultSettings, param: string): PinnedTab | null {
-  const slug = decodeSegments([param]);
-  return pinnedTabs(settings).find((tab) => tab.slug === slug) ?? null;
-}
-
-/** The views a tab offers: the follow-ups only once it sets days for a status. */
-export function pinnedViews(tab: PinnedProject): PinnedView[] {
-  return Object.keys(tab.followUp).length > 0 ? ['arrivals', 'history', 'followUps'] : ['arrivals', 'history'];
-}
-
-/** The view an address asks for (`?view=`) when the tab offers it, else the one the tab opens on. */
-export function pickView(tab: PinnedProject, requested: string | string[] | undefined): PinnedView {
-  return pinnedViews(tab).find((view) => view === requested) ?? tab.view;
 }
 
 export interface PinnedTask extends DatedTask {
@@ -56,6 +30,34 @@ export interface PinnedData {
   /** Tasks per column, empty columns included. */
   counts: { status: string; count: number }[];
   followUps: FollowUp<PinnedTask>[];
+}
+
+/** The tab at this address, which the router may give encoded or not. */
+export function findPinnedTab(settings: VaultSettings, param: string): PinnedTab | null {
+  const slug = decodeSegments([param]);
+  return pinnedTabs(settings).find((tab) => tab.slug === slug) ?? null;
+}
+
+/** The tabs the config pins, in its order; a tab's address is its label as a slug, unique among them. */
+export function pinnedTabs(settings: VaultSettings): PinnedTab[] {
+  const slugger = new GithubSlugger();
+  return settings.projects.pinned.map((pinned, index) => {
+    // A label that makes no slug (only punctuation) takes its position. Composed (NFC), as the
+    // router's address reads back (`decodeSegments`): the slugger can leave a mark decomposed.
+    const base = slugOf(pinned.label.normalize('NFC')).normalize('NFC') || String(index + 1);
+    const slug = slugger.slug(base).normalize('NFC');
+    return { ...pinned, slug, href: `/pinned/${encodeURIComponent(slug)}` };
+  });
+}
+
+/** The view an address asks for (`?view=`) when the tab offers it, else the one the tab opens on. */
+export function pickView(tab: PinnedProject, requested: string | string[] | undefined): PinnedView {
+  return pinnedViews(tab).find((view) => view === requested) ?? tab.view;
+}
+
+/** The views a tab offers: the follow-ups only once it sets days for a status. */
+export function pinnedViews(tab: PinnedProject): PinnedView[] {
+  return Object.keys(tab.followUp).length > 0 ? ['arrivals', 'history', 'followUps'] : ['arrivals', 'history'];
 }
 
 /** A pinned tab's project as its page shows it, on the given day. */

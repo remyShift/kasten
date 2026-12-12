@@ -251,6 +251,12 @@ describe('archivist modes', () => {
   });
 });
 
+describe('project columns', () => {
+  it('refuses a column whose name is only spaces, which would leave a board without its columns', async () => {
+    await expect(loadSettings(setup({ config: { projects: { columns: ['To do', '  '] } } }))).rejects.toThrow(/columns/);
+  });
+});
+
 describe('pinned projects', () => {
   it('pins none unless configured', async () => {
     expect((await loadSettings(setup())).projects.pinned).toEqual([]);

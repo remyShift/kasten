@@ -1,3 +1,4 @@
+import type Database from 'better-sqlite3';
 import { z } from 'zod';
 import { PropertyConflictError, PropertyWriteError, UnexpectedChangeError, UnreadablePropertiesError, updateTask } from '@/authoring/properties';
 import type { VaultSettings } from '@/settings/settings';
@@ -23,18 +24,6 @@ const key = z.string().regex(/^[\p{L}_](?:[\p{L}\p{N} _.-]{0,98}[\p{L}\p{N}_.-])
 const changes = z.record(key, value).refine((changed) => Object.keys(changed).length <= MAX_CHANGED_PROPERTIES);
 const bodySchema = z.object({ path: z.string().min(1), set: changes, expect: changes });
 
-/** A note inside a project, the project note included; not a loose note of the projects folder. */
-function isInProject(path: string, projects: string): boolean {
-  const segments = vaultSegments(path);
-  if (!segments || !path.startsWith(`${projects}/`)) return false;
-  return path.slice(projects.length + 1).includes('/');
-}
-
-/** A note inside a folder the config pins as a project, wherever it is in the vault (ADR 0012). */
-function isInPinnedFolder(path: string, settings: VaultSettings): boolean {
-  return vaultSegments(path) !== null && settings.projects.pinned.some((pinned) => path.startsWith(`${pinned.folder}/`));
-}
-
 /** Sets a task's properties, only if those the user saw are unchanged (ADR 0010). */
 export async function PATCH(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
@@ -44,6 +33,7 @@ export async function PATCH(request: Request) {
   const projects = findProjectsFolder(db, settings);
   const inProject = projects !== null && isInProject(path, projects);
   if (!inProject && !isInPinnedFolder(path, settings)) return Response.json({ error: 'not a note of a project' }, { status: 400 });
+  if (!isIndexed(db, path)) return Response.json({ error: 'not a note of the vault index' }, { status: 404 });
   try {
     const saved = await updateTask(settings.vaultDir, path, { set, expect });
     await refreshAfterWrite();
@@ -56,4 +46,24 @@ export async function PATCH(request: Request) {
     if (status === null) throw error;
     return Response.json({ error: (error as Error).message }, { status });
   }
+}
+
+/** A note inside a project, the project note included; not a loose note of the projects folder. */
+function isInProject(path: string, projects: string): boolean {
+  const segments = vaultSegments(path);
+  if (!segments || !path.startsWith(`${projects}/`)) return false;
+  return path.slice(projects.length + 1).includes('/');
+}
+
+/** A note inside a folder the config pins as a project, wherever it is in the vault (ADR 0012). */
+function isInPinnedFolder(path: string, settings: VaultSettings): boolean {
+  return vaultSegments(path) !== null && settings.projects.pinned.some((pinned) => path.startsWith(`${pinned.folder}/`));
+}
+
+/**
+ * A note the index holds. The guards above read the path as text, while the writer follows
+ * symlinks; the index never holds one, so a symlink in a project cannot lead the write elsewhere.
+ */
+function isIndexed(db: Database.Database, path: string): boolean {
+  return db.prepare('SELECT 1 FROM notes WHERE path = ?').get(path) !== undefined;
 }

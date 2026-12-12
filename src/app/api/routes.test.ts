@@ -378,6 +378,31 @@ describe('PATCH /api/tasks', () => {
     expect(readFileSync(join(state.settings.vaultDir, 'Routines', 'Loose.md'), 'utf8')).toBe('---\nstatus: Found\n---\n');
   });
 
+  it('refuses a symlink inside a pinned or project folder, which the index never holds, whatever it points at', async () => {
+    const vault = state.settings.vaultDir;
+    mkdirSync(join(vault, 'Routines', 'Offers'), { recursive: true });
+    mkdirSync(join(vault, 'Private'));
+    const diary = '---\nstatus: Found\n---\nMine.';
+    writeFileSync(join(vault, 'Private', 'Diary.md'), diary);
+    symlinkSync(join(vault, 'Private', 'Diary.md'), join(vault, 'Routines', 'Offers', 'Linked.md'));
+    symlinkSync(join(vault, 'Private'), join(vault, 'Routines', 'Offers', 'Dir'));
+    symlinkSync(join(vault, 'Private', 'Diary.md'), join(vault, 'Projects', 'Site', 'Linked.md'));
+    await useVault({ ...state.settings, projects: { ...state.settings.projects, pinned: [{ label: 'Offers', folder: 'Routines/Offers', view: 'arrivals', followUp: {} }] } });
+    const move = { set: { status: 'Applied' }, expect: { status: 'Found' } };
+    for (const path of ['Routines/Offers/Linked.md', 'Routines/Offers/Dir/Diary.md', 'Projects/Site/Linked.md']) {
+      expect((await patch({ path, ...move })).status, path).toBe(404);
+    }
+    expect(readFileSync(join(vault, 'Private', 'Diary.md'), 'utf8')).toBe(diary);
+  });
+
+  it('changes a task of a pinned folder in a vault that has no projects folder at all', async () => {
+    const settings = testVault();
+    mkdirSync(join(settings.vaultDir, 'Offers'));
+    writeFileSync(join(settings.vaultDir, 'Offers', 'Acme.md'), '---\nstatus: Found\n---\n');
+    await useVault({ ...settings, projects: { ...settings.projects, pinned: [{ label: 'Offers', folder: 'Offers', view: 'arrivals', followUp: {} }] } });
+    expect((await patch({ path: 'Offers/Acme.md', set: { status: 'Applied' }, expect: { status: 'Found' } })).status).toBe(200);
+  });
+
   it('answers 422 for a task whose frontmatter it cannot read', async () => {
     writeFileSync(plan(), '---\nstatus: To do\ntitle: Offer: frontend\n---\nBody');
     expect((await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status).toBe(422);

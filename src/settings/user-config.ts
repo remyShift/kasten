@@ -48,7 +48,7 @@ const projectsSchema = z.object({
   /** Vault folder whose subfolders are projects; found by name (projects, projets) when not set. */
   folder: z.string().min(1).optional(),
   /** Columns of every project board, unless a project note names its own. */
-  columns: z.array(z.string().min(1)).min(1).optional(),
+  columns: z.array(z.string().trim().min(1)).min(1).optional(),
   /** Projects shown as header tabs of their own; none unless configured. */
   pinned: z.array(pinnedSchema).default([]),
 });

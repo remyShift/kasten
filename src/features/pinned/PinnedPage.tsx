@@ -93,7 +93,12 @@ function ViewLinks({ tab, pinned, messages, current }: PageParts & { current: Pi
       {pinnedViews(tab).map((view) => (
         <Link key={view} href={`${tab.href}?view=${view}`} aria-current={view === current ? 'page' : undefined} className={VIEW_LINK}>
           {messages.pinned.views[view]}
-          {view === 'followUps' && <span className="ml-1.5 font-typewriter font-normal">{pinned.followUps.length}</span>}
+          {view === 'followUps' && (
+            <>
+              {' '}
+              <span className="font-typewriter font-normal">{pinned.followUps.length}</span>
+            </>
+          )}
         </Link>
       ))}
     </nav>
