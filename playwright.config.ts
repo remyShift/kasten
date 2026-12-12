@@ -1,18 +1,21 @@
 import { defineConfig } from '@playwright/test';
 import { resolve } from 'node:path';
 
+/** The e2e server's port: 3100, or another one named by KASTEN_E2E_PORT when a second checkout runs its suite at the same time. */
+const port = Number(process.env.KASTEN_E2E_PORT ?? 3100);
+
 export default defineConfig({
   testDir: 'e2e',
   // A French browser: the specs read the French interface, which a browser that prefers French gets by default.
-  use: { baseURL: 'http://localhost:3100', locale: 'fr-FR' },
+  use: { baseURL: `http://localhost:${port}`, locale: 'fr-FR' },
   // Specs that write into the e2e vault run last, so the counts the other specs check never shift.
   projects: [
     { name: 'reads', testIgnore: /vault-writes\.spec\.ts/ },
     { name: 'writes', testMatch: /vault-writes\.spec\.ts/, dependencies: ['reads'] },
   ],
   webServer: {
-    command: 'node e2e/prepare.mjs && pnpm next dev -H 127.0.0.1 -p 3100',
-    url: 'http://127.0.0.1:3100',
+    command: `node e2e/prepare.mjs && pnpm next dev -H 127.0.0.1 -p ${port}`,
+    url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,
     timeout: 120_000,
     // e2e/prepare.mjs writes this config: a copy of the fixture vault, and a fake claude for the archivist.

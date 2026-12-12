@@ -22,6 +22,12 @@ describe('finding the projects folder', () => {
     expect(findProjectsFolder(vault.db, vault.settings)).toBe('Work/Boards');
   });
 
+  it('reads the folder the config names as written, case included, as the write guard does', async () => {
+    const vault = await indexVault({ 'Projects/Site/Site.md': 'the project note', 'Projects/Site/Plan.md': task('Todo') }, { projects: { folder: 'projects' } });
+    expect(listProjects(vault.db, vault.settings)).toEqual([]);
+    expect(projectBoard(vault.db, vault.settings, 'projects/Site')).toBeNull();
+  });
+
   it('finds none when the vault has no such folder', async () => {
     const vault = await indexVault({ 'Inbox/Idea.md': 'x', 'Projected/X/t.md': 'x' });
     expect(findProjectsFolder(vault.db, vault.settings)).toBeNull();
