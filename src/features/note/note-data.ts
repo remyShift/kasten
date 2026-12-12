@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
-import matter from 'gray-matter';
 import { readFile, stat } from 'node:fs/promises';
 import { resolveVaultPath } from '@/shared/vault-path';
+import { splitNote } from '@/vault-index/frontmatter';
 import { backlinks, outgoing, type NoteRef } from '@/vault-index/graph-queries';
 
 export interface NoteView {
@@ -19,8 +19,8 @@ export interface NoteView {
   unresolved: string[];
 }
 
-function tagsOf(frontmatter: Record<string, unknown>): string[] {
-  const tags = frontmatter.tags;
+function tagsOf(frontmatter: Record<string, unknown> | null): string[] {
+  const tags = frontmatter?.tags;
   if (Array.isArray(tags)) return tags.map(String);
   if (typeof tags === 'string') return tags.split(/[,\s]+/).filter(Boolean);
   return [];
@@ -36,7 +36,7 @@ export async function noteView(db: Database.Database, vaultDir: string, path: st
   if (!absolute) return null;
 
   const [raw, info] = await Promise.all([readFile(absolute, 'utf8'), stat(absolute)]);
-  const { data, content } = matter(raw);
+  const { frontmatter, body } = splitNote(raw);
   const unresolved = db
     .prepare('SELECT DISTINCT target FROM links WHERE src = ? AND target_path IS NULL AND embed = 0 ORDER BY target COLLATE NOCASE')
     .pluck()
@@ -44,9 +44,9 @@ export async function noteView(db: Database.Database, vaultDir: string, path: st
 
   return {
     ...row,
-    tags: tagsOf(data),
+    tags: tagsOf(frontmatter),
     modifiedAt: info.mtime,
-    body: content,
+    body,
     backlinks: backlinks(db, path),
     outgoing: outgoing(db, path),
     unresolved,
