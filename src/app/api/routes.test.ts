@@ -445,9 +445,8 @@ describe('POST /api/tasks', () => {
 
   it('answers 422 when the template cannot be read as properties', async () => {
     writeFileSync(join(vault(), 'Projects', 'Site', 'Site.md'), '---\ntemplate: Templates/Broken\n---\n');
-    await useVault(state.settings);
-    // Written after indexing: the index itself does not survive a note whose frontmatter is not valid YAML.
     writeFileSync(join(vault(), 'Templates', 'Broken.md'), '---\ntitle: Offer: x\n---\n');
+    await useVault(state.settings);
     expect((await post({ project: 'Site', title: 'X', status: 'Done' })).status).toBe(422);
   });
 });
