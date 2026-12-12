@@ -2,6 +2,7 @@ import type Database from 'better-sqlite3';
 import { z } from 'zod';
 import {
   BodyConflictError,
+  BodyReadsAsPropertiesError,
   PropertyConflictError,
   PropertyWriteError,
   UnexpectedChangeError,
@@ -23,6 +24,8 @@ const MAX_TEXT_LENGTH = 10_000;
 const MAX_LIST_ITEMS = 500;
 const MAX_CHANGED_PROPERTIES = 50;
 const MAX_BODY_LENGTH = 2_000_000;
+/** The code of a refused body that would read as properties, for the panel to say so. */
+const BODY_READS_AS_PROPERTIES = 'body-reads-as-properties';
 
 /** Text YAML can hold as written: no control character but line breaks and tabs, no lone surrogate. */
 const text = z
@@ -76,6 +79,8 @@ async function taskWriteFailure(error: unknown): Promise<Response> {
     return Response.json({ body: error.current.body, bodyVersion: error.current.version }, { status: 409 });
   }
   if (error instanceof UnexpectedChangeError) return Response.json({ error: error.message }, { status: 400 });
+  if (error instanceof BodyReadsAsPropertiesError)
+    return Response.json({ error: error.message, code: BODY_READS_AS_PROPERTIES }, { status: 422 });
   if (error instanceof UnreadablePropertiesError || error instanceof PropertyWriteError)
     return Response.json({ error: error.message }, { status: 422 });
   const status = noteErrorStatus(error);

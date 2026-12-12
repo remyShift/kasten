@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import { editableBody, type EditableBody } from '@/authoring/properties';
-import { readForEdit } from '@/authoring/writer';
+import { NoteEncodingError, NoteNotFoundError, readForEdit } from '@/authoring/writer';
 import { wikilinksToMarkdown } from '@/features/note/wikilink-markdown';
 import type { VaultSettings } from '@/settings/settings';
 import { createLinkResolver } from '@/vault-index/link-resolver';
@@ -32,9 +32,10 @@ export async function taskPeekView(index: PeekIndex, board: BoardView, path: str
 async function readBody(vaultDir: string, path: string): Promise<EditableBody | null> {
   try {
     return editableBody((await readForEdit(vaultDir, path)).body);
-  } catch {
-    // Gone since the board was read, or not UTF-8 text: the panel shows the properties alone.
-    return null;
+  } catch (error) {
+    // Not UTF-8 text, or gone since the board was read: the panel shows the properties alone.
+    if (error instanceof NoteEncodingError || error instanceof NoteNotFoundError) return null;
+    throw error;
   }
 }
 

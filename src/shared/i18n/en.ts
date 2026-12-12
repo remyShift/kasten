@@ -304,6 +304,9 @@ export const en: Messages = {
     reloadContent: 'Reload the content',
     copyContent: 'Copy my text',
     contentCopied: 'Text copied.',
+    leaveUnsaved: "Your changes to this task aren't saved. Drop them?",
+    bodyReadsAsProperties:
+      'This content starts with a --- line: Obsidian would read it as properties. Add a line before it.',
     saveShortcut: '⌘S to save',
     status: 'Status',
     history: 'HISTORY',

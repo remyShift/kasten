@@ -6,6 +6,7 @@ import { readProperties } from '@/vault-index/frontmatter';
 import {
   appendListItem,
   BodyConflictError,
+  BodyReadsAsPropertiesError,
   bodyOf,
   bodyVersion,
   PropertyConflictError,
@@ -351,7 +352,7 @@ describe('updateTask with a body', () => {
         body: { ...seen('Plain\n'), text: '---\nstatus: x\n---\n' },
         at: today,
       }),
-    ).rejects.toBeInstanceOf(PropertyWriteError);
+    ).rejects.toBeInstanceOf(BodyReadsAsPropertiesError);
     expect(read()).toBe('Plain\n');
   });
 

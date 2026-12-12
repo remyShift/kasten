@@ -576,6 +576,19 @@ describe('PATCH /api/tasks', () => {
     expect(readFileSync(plan(), 'utf8')).toBe('---\nstatus: To do\n---\nTheirs');
   });
 
+  it('answers 422 with its code for a body that would read as properties', async () => {
+    writeFileSync(plan(), 'Plain');
+    const response = await patch({
+      path: 'Projects/Site/Plan.md',
+      set: {},
+      expect: {},
+      body: { text: '---\nstatus: x\n---\n', version: bodyVersion('Plain') },
+    });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ code: 'body-reads-as-properties' });
+    expect(readFileSync(plan(), 'utf8')).toBe('Plain');
+  });
+
   it('refuses a body without a version it can check', async () => {
     const response = await patch({
       path: 'Projects/Site/Plan.md',

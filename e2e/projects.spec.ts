@@ -57,6 +57,21 @@ test('a task opens in a panel beside its board, with its properties, its status,
   await expect(page).toHaveURL('/projects/Job%20search');
 });
 
+test('leaving a panel with changes not saved asks first, and stays when the answer is no', async ({ page }) => {
+  await page.goto('/projects/Website?peek=Projects%2FWebsite%2FDesign%20the%20homepage.md');
+  const panel = page.getByRole('complementary', { name: 'Tâche Design the homepage' });
+  await panel.getByLabel('priority', { exact: true }).fill('urgent');
+
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await page.getByRole('link', { name: 'Détails de Launch' }).click();
+  await expect(panel).toBeVisible();
+  await expect(panel.getByLabel('priority', { exact: true })).toHaveValue('urgent');
+
+  page.once('dialog', (dialog) => void dialog.accept());
+  await page.getByRole('link', { name: 'Détails de Launch' }).click();
+  await expect(page.getByRole('complementary', { name: 'Tâche Launch' })).toBeVisible();
+});
+
 test('the timeline places dated tasks by their start and due dates, and lists the others apart', async ({ page }) => {
   await page.goto('/projects/Website');
   await page.getByRole('navigation', { name: 'Vues du projet' }).getByRole('link', { name: 'Frise' }).click();

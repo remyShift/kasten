@@ -180,4 +180,25 @@ describe('Board', () => {
     expect(link.getAttribute('href')).toBe('/projects/Site?peek=Projects%2FSite%2FShip.md');
     expect(screen.getByRole('article', { name: 'Ship' }).getAttribute('aria-current')).toBe('true');
   });
+
+  it('keeps a move still under way when the board comes back without it, as when a card opens in the panel', () => {
+    fetchMock.mockReturnValue(new Promise<Response>(() => {}));
+    const { rerender } = render(<Board project="Site" columns={columns()} />);
+    drag('Docs', 'Done');
+    rerender(<Board project="Site" columns={columns()} />);
+    expect(titlesIn('Done')).toEqual(['Docs']);
+    drag('Docs', 'In progress');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets go of a written move once the board comes back, whatever status it brings', async () => {
+    fetchMock.mockResolvedValue(answer(200, { version: 'v2' }));
+    const { rerender } = render(<Board project="Site" columns={columns()} />);
+    drag('Docs', 'Done');
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    rerender(<Board project="Site" columns={columns()} />);
+    expect(titlesIn('To do')).toEqual(['Docs']);
+    drag('Docs', 'Done');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

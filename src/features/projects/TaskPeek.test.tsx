@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EditorView } from '@codemirror/view';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -310,14 +310,58 @@ describe('TaskPeek', () => {
     expect(within(dialog).queryByRole('button', { name: fr.projects.editContent })).toBeNull();
   });
 
-  it('closes on Escape, unless there are changes not saved yet', async () => {
-    const { user, field } = open();
+  it('closes on Escape, and asks first when there are changes not saved yet', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    const { user, dialog, field } = open();
     await user.keyboard('{Escape}');
     expect(push).toHaveBeenCalledWith('/projects/Site', { scroll: false });
+    expect(confirm).not.toHaveBeenCalled();
     push.mockReset();
     await user.type(field('priority'), '!');
+    await user.click(within(dialog).getByRole('heading', { name: 'Design' }));
     await user.keyboard('{Escape}');
+    expect(confirm).toHaveBeenCalledWith(fr.projects.leaveUnsaved);
     expect(push).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    await user.keyboard('{Escape}');
+    expect(push).toHaveBeenCalledWith('/projects/Site', { scroll: false });
+  });
+
+  it('asks before a link leaves changes not saved yet, and stays when the user says no', async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    const { user, field } = open();
+    const elsewhere = document.body.appendChild(
+      Object.assign(document.createElement('a'), { href: '/projects/Site?peek=x' }),
+    );
+    expect(fireEvent.click(elsewhere)).toBe(true);
+    expect(confirm).not.toHaveBeenCalled();
+    await user.type(field('priority'), '!');
+    expect(fireEvent.click(elsewhere)).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(fr.projects.leaveUnsaved);
+    confirm.mockReturnValue(true);
+    expect(fireEvent.click(elsewhere)).toBe(true);
+    elsewhere.remove();
+  });
+
+  it('leaves ⌘S alone when it is typed outside the panel', async () => {
+    const { user, field } = open();
+    await user.type(field('priority'), '!');
+    const outside = document.body.appendChild(document.createElement('input'));
+    outside.focus();
+    await user.keyboard('{Meta>}s{/Meta}');
+    expect(fetchMock).not.toHaveBeenCalled();
+    outside.remove();
+  });
+
+  it('says why a body that would read as properties is refused', async () => {
+    fetchMock.mockResolvedValueOnce(answer(422, { error: 'x', code: 'body-reads-as-properties' }));
+    const { user, dialog } = open();
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.editContent }));
+    await typeAtEnd('More.');
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
+    expect((await within(dialog).findByRole('alert')).textContent).toBe(fr.projects.bodyReadsAsProperties);
   });
 
   it('saves on ⌘S', async () => {

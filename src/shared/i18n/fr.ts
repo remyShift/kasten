@@ -301,6 +301,9 @@ export const fr = {
     reloadContent: 'Recharger le contenu',
     copyContent: 'Copier mon texte',
     contentCopied: 'Texte copié.',
+    leaveUnsaved: 'Tes changements dans cette tâche ne sont pas enregistrés. Les abandonner ?',
+    bodyReadsAsProperties:
+      'Ce contenu commence par une ligne --- : Obsidian le lirait comme des propriétés. Ajoute une ligne avant.',
     saveShortcut: '⌘S pour enregistrer',
     status: 'Statut',
     history: 'HISTORIQUE',

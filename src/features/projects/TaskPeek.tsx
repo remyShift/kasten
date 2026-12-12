@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { EditableBody } from '@/authoring/properties';
 import type { Messages } from '@/shared/i18n/fr';
 import { useMessages } from '@/shared/i18n/I18nProvider';
@@ -46,14 +46,16 @@ export function TaskPeek({
   children: React.ReactNode;
 }) {
   const copy = useMessages().projects;
+  const panel = useRef<HTMLElement>(null);
   return (
     <aside
+      ref={panel}
       aria-label={copy.taskPanel(card.title)}
       className="paper sticky top-4 flex max-h-[calc(100vh-2rem)] flex-col overflow-y-auto border-t-8 border-t-accent"
     >
       <div className="flex flex-col gap-3 px-6 pt-4.5 pb-5.5">
         <PeekHeader card={card} closeHref={closeHref} />
-        <TaskForm card={card} columns={columns} body={body} closeHref={closeHref}>
+        <TaskForm card={card} columns={columns} body={body} closeHref={closeHref} panel={panel}>
           {children}
         </TaskForm>
         <NewTaskForm
@@ -69,6 +71,8 @@ export function TaskPeek({
 }
 
 interface TaskFormProps {
+  /** The panel the form sits in, where ⌘S belongs to it. */
+  panel: React.RefObject<HTMLElement | null>;
   card: CardView;
   columns: string[];
   body: EditableBody | null;
@@ -77,9 +81,11 @@ interface TaskFormProps {
 }
 
 /** The task's fields and body, saved together by one button or ⌘S. */
-function TaskForm({ card, columns, body, closeHref, children }: TaskFormProps) {
+function TaskForm({ panel, card, columns, body, closeHref, children }: TaskFormProps) {
   const form = useTaskForm(card, body);
-  usePanelKeys({ closeHref, dirty: form.dirty, save: form.save });
+  usePanelKeys({ panel, closeHref, dirty: form.dirty, save: form.save });
+  const copy = useMessages().projects;
+  useLeaveGuard(form.dirty ? copy.leaveUnsaved : null);
   return (
     <form
       className="flex flex-col gap-3"
@@ -108,8 +114,18 @@ function TaskForm({ card, columns, body, closeHref, children }: TaskFormProps) {
   );
 }
 
-const whyNotSaved = (status: number | undefined, copy: Messages['projects']) =>
-  refusal(status, { [HTTP_NOT_FOUND]: copy.taskGone, [HTTP_UNPROCESSABLE]: copy.unreadable }, copy.saveFailed);
+/** The code the server gives a body refused because it would read as properties. */
+const BODY_READS_AS_PROPERTIES = 'body-reads-as-properties';
+
+async function whyNotSaved(response: Response | null, copy: Messages['projects']): Promise<string> {
+  const { code } = ((await response?.json().catch(() => null)) ?? {}) as { code?: string };
+  if (code === BODY_READS_AS_PROPERTIES) return copy.bodyReadsAsProperties;
+  return refusal(
+    response?.status,
+    { [HTTP_NOT_FOUND]: copy.taskGone, [HTTP_UNPROCESSABLE]: copy.unreadable },
+    copy.saveFailed,
+  );
+}
 
 /**
  * The panel's fields and body, and their save: only the properties that changed, against the values
@@ -148,7 +164,7 @@ function useTaskForm(card: CardView, body: EditableBody | null) {
       return router.refresh();
     }
     if (response?.status !== HTTP_CONFLICT)
-      return setSaving({ state: 'failed', message: whyNotSaved(response?.status, copy) });
+      return setSaving({ state: 'failed', message: await whyNotSaved(response, copy) });
     showConflict((await response.json().catch(() => ({ properties: {} }))) as Conflict);
     router.refresh();
   }
@@ -215,21 +231,66 @@ function editedBody(content: Content): { text: string; version: string } | undef
 /** Where Escape belongs to something else: a field it may clear, a dialog it closes, the body's editor. */
 const KEEPS_ESCAPE = 'input, textarea, select, dialog, [contenteditable="true"]';
 
-/** ⌘S saves the panel; Escape closes it, unless that would drop changes not saved yet. */
-function usePanelKeys({ closeHref, dirty, save }: { closeHref: string; dirty: boolean; save: () => Promise<void> }) {
+/** ⌘S typed in the panel saves it; Escape closes it, after asking when that would drop changes not saved yet. */
+function usePanelKeys({
+  panel,
+  closeHref,
+  dirty,
+  save,
+}: {
+  panel: React.RefObject<HTMLElement | null>;
+  closeHref: string;
+  dirty: boolean;
+  save: () => Promise<void>;
+}) {
+  const question = useMessages().projects.leaveUnsaved;
   const router = useRouter();
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+      const inPanel = event.target instanceof Node && panel.current?.contains(event.target);
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's' && inPanel) {
         event.preventDefault();
         void save();
-      } else if (event.key === 'Escape' && !dirty && !event.defaultPrevented && !keepsEscape(event.target)) {
-        router.push(closeHref, { scroll: false });
+      } else if (event.key === 'Escape' && !event.defaultPrevented && !keepsEscape(event.target)) {
+        if (!dirty || window.confirm(question)) router.push(closeHref, { scroll: false });
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [closeHref, dirty, router, save]);
+  }, [panel, closeHref, dirty, question, router, save]);
+}
+
+/**
+ * The question asked before leaving changes not saved yet, null when there are none: a link that
+ * would leave them (another card, the close button, a tab) asks it first, and closing or reloading
+ * the page asks the browser's own.
+ */
+function useLeaveGuard(question: string | null) {
+  useEffect(() => {
+    if (question === null) return;
+    const asked = question;
+    function onClick(event: MouseEvent) {
+      if (!leavesPage(event) || window.confirm(asked)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    function onUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+    document.addEventListener('click', onClick, true);
+    window.addEventListener('beforeunload', onUnload);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      window.removeEventListener('beforeunload', onUnload);
+    };
+  }, [question]);
+}
+
+/** A plain click on a link that opens in this tab. */
+function leavesPage(event: MouseEvent): boolean {
+  const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+  if (!link || link.getAttribute('target') === '_blank') return false;
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
 const keepsEscape = (target: EventTarget | null) => target instanceof Element && target.closest(KEEPS_ESCAPE) !== null;

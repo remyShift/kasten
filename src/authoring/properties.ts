@@ -30,6 +30,13 @@ export class BodyConflictError extends Error {
   }
 }
 
+/** The new body would start with a frontmatter of its own, so the note would read with other properties. */
+export class BodyReadsAsPropertiesError extends Error {
+  constructor(path: string) {
+    super(`The new body would read as properties: ${path}`);
+  }
+}
+
 /** A change came without the value the user saw for that property, so it could not be checked. */
 export class UnexpectedChangeError extends Error {
   constructor(keys: string[]) {
@@ -260,11 +267,11 @@ async function attempt(vaultDir: string, relativePath: string, update: DatedUpda
   const changed = withChangedProperties(note.body, current, update);
   const body = update.body ? withBody(changed.body, update.body.text) : changed.body;
 
-  // The check that keeps a rewrite honest: the note must read back as exactly what was asked.
+  // The checks that keep a rewrite honest: the note must read back as exactly what was asked.
+  if (update.body && bodyOf(body) !== update.body.text) throw new BodyReadsAsPropertiesError(relativePath);
   const written = parseProperties(body);
   if (written === null || canonical(written) !== canonical(changed.expected))
     throw new PropertyWriteError(relativePath);
-  if (update.body && bodyOf(body) !== update.body.text) throw new PropertyWriteError(relativePath);
   if (body === note.body) return { version: note.version };
   return updateNote(vaultDir, relativePath, body, note.version);
 }

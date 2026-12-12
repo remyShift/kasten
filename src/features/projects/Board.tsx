@@ -43,20 +43,14 @@ const whyNotMoved = (status: number | undefined, copy: Messages['projects']) =>
 
 /**
  * Moves shown before the server confirms them, and cards held until the board the server sends back
- * carries their new status (a second move must expect that one): a new board clears both.
+ * carries their new status (a second move must expect that one). A new board lets go of the moves it
+ * shows and of those already written; a move still under way stays, as when a card opens in the panel.
  */
 function useMoves(columns: BoardColumn[]) {
   const copy = useMessages().projects;
   const router = useRouter();
-  const [seen, setSeen] = useState(columns);
-  const [moves, setMoves] = useState<Record<string, string>>({});
-  const [pending, setPending] = useState<Set<string>>(new Set());
+  const { moves, setMoves, pending, setPending, setWritten } = useHeldMoves(columns);
   const [alert, setAlert] = useState<string | null>(null);
-  if (seen !== columns) {
-    setSeen(columns);
-    setMoves({});
-    setPending(new Set());
-  }
   const cards = columns.flatMap((column) => column.cards);
   const columnOf = (card: CardView) => moves[card.path] ?? card.status;
 
@@ -71,7 +65,10 @@ function useMoves(columns: BoardColumn[]) {
       set: { status: to },
       expect: { status: card.rawStatus },
     });
-    if (response?.ok) return router.refresh();
+    if (response?.ok) {
+      setWritten((current) => new Set(current).add(path));
+      return router.refresh();
+    }
     setPending((current) => new Set([...current].filter((held) => held !== path)));
     setMoves((current) => Object.fromEntries(Object.entries(current).filter(([moved]) => moved !== path)));
     setAlert(whyNotMoved(response?.status, copy));
@@ -79,6 +76,23 @@ function useMoves(columns: BoardColumn[]) {
   }
 
   return { cards, columnOf, pending, alert, move };
+}
+
+/** The moves shown and the cards held, kept across a new board only while their write is under way. */
+function useHeldMoves(columns: BoardColumn[]) {
+  const [seen, setSeen] = useState(columns);
+  const [moves, setMoves] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState<Set<string>>(new Set());
+  const [written, setWritten] = useState<Set<string>>(new Set());
+  if (seen !== columns) {
+    const statuses = new Map(columns.flatMap((column) => column.cards).map((card) => [card.path, card.status]));
+    const underWay = (path: string) => !written.has(path) && statuses.get(path) !== moves[path];
+    setSeen(columns);
+    setMoves(Object.fromEntries(Object.entries(moves).filter(([path]) => underWay(path))));
+    setPending(new Set([...pending].filter(underWay)));
+    setWritten(new Set());
+  }
+  return { moves, setMoves, pending, setPending, setWritten };
 }
 
 /**
