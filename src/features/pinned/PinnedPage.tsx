@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import type { PinnedView } from '@/settings/user-config';
 import type { Messages } from '@/shared/i18n/fr';
 import { getMessages } from '@/shared/i18n/server';
+import { positionColor } from '@/shared/ui/drawer-colors';
 import { getIndex } from '@/vault-index/index-service';
 import { ArrivalsView } from './ArrivalsView';
 import { FollowUpsView } from './FollowUpsView';
@@ -62,7 +63,11 @@ function PinnedHeader({ tab, pinned, messages }: PageParts) {
       {pinned.counts.length > 0 && (
         <ul aria-label={messages.pinned.countsLabel} className="flex flex-wrap gap-2">
           {pinned.counts.map(({ status, count }) => (
-            <li key={status} className={count === 0 ? EMPTY_STATUS_COUNT : STATUS_COUNT}>
+            <li
+              key={status}
+              className={count === 0 ? EMPTY_STATUS_COUNT : STATUS_COUNT}
+              style={{ borderColor: positionColor(pinned.columns, status) }}
+            >
               {messages.pinned.field(status)} {count}
             </li>
           ))}

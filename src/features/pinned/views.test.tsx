@@ -71,6 +71,7 @@ describe('FollowUpsView', () => {
     const acme = screen.getByRole('listitem', { name: 'Acme' });
     expect(acme.textContent).toContain('3 jours en « Applied » · depuis le mercredi 9 décembre');
     expect(within(acme).getByRole('combobox', { name: 'Statut de Acme' })).toBeTruthy();
+    expect(within(acme).getByText(/^3 jours/).parentElement?.tagName).toBe('DIV');
     expect(screen.queryByRole('listitem', { name: 'Globex' })).toBeNull();
   });
 

@@ -25,6 +25,11 @@ test('a pinned project gets a tab of its own, its tasks listed by the day they a
   await expect(days.nth(2)).toHaveAccessibleName(/^mardi 1 décembre/);
   const acme = days.nth(1).getByRole('listitem', { name: 'Acme - Frontend developer' });
   await expect(acme.getByRole('combobox', { name: 'Statut de Acme - Frontend developer' })).toHaveValue('Applied');
+  await expect(acme.getByRole('link', { name: 'link ↗' })).toHaveAttribute(
+    'href',
+    'https://example.com/jobs/acme-frontend',
+  );
+  await acme.getByRole('button', { name: 'Détails de Acme - Frontend developer' }).click();
   await expect(acme.getByRole('link', { name: 'https://example.com/jobs/acme-frontend' })).toBeVisible();
 
   await page.getByRole('combobox', { name: 'Propriété' }).selectOption('location');

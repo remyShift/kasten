@@ -372,6 +372,7 @@ export const fr = {
     undated: 'daté par la dernière modification de la fiche : le statut a changé hors de Kasten',
     undatedArrival: 'arrivée datée par la dernière modification de la fiche, faute d’historique',
     field: (name: string) => `${name} :`,
+    details: (title: string) => `Détails de ${title}`,
     rule: (status: string, days: number) => `« ${status} » : relance au bout de ${days} jour${days > 1 ? 's' : ''}`,
     noFollowUps: 'Personne à relancer aujourd’hui. Savoure.',
     waiting: (days: number, status: string) => `${days} jour${days > 1 ? 's' : ''} en « ${status} »`,
