@@ -6,7 +6,7 @@ The app knows nothing about a specific vault: everything vault-specific lives in
 
 ## Requirements
 
-- Node 22 (see `mise.toml`) and pnpm
+- Node 26 (see `mise.toml`) and pnpm
 - An Obsidian vault on the same machine
 
 ## Setup
