@@ -29,7 +29,8 @@ export function getDeskData(db: Database.Database, settings: VaultSettings, { to
     const dailies = findDailyNotes(paths, settings.daily, today);
     const lower = new Set(paths.map((p) => p.toLowerCase()));
     const exists = lower.has(path.toLowerCase());
-    const last = dailies[0] ?? null;
+    // Newest first: skip dailies written ahead, the last one is the newest up to today.
+    const last = dailies.find((d) => d.date <= today) ?? null;
     daily = { path, exists, last, started: exists || last !== null || hasDailyNamedNote(paths, settings.daily, today) };
     const past = dailies.find((d) => sameDay(d.date, sixMonthsAgo));
     if (past) onThisDay = db.prepare('SELECT path, title, drawer FROM notes WHERE path = ?').get(past.path) as NoteRef;

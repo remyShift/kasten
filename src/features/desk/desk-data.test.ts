@@ -79,6 +79,13 @@ describe('getDeskData', () => {
     expect(data.daily).toMatchObject({ exists: false, last: null, started: false });
   });
 
+  it('does not take a daily note written ahead for the last one', async () => {
+    const vault = await indexVault({ '2026-12-01.md': 'past', '2026-12-20.md': 'ahead' });
+    const daily = { folder: '', pathFormat: 'YYYY-MM-DD', locale: 'en' };
+    const data = getDeskData(vault.db, { ...vault.settings, daily }, { today, activity, drawers: vault.drawers });
+    expect(data.daily?.last?.path).toBe('2026-12-01.md');
+  });
+
   it('has no daily section when the vault has no daily notes', () => {
     const data = getDeskData(db, { ...settings, daily: null }, { today, activity, drawers });
     expect(data.daily).toBeNull();

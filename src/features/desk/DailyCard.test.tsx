@@ -29,7 +29,7 @@ describe('DailyCard', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  it('does not call it a first daily when notes named like dailies sit elsewhere in the vault', async () => {
+  it('does not call it a first daily once dailies were started, even with no last one to recall', async () => {
     render(await DailyCard({ today, daily: { exists: false, lastDate: null, started: true, href } }));
     expect(screen.getByText('Pas encore commencé')).toBeTruthy();
     expect(screen.queryByText(fr.desk.dailyFirstTitle)).toBeNull();
