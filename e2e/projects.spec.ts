@@ -80,7 +80,7 @@ test("a project's notes that are not tasks open in the panel from the header, on
   await menu.getByText('Notes (2)').click();
   await expect(menu.getByRole('link')).toHaveText(['Website', 'Hosting notes']);
   await menu.getByRole('link', { name: 'Hosting notes' }).click();
-  await expect(page).toHaveURL('/projects/Website?peek=Projects%2FWebsite%2FHosting%20notes.md');
+  await expect(page).toHaveURL('/projects/Website/timeline?peek=Projects%2FWebsite%2FHosting%20notes.md');
   const panel = page.getByRole('complementary', { name: 'Note Hosting notes' });
   await expect(panel).toContainText('A plain note of the project, not a task: it has no status.');
   await expect(panel.getByLabel('Statut')).toHaveCount(0);
@@ -91,19 +91,31 @@ test("a project's notes that are not tasks open in the panel from the header, on
   await expect(projectNote).toContainText('The new website: a homepage, its copy, and a launch.');
 });
 
-test('the timeline places dated tasks by their start and due dates, and lists the others apart', async ({ page }) => {
+test('the timeline places dated tasks by their start and due dates, opens one in the panel, and keeps the others behind a button', async ({
+  page,
+}) => {
   await page.goto('/projects/Website');
   await page.getByRole('navigation', { name: 'Vues du projet' }).getByRole('link', { name: 'Frise' }).click();
   await expect(page).toHaveURL('/projects/Website/timeline');
   const timeline = page.getByRole('region', { name: 'Frise du projet Website' });
-  await expect(timeline.getByRole('img')).toHaveCount(3);
-  await expect(timeline.getByRole('img', { name: 'Launch, du 20 novembre au 28 novembre' })).toBeVisible();
-  const box = async (name: RegExp) => (await timeline.getByRole('img', { name }).boundingBox())!;
-  const [launch, design] = [await box(/^Launch/), await box(/^Design the homepage/)];
-  expect(launch.x + launch.width).toBeLessThan(design.x);
+  await expect(timeline.getByRole('link', { name: /, (du|le) / })).toHaveCount(3);
+  const launch = timeline.getByRole('link', { name: 'Launch, du 20 novembre au 28 novembre' });
+  await expect(launch).toContainText('Done');
+  const box = async (name: RegExp) => (await timeline.getByRole('link', { name }).boundingBox())!;
+  const [launchBox, design] = [await box(/^Launch/), await box(/^Design the homepage/)];
+  expect(launchBox.x + launchBox.width).toBeLessThan(design.x);
+  await expect(timeline.getByRole('link', { name: /^Design the homepage/ })).toContainText('0/1');
+
+  await launch.click();
+  await expect(page).toHaveURL('/projects/Website/timeline?peek=Projects%2FWebsite%2FLaunch.md');
+  await expect(page.getByRole('complementary', { name: 'Tâche Launch' })).toContainText(
+    'Domain bought and pointed at the host.',
+  );
+  await expect(launch).toHaveAttribute('aria-current', 'true');
 
   await page.goto('/projects/Job%20search/timeline');
   await expect(page.getByText('Aucune tâche datée. Donne-leur une propriété start ou due (AAAA-MM-JJ).')).toBeVisible();
+  await page.getByText('Sans date (3)').click();
   await expect(page.getByRole('link', { name: /Acme - Frontend developer/ })).toBeVisible();
 });
 

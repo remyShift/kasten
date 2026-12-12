@@ -1,140 +1,127 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { formatDate, parseDate } from '@/shared/dates';
 import type { Messages } from '@/shared/i18n/fr';
 import { getMessages } from '@/shared/i18n/server';
-import { noteHref, projectFromSegment } from '@/shared/routes';
+import { projectFromSegment, projectTimelineHref } from '@/shared/routes';
 import { getIndex } from '@/vault-index/index-service';
+import { peekView } from './peek-data';
+import { PeekSlot } from './PeekSlot';
 import { ProjectHeader } from './ProjectHeader';
 import { boardView, type BoardView } from './projects-data';
-import { timelineView, type TimelineRow, type TimelineView } from './timeline';
+import { timelineView, type TimelineView } from './timeline';
+import { TimelineChart, type ChartBar, type ChartView, type UndatedTask } from './TimelineChart';
 
-/** Today's line runs through the middle of its day. */
-const MIDDLE_OF_DAY = 0.5;
-const percent = (count: number, of: number) => `${(count / of) * 100}%`;
 /** A `YYYY-MM-DD` day or a `YYYY-MM` month of the timeline, as a date to format. */
 const isoDate = (iso: string) =>
   parseDate(iso, iso.length === 'YYYY-MM'.length ? 'YYYY-MM' : 'YYYY-MM-DD') ?? new Date(iso);
 
-/** A project's tasks placed on a timeline by their start and end dates, read-only; undated tasks listed apart. */
-export async function TimelinePage({ segment }: { segment: string }) {
+/**
+ * A project's tasks placed along the days by their start and end dates, with the task or note
+ * `peek` names open in a panel beside them (ADR 0015).
+ */
+export async function TimelinePage({ segment, peek }: { segment: string; peek: string | null }) {
   const messages = await getMessages();
   await connection();
-  const { db, settings } = getIndex();
-  const board = await boardView(db, settings, projectFromSegment(segment));
+  const index = getIndex();
+  const board = await boardView(index.db, index.settings, projectFromSegment(segment));
   if (!board) notFound();
-  const { timeline } = settings.projects;
-  const view = timelineView(board.tasks, timeline, new Date());
+  const opened = peek ? await peekView(index, board, peek) : null;
+  const here = projectTimelineHref(board.name);
   return (
     <main className="mx-auto max-w-page px-gutter pt-5 pb-16">
-      <ProjectHeader messages={messages} board={board} view="timeline" />
-      {view.rows.length === 0 ? (
-        <p className="mt-6 text-15 text-muted">{messages.projects.noDates(timeline.start, timeline.end)}</p>
-      ) : (
-        <TimelineChart messages={messages} board={board} view={view} />
-      )}
-      {view.unscheduled.length > 0 && (
-        <section className="mt-7">
-          <h2 className="eyebrow">{messages.projects.unscheduled}</h2>
-          <ul className="mt-2.5 columns-[260px] gap-x-4 *:-mt-px *:break-inside-avoid">
-            {view.unscheduled.map((task) => (
-              <li key={task.path}>
-                <Link href={noteHref(task.path)} className="ref-link hover:no-underline">
-                  {task.title} <span className="text-12 text-muted">· {task.status}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <ProjectHeader
+        messages={messages}
+        board={board}
+        view="timeline"
+        opened={opened?.kind === 'note' ? opened.note.path : null}
+      />
+      <div className="mt-5 grid grid-cols-1 items-start gap-5 has-[aside]:grid-cols-[minmax(0,1fr)_minmax(380px,520px)]">
+        <Timeline
+          messages={messages}
+          board={board}
+          dates={index.settings.projects.timeline}
+          place={{ here, opened: opened?.kind === 'task' ? opened.card.path : null }}
+        />
+        {opened && (
+          <PeekSlot
+            messages={messages}
+            board={board}
+            opened={opened}
+            strictLineBreaks={index.settings.strictLineBreaks}
+            closeHref={here}
+          />
+        )}
+      </div>
     </main>
   );
 }
 
-function TimelineChart({ messages, board, view }: { messages: Messages; board: BoardView; view: TimelineView }) {
-  const titles = new Map(board.tasks.map((task) => [task.path, task.title]));
+/** The project's tasks along the days; `place.here` is the timeline's page, `place.opened` the task in its panel. */
+function Timeline({
+  messages,
+  board,
+  dates,
+  place,
+}: {
+  messages: Messages;
+  board: BoardView;
+  dates: { start: string; end: string };
+  place: { here: string; opened: string | null };
+}) {
+  const view = timelineView(board.tasks, dates, new Date());
+  const peekHref = (path: string) => `${place.here}?peek=${encodeURIComponent(path)}`;
   return (
-    <section aria-label={messages.projects.timelineLabel(board.name)} className="paper mt-5 overflow-x-auto">
-      <div className="min-w-[760px]">
-        <div className="grid grid-cols-[minmax(180px,260px)_minmax(0,1fr)] border-b border-line">
-          <div />
-          <div className="relative h-8">
-            {view.months.map((month) => (
-              <span
-                key={month.month}
-                className="absolute top-0 bottom-0 truncate border-l border-line px-1.5 pt-1.5 font-grotesk text-12 font-bold text-muted"
-                style={{ left: percent(month.offset, view.days), width: percent(month.length, view.days) }}
-              >
-                {formatDate(isoDate(month.month), messages.dates.month, messages.locale)}
-              </span>
-            ))}
-          </div>
-        </div>
-        <ol className="relative">
-          {view.rows.map((row) => (
-            <TimelineBar
-              key={row.path}
-              messages={messages}
-              row={row}
-              context={{
-                view,
-                doneColumn: board.doneColumn,
-                parentTitle: row.parent ? (titles.get(row.parent) ?? '') : null,
-              }}
-            />
-          ))}
-        </ol>
-        {view.today !== null && (
-          <p className="px-3 py-1.5 text-right text-12 text-stamp">
-            {messages.projects.today} · {formatDate(new Date(), messages.dates.day, messages.locale)}
-          </p>
-        )}
-      </div>
-    </section>
+    <div className="min-w-0">
+      {view.rows.length === 0 && (
+        <p className="text-15 text-muted">{messages.projects.noDates(dates.start, dates.end)}</p>
+      )}
+      <TimelineChart
+        label={messages.projects.timelineLabel(board.name)}
+        view={chartView(view, messages)}
+        bars={barsOf(view, board, { messages, peekHref })}
+        unscheduled={view.unscheduled.map((task): UndatedTask => ({ ...task, href: peekHref(task.path) }))}
+        opened={place.opened}
+      />
+    </div>
   );
 }
 
-/** One task: its title and status on the left, its bar from its first to its last day on the right. */
-function TimelineBar({
-  messages,
-  row,
-  context,
-}: {
-  messages: Messages;
-  row: TimelineRow;
-  context: { view: TimelineView; doneColumn: string; parentTitle: string | null };
-}) {
-  const { view } = context;
+/** The timeline's days and months as the chart draws them, the months named in the interface's language. */
+function chartView(view: TimelineView, messages: Messages): ChartView {
+  return {
+    days: view.days,
+    today: view.today,
+    axis: view.axis,
+    months: view.months.map((month) => ({
+      label: formatDate(isoDate(month.month), messages.dates.month, messages.locale),
+      offset: month.offset,
+      length: month.length,
+    })),
+  };
+}
+
+/** Each dated task as a bar: its parent, whether it is done, how far its sub-tasks are, where it opens. */
+function barsOf(
+  view: TimelineView,
+  board: BoardView,
+  { messages, peekHref }: { messages: Messages; peekHref: (path: string) => string },
+): ChartBar[] {
+  const cards = new Map(board.columns.flatMap((column) => column.cards).map((card) => [card.path, card]));
   const day = (iso: string) => formatDate(isoDate(iso), messages.dates.day, messages.locale);
-  const label = messages.projects.bar(row.title, day(row.from), day(row.to));
-  return (
-    <li className="grid grid-cols-[minmax(180px,260px)_minmax(0,1fr)] items-center border-b border-dotted border-line">
-      <div className="min-w-0 px-3 py-1.5">
-        <Link href={noteHref(row.path)} className="block truncate text-14">
-          {context.parentTitle === null ? row.title : `↳ ${row.title}`}
-        </Link>
-        <span className="block truncate text-12 text-muted">
-          {context.parentTitle === null ? row.status : `${row.status} · ${context.parentTitle}`}
-        </span>
-      </div>
-      <div className="relative h-11">
-        {view.today !== null && (
-          <span
-            aria-hidden="true"
-            className="absolute top-0 bottom-0 w-0.5 bg-stamp opacity-60"
-            style={{ left: percent(view.today + MIDDLE_OF_DAY, view.days) }}
-          />
-        )}
-        <span
-          role="img"
-          aria-label={label}
-          title={label}
-          data-done={row.status === context.doneColumn || undefined}
-          className="absolute top-3 h-5 min-w-1.5 rounded-plate bg-accent shadow-pile data-done:bg-daily"
-          style={{ left: percent(row.offset, view.days), width: percent(row.length, view.days) }}
-        />
-      </div>
-    </li>
-  );
+  return view.rows.map((row) => {
+    const card = cards.get(row.path);
+    return {
+      path: row.path,
+      title: row.title,
+      status: row.status,
+      offset: row.offset,
+      length: row.length,
+      parentTitle: card?.parent?.title ?? null,
+      done: row.status === board.doneColumn,
+      progress: card?.subtasks ?? null,
+      href: peekHref(row.path),
+      label: messages.projects.bar(row.title, day(row.from), day(row.to)),
+    };
+  });
 }

@@ -68,7 +68,7 @@ describe('ProjectHeader', () => {
     expect(screen.queryByRole('button', { name: fr.projects.createTemplate })).toBeNull();
   });
 
-  it("lists the project's notes, each opening in the board's panel, the open one marked", () => {
+  it("lists the project's notes, each opening in the panel of the view it is listed on, the open one marked", () => {
     const notes = [
       { path: 'Projects/Job search/Job search.md', title: 'Job search', properties: {} },
       { path: 'Projects/Job search/Salary.md', title: 'Salary', properties: {} },
@@ -80,8 +80,8 @@ describe('ProjectHeader', () => {
     expect(menu.querySelector('summary')?.textContent).toBe(fr.projects.notes(2));
     const links = Array.from(menu.querySelectorAll('a'));
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
-      ['Job search', '/projects/Job%20search?peek=Projects%2FJob%20search%2FJob%20search.md'],
-      ['Salary', '/projects/Job%20search?peek=Projects%2FJob%20search%2FSalary.md'],
+      ['Job search', '/projects/Job%20search/timeline?peek=Projects%2FJob%20search%2FJob%20search.md'],
+      ['Salary', '/projects/Job%20search/timeline?peek=Projects%2FJob%20search%2FSalary.md'],
     ]);
     expect(links[1].getAttribute('aria-current')).toBe('true');
   });

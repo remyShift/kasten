@@ -12,7 +12,7 @@ const dates = { start: 'start', end: 'due' };
 const today = new Date(2026, 11, 12);
 
 describe('the timeline', () => {
-  it('places each task by its start and end dates, a day being one step, over the span of every task', () => {
+  it('places each task by its start and end dates, a day being one step, a week of margin around the tasks and today', () => {
     const view = timelineView(
       [
         task('Design', { start: '2026-12-01', due: '2026-12-20' }),
@@ -21,14 +21,14 @@ describe('the timeline', () => {
       dates,
       today,
     );
-    expect(view.start).toBe('2026-11-20');
-    expect(view.end).toBe('2026-12-20');
-    expect(view.days).toBe(31);
+    expect(view.start).toBe('2026-11-13');
+    expect(view.end).toBe('2026-12-27');
+    expect(view.days).toBe(45);
     expect(view.rows.map((row) => [row.title, row.offset, row.length])).toEqual([
-      ['Launch', 0, 9],
-      ['Design', 11, 20],
+      ['Launch', 7, 9],
+      ['Design', 18, 20],
     ]);
-    expect(view.today).toBe(22);
+    expect(view.today).toBe(29);
   });
 
   it('marks a task with one date on that day, and orders a reversed pair', () => {
@@ -42,13 +42,13 @@ describe('the timeline', () => {
       today,
     );
     expect(view.rows.map((row) => [row.title, row.offset, row.length, row.from, row.to])).toEqual([
-      ['Start only', 0, 1, '2026-12-01', '2026-12-01'],
-      ['Reversed', 1, 3, '2026-12-02', '2026-12-04'],
-      ['Due only', 4, 1, '2026-12-05', '2026-12-05'],
+      ['Start only', 7, 1, '2026-12-01', '2026-12-01'],
+      ['Reversed', 8, 3, '2026-12-02', '2026-12-04'],
+      ['Due only', 11, 1, '2026-12-05', '2026-12-05'],
     ]);
   });
 
-  it('lists apart the tasks without a date it can read', () => {
+  it('lists apart the tasks without a date it can read, and keeps today on the timeline though no task reaches it', () => {
     const view = timelineView(
       [
         task('Dated', { start: '2026-12-01T09:30:00' }),
@@ -60,7 +60,7 @@ describe('the timeline', () => {
     );
     expect(view.rows.map((row) => row.title)).toEqual(['Dated']);
     expect(view.unscheduled.map((task) => task.title)).toEqual(['None', 'Vague']);
-    expect(view.today).toBeNull();
+    expect([view.start, view.end, view.today]).toEqual(['2026-11-24', '2026-12-19', 18]);
   });
 
   it('reads the date properties the config names', () => {
@@ -69,22 +69,39 @@ describe('the timeline', () => {
       { start: 'begin', end: 'deadline' },
       today,
     );
-    expect([view.start, view.end]).toEqual(['2026-12-01', '2026-12-02']);
+    expect(view.rows.map((row) => [row.from, row.to])).toEqual([['2026-12-01', '2026-12-02']]);
   });
 
   it('starts a new month where it falls', () => {
     const view = timelineView([task('A', { start: '2026-11-28', due: '2027-01-02' })], dates, today);
     expect(view.months).toEqual([
-      { month: '2026-11', offset: 0, length: 3 },
-      { month: '2026-12', offset: 3, length: 31 },
-      { month: '2027-01', offset: 34, length: 2 },
+      { month: '2026-11', offset: 0, length: 10 },
+      { month: '2026-12', offset: 10, length: 31 },
+      { month: '2027-01', offset: 41, length: 9 },
     ]);
+  });
+
+  it('numbers each day of its axis and marks the weekends', () => {
+    const view = timelineView([task('Monday', { start: '2026-12-07' })], dates, today);
+    expect(view.start).toBe('2026-11-30');
+    expect(view.axis.slice(0, 8)).toEqual([
+      { day: 30, weekend: false },
+      { day: 1, weekend: false },
+      { day: 2, weekend: false },
+      { day: 3, weekend: false },
+      { day: 4, weekend: false },
+      { day: 5, weekend: true },
+      { day: 6, weekend: true },
+      { day: 7, weekend: false },
+    ]);
+    expect(view.axis).toHaveLength(view.days);
   });
 
   it('is empty when no task has a date', () => {
     const view = timelineView([task('None', {})], dates, today);
     expect(view.rows).toEqual([]);
     expect(view.days).toBe(0);
+    expect(view.axis).toEqual([]);
     expect(view.unscheduled).toHaveLength(1);
   });
 });

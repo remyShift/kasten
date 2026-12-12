@@ -159,6 +159,18 @@
     border-bottom: 1px dotted var(--color-line);
   }
 
+  /* A popover card under a `<summary>` in a `<details>` (a project's notes, the undated tasks).
+     The `<details>` is `relative`; the side it opens to and its width are the caller's. */
+  .popover {
+    position: absolute;
+    z-index: 1;
+    margin-top: 6px;
+    padding: 10px 14px;
+    background-color: var(--color-card);
+    border: 1px solid var(--color-line);
+    box-shadow: var(--shadow-raised);
+  }
+
   /* A link to a note in a stacked list: a card edge with a coloured left border. */
   .ref-link {
     display: block;
