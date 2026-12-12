@@ -17,7 +17,7 @@ A new architectural decision gets its own ADR, next number, same shape as the ex
 
 ## Architecture
 
-CQRS with vertical slices, no tactical DDD (0004). Vault files are the write model, the SQLite index in `src/vault-index/` the read model, `src/authoring/` the write side, `src/archivist/` the question answering. Projects read their tasks from note properties in the index (`src/vault-index/projects.ts`) and change them through `src/authoring/properties.ts` (0010). Each page is a slice in `src/features/<page>/` (data function, page component, its parts, their tests); `src/app/` routes stay thin and call into slices. Code shared by fewer than three slices stays duplicated; at three it moves to `src/shared/`.
+CQRS with vertical slices, no tactical DDD (0004). Vault files are the write model, the SQLite index in `src/vault-index/` the read model, `src/authoring/` the write side, `src/archivist/` the question answering. Projects read their tasks from note properties in the index (`src/vault-index/projects.ts`) and change them through `src/authoring/properties.ts` (0010); projects, tasks, task templates and Bases files are created through `src/authoring/projects.ts` (0013, 0014). Each page is a slice in `src/features/<page>/` (data function, page component, its parts, their tests); `src/app/` routes stay thin and call into slices. Code shared by fewer than three slices stays duplicated; at three it moves to `src/shared/`.
 
 ## Interface text and styling
 

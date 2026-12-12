@@ -49,6 +49,10 @@ const projectsSchema = z.object({
   folder: z.string().min(1).optional(),
   /** Columns of every project board, unless a project note names its own. */
   columns: z.array(z.string().min(1)).min(1).optional(),
+  /** Vault path of the template every new task starts from, unless a project note names its own. */
+  template: z.string().min(1).optional(),
+  /** Names of the date properties that place a task on the timeline. */
+  timeline: z.object({ start: z.string().min(1).default('start'), end: z.string().min(1).default('due') }).prefault({}),
   /** Projects shown as header tabs of their own; none unless configured. */
   pinned: z.array(pinnedSchema).default([]),
 });
@@ -100,6 +104,7 @@ export const userConfigSchema = z.object({
   activity: z.enum(['auto', 'git', 'mtime']).default('auto'),
   semanticSearch: mcpSearchSchema.optional(),
   archivist: archivistSchema.optional(),
+  // `prefault`: the default goes through the schema, so the timeline's own defaults fill in.
   projects: projectsSchema.prefault({}),
 });
 

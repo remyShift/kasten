@@ -28,7 +28,7 @@ The fingerprint of a **Note**'s content as read; an edit is saved only if the **
 _Avoid_: revision, etag
 
 **Template**:
-A **Note** whose variables (`{{title}}`, `{{date}}`, `{{time}}`) are filled in, in Obsidian's syntax, to start a new **Note**: the daily template for a **Daily note**, the capture template for a quick capture or a **Draft**.
+A **Note** whose variables (`{{title}}`, `{{date}}`, `{{time}}`) are filled in, in Obsidian's syntax, to start a new **Note**: the daily template for a **Daily note**, the capture template for a quick capture or a **Draft**, the task template for a new **Task**.
 
 **Capture**:
 A **Note** written quickly from the app, title and text, into the **Capture folder**.
@@ -53,11 +53,22 @@ A **Note** of a **Project** with a `status` property; its other properties are t
 _Avoid_: card (the shape a **Task** takes on the **Board**), ticket, issue, todo
 
 **Sub-task**:
-A **Task** whose `parent` property links to another **Task** of the same **Project**.
+A **Task** whose `parent` property links to another **Task** of the same **Project**; it shows on the **Board** as a card of its own, in the column of its own status.
 
 **Board**:
-A **Project**'s **Tasks** in columns, one column per status.
+A **Project**'s **Tasks** in columns, one column per status; a **Task** in the last of the board's own columns is done.
 _Avoid_: kanban (the name of the view, not of the thing)
+
+**Task template**:
+The **Template** a new **Task** of a **Project** starts from: the one its **Project note** links to, else the config's, else none.
+
+**Timeline**:
+A **Project**'s **Tasks** placed along the days by their start and end dates; the undated ones are listed apart.
+_Avoid_: gantt, roadmap
+
+**Obsidian view**:
+A **Project**'s Bases file, which shows the same **Tasks** as the **Board** inside Obsidian.
+_Avoid_: base (Obsidian's word for any such file)
 
 **History**:
 The dated list of the statuses a **Task** went through, kept in its `history` property.
