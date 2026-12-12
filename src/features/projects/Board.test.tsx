@@ -174,10 +174,10 @@ describe('Board', () => {
     expect(field).toHaveProperty('value', 'Docs');
   });
 
-  it('opens the details of a task', async () => {
-    const user = userEvent.setup();
-    render(<Board project="Site" columns={columns()} />);
-    await user.click(screen.getByRole('button', { name: fr.projects.details('Ship') }));
-    expect(screen.getByRole('dialog', { name: fr.projects.taskDialog('Ship') })).toBeTruthy();
+  it('links each task to the board with that task open in its panel, and marks the one open', () => {
+    render(<Board project="Site" columns={columns()} opened="Projects/Site/Ship.md" />);
+    const link = screen.getByRole('link', { name: fr.projects.details('Ship') });
+    expect(link.getAttribute('href')).toBe('/projects/Site?peek=Projects%2FSite%2FShip.md');
+    expect(screen.getByRole('article', { name: 'Ship' }).getAttribute('aria-current')).toBe('true');
   });
 });

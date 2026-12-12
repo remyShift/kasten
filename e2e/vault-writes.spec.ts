@@ -365,10 +365,10 @@ test('a move is refused when the task changed in Obsidian meanwhile, and the boa
   expect(readFileSync(file, 'utf8')).toBe(changed);
 });
 
-test("a task's properties are edited, added and removed from its details", async ({ page }) => {
+test("a task's properties are edited, added and removed from its panel", async ({ page }) => {
   await page.goto('/projects/Website');
-  await page.getByRole('button', { name: 'Détails de Design the homepage' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Tâche Design the homepage' });
+  await page.getByRole('link', { name: 'Détails de Design the homepage' }).click();
+  const dialog = page.getByRole('complementary', { name: 'Tâche Design the homepage' });
   await dialog.getByLabel('priority', { exact: true }).fill('urgent');
   await dialog.getByRole('button', { name: 'Retirer owner' }).click();
   const fresh = dialog.getByRole('group', { name: 'NOUVELLE PROPRIÉTÉ' });
@@ -377,11 +377,34 @@ test("a task's properties are edited, added and removed from its details", async
   await fresh.getByRole('button', { name: 'Ajouter' }).click();
   await dialog.getByLabel('budget', { exact: true }).fill('1200');
   await andRefresh(page, () => dialog.getByRole('button', { name: 'Enregistrer' }).click());
-  await expect(dialog).toBeHidden();
   expect(readFileSync(`${VAULT}/Projects/Website/Design the homepage.md`, 'utf8')).toBe(
     '---\nstatus: In progress\npriority: urgent\nsize: 3\nstart: 2026-12-01\ndue: 2026-12-20\nbudget: 1200\n---\nLayout, colours and the hero section.\n',
   );
   await expect(page.getByRole('article', { name: 'Design the homepage' })).toContainText('urgent');
+  await expect(dialog.getByLabel('budget', { exact: true })).toHaveValue('1200');
+});
+
+test("a task's content is edited in its panel and saved with its properties in one write (ADR 0015)", async ({
+  page,
+}) => {
+  await page.goto('/projects/Website?peek=Projects%2FWebsite%2FLaunch.md');
+  const panel = page.getByRole('complementary', { name: 'Tâche Launch' });
+  await expect(panel).toContainText('Domain bought and pointed at the host.');
+  await panel.getByRole('button', { name: 'Modifier le contenu' }).click();
+  const editor = panel.getByRole('textbox', { name: 'Markdown de la tâche' });
+  await expect(editor).toContainText('Domain bought and pointed at the host.');
+  await expect(editor).not.toContainText('priority');
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('DNS checked.');
+  await panel.getByLabel('priority', { exact: true }).fill('high');
+  await andRefresh(page, () => page.keyboard.press('ControlOrMeta+s'));
+  await expect(panel).toContainText('DNS checked.');
+  await expect(panel.getByRole('textbox', { name: 'Markdown de la tâche' })).toBeHidden();
+  const saved = readFileSync(`${VAULT}/Projects/Website/Launch.md`, 'utf8');
+  expect(saved).toMatch(
+    /^---\n[\s\S]*priority: high\n[\s\S]*---\nDomain bought and pointed at the host\.\nDNS checked\.$/,
+  );
 });
 
 test('a task template is created from the board, and a task created in a column starts from it', async ({ page }) => {

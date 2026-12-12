@@ -5,12 +5,16 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { readProperties } from '@/vault-index/frontmatter';
 import {
   appendListItem,
+  BodyConflictError,
+  bodyOf,
+  bodyVersion,
   PropertyConflictError,
   PropertyWriteError,
   setProperties,
   UnexpectedChangeError,
   UnreadablePropertiesError,
   updateTask,
+  withBody,
 } from './properties';
 import { NoteNotFoundError } from './writer';
 
@@ -266,5 +270,99 @@ describe('updateTask', () => {
     await expect(
       updateTask(vault, 'Projects/Site/Gone.md', { set: { status: 'Done' }, expect: { status: 'To do' }, at: today }),
     ).rejects.toBeInstanceOf(NoteNotFoundError);
+  });
+});
+
+describe('bodyOf and withBody', () => {
+  it('reads the body after the frontmatter, the whole note when it has none', () => {
+    expect(bodyOf('---\nstatus: Todo\n---\nBody\n')).toBe('Body\n');
+    expect(bodyOf('---\r\nstatus: Todo\r\n---\r\n\r\nBody')).toBe('\r\nBody');
+    expect(bodyOf('No frontmatter\n')).toBe('No frontmatter\n');
+    expect(bodyOf('---\nstatus: Todo\n---')).toBe('');
+  });
+
+  it('replaces the body and keeps the frontmatter byte for byte', () => {
+    expect(withBody('---\ntitle:   as is # comment\n---\nOld\n', 'New\n')).toBe(
+      '---\ntitle:   as is # comment\n---\nNew\n',
+    );
+    expect(withBody('Old', 'New')).toBe('New');
+  });
+
+  it('breaks the closing line when it had no break and a body follows', () => {
+    expect(withBody('---\nstatus: Todo\n---', 'Body')).toBe('---\nstatus: Todo\n---\nBody');
+    expect(withBody('---\r\nstatus: Todo\r\n---', 'Body')).toBe('---\r\nstatus: Todo\r\n---\r\nBody');
+    expect(withBody('---\nstatus: Todo\n---', '')).toBe('---\nstatus: Todo\n---');
+  });
+});
+
+describe('updateTask with a body', () => {
+  let vault: string;
+  const today = new Date(2026, 11, 12, 10);
+  const path = 'Projects/Site/Plan.md';
+  const file = () => join(vault, 'Projects', 'Site', 'Plan.md');
+  const read = () => readFileSync(file(), 'utf8');
+  const seen = (body: string) => ({ text: '', version: bodyVersion(body) });
+  beforeEach(() => {
+    vault = mkdtempSync(join(tmpdir(), 'kasten-task-body-'));
+    mkdirSync(join(vault, 'Projects', 'Site'), { recursive: true });
+    writeFileSync(file(), '---\nstatus: To do\npriority: low\n---\nBody\n');
+  });
+
+  it('saves the properties and the body in one write', async () => {
+    await updateTask(vault, path, {
+      set: { status: 'Done' },
+      expect: { status: 'To do' },
+      body: { ...seen('Body\n'), text: 'New body\n' },
+      at: today,
+    });
+    expect(read()).toBe('---\nstatus: Done\npriority: low\nhistory:\n  - 2026-12-12 Done\n---\nNew body\n');
+  });
+
+  it('saves the body alone, the frontmatter left as it was', async () => {
+    await updateTask(vault, path, { set: {}, expect: {}, body: { ...seen('Body\n'), text: 'Only this\n' }, at: today });
+    expect(read()).toBe('---\nstatus: To do\npriority: low\n---\nOnly this\n');
+  });
+
+  it('saves the body even when a property it does not change moved on disk meanwhile', async () => {
+    writeFileSync(file(), '---\nstatus: Done\npriority: low\n---\nBody\n');
+    await updateTask(vault, path, { set: {}, expect: {}, body: { ...seen('Body\n'), text: 'Mine\n' }, at: today });
+    expect(read()).toBe('---\nstatus: Done\npriority: low\n---\nMine\n');
+  });
+
+  it('refuses when the body changed since it was read, and gives the body as it is now', async () => {
+    writeFileSync(file(), '---\nstatus: To do\npriority: low\n---\nTheirs\n');
+    const error = await updateTask(vault, path, {
+      set: { priority: 'high' },
+      expect: { priority: 'low' },
+      body: { ...seen('Body\n'), text: 'Mine\n' },
+      at: today,
+    }).catch((failure) => failure);
+    expect(error).toBeInstanceOf(BodyConflictError);
+    expect(error.current).toEqual({ body: 'Theirs\n', version: bodyVersion('Theirs\n') });
+    expect(read()).toBe('---\nstatus: To do\npriority: low\n---\nTheirs\n');
+  });
+
+  it('refuses a body that would read as a frontmatter, in a note that has none', async () => {
+    writeFileSync(file(), 'Plain\n');
+    await expect(
+      updateTask(vault, path, {
+        set: {},
+        expect: {},
+        body: { ...seen('Plain\n'), text: '---\nstatus: x\n---\n' },
+        at: today,
+      }),
+    ).rejects.toBeInstanceOf(PropertyWriteError);
+    expect(read()).toBe('Plain\n');
+  });
+
+  it('gives a body to a note without a frontmatter whose properties change', async () => {
+    writeFileSync(file(), 'Plain\n');
+    await updateTask(vault, path, {
+      set: { owner: 'me' },
+      expect: { owner: null },
+      body: { ...seen('Plain\n'), text: 'Edited\n' },
+      at: today,
+    });
+    expect(read()).toBe('---\nowner: me\n---\nEdited\n');
   });
 });

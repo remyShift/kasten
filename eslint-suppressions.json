@@ -498,11 +498,6 @@
       "count": 1
     }
   },
-  "src/features/projects/Board.tsx": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
   "src/features/projects/ColumnsEditor.tsx": {
     "max-lines-per-function": {
       "count": 2
@@ -516,14 +511,6 @@
   "src/features/projects/NewTaskForm.tsx": {
     "max-lines-per-function": {
       "count": 1
-    }
-  },
-  "src/features/projects/TaskDialog.tsx": {
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
     }
   },
   "src/features/projects/TimelinePage.tsx": {

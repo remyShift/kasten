@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { formatDate } from '@/shared/dates';
 import { parseProperties, type Properties, type PropertyValue } from '@/vault-index/frontmatter';
 import { NoteConflictError, readForEdit, updateNote } from './writer';
@@ -16,6 +17,16 @@ export class PropertyConflictError extends Error {
     readonly current: Properties,
   ) {
     super(`A property changed on disk since it was read: ${path}`);
+  }
+}
+
+/** The body changed since the user read it: nothing was written, and this is the body now (ADR 0015). */
+export class BodyConflictError extends Error {
+  constructor(
+    path: string,
+    readonly current: EditableBody,
+  ) {
+    super(`The body changed on disk since it was read: ${path}`);
   }
 }
 
@@ -146,6 +157,37 @@ function rebuild(fm: Frontmatter, inner: Line[]): string {
   return join([fm.lines[0], ...inner, ...fm.lines.slice(fm.end)]);
 }
 
+/** A note's body: everything after its frontmatter, the whole note when it has none. */
+export function bodyOf(raw: string): string {
+  const fm = frontmatterOf(raw);
+  return fm.inner === null ? raw : join(fm.lines.slice(fm.end + 1));
+}
+
+/** The note with its body replaced, its frontmatter kept byte for byte. */
+export function withBody(raw: string, body: string): string {
+  const fm = frontmatterOf(raw);
+  if (fm.inner === null) return body;
+  const closing = fm.lines[fm.end];
+  // A closing line with no break after it was the note's last line: a body now follows it.
+  const end = closing.eol === '' && body !== '' ? { ...closing, eol: fm.eol } : closing;
+  return join([...fm.lines.slice(0, fm.end), end]) + body;
+}
+
+/** The version of a body: the sha-256 of its text, so any change to it, from anyone, gives a new one. */
+export const bodyVersion = (body: string) => createHash('sha256').update(body).digest('hex');
+
+/** A body to edit, and the version to give back with its new text. */
+export interface EditableBody {
+  body: string;
+  version: string;
+}
+
+/** A note's body as the task panel edits it. */
+export function editableBody(raw: string): EditableBody {
+  const body = bodyOf(raw);
+  return { body, version: bodyVersion(body) };
+}
+
 /** The note with these properties set (null removes one), everything else left as it was. */
 export function setProperties(raw: string, changes: PropertyChanges): string {
   const fm = frontmatterOf(raw);
@@ -196,23 +238,44 @@ export interface TaskUpdate {
   set: PropertyChanges;
   /** The values the user saw for the properties they change, one for each of them; null for one the note did not have. */
   expect: PropertyChanges;
+  /** The body's new text, and the version of the body the user started from (ADR 0015). */
+  body?: { text: string; version: string };
   /** When the change happens, to date a new status in `history`; now by default. */
   at?: Date;
 }
 
-async function attempt(
-  vaultDir: string,
-  relativePath: string,
-  update: Required<TaskUpdate>,
-): Promise<{ version: string }> {
+type DatedUpdate = TaskUpdate & { at: Date };
+
+async function attempt(vaultDir: string, relativePath: string, update: DatedUpdate): Promise<{ version: string }> {
   const note = await readForEdit(vaultDir, relativePath);
   const current = parseProperties(note.body);
   if (current === null) throw new UnreadablePropertiesError(relativePath);
   if (Object.entries(update.expect).some(([key, value]) => !sameValue(current[key], value))) {
     throw new PropertyConflictError(relativePath, current);
   }
+  if (update.body && bodyVersion(bodyOf(note.body)) !== update.body.version) {
+    throw new BodyConflictError(relativePath, editableBody(note.body));
+  }
 
-  let body = setProperties(note.body, update.set);
+  const changed = withChangedProperties(note.body, current, update);
+  const body = update.body ? withBody(changed.body, update.body.text) : changed.body;
+
+  // The check that keeps a rewrite honest: the note must read back as exactly what was asked.
+  const written = parseProperties(body);
+  if (written === null || canonical(written) !== canonical(changed.expected))
+    throw new PropertyWriteError(relativePath);
+  if (update.body && bodyOf(body) !== update.body.text) throw new PropertyWriteError(relativePath);
+  if (body === note.body) return { version: note.version };
+  return updateNote(vaultDir, relativePath, body, note.version);
+}
+
+/** The note with the properties set and a new status dated in `history`, and the properties it must then read back as. */
+function withChangedProperties(
+  raw: string,
+  current: Properties,
+  update: DatedUpdate,
+): { body: string; expected: Properties } {
+  let body = setProperties(raw, update.set);
   const expected: Properties = { ...current };
   for (const [key, value] of Object.entries(update.set)) {
     if (value === null) delete expected[key];
@@ -224,17 +287,13 @@ async function attempt(
     body = appendListItem(body, 'history', entry);
     expected.history = [...asList(current.history), entry];
   }
-
-  // The check that keeps a rewrite honest: the note must read back as exactly what was asked.
-  const written = parseProperties(body);
-  if (written === null || canonical(written) !== canonical(expected)) throw new PropertyWriteError(relativePath);
-  if (body === note.body) return { version: note.version };
-  return updateNote(vaultDir, relativePath, body, note.version);
+  return { body, expected };
 }
 
 /**
- * Sets a task's properties, only if the ones the user saw are unchanged, through the single writer.
- * A new status is also dated at the end of the task's `history` list. A note that changed between
+ * Sets a task's properties, only if the ones the user saw are unchanged, through the single writer,
+ * and replaces its body in the same write when one is given, only if the body is still the one the
+ * user read (ADR 0015). A new status is also dated at the end of the task's `history` list. A note that changed between
  * the read and the write (a body edit landing in those milliseconds) is read again, once.
  */
 export async function updateTask(
@@ -244,7 +303,7 @@ export async function updateTask(
 ): Promise<{ version: string }> {
   const unchecked = Object.keys(update.set).filter((key) => !(key in update.expect));
   if (unchecked.length > 0) throw new UnexpectedChangeError(unchecked);
-  const dated = { ...update, at: update.at ?? new Date() };
+  const dated: DatedUpdate = { ...update, at: update.at ?? new Date() };
   try {
     return await attempt(vaultDir, relativePath, dated);
   } catch (error) {

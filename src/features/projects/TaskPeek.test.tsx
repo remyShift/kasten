@@ -1,31 +1,32 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { EditorView } from '@codemirror/view';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { EditableBody } from '@/authoring/properties';
 import { fr } from '@/shared/i18n/fr';
 import type { CardView } from './projects-data';
-import { TaskDialog } from './TaskDialog';
+import { TaskPeek } from './TaskPeek';
 
 const refresh = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), prefetch: vi.fn() }) }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push, prefetch: vi.fn() }) }));
 const fetchMock = vi.fn<typeof fetch>();
-const onClose = vi.fn();
 
+beforeAll(() => {
+  // jsdom lays nothing out: CodeMirror measures text ranges, which here have no size.
+  Range.prototype.getClientRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList;
+  Range.prototype.getBoundingClientRect = () => new DOMRect();
+});
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
-  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
-    this.open = false;
-  };
 });
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   fetchMock.mockReset();
   refresh.mockReset();
-  onClose.mockReset();
+  push.mockReset();
 });
 
 const answer = (status: number, body: unknown = {}) =>
@@ -49,15 +50,38 @@ const task: CardView = {
   subtasks: null,
 };
 
+const written: EditableBody = { body: 'Draft the hero.\n', version: 'b1' };
+
+function show(card: CardView = task, body: EditableBody | null = written) {
+  render(
+    <TaskPeek
+      project="Site"
+      card={card}
+      columns={['To do', 'In progress', 'Done']}
+      body={body}
+      closeHref="/projects/Site"
+    >
+      <p>Rendered body</p>
+    </TaskPeek>,
+  );
+  return screen.getByRole('complementary', { name: fr.projects.taskPanel(card.title) });
+}
+
 function open() {
   const user = userEvent.setup();
-  render(<TaskDialog project="Site" card={task} columns={['To do', 'In progress', 'Done']} onClose={onClose} />);
-  const dialog = screen.getByRole('dialog', { name: fr.projects.taskDialog('Design') });
+  const dialog = show();
   return { user, dialog, field: (name: string) => within(dialog).getByLabelText(name) as HTMLInputElement };
+}
+
+const editor = () => screen.findByRole('textbox', { name: fr.projects.contentLabel });
+/** Text typed at the end of the body, through CodeMirror's input transaction (jsdom has no layout). */
+async function typeAtEnd(text: string) {
+  const view = EditorView.findFromDOM(await editor())!;
+  act(() => view.dispatch({ changes: { from: view.state.doc.length, insert: text }, userEvent: 'input.type' }));
 }
 const sent = () => JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
 
-describe('TaskDialog', () => {
+describe('TaskPeek', () => {
   it('shows each property in a field fit for its kind, the history apart', () => {
     const { dialog, field } = open();
     expect(field('priority').type).toBe('text');
@@ -70,7 +94,7 @@ describe('TaskDialog', () => {
     expect(within(dialog).queryByLabelText('history')).toBeNull();
   });
 
-  it('saves only what changed, each with the value it had, then reloads the board and closes', async () => {
+  it('saves only what changed, each with the value it had, then reloads the board', async () => {
     fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2' }));
     const { user, dialog, field } = open();
     await user.clear(field('size'));
@@ -85,8 +109,7 @@ describe('TaskDialog', () => {
       set: { status: 'Done', size: 5, urgent: true, priority: null },
       expect: { status: 'In progress', size: 3, urgent: false, priority: 'high' },
     });
-    await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(refresh).toHaveBeenCalled();
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
   it('adds a property of the kind chosen', async () => {
@@ -130,8 +153,7 @@ describe('TaskDialog', () => {
         related: [['Brand guide']],
       },
     };
-    render(<TaskDialog project="Site" card={odd} columns={['To do', 'Done']} onClose={onClose} />);
-    const dialog = screen.getByRole('dialog', { name: fr.projects.taskDialog('Design') });
+    const dialog = show(odd);
     await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
     expect(within(dialog).getByRole('status').textContent).toBe(fr.projects.nothingToSave);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -150,12 +172,12 @@ describe('TaskDialog', () => {
       rawStatus: 'To do',
       properties: { status: 'To do', related: [['Brand guide']] },
     };
-    render(<TaskDialog project="Site" card={linked} columns={['To do', 'Done']} onClose={onClose} />);
-    const related = within(screen.getByRole('dialog')).getByLabelText('related') as HTMLTextAreaElement;
+    const dialog = show(linked);
+    const related = within(dialog).getByLabelText('related') as HTMLTextAreaElement;
     expect(related.value).toBe('[[Brand guide]]');
     // `[[` is how user-event types a single `[`.
     await user.type(related, '{Enter}[[[[Logo]]');
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: fr.projects.save }));
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
     expect(sent()).toEqual({
       path: 'Projects/Site/Design.md',
       set: { related: ['[[Brand guide]]', '[[Logo]]'] },
@@ -184,7 +206,6 @@ describe('TaskDialog', () => {
     expect(within(dialog).queryByLabelText('size')).toBeNull();
     expect((within(dialog).getByLabelText(fr.projects.status) as HTMLSelectElement).value).toBe('Done');
     expect(refresh).toHaveBeenCalled();
-    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('keeps the changes and says so when saving failed', async () => {
@@ -208,5 +229,100 @@ describe('TaskDialog', () => {
       parent: 'Projects/Site/Design.md',
     });
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it('shows the body rendered, and edits it as markdown without its frontmatter', async () => {
+    const { user, dialog } = open();
+    expect(within(dialog).getByText('Rendered body')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.editContent }));
+    expect(EditorView.findFromDOM(await editor())!.state.sliceDoc()).toBe('Draft the hero.\n');
+  });
+
+  it('saves the edited body with the properties, in one request', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2' }));
+    const { user, dialog, field } = open();
+    await user.type(field('priority'), '!');
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.editContent }));
+    await typeAtEnd('Then the footer.\n');
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
+    expect(sent()).toEqual({
+      path: 'Projects/Site/Design.md',
+      set: { priority: 'high!' },
+      expect: { priority: 'high' },
+      body: { text: 'Draft the hero.\nThen the footer.\n', version: 'b1' },
+    });
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  it('saves the body alone, and sends no body that was opened but not changed', async () => {
+    fetchMock.mockResolvedValue(answer(200, { version: 'v2' }));
+    const { user, dialog } = open();
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.editContent }));
+    await editor();
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
+    expect(within(dialog).getByRole('status').textContent).toBe(fr.projects.nothingToSave);
+    await typeAtEnd('More.');
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
+    expect(sent()).toEqual({
+      path: 'Projects/Site/Design.md',
+      set: {},
+      expect: {},
+      body: { text: 'Draft the hero.\nMore.', version: 'b1' },
+    });
+  });
+
+  it('keeps the text typed when the body changed meanwhile, and reloads the body from the disk on demand', async () => {
+    fetchMock.mockResolvedValueOnce(answer(409, { body: 'Theirs.\n', bodyVersion: 'b2' }));
+    fetchMock.mockResolvedValueOnce(answer(200, { version: 'v3' }));
+    const { user, dialog } = open();
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.editContent }));
+    await typeAtEnd('Mine.');
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
+    const conflict = await within(dialog).findByRole('alert');
+    expect(conflict.textContent).toContain(fr.projects.contentConflict);
+    expect(EditorView.findFromDOM(await editor())!.state.sliceDoc()).toBe('Draft the hero.\nMine.');
+    await user.click(within(conflict).getByRole('button', { name: fr.projects.reloadContent }));
+    expect(EditorView.findFromDOM(await editor())!.state.sliceDoc()).toBe('Theirs.\n');
+    await typeAtEnd('Again.');
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).body).toEqual({
+      text: 'Theirs.\nAgain.',
+      version: 'b2',
+    });
+  });
+
+  it('never edits a body that is not text', () => {
+    const dialog = show(task, null);
+    expect(within(dialog).getByText(fr.projects.contentNotText)).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: fr.projects.editContent })).toBeNull();
+  });
+
+  it('closes on Escape, unless there are changes not saved yet', async () => {
+    const { user, field } = open();
+    await user.keyboard('{Escape}');
+    expect(push).toHaveBeenCalledWith('/projects/Site', { scroll: false });
+    push.mockReset();
+    await user.type(field('priority'), '!');
+    await user.keyboard('{Escape}');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('saves on ⌘S', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200));
+    const { user, field } = open();
+    await user.type(field('priority'), '!');
+    await user.keyboard('{Meta>}s{/Meta}');
+    expect(sent()).toEqual({
+      path: 'Projects/Site/Design.md',
+      set: { priority: 'high!' },
+      expect: { priority: 'high' },
+    });
+  });
+
+  it('links back to the board without the panel', () => {
+    const dialog = show();
+    expect(within(dialog).getByRole('link', { name: fr.projects.closePanel }).getAttribute('href')).toBe(
+      '/projects/Site',
+    );
   });
 });
