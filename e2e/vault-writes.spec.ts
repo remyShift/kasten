@@ -548,6 +548,41 @@ test('a status changed on disk meanwhile is not overwritten: the pinned tab show
   expect(readFileSync(file, 'utf8')).toBe(onDisk);
 });
 
+test('settings saved from their page apply without a restart, never over a config changed on disk (ADR 0018)', async ({
+  page,
+}) => {
+  const configFile = resolve('.cache-e2e/config.json');
+  const original = readFileSync(configFile, 'utf8');
+  try {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Réglages' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Les réglages' })).toBeVisible();
+    const owner = page.getByLabel('Propriétaire');
+    const save = page.getByRole('button', { name: 'Enregistrer' });
+    await expect(owner).toHaveValue('Test');
+
+    await owner.fill('Archives');
+    await save.click();
+    await expect(page.getByText('Rangé. Le tiroir en tient déjà compte.')).toBeVisible();
+    await expect(page.getByText('TIROIR 01 · ARCHIVES')).toBeVisible();
+    expect(JSON.parse(readFileSync(configFile, 'utf8'))).toEqual({ ...JSON.parse(original), owner: 'Archives' });
+
+    const changedElsewhere = readFileSync(configFile, 'utf8').replace('"Archives"', '"Elsewhere"');
+    writeFileSync(configFile, changedElsewhere);
+    await owner.fill('Mine');
+    await save.click();
+    await expect(page.getByRole('alert').filter({ hasText: 'config.json' })).toContainText(
+      'config.json a changé sur le disque',
+    );
+    await expect(owner).toHaveValue('Mine');
+    expect(readFileSync(configFile, 'utf8')).toBe(changedElsewhere);
+    await page.getByRole('button', { name: 'Recharger' }).click();
+    await expect(owner).toHaveValue('Elsewhere');
+  } finally {
+    writeFileSync(configFile, original);
+  }
+});
+
 // Last: it empties the daily folder, which the other tests rely on.
 test('a vault without any daily note invites to start the first one, which the card then creates', async ({ page }) => {
   rmSync(`${VAULT}/Journal`, { recursive: true, force: true });

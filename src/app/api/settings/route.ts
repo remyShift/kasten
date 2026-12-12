@@ -1,16 +1,14 @@
 import { z } from 'zod';
+import { restartNeeded, settingsFormData } from '@/features/settings/settings-data';
 import {
   ConfigConflictError,
   InvalidConfigError,
-  LOCKED_CONFIG_KEYS,
   LockedConfigKeyError,
   UnreadableConfigError,
-  readConfigForEdit,
   updateConfig,
-  type RawConfig,
 } from '@/settings/config-writer';
-import { configuredVaultDir, defaultConfigPath } from '@/settings/settings';
-import { getIndex, getStartupError, reloadSettings } from '@/vault-index/index-service';
+import { defaultConfigPath } from '@/settings/settings';
+import { reloadSettings } from '@/vault-index/index-service';
 
 const bodySchema = z.object({
   config: z.record(z.string(), z.unknown()),
@@ -20,8 +18,7 @@ const bodySchema = z.object({
 /** The config file as written, its Version, and what the settings page needs to show it (ADR 0018). */
 export async function GET() {
   try {
-    const { config, version } = await readConfigForEdit(defaultConfigPath());
-    return Response.json({ config, version, lockedKeys: LOCKED_CONFIG_KEYS, restartNeeded: restartNeeded(config) });
+    return Response.json(await settingsFormData());
   } catch (error) {
     return failure(error);
   }
@@ -39,16 +36,6 @@ export async function PUT(request: Request) {
   } catch (error) {
     return failure(error);
   }
-}
-
-/**
- * Whether only a restart applies the config: it names a vault other than the one the app runs on, or
- * the app could not start at all, and the page is where that config gets fixed.
- */
-function restartNeeded(config: RawConfig): boolean {
-  if (getStartupError() !== null) return true;
-  if (typeof config.vaultDir !== 'string') return false;
-  return configuredVaultDir(defaultConfigPath(), config.vaultDir) !== getIndex().settings.vaultDir;
 }
 
 /**

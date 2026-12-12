@@ -1,0 +1,229 @@
+'use client';
+
+import { useState, type ReactNode } from 'react';
+import type { ArchivistMode } from '@/settings/user-config';
+import { useMessages } from '@/shared/i18n/I18nProvider';
+import { issuesAt, valueAt, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
+import { JsonField, LinesField, LongTextField, SelectField, TextField, type FieldKey } from './fields';
+import { useSettingsForm, type Outcome } from './use-settings-form';
+
+type Kind = 'text' | 'long' | 'lines' | 'json' | 'mode' | 'activity';
+type Section = 'projects' | 'archivist' | 'vault';
+
+/** The fields of each section, in the order the page shows them. Lists of objects come with their own editors. */
+const SECTIONS: { section: Section; fields: [FieldKey, Kind][] }[] = [
+  {
+    section: 'projects',
+    fields: [
+      ['projects.folder', 'text'],
+      ['projects.tasksFolder', 'text'],
+      ['projects.template', 'text'],
+      ['projects.columns', 'lines'],
+      ['projects.timeline.start', 'text'],
+      ['projects.timeline.end', 'text'],
+    ],
+  },
+  {
+    section: 'archivist',
+    fields: [
+      ['archivist.defaultMode', 'mode'],
+      ['archivist.instructions', 'long'],
+      ['archivist.claude.model', 'text'],
+      ['archivist.local.model', 'text'],
+      ['archivist.local.options', 'json'],
+    ],
+  },
+  {
+    section: 'vault',
+    fields: [
+      ['owner', 'text'],
+      ['locale', 'text'],
+      ['captureFolder', 'text'],
+      ['captureTemplate', 'text'],
+      ['daily.folder', 'text'],
+      ['daily.pathFormat', 'text'],
+      ['exclude', 'lines'],
+      ['activity', 'activity'],
+    ],
+  },
+];
+
+/** Shown only when the config declares a semantic search: without its command, a block would not load. */
+const SEMANTIC_SEARCH_FIELDS: FieldKey[] = [
+  'semanticSearch.tool',
+  'semanticSearch.queryArgument',
+  'semanticSearch.limitArgument',
+];
+
+const MODE_FALLBACK: ArchivistMode = 'search';
+const GRID = 'grid grid-cols-2 gap-x-7 gap-y-5 max-lg:grid-cols-1';
+
+export interface SettingsFormProps {
+  config: RawConfig;
+  version: string;
+  lockedKeys: string[];
+  restartNeeded: boolean;
+  configPath: string;
+}
+
+/** The config file, edited on one sheet and saved whole (ADR 0018). */
+export function SettingsForm(props: SettingsFormProps) {
+  const copy = useMessages().settings;
+  const form = useSettingsForm(props);
+  const [jsonValid, setJsonValid] = useState(true);
+  const field = (name: FieldKey, kind: Kind) => (
+    <ConfigField
+      key={`${name}@${form.generation}`}
+      name={name}
+      kind={kind}
+      config={form.config}
+      issues={form.issues}
+      onChange={form.change}
+      onJsonValidity={setJsonValid}
+    />
+  );
+
+  return (
+    <form
+      className="paper flex flex-col gap-8 px-8 pt-6 pb-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.save();
+      }}
+    >
+      {form.restartNeeded && <RestartNotice />}
+      {SECTIONS.map(({ section, fields }) => (
+        <fieldset key={section} className="flex flex-col gap-4">
+          <legend className="mb-4 font-grotesk text-24 font-bold">{copy.sections[section]}</legend>
+          <div className={GRID}>{fields.map(([name, kind]) => field(name, kind))}</div>
+        </fieldset>
+      ))}
+      <Advanced config={form.config} renderField={field} lockedKeys={props.lockedKeys} configPath={props.configPath} />
+      <SaveBar outcome={form.outcome} canSave={form.dirty && jsonValid} onReload={form.reload} />
+    </form>
+  );
+}
+
+/** The vault named in the config is not the one open: only a restart opens it. */
+function RestartNotice() {
+  return <p className="card border-t-6 border-t-accent px-5 py-3.5">{useMessages().settings.restartNeeded}</p>;
+}
+
+/** The foundations, folded away: the vault folder, the semantic search, the keys only the file changes. */
+function Advanced({
+  config,
+  renderField,
+  lockedKeys,
+  configPath,
+}: {
+  config: RawConfig;
+  renderField: (name: FieldKey, kind: Kind) => ReactNode;
+  lockedKeys: string[];
+  configPath: string;
+}) {
+  const copy = useMessages().settings;
+  return (
+    <details className="flex flex-col gap-4">
+      <summary className="cursor-pointer font-grotesk text-24 font-bold">{copy.sections.advanced}</summary>
+      <p className="mt-2 mb-5 text-14 text-muted">{copy.advancedHint}</p>
+      <div className={GRID}>
+        {renderField('vaultDir', 'text')}
+        {config.semanticSearch !== undefined && SEMANTIC_SEARCH_FIELDS.map((name) => renderField(name, 'text'))}
+      </div>
+      <LockedKeys config={config} keys={lockedKeys} configPath={configPath} />
+    </details>
+  );
+}
+
+/** One field of the config, by its kind. */
+function ConfigField({
+  name,
+  kind,
+  config,
+  issues,
+  onChange,
+  onJsonValidity,
+}: {
+  name: FieldKey;
+  kind: Kind;
+  config: RawConfig;
+  issues: ConfigIssue[];
+  onChange: (key: string, value: unknown) => void;
+  onJsonValidity: (valid: boolean) => void;
+}) {
+  const copy = useMessages().settings;
+  const common = { name, value: valueAt(config, name), issues: issuesAt(issues, name) };
+  const set = (value: unknown) => onChange(name, value);
+  if (kind === 'long') return <LongTextField {...common} onChange={set} />;
+  if (kind === 'lines') return <LinesField {...common} onChange={set} />;
+  if (kind === 'json') return <JsonField {...common} onChange={set} onValidity={onJsonValidity} />;
+  if (kind === 'activity') return <SelectField {...common} onChange={set} options={copy.activities} fallback="auto" />;
+  if (kind === 'mode')
+    return (
+      <SelectField
+        {...common}
+        onChange={(mode) => onChange('archivist', withMode(config, mode ?? MODE_FALLBACK))}
+        options={copy.modes}
+        fallback={MODE_FALLBACK}
+      />
+    );
+  return <TextField {...common} onChange={set} />;
+}
+
+/** The archivist's config with this default mode, and the block a model mode needs to load. */
+function withMode(config: RawConfig, mode: ArchivistMode): RawConfig {
+  const archivist = withValueAt((valueAt(config, 'archivist') ?? {}) as RawConfig, 'defaultMode', mode);
+  if (mode === 'search' || archivist[mode] !== undefined) return archivist;
+  return { ...archivist, [mode]: {} };
+}
+
+/** The keys that run something or send the vault elsewhere: shown, changed only in the file. */
+function LockedKeys({ config, keys, configPath }: { config: RawConfig; keys: string[]; configPath: string }) {
+  const copy = useMessages().settings;
+  return (
+    <section className="mt-6 flex flex-col gap-2">
+      <h3 className="font-grotesk text-15 font-bold">{copy.lockedTitle}</h3>
+      <p className="text-13 text-muted">{copy.lockedHint(configPath)}</p>
+      <dl className="dotted-rows">
+        {keys.map((key) => {
+          const value = valueAt(config, key);
+          return (
+            <div key={key} className="flex gap-4 py-1.5 text-13">
+              <dt className="w-56 flex-none font-code">{key}</dt>
+              <dd className="font-code text-muted">{value === undefined ? copy.notSet : JSON.stringify(value)}</dd>
+            </div>
+          );
+        })}
+      </dl>
+    </section>
+  );
+}
+
+/** The save button and what the last save answered, kept in view at the bottom of the sheet. */
+function SaveBar({ outcome, canSave, onReload }: { outcome: Outcome; canSave: boolean; onReload: () => void }) {
+  const messages = useMessages();
+  const saving = outcome.state === 'saving';
+  return (
+    <div className="card sticky bottom-4 flex flex-wrap items-center gap-3 px-4 py-3 shadow-raised">
+      <button type="submit" className="btn btn-primary" disabled={!canSave || saving}>
+        {saving ? messages.editor.saving : messages.editor.save}
+      </button>
+      {outcome.state === 'saved' && <p className="text-14">{messages.settings.saved}</p>}
+      {outcome.state === 'failed' && (
+        <p role="alert" className="text-14">
+          {outcome.message}
+        </p>
+      )}
+      {outcome.state === 'conflict' && (
+        <>
+          <p role="alert" className="text-14">
+            {messages.settings.conflict}
+          </p>
+          <button type="button" className="btn btn-sm" onClick={onReload}>
+            {messages.editor.reload}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}

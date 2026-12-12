@@ -58,6 +58,7 @@ describe('GET /api/settings', () => {
       version,
       lockedKeys: [...LOCKED_CONFIG_KEYS],
       restartNeeded: false,
+      configPath,
     });
   });
 });

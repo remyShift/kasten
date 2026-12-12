@@ -1,0 +1,159 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fr } from '@/shared/i18n/fr';
+import { SettingsForm } from './SettingsForm';
+
+const refresh = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), prefetch: vi.fn() }) }));
+const fetchMock = vi.fn<typeof fetch>();
+
+beforeEach(() => vi.stubGlobal('fetch', fetchMock));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  fetchMock.mockReset();
+  refresh.mockReset();
+});
+
+const copy = fr.settings;
+const label = (key: keyof typeof copy.fields) => copy.fields[key].label;
+const answer = (status: number, body: unknown = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+const written = {
+  vaultDir: './vault',
+  owner: 'Rémy',
+  projects: { tasksFolder: 'Tâches' },
+  semanticSearch: { command: 'rag', args: ['--vault'], tool: 'search' },
+};
+
+function renderForm(props: Partial<Parameters<typeof SettingsForm>[0]> = {}) {
+  const user = userEvent.setup();
+  render(
+    <SettingsForm
+      config={written}
+      version="v1"
+      lockedKeys={['semanticSearch.command', 'semanticSearch.args', 'archivist.claude.command', 'archivist.local.url']}
+      restartNeeded={false}
+      configPath="/home/me/.config/kasten/config.json"
+      {...props}
+    />,
+  );
+  const save = () => user.click(screen.getByRole('button', { name: fr.editor.save }));
+  /** The config sent by the last save. */
+  const sent = () => JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body)) as { config: Record<string, unknown> };
+  return { user, save, sent };
+}
+
+describe('SettingsForm', () => {
+  it('saves an edit with the version it was read at, keeping the keys and their order', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: false }));
+    const { user, save, sent } = renderForm();
+    expect(screen.getByLabelText(label('owner'))).toHaveProperty('value', 'Rémy');
+    await user.clear(screen.getByLabelText(label('owner')));
+    await user.type(screen.getByLabelText(label('owner')), 'Remy');
+    await save();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/settings');
+    expect(init?.method).toBe('PUT');
+    expect(JSON.parse(String(init?.body))).toEqual({ config: { ...written, owner: 'Remy' }, version: 'v1' });
+    expect(Object.keys(sent().config)).toEqual(['vaultDir', 'owner', 'projects', 'semanticSearch']);
+    expect(await screen.findByText(copy.saved)).toBeTruthy();
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  it('saves from the new version once saved, and only once something changed', async () => {
+    fetchMock.mockResolvedValue(answer(200, { version: 'v2', restartNeeded: false }));
+    const { user, save } = renderForm();
+    expect(screen.getByRole('button', { name: fr.editor.save })).toHaveProperty('disabled', true);
+    await user.type(screen.getByLabelText(label('locale')), 'fr');
+    await save();
+    await user.type(screen.getByLabelText(label('locale')), '-FR');
+    await save();
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).version).toBe('v2');
+  });
+
+  it('removes a field emptied from the file, so its default applies again', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: false }));
+    const { user, save, sent } = renderForm();
+    await user.clear(screen.getByLabelText(label('projects.tasksFolder')));
+    await save();
+    expect(sent().config.projects).toEqual({});
+  });
+
+  it('reads a list one item per line', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: false }));
+    const { user, save, sent } = renderForm();
+    await user.type(screen.getByLabelText(label('exclude')), 'Archive/**{Enter}{Enter} Old/** ');
+    await save();
+    expect(sent().config.exclude).toEqual(['Archive/**', 'Old/**']);
+  });
+
+  it('gives a mode chosen for the archivist the block it needs', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: false }));
+    const { user, save, sent } = renderForm();
+    await user.selectOptions(screen.getByLabelText(label('archivist.defaultMode')), copy.modes.claude);
+    await save();
+    expect(sent().config.archivist).toEqual({ defaultMode: 'claude', claude: {} });
+  });
+
+  it('holds the save while the local model options are not a JSON object', async () => {
+    const { user } = renderForm();
+    await user.click(screen.getByLabelText(label('archivist.local.options')));
+    await user.paste('{ nope');
+    expect(screen.getByText(copy.notJson)).toBeTruthy();
+    expect(screen.getByRole('button', { name: fr.editor.save })).toHaveProperty('disabled', true);
+  });
+
+  it('shows the keys that run something, with no way to change them here', () => {
+    renderForm();
+    expect(screen.getByText(copy.lockedHint('/home/me/.config/kasten/config.json'))).toBeTruthy();
+    expect(screen.getByText('"rag"')).toBeTruthy();
+    expect(screen.queryByDisplayValue('rag')).toBeNull();
+  });
+
+  it('says a restart is due, from the page or after a save', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: true }));
+    const { user, save } = renderForm();
+    expect(screen.queryByText(copy.restartNeeded)).toBeNull();
+    await user.clear(screen.getByLabelText(label('vaultDir')));
+    await user.type(screen.getByLabelText(label('vaultDir')), '../other');
+    await save();
+    expect(await screen.findByText(copy.restartNeeded)).toBeTruthy();
+  });
+
+  it('says the file changed on disk, keeps the edits, and reloads what the disk holds on demand', async () => {
+    const onDisk = { vaultDir: './vault', locale: 'en', exclude: ['Old/**'] };
+    fetchMock
+      .mockResolvedValueOnce(answer(409, { config: onDisk, version: 'v9' }))
+      .mockResolvedValueOnce(answer(200, { config: onDisk, version: 'v9', restartNeeded: false }))
+      .mockResolvedValueOnce(answer(200, { version: 'v10', restartNeeded: false }));
+    const { user, save } = renderForm();
+    await user.type(screen.getByLabelText(label('locale')), 'fr');
+    await save();
+    expect((await screen.findByRole('alert')).textContent).toContain(copy.conflict);
+    expect(screen.getByLabelText(label('locale'))).toHaveProperty('value', 'fr');
+    await user.click(screen.getByRole('button', { name: fr.editor.reload }));
+    expect(await screen.findByDisplayValue('en')).toBe(screen.getByLabelText(label('locale')));
+    expect(screen.getByLabelText(label('exclude'))).toHaveProperty('value', 'Old/**');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.type(screen.getByLabelText(label('owner')), 'Me');
+    await save();
+    expect(JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body)).version).toBe('v9');
+  });
+
+  it('flags each field the config refused, and the key only the file may change', async () => {
+    fetchMock
+      .mockResolvedValueOnce(answer(422, { issues: [{ path: ['projects', 'tasksFolder'], message: 'Hidden folder' }] }))
+      .mockResolvedValueOnce(answer(403, { key: 'semanticSearch.command' }));
+    const { user, save } = renderForm();
+    await user.type(screen.getByLabelText(label('projects.tasksFolder')), '/.hidden');
+    await save();
+    expect(await screen.findByText('Hidden folder')).toBeTruthy();
+    expect(screen.getByText(copy.invalid)).toBeTruthy();
+    await save();
+    expect(await screen.findByText(copy.locked('semanticSearch.command'))).toBeTruthy();
+  });
+});
