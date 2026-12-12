@@ -24,28 +24,68 @@ function dailyNames(nameFormat: string, locale: string, today: Date): Map<string
   const key = `${locale}|${nameFormat}|${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
   let names = namesCache.get(key);
   if (!names) {
+    // Each locale and format gets its table, for the current day: keep a few, then start over.
+    if (namesCache.size >= 4) namesCache.clear();
     names = new Map();
     const end = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate());
     for (let d = new Date(today.getFullYear() - YEARS_BACK, 0, 1); d <= end; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
       names.set(formatDate(d, nameFormat, locale).normalize('NFC').toLowerCase(), d);
     }
-    namesCache.clear();
     namesCache.set(key, names);
   }
   return names;
 }
 
-/** Daily notes found anywhere under the daily folder, newest first. */
+/**
+ * Daily notes, newest first, recognised by their name: anywhere under the daily folder, or, with no
+ * folder to scope them, only in the folders the format gives for their date, so a dated note filed
+ * elsewhere is not taken for one. Folders named in words (months, weekdays) are not compared: they
+ * may be in another language than the config's.
+ */
 export function findDailyNotes(paths: string[], settings: DailySettings, today = new Date()): { path: string; date: Date }[] {
-  const nameFormat = settings.pathFormat.split('/').pop() ?? settings.pathFormat;
-  const names = dailyNames(nameFormat, settings.locale, today);
+  const names = dailyNames(nameFormatOf(settings), settings.locale, today);
   const prefix = settings.folder ? `${settings.folder}/` : '';
   return paths
     .filter((p) => p.startsWith(prefix))
     .map((path) => {
-      const date = names.get(titleOf(path).toLowerCase());
-      return date ? { path, date } : null;
+      const date = names.get(titleOf(path).normalize('NFC').toLowerCase());
+      return date && (settings.folder || inFoldersOfDate(path, date, settings)) ? { path, date } : null;
     })
     .filter((d): d is { path: string; date: Date } => d !== null)
     .sort((a, b) => b.date.getTime() - a.date.getTime());
+}
+
+/**
+ * In a vault-root setup, whether any note, wherever it sits, is named like a daily note: a sign its
+ * owner keeps dailies even when none is as deep as the format says (filed away, say). A daily folder
+ * already says where dailies are, so with one this is always false.
+ */
+export function hasDailyNamedNote(paths: string[], settings: DailySettings, today = new Date()): boolean {
+  if (settings.folder) return false;
+  const names = dailyNames(nameFormatOf(settings), settings.locale, today);
+  return paths.some((path) => names.has(titleOf(path).normalize('NFC').toLowerCase()));
+}
+
+/** Tokens whose output depends on the language: month and weekday names, ordinals, am/pm, locale weeks. */
+const WORDY_TOKENS = /MMM|dd|Do|[Aawg]/;
+
+/** Whether a note sits in the folders the format gives for this date, wordy folders matching anything. */
+function inFoldersOfDate(path: string, date: Date, settings: DailySettings): boolean {
+  const folders = path.split('/').slice(0, -1);
+  const formats = settings.pathFormat.split('/').slice(0, -1);
+  if (folders.length !== formats.length) return false;
+  return formats.every((format, i) => {
+    if (WORDY_TOKENS.test(format.replace(/\[[^\]]*\]/g, ''))) return true;
+    return formatDate(date, format, settings.locale).normalize('NFC').toLowerCase() === folders[i].normalize('NFC').toLowerCase();
+  });
+}
+
+function nameFormatOf(settings: DailySettings): string {
+  return settings.pathFormat.split('/').pop() ?? settings.pathFormat;
+}
+
+/** Today's daily note among these paths, as findDailyNotes recognises it, or null. */
+export function findTodaysDaily(paths: string[], settings: DailySettings, today = new Date()): string | null {
+  const day = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  return findDailyNotes(paths, settings, today).find((d) => day(d.date) === day(today))?.path ?? null;
 }
