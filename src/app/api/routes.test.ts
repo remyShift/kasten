@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { bodyVersion } from '@/authoring/properties';
 import { contentVersion } from '@/authoring/writer';
 import type { VaultSettings } from '@/settings/settings';
 import type { RebuildResult } from '@/vault-index/index-service';
@@ -549,6 +550,53 @@ describe('PATCH /api/tasks', () => {
     expect(readFileSync(plan(), 'utf8')).toMatch(
       /^\uFEFF---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\nBody$/,
     );
+  });
+
+  it('saves the body with the properties in one write (ADR 0015)', async () => {
+    const response = await patch({
+      path: 'Projects/Site/Plan.md',
+      set: {},
+      expect: {},
+      body: { text: 'New body', version: bodyVersion('Body') },
+    });
+    expect(response.status).toBe(200);
+    expect(readFileSync(plan(), 'utf8')).toBe('---\nstatus: To do\n---\nNew body');
+  });
+
+  it('answers 409 with the body as it is when it changed since it was read', async () => {
+    writeFileSync(plan(), '---\nstatus: To do\n---\nTheirs');
+    const response = await patch({
+      path: 'Projects/Site/Plan.md',
+      set: {},
+      expect: {},
+      body: { text: 'Mine', version: bodyVersion('Body') },
+    });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ body: 'Theirs', bodyVersion: bodyVersion('Theirs') });
+    expect(readFileSync(plan(), 'utf8')).toBe('---\nstatus: To do\n---\nTheirs');
+  });
+
+  it('answers 422 with its code for a body that would read as properties', async () => {
+    writeFileSync(plan(), 'Plain');
+    const response = await patch({
+      path: 'Projects/Site/Plan.md',
+      set: {},
+      expect: {},
+      body: { text: '---\nstatus: x\n---\n', version: bodyVersion('Plain') },
+    });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ code: 'body-reads-as-properties' });
+    expect(readFileSync(plan(), 'utf8')).toBe('Plain');
+  });
+
+  it('refuses a body without a version it can check', async () => {
+    const response = await patch({
+      path: 'Projects/Site/Plan.md',
+      set: {},
+      expect: {},
+      body: { text: 'x', version: 'v1' },
+    });
+    expect(response.status).toBe(400);
   });
 });
 

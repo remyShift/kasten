@@ -1,6 +1,8 @@
 import type Database from 'better-sqlite3';
 import { z } from 'zod';
 import {
+  BodyConflictError,
+  BodyReadsAsPropertiesError,
   PropertyConflictError,
   PropertyWriteError,
   UnexpectedChangeError,
@@ -21,6 +23,9 @@ import { refreshAfterWrite } from '../refresh-after-write';
 const MAX_TEXT_LENGTH = 10_000;
 const MAX_LIST_ITEMS = 500;
 const MAX_CHANGED_PROPERTIES = 50;
+const MAX_BODY_LENGTH = 2_000_000;
+/** The code of a refused body that would read as properties, for the panel to say so. */
+const BODY_READS_AS_PROPERTIES = 'body-reads-as-properties';
 
 /** Text YAML can hold as written: no control character but line breaks and tabs, no lone surrogate. */
 const text = z
@@ -38,36 +43,49 @@ const key = z.string().regex(/^[\p{L}_](?:[\p{L}\p{N} _.-]{0,98}[\p{L}\p{N}_.-])
 const changes = z.record(key, value).refine((changed) => Object.keys(changed).length <= MAX_CHANGED_PROPERTIES);
 /** The values the user saw are only compared, never written: anything a note holds, an unquoted `[[link]]` read as a list in a list included. */
 const expected = z.record(key, z.json()).refine((seen) => Object.keys(seen).length <= MAX_CHANGED_PROPERTIES);
-const bodySchema = z.object({ path: z.string().min(1), set: changes, expect: expected });
+/** A task's new body, and the version of the body the user started from (ADR 0015). */
+const newBody = z.object({ text: z.string().max(MAX_BODY_LENGTH), version: z.string().regex(/^[0-9a-f]{64}$/) });
+const bodySchema = z.object({ path: z.string().min(1), set: changes, expect: expected, body: newBody.optional() });
 
-/** Sets a task's properties, only if those the user saw are unchanged (ADR 0010). */
+/** Sets a task's properties, only if those the user saw are unchanged (ADR 0010), and its body with them (ADR 0015). */
 export async function PATCH(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid task update' }, { status: 400 });
   const { db, settings } = getIndex();
-  const { path, set, expect } = parsed.data;
+  const { path, set, expect, body } = parsed.data;
   const projects = findProjectsFolder(db, settings);
   const inProject = projects !== null && isInProject(path, projects);
   if (!inProject && !isInPinnedFolder(path, settings))
     return Response.json({ error: 'not a note of a project' }, { status: 400 });
   if (!isIndexed(db, path)) return Response.json({ error: 'not a note of the vault index' }, { status: 404 });
   try {
-    const saved = await updateTask(settings.vaultDir, path, { set, expect: expect as PropertyChanges });
+    const saved = await updateTask(settings.vaultDir, path, { set, expect: expect as PropertyChanges, body });
     await refreshAfterWrite();
     return Response.json(saved);
   } catch (error) {
-    if (error instanceof PropertyConflictError) {
-      // The note changed outside the app: the index may not have caught up yet, and the board reloads from it.
-      await refreshAfterWrite();
-      return Response.json({ properties: error.current }, { status: 409 });
-    }
-    if (error instanceof UnexpectedChangeError) return Response.json({ error: error.message }, { status: 400 });
-    if (error instanceof UnreadablePropertiesError || error instanceof PropertyWriteError)
-      return Response.json({ error: error.message }, { status: 422 });
-    const status = noteErrorStatus(error);
-    if (status === null) throw error;
-    return Response.json({ error: (error as Error).message }, { status });
+    return taskWriteFailure(error);
   }
+}
+
+/** The answer to a refused change of a task: a conflict gives what the disk holds now. */
+async function taskWriteFailure(error: unknown): Promise<Response> {
+  if (error instanceof PropertyConflictError) {
+    // The note changed outside the app: the index may not have caught up yet, and the board reloads from it.
+    await refreshAfterWrite();
+    return Response.json({ properties: error.current }, { status: 409 });
+  }
+  if (error instanceof BodyConflictError) {
+    await refreshAfterWrite();
+    return Response.json({ body: error.current.body, bodyVersion: error.current.version }, { status: 409 });
+  }
+  if (error instanceof UnexpectedChangeError) return Response.json({ error: error.message }, { status: 400 });
+  if (error instanceof BodyReadsAsPropertiesError)
+    return Response.json({ error: error.message, code: BODY_READS_AS_PROPERTIES }, { status: 422 });
+  if (error instanceof UnreadablePropertiesError || error instanceof PropertyWriteError)
+    return Response.json({ error: error.message }, { status: 422 });
+  const status = noteErrorStatus(error);
+  if (status === null) throw error;
+  return Response.json({ error: (error as Error).message }, { status });
 }
 
 const MAX_TITLE_LENGTH = 500;

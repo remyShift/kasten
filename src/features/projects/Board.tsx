@@ -1,14 +1,15 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Messages } from '@/shared/i18n/fr';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { projectHref } from '@/shared/routes';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 import { NewTaskForm } from './NewTaskForm';
 import type { CardView } from './projects-data';
 import { HTTP_CONFLICT, HTTP_NOT_FOUND, HTTP_UNPROCESSABLE, refusal, sendJson } from './responses';
-import { TaskDialog } from './TaskDialog';
 
 export interface BoardColumn {
   name: string;
@@ -42,20 +43,14 @@ const whyNotMoved = (status: number | undefined, copy: Messages['projects']) =>
 
 /**
  * Moves shown before the server confirms them, and cards held until the board the server sends back
- * carries their new status (a second move must expect that one): a new board clears both.
+ * carries their new status (a second move must expect that one). A new board lets go of the moves it
+ * shows and of those already written; a move still under way stays, as when a card opens in the panel.
  */
 function useMoves(columns: BoardColumn[]) {
   const copy = useMessages().projects;
   const router = useRouter();
-  const [seen, setSeen] = useState(columns);
-  const [moves, setMoves] = useState<Record<string, string>>({});
-  const [pending, setPending] = useState<Set<string>>(new Set());
+  const { moves, setMoves, pending, setPending, setWritten } = useHeldMoves(columns);
   const [alert, setAlert] = useState<string | null>(null);
-  if (seen !== columns) {
-    setSeen(columns);
-    setMoves({});
-    setPending(new Set());
-  }
   const cards = columns.flatMap((column) => column.cards);
   const columnOf = (card: CardView) => moves[card.path] ?? card.status;
 
@@ -70,7 +65,10 @@ function useMoves(columns: BoardColumn[]) {
       set: { status: to },
       expect: { status: card.rawStatus },
     });
-    if (response?.ok) return router.refresh();
+    if (response?.ok) {
+      setWritten((current) => new Set(current).add(path));
+      return router.refresh();
+    }
     setPending((current) => new Set([...current].filter((held) => held !== path)));
     setMoves((current) => Object.fromEntries(Object.entries(current).filter(([moved]) => moved !== path)));
     setAlert(whyNotMoved(response?.status, copy));
@@ -80,16 +78,30 @@ function useMoves(columns: BoardColumn[]) {
   return { cards, columnOf, pending, alert, move };
 }
 
-/** A project's board: a column per status, cards moved by drag and drop, a task created in any column. */
-export function Board({ project, columns }: { project: string; columns: BoardColumn[] }) {
+/** The moves shown and the cards held, kept across a new board only while their write is under way. */
+function useHeldMoves(columns: BoardColumn[]) {
+  const [seen, setSeen] = useState(columns);
+  const [moves, setMoves] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState<Set<string>>(new Set());
+  const [written, setWritten] = useState<Set<string>>(new Set());
+  if (seen !== columns) {
+    const statuses = new Map(columns.flatMap((column) => column.cards).map((card) => [card.path, card.status]));
+    const underWay = (path: string) => !written.has(path) && statuses.get(path) !== moves[path];
+    setSeen(columns);
+    setMoves(Object.fromEntries(Object.entries(moves).filter(([path]) => underWay(path))));
+    setPending(new Set([...pending].filter(underWay)));
+    setWritten(new Set());
+  }
+  return { moves, setMoves, pending, setPending, setWritten };
+}
+
+/**
+ * A project's board: a column per status, cards moved by drag and drop, a task created in any column.
+ * A card opens its task in the panel beside the board (ADR 0015); `opened` is the task shown there.
+ */
+export function Board({ project, columns, opened = null }: BoardProps) {
   const { cards, columnOf, pending, alert, move } = useMoves(columns);
-  const [dragged, setDragged] = useState<string | null>(null);
-  const [opened, setOpened] = useState<CardView | null>(null);
-  const drop = (column: string, fallback: string | undefined) => {
-    const path = dragged ?? fallback;
-    setDragged(null);
-    if (path) void move(path, column);
-  };
+  const { setDragged, drop } = useDrop(move);
   return (
     <>
       {alert && (
@@ -106,39 +118,45 @@ export function Board({ project, columns }: { project: string; columns: BoardCol
                 <Card
                   key={card.path}
                   card={card}
+                  href={`${projectHref(project)}?peek=${encodeURIComponent(card.path)}`}
+                  opened={card.path === opened}
                   pending={pending.has(card.path)}
-                  onOpen={() => setOpened(card)}
                   onDrag={setDragged}
                 />
               ))}
           </ColumnView>
         ))}
       </div>
-      {opened && (
-        <TaskDialog
-          key={opened.path}
-          project={project}
-          card={opened}
-          columns={columns.map((column) => column.name)}
-          onClose={() => setOpened(null)}
-        />
-      )}
     </>
   );
 }
 
+interface BoardProps {
+  project: string;
+  columns: BoardColumn[];
+  opened?: string | null;
+}
+
+/** The card being dragged, and the move a drop on a column makes of it (or of the path the drop carries). */
+function useDrop(move: (path: string, to: string) => Promise<void>) {
+  const [dragged, setDragged] = useState<string | null>(null);
+  const drop = (column: string, fallback: string | undefined) => {
+    const path = dragged ?? fallback;
+    setDragged(null);
+    if (path) void move(path, column);
+  };
+  return { setDragged, drop };
+}
+
 /** One column: a drop target for cards, its cards, and the form for a new task in it. */
-function ColumnView({
-  project,
-  name,
-  onDrop,
-  children,
-}: {
+interface ColumnProps {
   project: string;
   name: string;
   onDrop: (column: string, fallback: string | undefined) => void;
   children: React.ReactNode[];
-}) {
+}
+
+function ColumnView({ project, name, onDrop, children }: ColumnProps) {
   const copy = useMessages().projects;
   const [over, setOver] = useState(false);
   return (
@@ -171,18 +189,17 @@ function ColumnView({
   );
 }
 
-function Card({
-  card,
-  pending,
-  onOpen,
-  onDrag,
-}: {
+interface CardProps {
   card: CardView;
+  /** The board with this task open in its panel. */
+  href: string;
+  opened: boolean;
   pending: boolean;
-  onOpen: () => void;
   onDrag: (path: string | null) => void;
-}) {
-  const copy = useMessages().projects;
+}
+
+/** A card to drag to another column, or to open in the panel. */
+function Card({ card, href, opened, pending, onDrag }: CardProps) {
   return (
     <li
       draggable={!pending}
@@ -194,20 +211,31 @@ function Card({
       className="cursor-grab data-pending:cursor-progress data-pending:opacity-60"
       data-pending={pending || undefined}
     >
-      <article aria-label={card.title} className="card flex flex-col gap-1.5 px-3 py-2.5 shadow-pile hover:shadow-lift">
-        {card.parent && <p className="text-12 text-muted">{copy.subtaskOf(card.parent.title)}</p>}
-        <button
-          type="button"
-          aria-label={copy.details(card.title)}
-          className="cursor-pointer text-left font-grotesk text-15 leading-snug font-bold hover:underline"
-          onClick={onOpen}
-        >
-          {card.title}
-        </button>
-        <CardChips properties={card.properties} />
-        {card.subtasks && <SubtaskProgress done={card.subtasks.done} total={card.subtasks.total} />}
-      </article>
+      <CardFace card={card} href={href} opened={opened} />
     </li>
+  );
+}
+
+function CardFace({ card, href, opened }: Pick<CardProps, 'card' | 'href' | 'opened'>) {
+  const copy = useMessages().projects;
+  return (
+    <article
+      aria-label={card.title}
+      aria-current={opened || undefined}
+      className="card flex flex-col gap-1.5 px-3 py-2.5 shadow-pile hover:shadow-lift aria-[current=true]:outline-2 aria-[current=true]:outline-accent"
+    >
+      {card.parent && <p className="text-12 text-muted">{copy.subtaskOf(card.parent.title)}</p>}
+      <Link
+        href={href}
+        scroll={false}
+        aria-label={copy.details(card.title)}
+        className="font-grotesk text-15 leading-snug font-bold text-ink no-underline hover:underline"
+      >
+        {card.title}
+      </Link>
+      <CardChips properties={card.properties} />
+      {card.subtasks && <SubtaskProgress done={card.subtasks.done} total={card.subtasks.total} />}
+    </article>
   );
 }
 

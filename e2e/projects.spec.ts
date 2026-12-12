@@ -36,15 +36,40 @@ test("a board takes its columns from its project note, in that note's order", as
   await expect(board.getByRole('region', { name: 'Interview, 1 carte' })).toContainText('Initech - Node developer');
 });
 
-test("a task's details show its properties, its status and its history", async ({ page }) => {
+test('a task opens in a panel beside its board, with its properties, its status, its content and its history', async ({
+  page,
+}) => {
   await page.goto('/projects/Job%20search');
-  await page.getByRole('button', { name: 'Détails de Initech - Node developer' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Tâche Initech - Node developer' });
-  await expect(dialog.getByLabel('Statut')).toHaveValue('Interview');
-  await expect(dialog.getByLabel('company', { exact: true })).toHaveValue('Initech');
-  await expect(dialog.getByText('2026-12-09 Followed up')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Fermer' }).click();
-  await expect(dialog).toBeHidden();
+  await page.getByRole('link', { name: 'Détails de Initech - Node developer' }).click();
+  await expect(page).toHaveURL(
+    '/projects/Job%20search?peek=Projects%2FJob%20search%2FInitech%20-%20Node%20developer.md',
+  );
+  const panel = page.getByRole('complementary', { name: 'Tâche Initech - Node developer' });
+  await expect(panel.getByLabel('Statut')).toHaveValue('Interview');
+  await expect(panel.getByLabel('company', { exact: true })).toHaveValue('Initech');
+  await expect(panel.getByText('2026-12-09 Followed up')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Tableau du projet Job search' })).toBeVisible();
+
+  await page.reload();
+  await expect(panel).toBeVisible();
+  await panel.getByRole('link', { name: 'Fermer le panneau' }).click();
+  await expect(panel).toBeHidden();
+  await expect(page).toHaveURL('/projects/Job%20search');
+});
+
+test('leaving a panel with changes not saved asks first, and stays when the answer is no', async ({ page }) => {
+  await page.goto('/projects/Website?peek=Projects%2FWebsite%2FDesign%20the%20homepage.md');
+  const panel = page.getByRole('complementary', { name: 'Tâche Design the homepage' });
+  await panel.getByLabel('priority', { exact: true }).fill('urgent');
+
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await page.getByRole('link', { name: 'Détails de Launch' }).click();
+  await expect(panel).toBeVisible();
+  await expect(panel.getByLabel('priority', { exact: true })).toHaveValue('urgent');
+
+  page.once('dialog', (dialog) => void dialog.accept());
+  await page.getByRole('link', { name: 'Détails de Launch' }).click();
+  await expect(page.getByRole('complementary', { name: 'Tâche Launch' })).toBeVisible();
 });
 
 test('the timeline places dated tasks by their start and due dates, and lists the others apart', async ({ page }) => {
