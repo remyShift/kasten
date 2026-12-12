@@ -24,7 +24,14 @@ export function findProject(name: string): FoundProject | null {
   const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
   const findNote = (target: string) => resolve(target, board.project.folder);
   return {
-    ref: { name: board.project.name, folder: board.project.folder, root, properties: board.properties, findNote },
+    ref: {
+      name: board.project.name,
+      folder: board.project.folder,
+      root,
+      properties: board.properties,
+      findNote,
+      notes: [...board.tasks, ...board.notes].map((note) => note.path),
+    },
     board,
   };
 }

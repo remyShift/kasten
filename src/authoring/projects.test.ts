@@ -22,11 +22,13 @@ let vault: string;
 let settings: ProjectAuthoringSettings;
 
 const read = (path: string) => readFileSync(join(vault, path), 'utf8');
-const site = (properties: ProjectRef['properties'] = {}): ProjectRef => ({
+/** The project and the notes it holds. */
+const site = (properties: ProjectRef['properties'] = {}, notes = ['Projects/Site/Plan.md']): ProjectRef => ({
   name: 'Site',
   folder: 'Projects/Site',
   root: 'Projects',
   properties,
+  notes,
 });
 
 beforeEach(() => {
@@ -39,7 +41,14 @@ beforeEach(() => {
     locale: 'en',
     templateFormats: { dateFormat: 'DD-MM-YYYY', timeFormat: 'HH:mm' },
     templatesFolder: null,
-    projects: { folder: null, columns: null, template: null, timeline: { start: 'start', end: 'due' }, pinned: [] },
+    projects: {
+      folder: null,
+      columns: null,
+      template: null,
+      timeline: { start: 'start', end: 'due' },
+      tasksFolder: 'Tasks',
+      pinned: [],
+    },
   };
 });
 
@@ -212,7 +221,7 @@ describe('creating a task', () => {
       status: 'Found',
       createdAt: now,
     });
-    expect(path).toBe('Projects/Site/Acme frontend.md');
+    expect(path).toBe('Projects/Site/Tasks/Acme frontend.md');
     expect(read(path)).toBe(
       '---\nstatus: Found\ncompany:\nreceived: "12-12-2026"\nhistory:\n  - 2026-12-12 Found\n---\n# Acme frontend\n',
     );
@@ -243,6 +252,16 @@ describe('creating a task', () => {
     expect(readProperties(read(path))).toMatchObject({ status: 'To do', parent: '[[Projects/Site/Plan|Plan]]' });
   });
 
+  it("goes into the project's tasks folder, created with the first task, or into the project when the folder is empty", async () => {
+    expect(await createTask(settings, site(), { title: 'Ship', status: 'To do', createdAt: now })).toBe(
+      'Projects/Site/Tasks/Ship.md',
+    );
+    const atRoot = { ...settings, projects: { ...settings.projects, tasksFolder: '' } };
+    expect(await createTask(atRoot, site(), { title: 'Launch', status: 'To do', createdAt: now })).toBe(
+      'Projects/Site/Launch.md',
+    );
+  });
+
   it("keeps the project note's name for the project note, even before it exists", async () => {
     await expect(
       createTask(settings, site(), { title: 'site', status: 'To do', createdAt: now }),
@@ -250,11 +269,26 @@ describe('creating a task', () => {
     expect(readdirSync(join(vault, 'Projects', 'Site'))).toEqual(['Plan.md']);
   });
 
-  it('never overwrites a note, and refuses a title that leaves nothing usable', async () => {
+  it('refuses a title a note of the project already has, wherever it sits, so no link to it becomes ambiguous', async () => {
     await expect(
       createTask(settings, site(), { title: 'plan', status: 'Done', createdAt: now }),
     ).rejects.toBeInstanceOf(NoteExistsError);
-    expect(read('Projects/Site/Plan.md')).toBe('---\nstatus: To do\n---\n');
+    expect(existsSync(join(vault, 'Projects/Site/Tasks'))).toBe(false);
+    expect(
+      await createTask(settings, site({}, ['Projects/Site/Planning.md']), {
+        title: 'Plan',
+        status: 'Done',
+        createdAt: now,
+      }),
+    ).toBe('Projects/Site/Tasks/Plan.md');
+  });
+
+  it('never overwrites a note, and refuses a title that leaves nothing usable', async () => {
+    tempVault({ 'Projects/Site/Tasks/Ship.md': 'mine' }, vault);
+    await expect(
+      createTask(settings, site({}, []), { title: 'ship', status: 'Done', createdAt: now }),
+    ).rejects.toBeInstanceOf(NoteExistsError);
+    expect(read('Projects/Site/Tasks/Ship.md')).toBe('mine');
     await expect(createTask(settings, site(), { title: '???', status: 'Done', createdAt: now })).rejects.toBeInstanceOf(
       InvalidNotePathError,
     );
@@ -265,6 +299,6 @@ describe('creating a task', () => {
     await expect(
       createTask(settings, site({ template: '[[Models/Broken]]' }), { title: 'X', status: 'To do', createdAt: now }),
     ).rejects.toBeInstanceOf(UnreadablePropertiesError);
-    expect(existsSync(join(vault, 'Projects/Site/X.md'))).toBe(false);
+    expect(existsSync(join(vault, 'Projects/Site/Tasks/X.md'))).toBe(false);
   });
 });

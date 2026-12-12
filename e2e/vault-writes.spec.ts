@@ -464,7 +464,7 @@ test('a task template is created from the board, and a task created in a column 
   await found.getByLabel('Nouvelle tâche dans Found').fill('Umbrella - Backend developer');
   await andRefresh(page, () => found.getByLabel('Nouvelle tâche dans Found').press('Enter'));
   await expect(page.getByRole('region', { name: 'Found, 2 cartes' })).toContainText('Umbrella - Backend developer');
-  expect(readFileSync(`${VAULT}/Projects/Job search/Umbrella - Backend developer.md`, 'utf8')).toMatch(
+  expect(readFileSync(`${VAULT}/Projects/Job search/Tasks/Umbrella - Backend developer.md`, 'utf8')).toMatch(
     new RegExp(`^---\nstatus: Found\ncreated: "${DAY}"\nstart:\ndue:\nhistory:\n  - ${DAY} Found\n---\n$`),
   );
 });

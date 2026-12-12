@@ -58,6 +58,22 @@ const projectsSchema = z.object({
   template: z.string().min(1).optional(),
   /** Names of the date properties that place a task on the timeline. */
   timeline: z.object({ start: z.string().min(1).default('start'), end: z.string().min(1).default('due') }).prefault({}),
+  /**
+   * Folder of each project new tasks are written into (ADR 0017), named in the vault's language
+   * when not set; empty keeps them at the root of the project. Not hidden, no `.` or `..` segment.
+   */
+  tasksFolder: z
+    .string()
+    .refine(
+      (folder) =>
+        folder.trim() === '/' ||
+        folder.trim() === '' ||
+        vaultSegments(folder.trim().replace(/^\/+|\/+$/g, '')) !== null,
+      {
+        message: 'tasksFolder names no folder the vault index reads (hidden, or with a . or .. segment)',
+      },
+    )
+    .optional(),
   /** Projects shown as header tabs of their own; none unless configured. */
   pinned: z.array(pinnedSchema).default([]),
 });

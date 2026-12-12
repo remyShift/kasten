@@ -444,8 +444,23 @@ describe('projects', () => {
       columns: null,
       template: null,
       timeline: { start: 'start', end: 'due' },
+      tasksFolder: 'Tasks',
       pinned: [],
     });
+  });
+
+  it('puts new tasks into a folder named in the language of the vault, the one the config names, or the project itself', async () => {
+    expect((await loadSettings(setup({ config: { locale: 'fr' } }))).projects.tasksFolder).toBe('Tâches');
+    expect(
+      (await loadSettings(setup({ config: { projects: { tasksFolder: '/Work/Todo/' } } }))).projects.tasksFolder,
+    ).toBe('Work/Todo');
+    expect((await loadSettings(setup({ config: { projects: { tasksFolder: '' } } }))).projects.tasksFolder).toBe('');
+    await expect(loadSettings(setup({ config: { projects: { tasksFolder: '../Elsewhere' } } }))).rejects.toThrow(
+      /tasksFolder/,
+    );
+    await expect(loadSettings(setup({ config: { projects: { tasksFolder: '.hidden' } } }))).rejects.toThrow(
+      /tasksFolder/,
+    );
   });
 
   it('reads the task template and the names of the date properties from the config, folders normalised', async () => {
