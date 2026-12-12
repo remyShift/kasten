@@ -3,6 +3,7 @@ import { drawerOf, type Drawer } from './drawers';
 import { createLinkResolver } from './link-resolver';
 import { countWords, folderOf, titleOf } from './note-meta';
 import { extractWikilinks } from './wikilinks';
+import { readProperties, type Properties } from './frontmatter';
 
 export interface SourceFile {
   relativePath: string;
@@ -18,6 +19,7 @@ export interface NoteRecord {
   words: number;
   mtimeMs: number;
   body: string;
+  properties: Properties;
 }
 
 export interface LinkRecord {
@@ -45,6 +47,7 @@ export function buildGraph(files: SourceFile[], drawers: Drawer[]): Graph {
       words: countWords(content),
       mtimeMs: file.mtimeMs,
       body: content,
+      properties: readProperties(file.raw),
     });
     links.set(
       file.relativePath,

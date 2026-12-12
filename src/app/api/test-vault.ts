@@ -27,5 +27,6 @@ export function testVault(): VaultSettings {
     semanticSearch: null,
     strictLineBreaks: false,
     archivist: { defaultMode: 'search', local: null, claude: null, instructions: '' },
+    projects: { folder: null, columns: null },
   };
 }
