@@ -16,7 +16,11 @@ export class NoDailyNotesError extends Error {
  * recognised among the indexed `knownPaths` (folder names may be in another language than the config's)
  * and still on disk, or at the configured path, folders and name matched whatever their case.
  */
-export async function openTodaysDaily(settings: DailyAuthoringSettings, now: Date, knownPaths: string[] = []): Promise<{ path: string; created: boolean }> {
+export async function openTodaysDaily(
+  settings: DailyAuthoringSettings,
+  now: Date,
+  knownPaths: string[] = [],
+): Promise<{ path: string; created: boolean }> {
   if (!settings.daily) throw new NoDailyNotesError();
   const indexed = findTodaysDaily(knownPaths, settings.daily, now);
   const onDisk = indexed ? await findExistingNote(settings.vaultDir, indexed) : null;

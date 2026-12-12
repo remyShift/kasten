@@ -26,7 +26,8 @@ const LIST_LIMIT = 40;
 const capped = (notes: NoteRef[], limit: number) => ({ total: notes.length, notes: notes.slice(0, limit) });
 
 // File types Obsidian opens itself rather than as notes: a link to one asks for a file, not for a note.
-const ATTACHMENT = /\.(png|jpe?g|gif|bmp|svg|webp|avif|mp3|wav|m4a|ogg|3gp|flac|webm|mp4|ogv|mov|mkv|pdf|canvas|base)$/i;
+const ATTACHMENT =
+  /\.(png|jpe?g|gif|bmp|svg|webp|avif|mp3|wav|m4a|ogg|3gp|flac|webm|mp4|ogv|mov|mkv|pdf|canvas|base)$/i;
 
 /**
  * Missing notes most linked to: the notes the vault keeps asking for. Embeds, links to attachments
@@ -45,7 +46,11 @@ function unresolvedTargets(db: Database.Database, existing: string[], limit: num
   return rows.filter((row) => asked(row.target)).slice(0, limit);
 }
 
-function dailiesPerMonth(paths: string[], settings: VaultSettings, today: Date): { month: string; notes: number }[] | null {
+function dailiesPerMonth(
+  paths: string[],
+  settings: VaultSettings,
+  today: Date,
+): { month: string; notes: number }[] | null {
   if (!settings.daily) return null;
   const months = new Map<string, number>();
   for (const { date } of findDailyNotes(paths, settings.daily, today)) {
@@ -71,7 +76,11 @@ function records(activity: Map<string, number>, today: Date) {
   for (const [day, n] of days) byMonth.set(day.slice(0, 7), (byMonth.get(day.slice(0, 7)) ?? 0) + n);
   const first = [...byMonth.keys()].sort()[0];
   const all: { month: string; files: number }[] = [];
-  for (let d = new Date(Number(first.slice(0, 4)), Number(first.slice(5, 7)) - 1, 1); d <= today; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+  for (
+    let d = new Date(Number(first.slice(0, 4)), Number(first.slice(5, 7)) - 1, 1);
+    d <= today;
+    d = new Date(d.getFullYear(), d.getMonth() + 1, 1)
+  ) {
     all.push({ month: monthOf(d), files: byMonth.get(monthOf(d)) ?? 0 });
   }
   const busiestMonth = all.reduce((best, m) => (m.files > best.files ? m : best));
@@ -86,13 +95,22 @@ function records(activity: Map<string, number>, today: Date) {
 }
 
 /** Everything the registers show, from the index only. */
-export function getRegistersData(db: Database.Database, settings: VaultSettings, { drawers, attachments, excludedNotes, activity, today, listLimit = LIST_LIMIT }: RegistersOptions) {
+export function getRegistersData(
+  db: Database.Database,
+  settings: VaultSettings,
+  { drawers, attachments, excludedNotes, activity, today, listLimit = LIST_LIMIT }: RegistersOptions,
+) {
   const stats = new Map(drawerStats(db).map((s) => [s.drawer, s]));
   const ids = drawers.map((d) => d.id);
   const paths = db.prepare('SELECT path FROM notes').pluck().all() as string[];
-  const totals = db.prepare('SELECT COUNT(*) AS notes, COALESCE(SUM(words), 0) AS words FROM notes').get() as { notes: number; words: number };
+  const totals = db.prepare('SELECT COUNT(*) AS notes, COALESCE(SUM(words), 0) AS words FROM notes').get() as {
+    notes: number;
+    words: number;
+  };
   const links = db
-    .prepare('SELECT COUNT(DISTINCT src || char(0) || target_path) FROM links WHERE target_path IS NOT NULL AND target_path <> src')
+    .prepare(
+      'SELECT COUNT(DISTINCT src || char(0) || target_path) FROM links WHERE target_path IS NOT NULL AND target_path <> src',
+    )
     .pluck()
     .get() as number;
 

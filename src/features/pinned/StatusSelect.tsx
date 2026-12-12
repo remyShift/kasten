@@ -28,7 +28,13 @@ const HTTP_NOT_FOUND = 404;
  * status as the note wrote it; when it changed on disk meanwhile, nothing is written and the
  * status found there is shown instead.
  */
-export function StatusSelect({ path, title, status, rawStatus, columns }: TaskStatus & { title: string; columns: string[] }) {
+export function StatusSelect({
+  path,
+  title,
+  status,
+  rawStatus,
+  columns,
+}: TaskStatus & { title: string; columns: string[] }) {
   const messages = useMessages();
   const { known, saving, problem, change } = useStatusChange({ path, status, rawStatus });
   const options = known.shown && !columns.includes(known.shown) ? [...columns, known.shown] : columns;

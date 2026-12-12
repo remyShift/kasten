@@ -23,7 +23,11 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
   return (
     <main className="mx-auto max-w-page px-gutter pt-5 pb-16">
       <nav aria-label={t.drawer.drawersLabel} className="flex flex-wrap items-end gap-1.5 border-b-2 border-line">
-        <Link href={folderHref('')} aria-current={folder === '' ? 'page' : undefined} className="flex items-baseline gap-1.5 rounded-t-folder border border-t-5 border-b-0 border-line bg-desk px-3.5 pt-2.25 pb-1.75 font-grotesk text-14 font-bold hover:bg-card hover:no-underline aria-[current=page]:bg-card aria-[current=page]:pt-3.25">
+        <Link
+          href={folderHref('')}
+          aria-current={folder === '' ? 'page' : undefined}
+          className="flex items-baseline gap-1.5 rounded-t-folder border border-t-5 border-b-0 border-line bg-desk px-3.5 pt-2.25 pb-1.75 font-grotesk text-14 font-bold hover:bg-card hover:no-underline aria-[current=page]:bg-card aria-[current=page]:pt-3.25"
+        >
           {t.drawer.root}
         </Link>
         {drawers.map((d) => (
@@ -34,7 +38,8 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
             className="flex items-baseline gap-1.5 rounded-t-folder border border-t-5 border-b-0 border-line bg-desk px-3.5 pt-2.25 pb-1.75 font-grotesk text-14 font-bold hover:bg-card hover:no-underline aria-[current=page]:bg-card aria-[current=page]:pt-3.25"
             style={{ borderTopColor: drawerColor(ids, d.id) }}
           >
-            <span>{d.key}</span> <span className="font-medium">{d.label}</span> <span className="font-typewriter text-12 font-normal text-muted">{counts.get(d.id) ?? 0}</span>
+            <span>{d.key}</span> <span className="font-medium">{d.label}</span>{' '}
+            <span className="font-typewriter text-12 font-normal text-muted">{counts.get(d.id) ?? 0}</span>
           </Link>
         ))}
       </nav>
@@ -59,7 +64,10 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
             <ul className="mt-2.5 flex flex-col gap-1.5">
               {view.subfolders.map((f) => (
                 <li key={f.folder}>
-                  <Link href={folderHref(f.folder)} className="kraft flex items-baseline justify-between gap-2.5 rounded-t-folder px-3 py-2.5 font-bold hover:no-underline hover:brightness-103">
+                  <Link
+                    href={folderHref(f.folder)}
+                    className="kraft flex items-baseline justify-between gap-2.5 rounded-t-folder px-3 py-2.5 font-bold hover:no-underline hover:brightness-103"
+                  >
                     <span className="font-grotesk">{f.name}</span>
                     <span className="font-typewriter text-12 font-normal text-muted">{t.drawer.notes(f.notes)}</span>
                   </Link>
@@ -77,7 +85,11 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
             <ul className="mt-2.5 columns-[280px] gap-x-4 *:-mt-px *:break-inside-avoid">
               {view.notes.map((n) => (
                 <li key={n.path}>
-                  <Link href={noteHref(n.path)} className="block min-h-8.5 border border-l-4 border-line bg-card px-3 py-1.75 text-14 hover:translate-x-1.5 hover:no-underline hover:shadow-lift" style={{ borderLeftColor: drawerColor(ids, n.drawer) }}>
+                  <Link
+                    href={noteHref(n.path)}
+                    className="block min-h-8.5 border border-l-4 border-line bg-card px-3 py-1.75 text-14 hover:translate-x-1.5 hover:no-underline hover:shadow-lift"
+                    style={{ borderLeftColor: drawerColor(ids, n.drawer) }}
+                  >
                     {n.title}
                   </Link>
                 </li>

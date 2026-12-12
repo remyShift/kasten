@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { corkboardHref, folderHref, folderFromSegments, noteHref, notePathFromSegments, projectFromSegment, projectHref, projectTimelineHref } from './routes';
+import {
+  corkboardHref,
+  folderHref,
+  folderFromSegments,
+  noteHref,
+  notePathFromSegments,
+  projectFromSegment,
+  projectHref,
+  projectTimelineHref,
+} from './routes';
 
 describe('note routes', () => {
   it('builds a readable note URL without the .md extension', () => {

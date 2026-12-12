@@ -6,8 +6,17 @@ import { folderView } from './drawer-data';
 let db: Database.Database;
 
 beforeAll(async () => {
-  const notes = ['Index', 'Knowledge/Overview', 'Knowledge/Architecture/CQRS', 'Knowledge/Architecture/Patterns/Repository', 'Knowledge/Blind spots', 'Knowledge_old/a'];
-  ({ db } = await indexVault(Object.fromEntries(notes.map((n) => [`${n}.md`, 'x'])), { drawers: [{ label: 'Knowledge', folder: 'Knowledge' }] }));
+  const notes = [
+    'Index',
+    'Knowledge/Overview',
+    'Knowledge/Architecture/CQRS',
+    'Knowledge/Architecture/Patterns/Repository',
+    'Knowledge/Blind spots',
+    'Knowledge_old/a',
+  ];
+  ({ db } = await indexVault(Object.fromEntries(notes.map((n) => [`${n}.md`, 'x'])), {
+    drawers: [{ label: 'Knowledge', folder: 'Knowledge' }],
+  }));
 });
 
 describe('folderView', () => {

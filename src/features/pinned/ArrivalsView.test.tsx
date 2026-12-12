@@ -20,7 +20,12 @@ const task = (title: string, properties: Properties, modified = '2026-12-12'): P
   href: `/notes/Jobs/${title}`,
 });
 const TASKS = [
-  task('Acme', { status: 'Applied', location: 'Remote', link: 'https://example.com/acme', history: ['2026-12-08 Found', '2026-12-09 Applied'] }),
+  task('Acme', {
+    status: 'Applied',
+    location: 'Remote',
+    link: 'https://example.com/acme',
+    history: ['2026-12-08 Found', '2026-12-09 Applied'],
+  }),
   task('Globex', { status: 'Found', location: 'Lyon', history: ['2026-12-10 Found'] }),
   task('Initech', { status: 'Found', location: 'Paris' }, '2025-12-08'),
 ];
@@ -39,13 +44,23 @@ const titles = () => screen.getAllByRole('link', { name: /Acme|Globex|Initech/ }
 describe('ArrivalsView', () => {
   it('lists the tasks under the day they arrived, newest first, the year given only when it is not this one', () => {
     renderView();
-    expect(days()).toEqual(['jeudi 10 décembre · 1 arrivée', 'mardi 8 décembre · 1 arrivée', 'lundi 8 décembre 2025 · 1 arrivée']);
+    expect(days()).toEqual([
+      'jeudi 10 décembre · 1 arrivée',
+      'mardi 8 décembre · 1 arrivée',
+      'lundi 8 décembre 2025 · 1 arrivée',
+    ]);
     expect(titles()).toEqual(['Globex', 'Acme', 'Initech']);
     const acme = screen.getByRole('listitem', { name: 'Acme' });
     expect(within(acme).getByRole('combobox', { name: 'Statut de Acme' })).toBeTruthy();
-    expect(within(acme).getByRole('link', { name: 'https://example.com/acme' }).getAttribute('href')).toBe('https://example.com/acme');
+    expect(within(acme).getByRole('link', { name: 'https://example.com/acme' }).getAttribute('href')).toBe(
+      'https://example.com/acme',
+    );
     expect(acme.textContent).toContain('location : Remote');
-    expect(within(screen.getByRole('listitem', { name: 'Initech' })).getByTitle('arrivée datée par la dernière modification de la fiche, faute d’historique')).toBeTruthy();
+    expect(
+      within(screen.getByRole('listitem', { name: 'Initech' })).getByTitle(
+        'arrivée datée par la dernière modification de la fiche, faute d’historique',
+      ),
+    ).toBeTruthy();
     expect(within(screen.getByRole('listitem', { name: 'Acme' })).queryByTitle(/modification/)).toBeNull();
   });
 
@@ -59,7 +74,12 @@ describe('ArrivalsView', () => {
     expect(screen.queryByRole('combobox', { name: 'Valeur' })).toBeNull();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Propriété' }), 'location');
     const value = screen.getByRole('combobox', { name: 'Valeur' });
-    expect([...value.querySelectorAll('option')].map((option) => option.textContent)).toEqual(['Toutes', 'Lyon', 'Paris', 'Remote']);
+    expect([...value.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
+      'Toutes',
+      'Lyon',
+      'Paris',
+      'Remote',
+    ]);
     await user.selectOptions(value, 'Paris');
     expect(titles()).toEqual(['Initech']);
 
@@ -73,7 +93,10 @@ describe('ArrivalsView', () => {
   });
 
   it('drops a filter the refreshed data no longer offers, rather than hide every task', async () => {
-    const ghosted = [task('Acme', { status: 'Ghosted', location: 'Remote', history: ['2026-12-08 Ghosted'] }), task('Globex', { status: 'Found', location: 'Lyon' })];
+    const ghosted = [
+      task('Acme', { status: 'Ghosted', location: 'Remote', history: ['2026-12-08 Ghosted'] }),
+      task('Globex', { status: 'Found', location: 'Lyon' }),
+    ];
     const { rerender } = render(
       <I18nProvider language="fr">
         <ArrivalsView tasks={ghosted} columns={['Found', 'Rejected', 'Ghosted']} today="2026-12-12" />
@@ -86,7 +109,10 @@ describe('ArrivalsView', () => {
     expect(titles()).toEqual(['Acme']);
 
     // Acme moved to Rejected and lost its location: the page refreshes with data that has neither.
-    const refreshed = [task('Acme', { status: 'Rejected', history: ['2026-12-08 Ghosted', '2026-12-12 Rejected'] }), task('Globex', { status: 'Found', location: 'Lyon' })];
+    const refreshed = [
+      task('Acme', { status: 'Rejected', history: ['2026-12-08 Ghosted', '2026-12-12 Rejected'] }),
+      task('Globex', { status: 'Found', location: 'Lyon' }),
+    ];
     rerender(
       <I18nProvider language="fr">
         <ArrivalsView tasks={refreshed} columns={['Found', 'Rejected']} today="2026-12-12" />
@@ -99,7 +125,11 @@ describe('ArrivalsView', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Propriété' }), 'location');
     rerender(
       <I18nProvider language="fr">
-        <ArrivalsView tasks={[task('Globex', { status: 'Found' })]} columns={['Found', 'Rejected']} today="2026-12-12" />
+        <ArrivalsView
+          tasks={[task('Globex', { status: 'Found' })]}
+          columns={['Found', 'Rejected']}
+          today="2026-12-12"
+        />
       </I18nProvider>,
     );
     expect((screen.getByRole('combobox', { name: 'Propriété' }) as HTMLSelectElement).value).toBe('');

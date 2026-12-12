@@ -28,14 +28,23 @@ afterEach(() => {
   onClose.mockReset();
 });
 
-const answer = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const answer = (status: number, body: unknown = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 const task: CardView = {
   path: 'Projects/Site/Design.md',
   title: 'Design',
   href: '/notes/Projects/Site/Design',
   status: 'In progress',
   rawStatus: 'In progress',
-  properties: { status: 'In progress', priority: 'high', size: 3, due: '2026-12-20', urgent: false, tags: ['web', 'ui'], history: ['2026-12-01 To do', '2026-12-02 In progress'] },
+  properties: {
+    status: 'In progress',
+    priority: 'high',
+    size: 3,
+    due: '2026-12-20',
+    urgent: false,
+    tags: ['web', 'ui'],
+    history: ['2026-12-01 To do', '2026-12-02 In progress'],
+  },
   parent: null,
   subtasks: null,
 };
@@ -109,7 +118,18 @@ describe('TaskDialog', () => {
   it('leaves the properties nobody touched as they are, whatever their values', async () => {
     fetchMock.mockResolvedValueOnce(answer(200));
     const user = userEvent.setup();
-    const odd: CardView = { ...task, status: 'To do', rawStatus: 'To do', properties: { status: 'To do', priority: 'high', estimates: [3, 5], reviewed: [true, false], related: [['Brand guide']] } };
+    const odd: CardView = {
+      ...task,
+      status: 'To do',
+      rawStatus: 'To do',
+      properties: {
+        status: 'To do',
+        priority: 'high',
+        estimates: [3, 5],
+        reviewed: [true, false],
+        related: [['Brand guide']],
+      },
+    };
     render(<TaskDialog project="Site" card={odd} columns={['To do', 'Done']} onClose={onClose} />);
     const dialog = screen.getByRole('dialog', { name: fr.projects.taskDialog('Design') });
     await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
@@ -124,14 +144,23 @@ describe('TaskDialog', () => {
   it('sends the value an edited property had as written, even one the server could not take as a new value', async () => {
     fetchMock.mockResolvedValueOnce(answer(200));
     const user = userEvent.setup();
-    const linked: CardView = { ...task, status: 'To do', rawStatus: 'To do', properties: { status: 'To do', related: [['Brand guide']] } };
+    const linked: CardView = {
+      ...task,
+      status: 'To do',
+      rawStatus: 'To do',
+      properties: { status: 'To do', related: [['Brand guide']] },
+    };
     render(<TaskDialog project="Site" card={linked} columns={['To do', 'Done']} onClose={onClose} />);
     const related = within(screen.getByRole('dialog')).getByLabelText('related') as HTMLTextAreaElement;
     expect(related.value).toBe('[[Brand guide]]');
     // `[[` is how user-event types a single `[`.
     await user.type(related, '{Enter}[[[[Logo]]');
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: fr.projects.save }));
-    expect(sent()).toEqual({ path: 'Projects/Site/Design.md', set: { related: ['[[Brand guide]]', '[[Logo]]'] }, expect: { related: [['Brand guide']] } });
+    expect(sent()).toEqual({
+      path: 'Projects/Site/Design.md',
+      set: { related: ['[[Brand guide]]', '[[Logo]]'] },
+      expect: { related: [['Brand guide']] },
+    });
   });
 
   it('says when there is nothing to save, and removes a property left empty', async () => {
@@ -172,7 +201,12 @@ describe('TaskDialog', () => {
     const { user, dialog } = open();
     await user.click(within(dialog).getByRole('button', { name: fr.projects.addSubtask }));
     await user.type(within(dialog).getByLabelText(fr.projects.subtaskTitle), 'Hero{Enter}');
-    expect(sent()).toEqual({ project: 'Site', title: 'Hero', status: 'In progress', parent: 'Projects/Site/Design.md' });
+    expect(sent()).toEqual({
+      project: 'Site',
+      title: 'Hero',
+      status: 'In progress',
+      parent: 'Projects/Site/Design.md',
+    });
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 });

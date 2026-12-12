@@ -94,7 +94,9 @@ export function EditableNote({ path, children }: { path: string; children: React
           <button type="button" className="btn btn-sm" onClick={start} disabled={state.mode === 'loading'}>
             {state.mode === 'loading' ? t.editor.loading : t.editor.edit}
           </button>
-          {state.mode === 'viewing' && state.failed && <span role="alert">{state.failed === 'notText' ? t.editor.notText : t.editor.loadFailed}</span>}
+          {state.mode === 'viewing' && state.failed && (
+            <span role="alert">{state.failed === 'notText' ? t.editor.notText : t.editor.loadFailed}</span>
+          )}
         </div>
         {children}
       </>
@@ -104,7 +106,12 @@ export function EditableNote({ path, children }: { path: string; children: React
   return (
     <div className="mt-2">
       <div className="my-2 flex min-h-8 flex-wrap items-center gap-2.5">
-        <button type="button" className="btn btn-primary btn-sm" onClick={() => void save()} disabled={editing.status === 'saving'}>
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          onClick={() => void save()}
+          disabled={editing.status === 'saving'}
+        >
           {editing.status === 'saving' ? t.editor.saving : t.editor.save}
         </button>
         <button type="button" className="btn btn-sm" onClick={() => dispatch({ type: 'cancelled' })}>
@@ -140,7 +147,13 @@ export function EditableNote({ path, children }: { path: string; children: React
           {t.editor.failed}
         </p>
       )}
-      <MarkdownEditor value={editing.text} label={t.editor.label} lineSeparator={lineSeparator} readOnly={editing.status === 'saving'} onChange={onChange} />
+      <MarkdownEditor
+        value={editing.text}
+        label={t.editor.label}
+        lineSeparator={lineSeparator}
+        readOnly={editing.status === 'saving'}
+        onChange={onChange}
+      />
     </div>
   );
 }

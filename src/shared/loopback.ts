@@ -19,7 +19,11 @@ export function isAllowedOrigin(origin: string | null, host: string | null): boo
   if (origin === null) return true;
   try {
     const url = new URL(origin);
-    return (url.protocol === 'http:' || url.protocol === 'https:') && isLoopbackHost(url.host) && url.host === host?.toLowerCase();
+    return (
+      (url.protocol === 'http:' || url.protocol === 'https:') &&
+      isLoopbackHost(url.host) &&
+      url.host === host?.toLowerCase()
+    );
   } catch {
     return false;
   }

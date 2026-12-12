@@ -66,7 +66,11 @@ export function SearchDialog() {
 
   return (
     <>
-      <button type="button" className="flex min-h-control-lg cursor-pointer items-center gap-7 border border-line bg-card pr-3 pl-3.5 text-14 text-muted max-md:[&_span]:hidden" onClick={() => dialog.current?.showModal()}>
+      <button
+        type="button"
+        className="flex min-h-control-lg cursor-pointer items-center gap-7 border border-line bg-card pr-3 pl-3.5 text-14 text-muted max-md:[&_span]:hidden"
+        onClick={() => dialog.current?.showModal()}
+      >
         <span>{t.header.search}</span>
         <kbd className="border border-line px-1.5 font-[inherit] text-12">⌘K</kbd>
       </button>
@@ -97,7 +101,9 @@ export function SearchDialog() {
             >
               <span className="font-grotesk text-15 font-bold">{r.title}</span>
               <span className="text-13 text-muted [&_mark]:bg-transparent [&_mark]:font-bold [&_mark]:text-accent-text">
-                {r.snippet.map((part, j) => (part.hit ? <mark key={j}>{part.text}</mark> : <span key={j}>{part.text}</span>))}
+                {r.snippet.map((part, j) =>
+                  part.hit ? <mark key={j}>{part.text}</mark> : <span key={j}>{part.text}</span>,
+                )}
               </span>
             </li>
           ))}

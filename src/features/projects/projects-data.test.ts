@@ -52,12 +52,21 @@ describe('a board', () => {
       ['Blocked', ['Odd']],
     ]);
     const odd = board.columns[3].cards[0];
-    expect(odd).toMatchObject({ path: 'Projects/Site/Odd.md', href: '/notes/Projects/Site/Odd', status: 'Blocked', rawStatus: ' Blocked ' });
+    expect(odd).toMatchObject({
+      path: 'Projects/Site/Odd.md',
+      href: '/notes/Projects/Site/Odd',
+      status: 'Blocked',
+      rawStatus: ' Blocked ',
+    });
   });
 
-  it("reminds a sub-task of its parent, and shows a parent how far its sub-tasks are", async () => {
+  it('reminds a sub-task of its parent, and shows a parent how far its sub-tasks are', async () => {
     const vault = await indexVault(files);
-    const cards = Object.fromEntries((await boardView(vault.db, vault.settings, 'Site'))!.columns.flatMap((column) => column.cards).map((card) => [card.title, card]));
+    const cards = Object.fromEntries(
+      (await boardView(vault.db, vault.settings, 'Site'))!.columns
+        .flatMap((column) => column.cards)
+        .map((card) => [card.title, card]),
+    );
     expect(cards.Docs.parent).toEqual({ path: 'Projects/Site/Ship.md', title: 'Ship' });
     expect(cards.Ship.parent).toBeNull();
     expect(cards.Ship.subtasks).toEqual({ done: 1, total: 2 });
@@ -69,7 +78,10 @@ describe('a board', () => {
     const board = (await boardView(vault.db, vault.settings, 'Site'))!;
     expect(board.ownColumns).toEqual(['To do', 'In progress', 'Done']);
     expect(board.columnsSetting).toBeNull();
-    const jobs = await indexVault({ 'Projects/Jobs/Jobs.md': '---\ncolumns: [Found, Closed]\n---\n', 'Projects/Jobs/A.md': task('Found') });
+    const jobs = await indexVault({
+      'Projects/Jobs/Jobs.md': '---\ncolumns: [Found, Closed]\n---\n',
+      'Projects/Jobs/A.md': task('Found'),
+    });
     expect((await boardView(jobs.db, jobs.settings, 'Jobs'))!.columnsSetting).toEqual(['Found', 'Closed']);
   });
 
@@ -77,8 +89,14 @@ describe('a board', () => {
     const vault = await indexVault(files);
     const board = (await boardView(vault.db, vault.settings, 'Site'))!;
     expect(board.template).toEqual({ path: 'Templates/Task.md', name: 'Task', missing: false });
-    expect(board.obsidianView).toEqual({ path: 'Projects/Site/Site.base', uri: expect.stringMatching(/^obsidian:\/\/open\?vault=.*&file=Projects%2FSite%2FSite.base$/) });
-    const bare = await indexVault({ 'Projects/App/A.md': task('To do'), 'Projects/App/App.md': '---\ntemplate: "[[Gone]]"\n---\n' });
+    expect(board.obsidianView).toEqual({
+      path: 'Projects/Site/Site.base',
+      uri: expect.stringMatching(/^obsidian:\/\/open\?vault=.*&file=Projects%2FSite%2FSite.base$/),
+    });
+    const bare = await indexVault({
+      'Projects/App/A.md': task('To do'),
+      'Projects/App/App.md': '---\ntemplate: "[[Gone]]"\n---\n',
+    });
     const app = (await boardView(bare.db, bare.settings, 'App'))!;
     expect(app.template).toEqual({ path: 'Gone.md', name: 'Gone', missing: true });
     expect(app.obsidianView).toBeNull();

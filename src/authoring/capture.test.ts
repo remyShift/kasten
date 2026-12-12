@@ -25,7 +25,9 @@ beforeEach(() => {
 describe('captureNote', () => {
   it('files the text into the capture folder after the capture template', async () => {
     expect(await captureNote(settings, { title: 'An idea?', text: 'Write it down.' }, now)).toBe('Inbox/An idea.md');
-    expect(readFileSync(join(vault, 'Inbox', 'An idea.md'), 'utf8')).toBe('---\ncreated: 2026-12-11 14:02\n---\n# An idea\n\nWrite it down.');
+    expect(readFileSync(join(vault, 'Inbox', 'An idea.md'), 'utf8')).toBe(
+      '---\ncreated: 2026-12-11 14:02\n---\n# An idea\n\nWrite it down.',
+    );
   });
 
   it('files the text alone without a capture template, or when the template is missing', async () => {
@@ -42,7 +44,9 @@ describe('captureNote', () => {
   it('refuses a title that gives no file name, and never overwrites a note', async () => {
     await expect(captureNote(settings, { title: ' ?? ', text: 'x' }, now)).rejects.toBeInstanceOf(InvalidNotePathError);
     await captureNote(settings, { title: 'Twice', text: 'first' }, now);
-    await expect(captureNote(settings, { title: 'twice', text: 'second' }, now)).rejects.toBeInstanceOf(NoteExistsError);
+    await expect(captureNote(settings, { title: 'twice', text: 'second' }, now)).rejects.toBeInstanceOf(
+      NoteExistsError,
+    );
     expect(readFileSync(join(vault, 'Inbox', 'Twice.md'), 'utf8')).toContain('first');
   });
 });
@@ -67,7 +71,11 @@ describe('a capture after its template', () => {
 
   it('reads the template with or without .md in its configured path', async () => {
     template('From the template');
-    await captureNote({ ...settings, captureTemplate: 'Models/Capture.md' }, { title: 'With extension', text: '' }, now);
+    await captureNote(
+      { ...settings, captureTemplate: 'Models/Capture.md' },
+      { title: 'With extension', text: '' },
+      now,
+    );
     expect(filed('With extension.md')).toBe('From the template');
   });
 
@@ -76,7 +84,11 @@ describe('a capture after its template', () => {
     writeFileSync(outside, 'outside template');
     mkdirSync(join(vault, '.obsidian'));
     writeFileSync(join(vault, '.obsidian', 'app.md'), 'hidden template');
-    await captureNote({ ...settings, captureTemplate: `../${vault.split('/').pop()}-outside` }, { title: 'Out', text: 'Mine.' }, now);
+    await captureNote(
+      { ...settings, captureTemplate: `../${vault.split('/').pop()}-outside` },
+      { title: 'Out', text: 'Mine.' },
+      now,
+    );
     expect(filed('Out.md')).toBe('Mine.');
     await captureNote({ ...settings, captureTemplate: '.obsidian/app' }, { title: 'Hidden', text: 'Mine.' }, now);
     expect(filed('Hidden.md')).toBe('Mine.');
@@ -84,10 +96,13 @@ describe('a capture after its template', () => {
 });
 
 describe('the file name of a capture', () => {
-  const nameOf = async (title: string) => (await captureNote(settings, { title, text: 'x' }, now)).replace(/^Inbox\//, '');
+  const nameOf = async (title: string) =>
+    (await captureNote(settings, { title, text: 'x' }, now)).replace(/^Inbox\//, '');
 
   it('drops the characters Obsidian refuses in file names, and keeps accents and case', async () => {
-    expect(await nameOf('Qu\'est-ce que CQRS ? [notes] #ddd a/b\\c:d*e"f<g>h|i^j')).toBe("Qu'est-ce que CQRS notes ddd abcdefghij.md");
+    expect(await nameOf('Qu\'est-ce que CQRS ? [notes] #ddd a/b\\c:d*e"f<g>h|i^j')).toBe(
+      "Qu'est-ce que CQRS notes ddd abcdefghij.md",
+    );
     expect(await nameOf('Café à Séoul')).toBe('Café à Séoul.md');
   });
 

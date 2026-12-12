@@ -18,7 +18,8 @@ export interface ActivityCalendar {
 
 const MIN_SILENCE = 7;
 
-const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const iso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const mondayOf = (d: Date) => addDays(d, -((d.getDay() + 6) % 7));
 const fromIso = (s: string) => new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));
@@ -27,18 +28,26 @@ const fromIso = (s: string) => new Date(Number(s.slice(0, 4)), Number(s.slice(5,
 export function activityCalendar(activity: Map<string, number>, today: Date, maxWeeks = 53): ActivityCalendar {
   const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   // Days after today (a clock or a commit date in the future) are not drawn, so they count for nothing.
-  const active = [...activity].filter(([d, n]) => n > 0 && d <= iso(end)).map(([d]) => d).sort();
-  if (active.length === 0) return { weeks: [], activeDays: 0, coveredDays: 0, firstDay: null, longestSilence: null, busiestDay: null };
+  const active = [...activity]
+    .filter(([d, n]) => n > 0 && d <= iso(end))
+    .map(([d]) => d)
+    .sort();
+  if (active.length === 0)
+    return { weeks: [], activeDays: 0, coveredDays: 0, firstDay: null, longestSilence: null, busiestDay: null };
 
   const earliest = addDays(mondayOf(end), -7 * (maxWeeks - 1));
   const first = fromIso(active[0]) < earliest ? earliest : fromIso(active[0]);
 
-  const busy = active.map((d) => activity.get(d) ?? 0).filter((n, i) => fromIso(active[i]) >= first).sort((a, b) => a - b);
+  const busy = active
+    .map((d) => activity.get(d) ?? 0)
+    .filter((n, i) => fromIso(active[i]) >= first)
+    .sort((a, b) => a - b);
   const at = (q: number) => busy[Math.floor((busy.length - 1) * q)] ?? 0;
   const [q1, q2, q3] = [at(0.25), at(0.5), at(0.75)];
   const max = busy[busy.length - 1] ?? 0;
   // The busiest days always get the darkest stamp, even when every busy day counts the same.
-  const level = (n: number): CalendarDay['level'] => (n <= 0 ? 0 : n >= max || n > q3 ? 4 : n <= q1 ? 1 : n <= q2 ? 2 : 3);
+  const level = (n: number): CalendarDay['level'] =>
+    n <= 0 ? 0 : n >= max || n > q3 ? 4 : n <= q1 ? 1 : n <= q2 ? 2 : 3;
 
   const weeks: (CalendarDay | null)[][] = [];
   let activeDays = 0;

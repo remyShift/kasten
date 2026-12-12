@@ -82,7 +82,15 @@ function PinnedBody({ view, today, ...parts }: PageParts & { view: PinnedView; t
       <ViewLinks {...parts} current={view} />
       {view === 'arrivals' && <ArrivalsView tasks={pinned.tasks} columns={pinned.columns} today={today} />}
       {view === 'history' && <HistoryView tasks={pinned.tasks} today={today} messages={messages} />}
-      {view === 'followUps' && <FollowUpsView followUps={pinned.followUps} rules={tab.followUp} columns={pinned.columns} today={today} messages={messages} />}
+      {view === 'followUps' && (
+        <FollowUpsView
+          followUps={pinned.followUps}
+          rules={tab.followUp}
+          columns={pinned.columns}
+          today={today}
+          messages={messages}
+        />
+      )}
     </>
   );
 }
@@ -91,7 +99,12 @@ function ViewLinks({ tab, pinned, messages, current }: PageParts & { current: Pi
   return (
     <nav aria-label={messages.pinned.viewsLabel} className="flex flex-wrap gap-1.5">
       {pinnedViews(tab).map((view) => (
-        <Link key={view} href={`${tab.href}?view=${view}`} aria-current={view === current ? 'page' : undefined} className={VIEW_LINK}>
+        <Link
+          key={view}
+          href={`${tab.href}?view=${view}`}
+          aria-current={view === current ? 'page' : undefined}
+          className={VIEW_LINK}
+        >
           {messages.pinned.views[view]}
           {view === 'followUps' && (
             <>

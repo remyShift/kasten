@@ -32,7 +32,8 @@ export function FollowUpsView({
           {followUps.map((followUp) => (
             <TaskLine key={followUp.task.path} task={followUp.task} columns={columns}>
               <p className="mt-0.5 text-14 text-stamp">
-                {messages.pinned.waiting(followUp.days, followUp.task.status)} · {messages.pinned.since(dayLabel(followUp.since, today, messages))}
+                {messages.pinned.waiting(followUp.days, followUp.task.status)} ·{' '}
+                {messages.pinned.since(dayLabel(followUp.since, today, messages))}
                 {!followUp.dated && <Undated label={messages.pinned.undated} />}
               </p>
             </TaskLine>

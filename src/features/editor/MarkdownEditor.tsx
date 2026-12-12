@@ -57,7 +57,8 @@ export default function MarkdownEditor({ value, label, lineSeparator, readOnly, 
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ 'aria-label': label }),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged && !update.transactions.some((t) => t.annotation(external))) changed.current(update.state.sliceDoc());
+            if (update.docChanged && !update.transactions.some((t) => t.annotation(external)))
+              changed.current(update.state.sliceDoc());
           }),
           theme,
         ],
@@ -81,7 +82,10 @@ export default function MarkdownEditor({ value, label, lineSeparator, readOnly, 
   useEffect(() => {
     const editor = view.current;
     if (editor && editor.state.sliceDoc() !== value) {
-      editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: value }, annotations: external.of(true) });
+      editor.dispatch({
+        changes: { from: 0, to: editor.state.doc.length, insert: value },
+        annotations: external.of(true),
+      });
     }
   }, [value]);
 

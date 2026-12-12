@@ -11,11 +11,15 @@ export interface FolderView {
   notes: NoteRef[];
 }
 
-const isInside = (folder: string, parent: string) => parent === '' || folder === parent || folder.startsWith(`${parent}/`);
+const isInside = (folder: string, parent: string) =>
+  parent === '' || folder === parent || folder.startsWith(`${parent}/`);
 
 /** One folder of the vault as seen from the index, or null when no note lives in or under it. */
 export function folderView(db: Database.Database, folder: string): FolderView | null {
-  const counts = db.prepare('SELECT folder, COUNT(*) AS notes FROM notes GROUP BY folder').all() as { folder: string; notes: number }[];
+  const counts = db.prepare('SELECT folder, COUNT(*) AS notes FROM notes GROUP BY folder').all() as {
+    folder: string;
+    notes: number;
+  }[];
   const inside = counts.filter((c) => isInside(c.folder, folder));
   if (folder !== '' && inside.length === 0) return null;
 
@@ -30,7 +34,13 @@ export function folderView(db: Database.Database, folder: string): FolderView | 
   const notes = db
     .prepare('SELECT path, title, drawer FROM notes WHERE folder = ? ORDER BY title COLLATE NOCASE')
     .all(folder) as NoteRef[];
-  const drawer = folder === '' ? null : ((db.prepare('SELECT drawer FROM notes WHERE folder = ? OR folder LIKE ? ESCAPE \'\\\' LIMIT 1').pluck().get(folder, `${folder.replace(/[\\%_]/g, '\\$&')}/%`) as string | null) ?? null);
+  const drawer =
+    folder === ''
+      ? null
+      : ((db
+          .prepare("SELECT drawer FROM notes WHERE folder = ? OR folder LIKE ? ESCAPE '\\' LIMIT 1")
+          .pluck()
+          .get(folder, `${folder.replace(/[\\%_]/g, '\\$&')}/%`) as string | null) ?? null);
   const parts = folder === '' ? [] : folder.split('/');
 
   return {

@@ -20,7 +20,11 @@ const themeScript = `try{if(localStorage.getItem('kasten.theme')==='dark')docume
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const language = await getLanguage();
   return (
-    <html lang={language} className={`${typewriter.variable} ${grotesk.variable} ${serif.variable} ${hand.variable}`} suppressHydrationWarning>
+    <html
+      lang={language}
+      className={`${typewriter.variable} ${grotesk.variable} ${serif.variable} ${hand.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

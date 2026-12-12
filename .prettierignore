@@ -1,0 +1,7 @@
+# Kept byte for byte: generated, recorded or fixture content.
+pnpm-lock.yaml
+eslint-suppressions.json
+next-env.d.ts
+test/fixtures
+.claude/worktrees
+*.md

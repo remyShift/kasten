@@ -14,7 +14,8 @@ import { timelineView, type TimelineRow, type TimelineView } from './timeline';
 const MIDDLE_OF_DAY = 0.5;
 const percent = (count: number, of: number) => `${(count / of) * 100}%`;
 /** A `YYYY-MM-DD` day or a `YYYY-MM` month of the timeline, as a date to format. */
-const isoDate = (iso: string) => parseDate(iso, iso.length === 'YYYY-MM'.length ? 'YYYY-MM' : 'YYYY-MM-DD') ?? new Date(iso);
+const isoDate = (iso: string) =>
+  parseDate(iso, iso.length === 'YYYY-MM'.length ? 'YYYY-MM' : 'YYYY-MM-DD') ?? new Date(iso);
 
 /** A project's tasks placed on a timeline by their start and end dates, read-only; undated tasks listed apart. */
 export async function TimelinePage({ segment }: { segment: string }) {
@@ -28,7 +29,11 @@ export async function TimelinePage({ segment }: { segment: string }) {
   return (
     <main className="mx-auto max-w-page px-gutter pt-5 pb-16">
       <ProjectHeader messages={messages} board={board} view="timeline" />
-      {view.rows.length === 0 ? <p className="mt-6 text-15 text-muted">{messages.projects.noDates(timeline.start, timeline.end)}</p> : <TimelineChart messages={messages} board={board} view={view} />}
+      {view.rows.length === 0 ? (
+        <p className="mt-6 text-15 text-muted">{messages.projects.noDates(timeline.start, timeline.end)}</p>
+      ) : (
+        <TimelineChart messages={messages} board={board} view={view} />
+      )}
       {view.unscheduled.length > 0 && (
         <section className="mt-7">
           <h2 className="eyebrow">{messages.projects.unscheduled}</h2>
@@ -56,7 +61,11 @@ function TimelineChart({ messages, board, view }: { messages: Messages; board: B
           <div />
           <div className="relative h-8">
             {view.months.map((month) => (
-              <span key={month.month} className="absolute top-0 bottom-0 truncate border-l border-line px-1.5 pt-1.5 font-grotesk text-12 font-bold text-muted" style={{ left: percent(month.offset, view.days), width: percent(month.length, view.days) }}>
+              <span
+                key={month.month}
+                className="absolute top-0 bottom-0 truncate border-l border-line px-1.5 pt-1.5 font-grotesk text-12 font-bold text-muted"
+                style={{ left: percent(month.offset, view.days), width: percent(month.length, view.days) }}
+              >
                 {formatDate(isoDate(month.month), messages.dates.month, messages.locale)}
               </span>
             ))}
@@ -64,7 +73,16 @@ function TimelineChart({ messages, board, view }: { messages: Messages; board: B
         </div>
         <ol className="relative">
           {view.rows.map((row) => (
-            <TimelineBar key={row.path} messages={messages} row={row} context={{ view, doneColumn: board.doneColumn, parentTitle: row.parent ? (titles.get(row.parent) ?? '') : null }} />
+            <TimelineBar
+              key={row.path}
+              messages={messages}
+              row={row}
+              context={{
+                view,
+                doneColumn: board.doneColumn,
+                parentTitle: row.parent ? (titles.get(row.parent) ?? '') : null,
+              }}
+            />
           ))}
         </ol>
         {view.today !== null && (
@@ -78,7 +96,15 @@ function TimelineChart({ messages, board, view }: { messages: Messages; board: B
 }
 
 /** One task: its title and status on the left, its bar from its first to its last day on the right. */
-function TimelineBar({ messages, row, context }: { messages: Messages; row: TimelineRow; context: { view: TimelineView; doneColumn: string; parentTitle: string | null } }) {
+function TimelineBar({
+  messages,
+  row,
+  context,
+}: {
+  messages: Messages;
+  row: TimelineRow;
+  context: { view: TimelineView; doneColumn: string; parentTitle: string | null };
+}) {
   const { view } = context;
   const day = (iso: string) => formatDate(isoDate(iso), messages.dates.day, messages.locale);
   const label = messages.projects.bar(row.title, day(row.from), day(row.to));
@@ -88,10 +114,18 @@ function TimelineBar({ messages, row, context }: { messages: Messages; row: Time
         <Link href={noteHref(row.path)} className="block truncate text-14">
           {context.parentTitle === null ? row.title : `↳ ${row.title}`}
         </Link>
-        <span className="block truncate text-12 text-muted">{context.parentTitle === null ? row.status : `${row.status} · ${context.parentTitle}`}</span>
+        <span className="block truncate text-12 text-muted">
+          {context.parentTitle === null ? row.status : `${row.status} · ${context.parentTitle}`}
+        </span>
       </div>
       <div className="relative h-11">
-        {view.today !== null && <span aria-hidden="true" className="absolute top-0 bottom-0 w-0.5 bg-stamp opacity-60" style={{ left: percent(view.today + MIDDLE_OF_DAY, view.days) }} />}
+        {view.today !== null && (
+          <span
+            aria-hidden="true"
+            className="absolute top-0 bottom-0 w-0.5 bg-stamp opacity-60"
+            style={{ left: percent(view.today + MIDDLE_OF_DAY, view.days) }}
+          />
+        )}
         <span
           role="img"
           aria-label={label}

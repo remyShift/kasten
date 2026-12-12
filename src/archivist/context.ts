@@ -78,6 +78,7 @@ export const LANGUAGE_REMINDER = 'Answer in the same language as the question.';
  * with a heading or chunk label from the search output, so the [[Title]] the model copies resolves.
  */
 export function promptFor({ question, notes }: ArchivistContext): string {
-  const excerpts = notes.length === 0 ? '(none)' : notes.map((n) => `### [[${n.title}]] (${n.path})\n\n${n.excerpt}`).join('\n\n');
+  const excerpts =
+    notes.length === 0 ? '(none)' : notes.map((n) => `### [[${n.title}]] (${n.path})\n\n${n.excerpt}`).join('\n\n');
   return `Vault excerpts:\n\n${excerpts}\n\nQuestion: ${question}\n${LANGUAGE_REMINDER}\n`;
 }

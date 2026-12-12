@@ -16,7 +16,14 @@ const tabs = () => screen.getAllByRole('link').map((link) => [link.textContent, 
 describe('SectionTabs', () => {
   it('shows only the sections when nothing is pinned', () => {
     render(<SectionTabs pinned={[]} />);
-    expect(tabs().map(([label]) => label)).toEqual(['Le bureau', 'Le tiroir', 'Le liège', 'Les projets', "L'archiviste", 'Les registres']);
+    expect(tabs().map(([label]) => label)).toEqual([
+      'Le bureau',
+      'Le tiroir',
+      'Le liège',
+      'Les projets',
+      "L'archiviste",
+      'Les registres',
+    ]);
   });
 
   it('adds a tab for each pinned project after the sections, and marks the one open', () => {

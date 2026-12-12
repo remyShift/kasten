@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Properties } from '@/vault-index/frontmatter';
-import { arrivalsByDay, daysBetween, followUpsDue, historyByDay, historyEntries, localDay, type DatedTask } from './task-days';
+import {
+  arrivalsByDay,
+  daysBetween,
+  followUpsDue,
+  historyByDay,
+  historyEntries,
+  localDay,
+  type DatedTask,
+} from './task-days';
 
 /** A task of the board, last modified on `modified` (a local day). */
 const task = (title: string, properties: Properties, modified = '2026-12-12'): DatedTask => ({
@@ -25,12 +33,17 @@ describe('days', () => {
 
 describe('a task history', () => {
   it('reads the dated entries the app writes, in order, and skips anything else', () => {
-    const acme = task('Acme', { status: 'Applied', history: ['2026-12-08 Found', 'not dated', '2026-12-09  Followed up ', '2026-12-10', '2026-13-01 Bad'] });
+    const acme = task('Acme', {
+      status: 'Applied',
+      history: ['2026-12-08 Found', 'not dated', '2026-12-09  Followed up ', '2026-12-10', '2026-13-01 Bad'],
+    });
     expect(historyEntries(acme)).toEqual([
       { day: '2026-12-08', status: 'Found' },
       { day: '2026-12-09', status: 'Followed up' },
     ]);
-    expect(historyEntries(task('Solo', { status: 'Found', history: '2026-12-08 Found' }))).toEqual([{ day: '2026-12-08', status: 'Found' }]);
+    expect(historyEntries(task('Solo', { status: 'Found', history: '2026-12-08 Found' }))).toEqual([
+      { day: '2026-12-08', status: 'Found' },
+    ]);
     expect(historyEntries(task('None', { status: 'Found' }))).toEqual([]);
   });
 });
@@ -44,7 +57,13 @@ describe('tasks by the day they arrived', () => {
       task('Hooli', { status: 'Found', history: ['2026-12-10 Found'] }),
     ];
     expect(arrivalsByDay(tasks).map((day) => [day.day, day.tasks.map((task) => [task.title, task.dated])])).toEqual([
-      ['2026-12-10', [['Globex', true], ['Hooli', true]]],
+      [
+        '2026-12-10',
+        [
+          ['Globex', true],
+          ['Hooli', true],
+        ],
+      ],
       [
         '2026-12-08',
         [
@@ -104,7 +123,14 @@ describe('follow-ups due', () => {
       task('Hooli', { status: 'Followed up', history: ['2026-12-04 Followed up'] }),
       task('Umbrella', { status: 'Found', history: ['2026-11-01 Found'] }),
     ];
-    expect(followUpsDue(tasks, rules, today).map((followUp) => [followUp.task.title, followUp.since, followUp.days, followUp.dated])).toEqual([
+    expect(
+      followUpsDue(tasks, rules, today).map((followUp) => [
+        followUp.task.title,
+        followUp.since,
+        followUp.days,
+        followUp.dated,
+      ]),
+    ).toEqual([
       ['Initech', '2026-12-01', 11, true],
       ['Hooli', '2026-12-04', 8, true],
       ['Acme', '2026-12-09', 3, true],
@@ -117,7 +143,10 @@ describe('follow-ups due', () => {
   });
 
   it('counts from the last time the task entered its status', () => {
-    const acme = task('Acme', { status: 'Applied', history: ['2026-12-01 Applied', '2026-12-02 Found', '2026-12-11 Applied'] });
+    const acme = task('Acme', {
+      status: 'Applied',
+      history: ['2026-12-01 Applied', '2026-12-02 Found', '2026-12-11 Applied'],
+    });
     expect(followUpsDue([acme], rules, today)).toEqual([]);
   });
 

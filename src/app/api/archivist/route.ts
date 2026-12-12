@@ -17,7 +17,8 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ error: 'invalid question' }, { status: 400 });
   const { db, settings } = getIndex();
   const { question, mode } = parsed.data;
-  if (!(availableModes(settings.archivist) as string[]).includes(mode)) return Response.json({ error: 'mode not configured' }, { status: 400 });
+  if (!(availableModes(settings.archivist) as string[]).includes(mode))
+    return Response.json({ error: 'mode not configured' }, { status: 400 });
 
   const stop = new AbortController();
   request.signal.addEventListener('abort', () => stop.abort(), { once: true });
@@ -27,7 +28,11 @@ export async function POST(request: Request) {
     mode,
     {
       context: (q) =>
-        buildContext(q, { vaultDir: settings.vaultDir, semantic: configuredSemanticSearch(settings, db), fullText: (text, limit) => searchAnyWord(db, text, limit) }),
+        buildContext(q, {
+          vaultDir: settings.vaultDir,
+          semantic: configuredSemanticSearch(settings, db),
+          fullText: (text, limit) => searchAnyWord(db, text, limit),
+        }),
       answerer: answererFor(mode, settings.archivist),
       history: openHistory(),
       resolveNote: (target) => resolve(target),
@@ -46,5 +51,7 @@ export async function POST(request: Request) {
       await events.return(undefined);
     },
   });
-  return new Response(stream, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' } });
+  return new Response(stream, {
+    headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' },
+  });
 }

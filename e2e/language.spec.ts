@@ -18,7 +18,9 @@ test('the toggle switches the interface to English and keeps it across a reload'
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'The drawer your vault lives in.');
 
   await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Français' }).click();
-  await expect(page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le bureau' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le bureau' }),
+  ).toBeVisible();
 });
 
 test.describe('a browser that prefers English', () => {

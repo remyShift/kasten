@@ -22,7 +22,9 @@ export function propertyText(value: PropertyValue): string {
 
 /** The properties the tasks have, the user's own: not those the app reads itself. */
 export function filterableProperties(tasks: Filterable[]): string[] {
-  return sorted(new Set(tasks.flatMap((task) => Object.keys(task.properties).filter((key) => !APP_PROPERTIES.has(key)))));
+  return sorted(
+    new Set(tasks.flatMap((task) => Object.keys(task.properties).filter((key) => !APP_PROPERTIES.has(key)))),
+  );
 }
 
 /** The values a property takes among the tasks, a list's items one by one. */

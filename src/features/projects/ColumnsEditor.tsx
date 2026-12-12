@@ -17,7 +17,15 @@ function validColumns(names: string[]): string[] | null {
 }
 
 const whyNotSaved = (status: number | undefined, copy: Messages['projects']) =>
-  refusal(status, { [HTTP_CONFLICT]: copy.columnsConflict, [HTTP_BAD_REQUEST]: copy.columnsInvalid, [HTTP_UNPROCESSABLE]: copy.unreadable }, copy.actionFailed);
+  refusal(
+    status,
+    {
+      [HTTP_CONFLICT]: copy.columnsConflict,
+      [HTTP_BAD_REQUEST]: copy.columnsInvalid,
+      [HTTP_UNPROCESSABLE]: copy.unreadable,
+    },
+    copy.actionFailed,
+  );
 
 /** Saves the columns, checked against those the user saw; reloads the board once saved or found changed. */
 function useSaveColumns(project: string, setting: PropertyValue | null, onSaved: () => void) {
@@ -30,7 +38,11 @@ function useSaveColumns(project: string, setting: PropertyValue | null, onSaved:
     if (!saved) return setSaving({ state: 'failed', message: copy.columnsInvalid });
     setSaving({ state: 'saving' });
     // The columns as the user saw them in the project note, whatever their shape: only compared.
-    const response = await sendJson('/api/projects', 'PATCH', { project, set: { columns: saved }, expect: { columns: setting } });
+    const response = await sendJson('/api/projects', 'PATCH', {
+      project,
+      set: { columns: saved },
+      expect: { columns: setting },
+    });
     if (response?.ok) onSaved();
     if (response?.ok || response?.status === HTTP_CONFLICT) router.refresh();
     setSaving(response?.ok ? { state: 'idle' } : { state: 'failed', message: whyNotSaved(response?.status, copy) });
@@ -39,7 +51,15 @@ function useSaveColumns(project: string, setting: PropertyValue | null, onSaved:
 }
 
 /** Edits a board's columns, kept in the `columns` property of the project note (ADR 0010). */
-export function ColumnsEditor({ project, columns, setting }: { project: string; columns: string[]; setting: PropertyValue | null }) {
+export function ColumnsEditor({
+  project,
+  columns,
+  setting,
+}: {
+  project: string;
+  columns: string[];
+  setting: PropertyValue | null;
+}) {
   const copy = useMessages().projects;
   const dialog = useRef<HTMLDialogElement>(null);
   const [names, setNames] = useState(columns);
@@ -56,7 +76,11 @@ export function ColumnsEditor({ project, columns, setting }: { project: string; 
       <button type="button" className="btn btn-sm" onClick={open}>
         {copy.editColumns}
       </button>
-      <dialog ref={dialog} className="dialog mt-[10vh] w-[min(460px,calc(100vw-32px))] border-t-8 border-t-accent" aria-label={copy.columnsDialog}>
+      <dialog
+        ref={dialog}
+        className="dialog mt-[10vh] w-[min(460px,calc(100vw-32px))] border-t-8 border-t-accent"
+        aria-label={copy.columnsDialog}
+      >
         <form
           className="flex flex-col gap-3 px-6 pt-4.5 pb-5.5"
           onSubmit={(event) => {
@@ -109,14 +133,37 @@ function ColumnList({ names, onChange }: { names: string[]; onChange: (names: st
         {names.map((name, index) => (
           <li key={index} className="flex items-center gap-1.5">
             <span className="w-5 flex-none text-right text-12 text-muted">{index + 1}</span>
-            <input aria-label={copy.columnName(index + 1)} className="field text-14" value={name} onChange={(event) => onChange(names.map((other, at) => (at === index ? event.target.value : other)))} />
-            <button type="button" className="btn btn-sm px-2.5" aria-label={copy.moveColumnUp(name)} disabled={index === 0} onClick={() => swap(index, index - 1)}>
+            <input
+              aria-label={copy.columnName(index + 1)}
+              className="field text-14"
+              value={name}
+              onChange={(event) => onChange(names.map((other, at) => (at === index ? event.target.value : other)))}
+            />
+            <button
+              type="button"
+              className="btn btn-sm px-2.5"
+              aria-label={copy.moveColumnUp(name)}
+              disabled={index === 0}
+              onClick={() => swap(index, index - 1)}
+            >
               ↑
             </button>
-            <button type="button" className="btn btn-sm px-2.5" aria-label={copy.moveColumnDown(name)} disabled={index === names.length - 1} onClick={() => swap(index, index + 1)}>
+            <button
+              type="button"
+              className="btn btn-sm px-2.5"
+              aria-label={copy.moveColumnDown(name)}
+              disabled={index === names.length - 1}
+              onClick={() => swap(index, index + 1)}
+            >
               ↓
             </button>
-            <button type="button" className="btn btn-sm px-2.5" aria-label={copy.removeColumn(name)} disabled={names.length === 1} onClick={() => onChange(names.filter((_, at) => at !== index))}>
+            <button
+              type="button"
+              className="btn btn-sm px-2.5"
+              aria-label={copy.removeColumn(name)}
+              disabled={names.length === 1}
+              onClick={() => onChange(names.filter((_, at) => at !== index))}
+            >
               ✕
             </button>
           </li>

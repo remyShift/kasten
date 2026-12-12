@@ -1,16 +1,23 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-const card = (page: Page, title: string) => page.getByRole('group', { name: /^Liège centré sur/ }).getByRole('link', { name: new RegExp(`^${title}, `) });
+const card = (page: Page, title: string) =>
+  page.getByRole('group', { name: /^Liège centré sur/ }).getByRole('link', { name: new RegExp(`^${title}, `) });
 /** Waits until React owns the card, so clicks reach the board's handlers instead of following the plain link. */
 const hydrated = (link: Locator) =>
-  expect.poll(() => link.evaluate((element) => Object.keys(element).some((key) => key.startsWith('__reactProps')))).toBe(true);
+  expect
+    .poll(() => link.evaluate((element) => Object.keys(element).some((key) => key.startsWith('__reactProps'))))
+    .toBe(true);
 
-test('the corkboard opens on the most cited note, recentres on a neighbour and goes one link further', async ({ page }) => {
+test('the corkboard opens on the most cited note, recentres on a neighbour and goes one link further', async ({
+  page,
+}) => {
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le liège' }).click();
   await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/CQRS');
   await expect(page.getByRole('heading', { level: 1, name: 'CQRS' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le liège' })).toHaveAttribute('aria-current', 'page');
+  await expect(
+    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le liège' }),
+  ).toHaveAttribute('aria-current', 'page');
   await expect(card(page, 'CQRS')).toHaveAttribute('aria-current', 'page');
   await expect(card(page, 'Repository')).toBeVisible();
   await expect(card(page, 'Blind spots')).toBeVisible();
@@ -27,7 +34,9 @@ test('the corkboard opens on the most cited note, recentres on a neighbour and g
   await expect(card(page, 'Blind spots')).toHaveAttribute('href', '/corkboard/Knowledge/Blind%20spots?depth=2');
 });
 
-test('the keyboard recentres, a double click and the centre ticket open the note, and a note leads back to the board', async ({ page }) => {
+test('the keyboard recentres, a double click and the centre ticket open the note, and a note leads back to the board', async ({
+  page,
+}) => {
   await page.goto('/corkboard/Knowledge/Architecture/CQRS');
   await hydrated(card(page, 'Blind spots'));
   await card(page, 'Blind spots').focus();
@@ -91,7 +100,8 @@ test('a single click recentres once no double click can follow it', async ({ pag
 function recentresTo(page: Page, pathname: string): string[] {
   const requests: string[] = [];
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname === pathname && !request.headers()['next-router-prefetch']) requests.push(request.url());
+    if (new URL(request.url()).pathname === pathname && !request.headers()['next-router-prefetch'])
+      requests.push(request.url());
   });
   return requests;
 }

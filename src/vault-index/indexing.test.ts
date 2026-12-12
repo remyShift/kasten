@@ -5,12 +5,19 @@ import { noteView } from '@/features/note/note-data';
 import { backlinks, drawerStats, orphans, searchText } from './graph-queries';
 import { indexVault, type IndexedVault } from '@/testing/temp-vault';
 
-const drawerOfNote = async ({ db, vaultDir }: IndexedVault, path: string) => (await noteView(db, vaultDir, path))?.drawer;
+const drawerOfNote = async ({ db, vaultDir }: IndexedVault, path: string) =>
+  (await noteView(db, vaultDir, path))?.drawer;
 const wordsIn = ({ db }: IndexedVault, drawer: string) => drawerStats(db).find((d) => d.drawer === drawer)?.words;
 
 describe('drawers', () => {
   it('by default, one drawer per top-level folder holding notes, biggest first, root notes in none', async () => {
-    const vault = await indexVault({ 'Journal/d.md': 'x', 'Knowledge/a.md': 'x', 'Knowledge/b/c.md': 'x', 'Index.md': 'x', 'Images/x.png': 'png' });
+    const vault = await indexVault({
+      'Journal/d.md': 'x',
+      'Knowledge/a.md': 'x',
+      'Knowledge/b/c.md': 'x',
+      'Index.md': 'x',
+      'Images/x.png': 'png',
+    });
     expect(vault.drawers).toEqual([
       { id: 'Knowledge', label: 'Knowledge', key: 'K', folder: 'Knowledge' },
       { id: 'Journal', label: 'Journal', key: 'J', folder: 'Journal' },
@@ -40,14 +47,20 @@ describe('drawers', () => {
 
     it('a drawer opens with its own key when given one, else with the first letter of its label', async () => {
       const vault = await indexVault(files, { drawers });
-      expect(vault.drawers.map((d) => [d.label, d.key])).toEqual([['Notes', 'N'], ['Code', 'X']]);
+      expect(vault.drawers.map((d) => [d.label, d.key])).toEqual([
+        ['Notes', 'N'],
+        ['Code', 'X'],
+      ]);
     });
   });
 });
 
 describe('notes', () => {
   it('take their title from the file name, like Obsidian, and their folder from where they sit', async () => {
-    const vault = await indexVault({ 'Knowledge/Architecture/CQRS + Event Sourcing.md': 'Two patterns.', 'Index.md': 'Root.' });
+    const vault = await indexVault({
+      'Knowledge/Architecture/CQRS + Event Sourcing.md': 'Two patterns.',
+      'Index.md': 'Root.',
+    });
     expect(searchText(vault.db, 'patterns', 5).map((r) => r.title)).toEqual(['CQRS + Event Sourcing']);
     expect(await noteView(vault.db, vault.vaultDir, 'Knowledge/Architecture/CQRS + Event Sourcing.md')).toMatchObject({
       title: 'CQRS + Event Sourcing',

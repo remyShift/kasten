@@ -2,17 +2,36 @@ import type { VaultSettings } from '@/settings/settings';
 import { parseProperties, type Properties, type PropertyValue } from '@/vault-index/frontmatter';
 import { defaultColumns, linkTarget } from '@/vault-index/projects';
 import { obsidianView } from './obsidian-view';
-import { appendListItem, PropertyConflictError, setProperties, UnreadablePropertiesError, updateTask, type PropertyChanges, type TaskUpdate } from './properties';
+import {
+  appendListItem,
+  PropertyConflictError,
+  setProperties,
+  UnreadablePropertiesError,
+  updateTask,
+  type PropertyChanges,
+  type TaskUpdate,
+} from './properties';
 import { formatDate } from '@/shared/dates';
 import { readTemplate, renderTemplate } from './templates';
-import { createBase, createNote, findExistingNote, InvalidNotePathError, NoteExistsError, NoteNotFoundError, noteFileName } from './writer';
+import {
+  createBase,
+  createNote,
+  findExistingNote,
+  InvalidNotePathError,
+  NoteExistsError,
+  NoteNotFoundError,
+  noteFileName,
+} from './writer';
 
 /**
  * Projects and tasks created from the site (ADR 0014): a project is a folder with its project
  * note and its Bases file, a task a note that starts from the project's task template.
  */
 
-export type ProjectAuthoringSettings = Pick<VaultSettings, 'vaultDir' | 'locale' | 'templateFormats' | 'templatesFolder' | 'projects'>;
+export type ProjectAuthoringSettings = Pick<
+  VaultSettings,
+  'vaultDir' | 'locale' | 'templateFormats' | 'templatesFolder' | 'projects'
+>;
 
 /** A project as the write side needs it. */
 export interface ProjectRef {
@@ -35,7 +54,8 @@ export class ProjectExistsError extends Error {
 
 const TEMPLATE_NAMES: Record<string, string> = { en: 'Task template', fr: 'Modèle de tâche' };
 const language = (locale: string) => locale.toLowerCase().split(/[-_]/)[0];
-const sameName = (left: string, right: string) => left.normalize('NFC').toLowerCase() === right.normalize('NFC').toLowerCase();
+const sameName = (left: string, right: string) =>
+  left.normalize('NFC').toLowerCase() === right.normalize('NFC').toLowerCase();
 const withoutMd = (path: string) => path.replace(/\.md$/i, '');
 const projectNotePath = (project: Pick<ProjectRef, 'folder' | 'name'>) => `${project.folder}/${project.name}.md`;
 
@@ -52,19 +72,37 @@ function noteFileNameOrThrow(title: string): string {
 }
 
 /** Writes a project's Bases file next to its project note, never over an existing one (ADR 0013). */
-export function writeObsidianView(settings: ProjectAuthoringSettings, project: Pick<ProjectRef, 'name' | 'folder'>, columns: string[]): Promise<string> {
-  const body = obsidianView({ folder: project.folder, note: projectNotePath(project), columns, locale: settings.locale, timeline: settings.projects.timeline });
+export function writeObsidianView(
+  settings: ProjectAuthoringSettings,
+  project: Pick<ProjectRef, 'name' | 'folder'>,
+  columns: string[],
+): Promise<string> {
+  const body = obsidianView({
+    folder: project.folder,
+    note: projectNotePath(project),
+    columns,
+    locale: settings.locale,
+    timeline: settings.projects.timeline,
+  });
   return createBase(settings.vaultDir, `${project.folder}/${project.name}.base`, body);
 }
 
 /** Creates a project: its folder (and the projects folder if needed), an empty project note and its Bases file. */
-export async function createProject(settings: ProjectAuthoringSettings, root: string, name: string): Promise<{ name: string; folder: string; note: string; view: string }> {
+export async function createProject(
+  settings: ProjectAuthoringSettings,
+  root: string,
+  name: string,
+): Promise<{ name: string; folder: string; note: string; view: string }> {
   const cleaned = folderName(name);
   const existing = await findExistingNote(settings.vaultDir, `${root}/${cleaned}`);
   if (existing) throw new ProjectExistsError(existing);
   const note = await createNote(settings.vaultDir, `${root}/${cleaned}/${cleaned}.md`, '');
   const folder = note.slice(0, note.lastIndexOf('/'));
-  const view = await writeObsidianView(settings, { name: cleaned, folder }, settings.projects.columns ?? defaultColumns(settings.locale));
+  const view = await writeObsidianView(
+    settings,
+    { name: cleaned, folder },
+    settings.projects.columns ?? defaultColumns(settings.locale),
+  );
   return { name: cleaned, folder, note, view };
 }
 
@@ -72,7 +110,11 @@ export async function createProject(settings: ProjectAuthoringSettings, root: st
  * Changes the project note's own properties (its columns, its template), checked against the
  * values the user saw; a project without a project note gets one, only when the user saw none.
  */
-export async function updateProjectNote(settings: ProjectAuthoringSettings, project: ProjectRef, update: TaskUpdate): Promise<void> {
+export async function updateProjectNote(
+  settings: ProjectAuthoringSettings,
+  project: ProjectRef,
+  update: TaskUpdate,
+): Promise<void> {
   const path = projectNotePath(project);
   try {
     await updateTask(settings.vaultDir, path, update);
@@ -117,14 +159,24 @@ export interface TaskTemplate {
  * `template` property, else the config's `projects.template`, else none. A link by name is looked
  * for in Obsidian's templates folder, the projects folder, the project, then among the vault's notes.
  */
-export async function resolveTaskTemplate(settings: ProjectAuthoringSettings, project: ProjectRef): Promise<TaskTemplate | null> {
+export async function resolveTaskTemplate(
+  settings: ProjectAuthoringSettings,
+  project: ProjectRef,
+): Promise<TaskTemplate | null> {
   const setting = templateSetting(project.properties);
-  if (setting !== undefined && templateTarget(setting) === null) return { path: `${String(setting)}.md`, content: null };
+  if (setting !== undefined && templateTarget(setting) === null)
+    return { path: `${String(setting)}.md`, content: null };
   const target = (setting !== undefined ? templateTarget(setting) : null) ?? settings.projects.template;
   if (!target) return null;
   const candidates = target.includes('/')
     ? [target]
-    : [settings.templatesFolder ? `${settings.templatesFolder}/${target}` : null, `${project.root}/${target}`, `${project.folder}/${target}`, project.findNote?.(target) ?? null, target];
+    : [
+        settings.templatesFolder ? `${settings.templatesFolder}/${target}` : null,
+        `${project.root}/${target}`,
+        `${project.folder}/${target}`,
+        project.findNote?.(target) ?? null,
+        target,
+      ];
   for (const candidate of candidates) {
     if (!candidate) continue;
     const content = await readTemplate(settings.vaultDir, candidate);
@@ -138,7 +190,8 @@ export async function resolveTaskTemplate(settings: ProjectAuthoringSettings, pr
  * the projects folder (whose own notes are never tasks), and links it from the project note.
  */
 export async function createTaskTemplate(settings: ProjectAuthoringSettings, project: ProjectRef): Promise<string> {
-  if (templateSetting(project.properties) !== undefined) throw new PropertyConflictError(projectNotePath(project), project.properties);
+  if (templateSetting(project.properties) !== undefined)
+    throw new PropertyConflictError(projectNotePath(project), project.properties);
   const name = `${TEMPLATE_NAMES[language(settings.locale)] ?? TEMPLATE_NAMES.en} - ${project.name}`;
   const { start, end } = settings.projects.timeline;
   // Empty properties read as absent, so the template itself is not a task; `{{date}}` is quoted to stay text.
@@ -147,7 +200,10 @@ export async function createTaskTemplate(settings: ProjectAuthoringSettings, pro
   // Name first, link second, note last: a conflict on the project note leaves no stray template behind.
   const taken = await findExistingNote(settings.vaultDir, wanted);
   if (taken) throw new NoteExistsError(taken);
-  await updateProjectNote(settings, project, { set: { template: `[[${withoutMd(wanted)}]]` }, expect: { template: project.properties.template ?? null } });
+  await updateProjectNote(settings, project, {
+    set: { template: `[[${withoutMd(wanted)}]]` },
+    expect: { template: project.properties.template ?? null },
+  });
   return createNote(settings.vaultDir, wanted, body);
 }
 
@@ -162,23 +218,37 @@ export interface NewTask {
 }
 
 /** Creates a task in its project from the task template, with its status dated in its history. */
-export async function createTask(settings: ProjectAuthoringSettings, project: ProjectRef, task: NewTask): Promise<string> {
+export async function createTask(
+  settings: ProjectAuthoringSettings,
+  project: ProjectRef,
+  task: NewTask,
+): Promise<string> {
   const fileName = noteFileNameOrThrow(task.title);
   const title = withoutMd(fileName);
   // The project note is never a task (ADR 0010): its name stays free for it, whether it exists yet or not.
   if (sameName(title, project.name)) throw new NoteExistsError(projectNotePath(project));
   const template = await resolveTaskTemplate(settings, project);
-  const rendered = template?.content ? renderTemplate(template.content, { title, now: task.createdAt, locale: settings.locale, formats: settings.templateFormats }) : '';
+  const rendered = template?.content
+    ? renderTemplate(template.content, {
+        title,
+        now: task.createdAt,
+        locale: settings.locale,
+        formats: settings.templateFormats,
+      })
+    : '';
   if (template?.content && parseProperties(rendered) === null) throw new UnreadablePropertiesError(template.path);
 
   const status = task.status.trim();
-  const parent: PropertyChanges = task.parent ? { parent: `[[${withoutMd(task.parent)}|${withoutMd(task.parent.split('/').pop() as string)}]]` } : {};
+  const parent: PropertyChanges = task.parent
+    ? { parent: `[[${withoutMd(task.parent)}|${withoutMd(task.parent.split('/').pop() as string)}]]` }
+    : {};
   const entry = `${formatDate(task.createdAt, 'YYYY-MM-DD')} ${status}`;
   const body = appendListItem(setProperties(rendered, { status, ...parent }), 'history', entry);
 
   // The check that keeps a template honest: the new note must read back with the status it was given.
   const written = parseProperties(body);
   const history = written?.history;
-  if (written?.status !== status || !Array.isArray(history) || history.at(-1) !== entry) throw new UnreadablePropertiesError(template?.path ?? fileName);
+  if (written?.status !== status || !Array.isArray(history) || history.at(-1) !== entry)
+    throw new UnreadablePropertiesError(template?.path ?? fileName);
   return createNote(settings.vaultDir, `${project.folder}/${fileName}`, body);
 }

@@ -17,7 +17,11 @@ function browserLanguages(acceptLanguage: string): string[] {
       const [tag, ...params] = part.trim().split(';');
       const q = params.map((p) => p.trim().toLowerCase()).find((p) => p.startsWith('q='));
       const quality = q === undefined ? 1 : Number(q.slice(2));
-      return { primary: tag.trim().split('-')[0].toLowerCase(), quality: Number.isNaN(quality) ? 0 : Math.min(1, Math.max(0, quality)), index };
+      return {
+        primary: tag.trim().split('-')[0].toLowerCase(),
+        quality: Number.isNaN(quality) ? 0 : Math.min(1, Math.max(0, quality)),
+        index,
+      };
     })
     .filter((l) => l.primary !== '' && l.quality > 0)
     .sort((a, b) => b.quality - a.quality || a.index - b.index)

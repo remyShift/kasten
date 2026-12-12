@@ -61,15 +61,32 @@ export function pinnedViews(tab: PinnedProject): PinnedView[] {
 }
 
 /** A pinned tab's project as its page shows it, on the given day. */
-export function getPinnedData(db: Database.Database, settings: VaultSettings, { tab, today }: { tab: PinnedTab; today: Date }): PinnedData {
+export function getPinnedData(
+  db: Database.Database,
+  settings: VaultSettings,
+  { tab, today }: { tab: PinnedTab; today: Date },
+): PinnedData {
   const expectedNote = `${tab.folder}/${tab.folder.split('/').pop()}.md`;
   const board = folderBoard(db, settings, tab.folder);
-  if (!board) return { project: null, expectedNote, columns: settings.projects.columns ?? defaultColumns(settings.locale), tasks: [], counts: [], followUps: [] };
+  if (!board)
+    return {
+      project: null,
+      expectedNote,
+      columns: settings.projects.columns ?? defaultColumns(settings.locale),
+      tasks: [],
+      counts: [],
+      followUps: [],
+    };
 
   const tasks = datedTasks(db, board.tasks);
   const { project } = board;
   return {
-    project: { name: project.name, folder: project.folder, note: project.note, noteHref: project.note ? noteHref(project.note) : null },
+    project: {
+      name: project.name,
+      folder: project.folder,
+      note: project.note,
+      noteHref: project.note ? noteHref(project.note) : null,
+    },
     expectedNote,
     columns: board.columns,
     tasks,

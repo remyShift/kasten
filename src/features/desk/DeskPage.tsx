@@ -27,7 +27,9 @@ export async function DeskPage() {
         <section className="card relative px-5.5 py-5">
           <h1 className="my-[0.67em] font-grotesk text-[2em] font-bold">{t.setup.title}</h1>
           <p className="my-4">{t.setup.body}</p>
-          {getStartupError() && <pre className="mt-3 font-code text-13 whitespace-pre-wrap text-stamp">{getStartupError()}</pre>}
+          {getStartupError() && (
+            <pre className="mt-3 font-code text-13 whitespace-pre-wrap text-stamp">{getStartupError()}</pre>
+          )}
         </section>
       </main>
     );
@@ -56,7 +58,10 @@ export async function DeskPage() {
                 exists: data.daily.exists,
                 lastDate: data.daily.last?.date ?? null,
                 started: data.daily.started,
-                href: obsidianOpenUri(settings.vaultDir, data.daily.exists ? data.daily.path : (data.daily.last?.path ?? data.daily.path)),
+                href: obsidianOpenUri(
+                  settings.vaultDir,
+                  data.daily.exists ? data.daily.path : (data.daily.last?.path ?? data.daily.path),
+                ),
               }
             }
           />
@@ -70,7 +75,11 @@ export async function DeskPage() {
         <PileCard notes={data.recent.map((n) => ({ ...n, ...note(n.path, n.drawer) }))} />
         <HubsCard hubs={data.hubs.map((h) => ({ ...h, ...note(h.path, h.drawer) }))} />
         {data.shelves.map((shelf) => (
-          <ShelfCard key={shelf.label} label={shelf.label} items={shelf.items.map((i) => ({ ...i, href: noteHref(i.path) }))} />
+          <ShelfCard
+            key={shelf.label}
+            label={shelf.label}
+            items={shelf.items.map((i) => ({ ...i, href: noteHref(i.path) }))}
+          />
         ))}
         {data.onThisDay && <OnThisDayCard title={data.onThisDay.title} href={noteHref(data.onThisDay.path)} />}
       </div>
