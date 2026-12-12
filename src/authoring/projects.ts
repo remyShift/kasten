@@ -43,6 +43,8 @@ export interface ProjectRef {
   properties: Properties;
   /** Finds a note by a link's target, as the vault's own links resolve from the project. */
   findNote?: (target: string) => string | null;
+  /** Every note the project holds, at any depth, so a new task never takes a name one of them has. */
+  notes?: string[];
 }
 
 /** A project (or any file or folder) already has this name in the projects folder. */
@@ -227,6 +229,9 @@ export async function createTask(
   const title = withoutMd(fileName);
   // The project note is never a task (ADR 0010): its name stays free for it, whether it exists yet or not.
   if (sameName(title, project.name)) throw new NoteExistsError(projectNotePath(project));
+  // A second note of this name in the project would make a link to either ambiguous (ADR 0017).
+  const namesake = project.notes?.find((path) => sameName(withoutMd(path.split('/').pop() as string), title));
+  if (namesake) throw new NoteExistsError(namesake);
   const template = await resolveTaskTemplate(settings, project);
   const rendered = template?.content
     ? renderTemplate(template.content, {
@@ -250,5 +255,9 @@ export async function createTask(
   const history = written?.history;
   if (written?.status !== status || !Array.isArray(history) || history.at(-1) !== entry)
     throw new UnreadablePropertiesError(template?.path ?? fileName);
-  return createNote(settings.vaultDir, `${project.folder}/${fileName}`, body);
+  return createNote(settings.vaultDir, `${tasksFolderOf(settings, project)}/${fileName}`, body);
 }
+
+/** Where the project's new tasks go: its tasks folder, or the project itself when the config empties it. */
+const tasksFolderOf = (settings: ProjectAuthoringSettings, project: ProjectRef) =>
+  settings.projects.tasksFolder ? `${project.folder}/${settings.projects.tasksFolder}` : project.folder;

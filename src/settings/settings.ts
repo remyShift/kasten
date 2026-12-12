@@ -49,6 +49,8 @@ export interface ProjectsSettings {
   template: string | null;
   /** Names of the date properties that place a task on the timeline. */
   timeline: { start: string; end: string };
+  /** Folder of each project new tasks are written into, `''` for the project itself (ADR 0017). */
+  tasksFolder: string;
   /** Projects shown as header tabs of their own, in the config's order (ADR 0012). */
   pinned: PinnedProject[];
 }
@@ -60,7 +62,7 @@ export interface PinnedProject {
   view: PinnedView;
   /** Days a task may stay in a status before it is due for a follow-up, by status. */
   followUp: Record<string, number>;
-  /** The colour of a status, by status (ADR 0015). */
+  /** The colour of a status, by status (ADR 0016). */
   colors: Record<string, StatusColor>;
 }
 
@@ -87,7 +89,7 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
   if (obsidian.daily?.template) exclude.push(noteFile(obsidian.daily.template));
   const captureTemplate = user.captureTemplate ? folder(user.captureTemplate) || null : null;
   if (captureTemplate) exclude.push(noteFile(captureTemplate));
-  const projects = projectsSettings(user.projects);
+  const projects = projectsSettings(user.projects, user.locale);
   if (projects.template) exclude.push(noteFile(projects.template));
   return {
     vaultDir,
@@ -116,12 +118,22 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
   };
 }
 
-function projectsSettings(projects: UserConfig['projects']): ProjectsSettings {
+/** The folder new tasks go into when the config names none, in the vault's language (ADR 0017). */
+function defaultTasksFolder(locale: string): string {
+  return locale.toLowerCase().split(/[-_]/)[0] === 'fr' ? 'Tâches' : 'Tasks';
+}
+
+function projectsSettings(projects: UserConfig['projects'], locale: string): ProjectsSettings {
   return {
     folder: projects.folder ? folder(projects.folder) || null : null,
     columns: projects.columns?.map((column) => column.trim()).filter(Boolean) ?? null,
     template: projects.template ? folder(projects.template) || null : null,
     timeline: { start: projects.timeline.start.trim(), end: projects.timeline.end.trim() },
+    // Composed (NFC), as the index writes paths.
+    tasksFolder: (projects.tasksFolder === undefined
+      ? defaultTasksFolder(locale)
+      : folder(projects.tasksFolder)
+    ).normalize('NFC'),
     // Composed (NFC), as the index writes paths: a folder typed or pasted decomposed still matches.
     pinned: projects.pinned.map((pinned) => ({
       ...pinned,

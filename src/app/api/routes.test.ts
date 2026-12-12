@@ -613,12 +613,15 @@ describe('POST /api/tasks', () => {
   it('creates a task in the column it was asked from, and the board has it at once', async () => {
     const response = await post({ project: 'Site', title: 'Ship it', status: 'Done' });
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ path: 'Projects/Site/Ship it.md', href: '/notes/Projects/Site/Ship%20it' });
-    expect(readFileSync(join(vault(), 'Projects', 'Site', 'Ship it.md'), 'utf8')).toMatch(
+    expect(await response.json()).toEqual({
+      path: 'Projects/Site/Tasks/Ship it.md',
+      href: '/notes/Projects/Site/Tasks/Ship%20it',
+    });
+    expect(readFileSync(join(vault(), 'Projects', 'Site', 'Tasks', 'Ship it.md'), 'utf8')).toMatch(
       /^---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\n$/,
     );
     expect(
-      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Ship it.md'),
+      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Tasks/Ship it.md'),
     ).toContain('"status":"Done"');
   });
 
@@ -627,7 +630,7 @@ describe('POST /api/tasks', () => {
     writeFileSync(join(vault(), 'Projects', 'Site', 'Site.md'), '---\ntemplate: "[[Task]]"\n---\n');
     await useVault(state.settings);
     expect((await post({ project: 'Site', title: 'From template', status: 'To do' })).status).toBe(201);
-    expect(readFileSync(join(vault(), 'Projects', 'Site', 'From template.md'), 'utf8')).toMatch(
+    expect(readFileSync(join(vault(), 'Projects', 'Site', 'Tasks', 'From template.md'), 'utf8')).toMatch(
       /^---\nstatus: To do\nowner: me\nhistory:\n.*\n---\n# From template\n$/,
     );
   });
@@ -636,13 +639,13 @@ describe('POST /api/tasks', () => {
     expect(
       (await post({ project: 'Site', title: 'Child', status: 'To do', parent: 'Projects/Site/Plan.md' })).status,
     ).toBe(201);
-    expect(readFileSync(join(vault(), 'Projects', 'Site', 'Child.md'), 'utf8')).toContain(
+    expect(readFileSync(join(vault(), 'Projects', 'Site', 'Tasks', 'Child.md'), 'utf8')).toContain(
       'parent: "[[Projects/Site/Plan|Plan]]"',
     );
     expect((await post({ project: 'Site', title: 'Stray', status: 'To do', parent: 'Inbox/Plan.md' })).status).toBe(
       400,
     );
-    expect(existsSync(join(vault(), 'Projects', 'Site', 'Stray.md'))).toBe(false);
+    expect(existsSync(join(vault(), 'Projects', 'Site', 'Tasks', 'Stray.md'))).toBe(false);
   });
 
   it('answers 409 for a taken name, 400 for an unusable title or request, 404 for an unknown project', async () => {
@@ -667,7 +670,7 @@ describe('POST /api/tasks', () => {
     writeFileSync(join(vault(), 'Templates', 'Rule.md'), '---\nContext: why: and how\n');
     await useVault(state.settings);
     expect((await post({ project: 'Site', title: 'X', status: 'Done' })).status).toBe(201);
-    expect(readFileSync(join(vault(), 'Projects', 'Site', 'X.md'), 'utf8')).toMatch(
+    expect(readFileSync(join(vault(), 'Projects', 'Site', 'Tasks', 'X.md'), 'utf8')).toMatch(
       /^---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\n---\nContext: why: and how\n$/,
     );
   });

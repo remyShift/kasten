@@ -28,7 +28,7 @@ export interface PinnedData {
   /** The board's columns; those a new board would get when there is no project yet. */
   columns: string[];
   tasks: PinnedTask[];
-  /** Each column's colour, as a CSS value (ADR 0015). */
+  /** Each column's colour, as a CSS value (ADR 0016). */
   colors: Record<string, string>;
   /** Tasks per column, empty columns included. */
   counts: { status: string; count: number }[];

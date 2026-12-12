@@ -1,7 +1,7 @@
 import type { StatusColor } from '@/settings/user-config';
 import { positionColor } from '@/shared/ui/drawer-colors';
 
-/** The token behind each colour a pinned project may give a status (ADR 0015). */
+/** The token behind each colour a pinned project may give a status (ADR 0016). */
 const STATUS_COLOR_TOKENS: Record<StatusColor, string> = {
   orange: 'var(--color-drawer-1)',
   blue: 'var(--color-drawer-2)',

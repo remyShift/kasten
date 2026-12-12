@@ -28,7 +28,7 @@ const HTTP_NOT_FOUND = 404;
  * A task's status, changed in place among the board's columns (ADR 0010). The change expects the
  * status as the note wrote it; when it changed on disk meanwhile, nothing is written and the
  * status found there is shown instead. The select is stamped in the colour of the status it
- * shows, which may not yet be the page's after a conflict (ADR 0015).
+ * shows, which may not yet be the page's after a conflict (ADR 0016).
  */
 export function StatusSelect({
   path,

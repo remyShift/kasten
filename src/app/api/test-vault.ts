@@ -28,6 +28,13 @@ export function testVault(): VaultSettings {
     semanticSearch: null,
     strictLineBreaks: false,
     archivist: { defaultMode: 'search', local: null, claude: null, instructions: '' },
-    projects: { folder: null, columns: null, template: null, timeline: { start: 'start', end: 'due' }, pinned: [] },
+    projects: {
+      folder: null,
+      columns: null,
+      template: null,
+      timeline: { start: 'start', end: 'due' },
+      tasksFolder: 'Tasks',
+      pinned: [],
+    },
   };
 }
