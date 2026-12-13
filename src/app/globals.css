@@ -134,17 +134,16 @@
   --inset-shadow-*: initial;
   --text-shadow-*: initial;
   --shadow-paper: 4px 4px 0 var(--color-solid-shadow);
-  --shadow-kraft: 4px 4px 0 var(--color-solid-shadow);
   --shadow-pile: 4px 4px 0 var(--color-solid-shadow);
+  --shadow-pile-hover: 3px 3px 0 var(--color-solid-shadow);
   --shadow-raised: 4px 4px 0 var(--color-solid-shadow);
-  --shadow-lift: 6px 6px 0 var(--color-solid-shadow);
   --shadow-dialog: 8px 8px 0 var(--color-solid-shadow);
   --shadow-plate: inset 0 1px 0 var(--color-metal-shine), 4px 4px 0 var(--color-solid-shadow);
+  --shadow-plate-hover: inset 0 1px 0 var(--color-metal-shine), 3px 3px 0 var(--color-solid-shadow);
+  --shadow-plate-pressed: inset 0 1px 0 var(--color-metal-shine);
   --shadow-frame: inset 0 0 0 1px var(--color-cork-frame-edge), 4px 4px 0 var(--color-solid-shadow);
   --shadow-button: 3px 3px 0 var(--color-solid-shadow);
   --shadow-button-hover: 2px 2px 0 var(--color-solid-shadow);
-  --shadow-dense: 2px 2px 0 var(--color-solid-shadow);
-  --shadow-dense-lift: 4px 4px 0 var(--color-solid-shadow);
   --shadow-selected: inset 4px 0 0 var(--color-accent);
 
   --drop-shadow-*: initial;

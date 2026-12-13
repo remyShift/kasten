@@ -237,13 +237,13 @@ function Card({ card, href, opened, pending, coloured, onDrag }: CardProps) {
 }
 
 /**
- * A card's face. On a coloured column its shadow takes the column's colour: the shadow utilities
- * read their colour from `--tw-shadow-color`, which `shadow-(color:--status)` points at the column's.
+ * A card's face. On a coloured column its shadow takes the column's colour: `pressable` draws its
+ * shadow in `--press-shadow`, which the coloured face points at the column's `--status`.
  */
 const CARD_FACE =
-  'card raised flex flex-col gap-1.5 px-3 py-2.5 hover:shadow-lift aria-[current=true]:outline-2 aria-[current=true]:outline-accent';
+  'card pressable flex flex-col gap-1.5 px-3 py-2.5 aria-[current=true]:outline-2 aria-[current=true]:outline-accent';
 const COLOURED_CARD_FACE =
-  'card raised shadow-raised shadow-(color:--status) flex flex-col gap-1.5 px-3 py-2.5 hover:shadow-lift aria-[current=true]:outline-2 aria-[current=true]:outline-accent';
+  'card pressable [--press-shadow:var(--status)] flex flex-col gap-1.5 px-3 py-2.5 aria-[current=true]:outline-2 aria-[current=true]:outline-accent';
 
 function CardFace({ card, href, opened, coloured }: Pick<CardProps, 'card' | 'href' | 'opened' | 'coloured'>) {
   const copy = useMessages().projects;

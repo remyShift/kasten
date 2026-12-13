@@ -278,5 +278,5 @@ function TemplateSlot({
 }
 
 /** A slot that holds a template, and one that holds none or a missing one. */
-const FILLED_SLOT = 'card inline-flex items-baseline gap-1.5 px-2.5 py-1';
+const FILLED_SLOT = 'card border border-line inline-flex items-baseline gap-1.5 px-2.5 py-1';
 const EMPTY_SLOT = 'inline-flex items-baseline gap-1.5 border border-dashed border-line px-2.5 py-1';

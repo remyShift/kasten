@@ -95,7 +95,7 @@ describe('Board', () => {
     const coloured = within(column('In progress')).getByRole('article');
     const plain = within(column('To do')).getByRole('article');
     expect(coloured.getAttribute('data-shadow')).toBe('column');
-    expect(coloured.className).toContain('shadow-(color:--status)');
+    expect(coloured.className).toContain('[--press-shadow:var(--status)]');
     expect(plain.hasAttribute('data-shadow')).toBe(false);
     expect(plain.className).not.toContain('--status');
   });

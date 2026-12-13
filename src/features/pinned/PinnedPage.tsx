@@ -129,7 +129,7 @@ function ViewLinks({ tab, pinned, messages, current }: PageParts & { current: Pi
 /** What to create when the pinned folder holds no note yet. */
 function Missing({ tab, pinned, messages }: PageParts) {
   return (
-    <section className="kraft max-w-[46em] px-5.5 py-5 shadow-kraft">
+    <section className="kraft max-w-[46em] px-5.5 py-5">
       <h2 className="font-grotesk text-22 font-bold">{messages.pinned.missingTitle}</h2>
       <p className="mt-2.5">{messages.pinned.missing(tab.folder)}</p>
       <pre className="mt-2.5 font-code text-13 leading-code">{`---\nstatus: ${pinned.columns[0]}\n---`}</pre>

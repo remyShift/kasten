@@ -44,7 +44,7 @@ function RootNotes({ messages, notes }: { messages: Messages; notes: ProjectsOve
           <li key={note.path}>
             <Link
               href={note.href}
-              className="card raised flex min-h-24 flex-col gap-1.5 border-t-6 border-t-accent px-4 pt-3 pb-3.5 hover:no-underline hover:shadow-lift"
+              className="card pressable flex min-h-24 flex-col gap-1.5 border-t-6 border-t-accent px-4 pt-3 pb-3.5"
             >
               <span className="eyebrow">{copy.rootNoteKind}</span>
               <span className="font-serif text-18 leading-snug">{note.title}</span>
@@ -79,10 +79,7 @@ function ProjectFolder({ messages, project }: { messages: Messages; project: Pro
   const copy = messages.projects;
   const share = project.tasks === 0 ? 0 : (project.done / project.tasks) * 100;
   return (
-    <Link
-      href={project.href}
-      className="kraft flex flex-col gap-2 px-4 pt-3.5 pb-4 shadow-kraft hover:no-underline hover:shadow-lift"
-    >
+    <Link href={project.href} className="kraft pressable flex flex-col gap-2 px-4 pt-3.5 pb-4">
       <span className="font-grotesk text-20 font-bold">{project.name}</span>
       <span className="flex items-baseline justify-between gap-3 text-13">
         <span>{copy.tasks(project.tasks)}</span>
