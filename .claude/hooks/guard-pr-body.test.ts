@@ -77,6 +77,9 @@ describe('the PR body guard', () => {
     ['a title that starts with -F', 'gh pr create --body-file filled.md --title "-Fix drawer"'],
     ['a title that starts with -b', 'gh pr edit 46 --body-file filled.md -t "-bump deps"'],
     ['a label that starts with -F', 'gh pr edit 46 -F filled.md --add-label -Flaky'],
+    ['a title that starts with -R', 'gh pr create --title "-Rework drawer" --body-file filled.md'],
+    ['a --repo flag after the subcommand', 'gh pr create --repo remyShift/kasten --title t --body-file filled.md'],
+    ['a command substitution', 'PR_URL=$(gh pr create --title t --body-file filled.md) && echo "$PR_URL"'],
   ])('lets a body file that fills every required heading through: %s', (_, command) => {
     expect(runCommand(command).status).toBe(ALLOWED);
   });
@@ -86,6 +89,7 @@ describe('the PR body guard', () => {
     ['gh pr edit', 'gh pr edit 46 -F partial.md'],
     ['a command chain', 'pnpm lint && gh pr create --title t --body-file partial.md'],
     ['a -R flag after pr', 'gh pr -R remyShift/kasten create --title t --body-file partial.md'],
+    ['a command substitution', 'echo "$(gh pr create --title t --body-file partial.md)"'],
   ])('blocks a body file that misses a required heading: %s', (_, command) => {
     expect(runCommand(command).status).toBe(BLOCKED);
   });
@@ -102,6 +106,10 @@ describe('the PR body guard', () => {
     ['-b with the text attached', 'gh pr edit 46 -bNothing'],
     ['-b= with the text attached', 'gh pr edit 46 -b=Nothing'],
     ['a --repo flag after pr', "gh pr --repo remyShift/kasten edit 46 --body 'x'"],
+    ['a title that starts with -R', 'gh pr edit 46 --title "-Rework drawer" --body \'inline\''],
+    ['a command substitution', 'PR_URL=$(gh pr create --title t --body \'free form\') && echo "$PR_URL"'],
+    ['a quoted command substitution', 'echo "$(gh pr edit 46 -b x)"'],
+    ['a backtick substitution', 'echo `gh pr create --title t --body x`'],
   ])('blocks a body passed inline, even a filled one: %s', (_, command) => {
     expect(runCommand(command).status).toBe(BLOCKED);
   });

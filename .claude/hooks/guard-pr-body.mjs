@@ -25,6 +25,8 @@ const WORD_PART = `${SINGLE_QUOTED}|${DOUBLE_QUOTED}|${SUBSTITUTION}|\\\\[\\s\\S
 const WORD = new RegExp(`(?:${WORD_PART})+`, 'y');
 const QUOTED_PART = new RegExp(`${SINGLE_QUOTED}|${DOUBLE_QUOTED}|\\\\[\\s\\S]`, 'g');
 const SEPARATOR = /&&|\|\||[;&|()\n]/y;
+// The commands a substitution runs, `$(...)` or backticks: `PR_URL=$(gh pr create ...)` runs gh too.
+const SUBSTITUTED_COMMANDS = new RegExp(String.raw`\$\(((?:[^()]|\([^()]*\))*)\)|` + '`([^`]*)`', 'g');
 const LINE_CONTINUATION = /\\\n/g;
 
 const ENV_ASSIGNMENT = /^[A-Za-z_]\w*=/;
@@ -69,6 +71,8 @@ const FLAGS_WITH_A_VALUE = new Set([
   '--remove-label',
   '--remove-project',
   '--remove-reviewer',
+  '-R',
+  '--repo',
 ]);
 const DIRECTORY_CHANGES = new Set(['cd', 'pushd']);
 const STDIN = '-';
@@ -163,12 +167,18 @@ function expandPath(path) {
 // Splits the command into simple commands and keeps the `gh pr create` and `gh pr edit` ones.
 function findPullRequestCommands(shellCommand) {
   const withoutHeredocs = shellCommand.replace(HEREDOC, (...match) => match.at(-1).restOfLine);
-  const simpleCommands = splitCommands(withoutHeredocs.replace(LINE_CONTINUATION, ' '));
-  return simpleCommands.flatMap((words, index) => {
+  return findInCommandLine(withoutHeredocs.replace(LINE_CONTINUATION, ' '));
+}
+
+function findInCommandLine(commandLine) {
+  const simpleCommands = splitCommands(commandLine);
+  const pullRequests = simpleCommands.flatMap((words, index) => {
     const pullRequest = parsePullRequestCommand(words);
     if (!pullRequest) return [];
     return [{ ...pullRequest, earlierCommands: simpleCommands.slice(0, index) }];
   });
+  const substituted = [...commandLine.matchAll(SUBSTITUTED_COMMANDS)].map((match) => match[1] ?? match[2]);
+  return [...pullRequests, ...substituted.flatMap(findInCommandLine)];
 }
 
 function splitCommands(shellCommand) {
@@ -204,16 +214,17 @@ function unquote(word) {
 function parsePullRequestCommand(words) {
   const commandWords = words.slice(words.findIndex((word) => !ENV_ASSIGNMENT.test(word)));
   if (commandWords[0] !== 'gh') return undefined;
-  const [group, subcommand, ...args] = withoutRepoFlags(commandWords.slice(1));
+  const [group, ...afterGroup] = withoutLeadingRepoFlag(commandWords.slice(1));
+  const [subcommand, ...args] = withoutLeadingRepoFlag(afterGroup);
   if (group !== 'pr' || (subcommand !== 'create' && subcommand !== 'edit')) return undefined;
   return { subcommand, args };
 }
 
-// gh takes --repo before or after `pr`: dropping it with its value wherever it stands leaves `pr <subcommand>`.
-function withoutRepoFlags(ghArgs) {
-  return ghArgs.filter(
-    (arg, index) => !REPO_FLAG.test(arg) && !REPO_FLAG_WITH_VALUE.test(arg) && !REPO_FLAG.test(ghArgs[index - 1]),
-  );
+// gh takes --repo before `pr` and before the subcommand; after the subcommand, findBodyFlag skips its value.
+function withoutLeadingRepoFlag(words) {
+  const [first, ...rest] = words;
+  if (REPO_FLAG.test(first)) return withoutLeadingRepoFlag(rest.slice(1));
+  return REPO_FLAG_WITH_VALUE.test(first) ? withoutLeadingRepoFlag(rest) : words;
 }
 
 function block(reason) {
