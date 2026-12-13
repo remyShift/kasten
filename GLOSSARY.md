@@ -123,6 +123,10 @@ _Avoid_: related note, similar note
 The home page: what matters this morning across the **Vault**.
 _Avoid_: dashboard, home
 
+**Vault dialog**:
+What every page shows in its place while no **Vault** is open: it asks for the **Vault** folder and cannot be dismissed until one is given.
+_Avoid_: onboarding, setup page, wizard
+
 **Corkboard**:
 The graph view, centred on one **Note** and its **Links**: the **Notes** one **Link** away, or two at depth 2, the most linked first up to a cap.
 _Avoid_: graph, map

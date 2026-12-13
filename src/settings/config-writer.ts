@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
-import { chmod, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { chmod, link, mkdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import { contentVersion } from '@/authoring/writer';
 import { userConfigSchema } from './user-config';
 
@@ -8,7 +8,8 @@ import { userConfigSchema } from './user-config';
  * The writer of the config file (ADR 0018), on the vault writer's terms (ADR 0002, 0007): it writes
  * only what the settings page saves, refuses when the file changed since it was read, and replaces
  * the file whole through a temporary file. It writes the JSON as the page holds it, never the parsed
- * config, so keys the schema does not know survive and no default is written.
+ * config, so keys the schema does not know survive and no default is written. It also names the vault
+ * folder from the vault dialog, creating the file when there is none yet (ADR 0022).
  */
 
 export type RawConfig = Record<string, unknown>;
@@ -19,6 +20,8 @@ const JSON_INDENT = 2;
 const STAGING_NAME_BYTES = 4;
 /** The permission bits of a file mode, kept from the replaced config. */
 const PERMISSION_BITS = 0o777;
+/** A config file the app creates is its owner's alone: it may come to name commands the app runs. */
+const NEW_CONFIG_MODE = 0o600;
 
 /** The config as written on disk, with the version to give back on save. */
 export interface EditableConfig {
@@ -97,11 +100,58 @@ export async function updateConfig(configPath: string, config: unknown, version:
     const before = await readConfigForEdit(file);
     if (before.version !== version) throw new ConfigConflictError(before);
     refuseLockedChanges(before.config, next);
-    const bytes = Buffer.from(`${JSON.stringify(next, null, JSON_INDENT)}\n`, 'utf8');
+    const bytes = configBytes(next);
     await replaceFile(file, bytes, version);
     return { version: contentVersion(bytes) };
   });
 }
+
+/**
+ * Names the vault folder, from the vault dialog (ADR 0022). With no `version`, the dialog saw no file:
+ * the file is created, with the folders it sits in. Otherwise `vaultDir` is set in the file as written,
+ * on the same terms as a save from the settings page.
+ */
+export async function writeVaultDir(
+  configPath: string,
+  vaultDir: string,
+  version: string | null,
+): Promise<{ version: string }> {
+  if (version === null) return createConfig(configPath, { vaultDir });
+  const current = await readConfigForEdit(configPath);
+  if (current.version !== version) throw new ConfigConflictError(current);
+  return updateConfig(configPath, { ...current.config, vaultDir }, version);
+}
+
+/**
+ * Writes a config file where there was none, whole or not at all: the bytes go to a temporary file,
+ * then a hard link gives them the config's name, which fails if a file took that name meanwhile.
+ */
+async function createConfig(configPath: string, config: RawConfig): Promise<{ version: string }> {
+  const next = loadableConfig(config);
+  const file = resolve(configPath);
+  await mkdir(dirname(file), { recursive: true });
+  return withLock(file, async () => {
+    const bytes = configBytes(next);
+    const staging = stagingPath(file);
+    try {
+      await writeFile(staging, bytes, { flag: 'wx', mode: NEW_CONFIG_MODE });
+      await link(staging, file).catch(async (error: unknown) => {
+        if ((error as NodeJS.ErrnoException).code === 'EEXIST')
+          throw new ConfigConflictError(await readConfigForEdit(file));
+        throw error;
+      });
+    } finally {
+      await unlink(staging).catch(() => {});
+    }
+    return { version: contentVersion(bytes) };
+  });
+}
+
+const configBytes = (config: RawConfig) => Buffer.from(`${JSON.stringify(config, null, JSON_INDENT)}\n`, 'utf8');
+
+/** The temporary file a write goes to first, next to the config. */
+const stagingPath = (file: string) =>
+  join(dirname(file), `.kasten-config-${randomBytes(STAGING_NAME_BYTES).toString('hex')}.tmp`);
 
 function loadableConfig(config: unknown): RawConfig {
   const parsed = userConfigSchema.safeParse(config);
@@ -124,7 +174,7 @@ function refuseLockedChanges(before: RawConfig, next: RawConfig): void {
 
 /** Writes a temporary file next to the config, checks the config once more, then renames over it. */
 async function replaceFile(file: string, bytes: Buffer, version: string): Promise<void> {
-  const staging = join(dirname(file), `.kasten-config-${randomBytes(STAGING_NAME_BYTES).toString('hex')}.tmp`);
+  const staging = stagingPath(file);
   try {
     await writeFile(staging, bytes, { flag: 'wx' });
     await chmod(staging, (await stat(file)).mode & PERMISSION_BITS);

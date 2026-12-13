@@ -329,7 +329,7 @@
   },
   "src/features/desk/DeskPage.tsx": {
     "id-length": {
-      "count": 6
+      "count": 5
     },
     "max-lines-per-function": {
       "count": 1

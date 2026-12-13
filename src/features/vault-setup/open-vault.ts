@@ -1,0 +1,43 @@
+import { writeVaultDir } from '@/settings/config-writer';
+import { defaultConfigPath } from '@/settings/settings';
+import {
+  chosenFolderProblem,
+  typedFolder,
+  type ChosenFolderProblem,
+  type MissingVaultReason,
+} from '@/settings/vault-folder';
+import { isIndexReady, startIndexing } from '@/vault-index/index-service';
+
+/** Why the folder typed in the vault dialog was not opened. */
+export type OpenVaultProblem = ChosenFolderProblem | MissingVaultReason | 'already-open';
+
+export type OpenVaultOutcome = { opened: true } | { opened: false; problem: OpenVaultProblem };
+
+// One opening at a time: two dialogs sending at once never start two indexes.
+let opening: Promise<unknown> = Promise.resolve();
+
+/**
+ * Opens the folder typed in the vault dialog as the vault (ADR 0022): checks it, names it in the
+ * config file through the config writer, then starts the index on it, without a restart. Only while
+ * no vault is open: changing it is the settings page's, and needs a restart (ADR 0018). Throws what
+ * the config writer throws.
+ */
+export function openVault(
+  typed: string,
+  version: string | null,
+  configPath = defaultConfigPath(),
+): Promise<OpenVaultOutcome> {
+  const run = opening.then(() => open(typed, version, configPath));
+  opening = run.catch(() => {});
+  return run;
+}
+
+async function open(typed: string, version: string | null, configPath: string): Promise<OpenVaultOutcome> {
+  if (isIndexReady()) return { opened: false, problem: 'already-open' };
+  const vaultDir = typedFolder(typed);
+  const problem = await chosenFolderProblem(vaultDir);
+  if (problem) return { opened: false, problem };
+  await writeVaultDir(configPath, vaultDir, version);
+  const missing = await startIndexing(configPath);
+  return missing ? { opened: false, problem: missing.reason } : { opened: true };
+}

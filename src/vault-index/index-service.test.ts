@@ -10,6 +10,8 @@ import {
   debounce,
   getIndex,
   getStartupError,
+  IndexNotReadyError,
+  isIndexReady,
   rebuildIndex,
   reloadSettings,
   serialize,
@@ -36,10 +38,20 @@ describe('indexing the fixture vault', () => {
 });
 
 describe('starting the index', () => {
-  it('keeps the reason it could not start, so the app can show it', async () => {
+  it('starts without a vault when the config names none, and says why (ADR 0022)', async () => {
     vi.stubEnv('KASTEN_CONFIG', '/nonexistent/kasten/config.json');
+    expect(await startIndexing()).toMatchObject({ reason: 'no-config', configPath: '/nonexistent/kasten/config.json' });
+    expect(getStartupError()).toBeNull();
+    expect(isIndexReady()).toBe(false);
+    expect(() => getIndex()).toThrow(IndexNotReadyError);
+  });
+
+  it('keeps the reason it could not start, so the app can show it', async () => {
+    const configPath = join(mkdtempSync(join(tmpdir(), 'kasten-config-')), 'config.json');
+    writeFileSync(configPath, '{ "vaultDir": ');
+    vi.stubEnv('KASTEN_CONFIG', configPath);
     await expect(startIndexing()).rejects.toThrow();
-    expect(getStartupError()).toContain('/nonexistent/kasten/config.json');
+    expect(getStartupError()).toContain(configPath);
   });
 
   it('follows the vault: a burst of changes gives one rebuild, changes to hidden files none', async () => {
@@ -52,8 +64,9 @@ describe('starting the index', () => {
     vi.stubEnv('KASTEN_CONFIG', configPath);
     vi.stubEnv('KASTEN_CACHE_DIR', mkdtempSync(join(tmpdir(), 'kasten-cache-')));
 
-    await startIndexing();
+    expect(await startIndexing()).toBeNull();
     expect(getStartupError()).toBeNull();
+    expect(isIndexReady()).toBe(true);
     const { db } = getIndex();
     expect(searchText(db, 'split', 5).map((r) => r.title)).toEqual(['CQRS']);
 

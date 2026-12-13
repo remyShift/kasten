@@ -2,9 +2,12 @@ import { z } from 'zod';
 import { writeObsidianView } from '@/authoring/projects';
 import { getIndex } from '@/vault-index/index-service';
 import { findProject, MAX_NAME_LENGTH, projectWriteError } from '../project-ref';
+import { vaultNotOpen } from '../../vault-guard';
 
 /** Writes a project's Obsidian Bases file, with the board's columns, never over an existing one (ADR 0013). */
 export async function POST(request: Request) {
+  const notOpen = vaultNotOpen();
+  if (notOpen) return notOpen;
   const parsed = z
     .object({ project: z.string().max(MAX_NAME_LENGTH) })
     .safeParse(await request.json().catch(() => null));

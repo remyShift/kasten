@@ -1,6 +1,9 @@
 import { pinnedTabs } from '@/features/pinned/pinned-data';
 import { SiteHeader } from '@/features/shell/SiteHeader';
-import { getIndex } from '@/vault-index/index-service';
+import { StartupFailure } from '@/features/vault-setup/StartupFailure';
+import { vaultSetupData } from '@/features/vault-setup/vault-setup-data';
+import { VaultSetupDialog } from '@/features/vault-setup/VaultSetupDialog';
+import { getIndex, isIndexReady } from '@/vault-index/index-service';
 
 type HeaderData = { owner: string; noteCount: number | null; pinned: { href: string; label: string }[] };
 
@@ -18,12 +21,21 @@ function headerData(): HeaderData {
   }
 }
 
-export default function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+/**
+ * Every page, under the header. While no vault is open the page renders nothing, and this shows in its
+ * place the vault dialog, or why the app could not start when the dialog cannot fix it (ADR 0022).
+ */
+export default async function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { owner, noteCount, pinned } = headerData();
   return (
     <>
       <SiteHeader owner={owner} noteCount={noteCount} pinned={pinned} />
-      {children}
+      {isIndexReady() ? children : <NoVault />}
     </>
   );
+}
+
+async function NoVault() {
+  const missingVault = await vaultSetupData();
+  return missingVault ? <VaultSetupDialog {...missingVault} /> : <StartupFailure />;
 }

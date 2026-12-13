@@ -44,5 +44,6 @@ next-env.d.ts
 *.local.md
 *.local.json
 /.cache-e2e/
+/.cache-e2e-first-run/
 /test-results/
 /playwright-report/

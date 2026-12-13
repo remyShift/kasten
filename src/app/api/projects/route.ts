@@ -7,6 +7,7 @@ import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder, listProjects, projectsFolderName } from '@/vault-index/projects';
 import { refreshAfterWrite } from '../refresh-after-write';
 import { findProject, MAX_NAME_LENGTH, projectWriteError } from './project-ref';
+import { vaultNotOpen } from '../vault-guard';
 
 const MAX_COLUMNS = 50;
 /** Items of `colors`: one per column, and those the board cannot read, carried over as written. */
@@ -42,6 +43,8 @@ const patchSchema = z
 
 /** Creates a project, and the projects folder when the vault has none (named in the vault's language). */
 export async function POST(request: Request) {
+  const notOpen = vaultNotOpen();
+  if (notOpen) return notOpen;
   const parsed = z.object({ name }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid project' }, { status: 400 });
   const { db, settings } = getIndex();
@@ -63,6 +66,8 @@ export async function POST(request: Request) {
 
 /** Changes a project's columns and their colours, in its project note (ADR 0010, 0020). */
 export async function PATCH(request: Request) {
+  const notOpen = vaultNotOpen();
+  if (notOpen) return notOpen;
   const parsed = patchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid project settings' }, { status: 400 });
   const found = findProject(parsed.data.project);

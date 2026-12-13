@@ -21,6 +21,7 @@ import { findProjectsFolder } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
 import { findProject, MAX_NAME_LENGTH, projectWriteError } from '../projects/project-ref';
 import { refreshAfterWrite } from '../refresh-after-write';
+import { vaultNotOpen } from '../vault-guard';
 
 const MAX_TEXT_LENGTH = 10_000;
 const MAX_LIST_ITEMS = 500;
@@ -51,6 +52,8 @@ const bodySchema = z.object({ path: z.string().min(1), set: changes, expect: exp
 
 /** Sets a task's properties, only if those the user saw are unchanged (ADR 0010), and its body with them (ADR 0015). */
 export async function PATCH(request: Request) {
+  const notOpen = vaultNotOpen();
+  if (notOpen) return notOpen;
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid task update' }, { status: 400 });
   const { db, settings } = getIndex();
@@ -101,6 +104,8 @@ const newTaskSchema = z.object({
 
 /** Creates a task in a column of a project's board, from the project's task template (ADR 0014). */
 export async function POST(request: Request) {
+  const notOpen = vaultNotOpen();
+  if (notOpen) return notOpen;
   const parsed = newTaskSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid task' }, { status: 400 });
   const { project, title, status, parent } = parsed.data;
@@ -134,6 +139,8 @@ const deletionSchema = z.object({
  * it would go (ADR 0019).
  */
 export async function DELETE(request: Request) {
+  const notOpen = vaultNotOpen();
+  if (notOpen) return notOpen;
   const parsed = deletionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid task deletion' }, { status: 400 });
   const { path, version, trash } = parsed.data;

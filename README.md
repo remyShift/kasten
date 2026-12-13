@@ -13,10 +13,10 @@ The app knows nothing about a specific vault: everything vault-specific lives in
 
 ```bash
 pnpm install
-mkdir -p ~/.config/kasten
-cp config.example.json ~/.config/kasten/config.json   # then edit vaultDir and the rest
 pnpm dev
 ```
+
+On a first run there is no config file yet: every page shows a dialog that asks for the vault folder, the one you open in Obsidian (it holds `.obsidian/`), and cannot be closed until one is given. Kasten checks the folder, writes `~/.config/kasten/config.json` with it (creating the file and its folder), and opens the vault without a restart. The same dialog comes back when the config names no vault, or a folder that is no longer there. Everything else is set on the settings page, or by hand from `config.example.json` (see `docs/adr/0022-a-missing-vault-is-chosen-in-a-dialog-that-cannot-be-dismissed.md`). A config file that is not valid JSON is left to you: every page says which file to fix and why.
 
 `KASTEN_CONFIG` overrides the config path, `KASTEN_CACHE_DIR` the index location (default `~/.cache/kasten`), `KASTEN_DATA_DIR` where the archivist's history is kept (default `~/.local/share/kasten`). `KASTEN_TODAY` (`YYYY-MM-DD`) sets the day a project's timeline is drawn around instead of today; the e2e suite sets it so the timeline of its fixture vault stays the same as time passes.
 
@@ -119,9 +119,9 @@ pnpm lint
 pnpm format:check  # Prettier; `pnpm format` applies it
 pnpm typecheck
 pnpm test        # unit tests (Vitest)
-pnpm e2e         # end-to-end tests (Playwright) on a copy of the fixture vault
+pnpm e2e         # end-to-end tests (Playwright): the first run, then the suite, each on a copy of the fixture vault
 ```
 
-The e2e server listens on port 3100; `KASTEN_E2E_PORT=3101 pnpm e2e` runs the suite on another port, for instance while another checkout runs its own.
+The first run (`e2e/first-run.spec.ts`) needs a server with no config file: `playwright.first-run.config.ts` runs it on its own server, before the suite's. The e2e server listens on port 3100; `KASTEN_E2E_PORT=3101 pnpm e2e` runs the suite on another port, for instance while another checkout runs its own.
 
 CI runs the same five on every pull request. Architecture decisions live in `docs/adr/`, the project's vocabulary in `GLOSSARY.md`, the design system (tokens, primitives, dark mode) in `docs/design-system.md`. Interface text is in `src/shared/i18n/` (`fr.ts` and `en.ts`, same keys). `CLAUDE.md` sums up the rules for coding agents.

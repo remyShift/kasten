@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { contentVersion } from '@/authoring/writer';
 import {
@@ -19,6 +19,7 @@ import {
   UnreadableConfigError,
   readConfigForEdit,
   updateConfig,
+  writeVaultDir,
 } from './config-writer';
 
 /** A config file written as given, in a folder of its own; returns its path. */
@@ -175,5 +176,52 @@ describe('saving the config', () => {
     await save(path, (config) => ({ ...config, owner: 'Private' }));
     expect(statSync(path).mode & 0o777).toBe(0o600);
     expect(readdirSync(join(path, '..'))).toEqual(['config.json']);
+  });
+});
+
+describe('naming the vault from the vault dialog (ADR 0022)', () => {
+  it('creates the config file, and the folders it sits in, holding only the vault folder and readable by its owner alone', async () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'kasten-config-')), 'nested', 'kasten', 'config.json');
+    const saved = await writeVaultDir(path, '/notes/vault', null);
+    const text = readFileSync(path, 'utf8');
+    expect(text).toBe('{\n  "vaultDir": "/notes/vault"\n}\n');
+    expect(saved.version).toBe(contentVersion(Buffer.from(text)));
+    expect(statSync(path).mode & 0o777).toBe(0o600);
+    expect(readdirSync(dirname(path))).toEqual(['config.json']);
+  });
+
+  it('refuses to create the file when one appeared since the dialog was shown, and gives what it holds', async () => {
+    const path = configFile('{ "owner": "Someone" }');
+    const error = await rejection(writeVaultDir(path, '/notes/vault', null));
+    expect(error).toBeInstanceOf(ConfigConflictError);
+    expect((error as ConfigConflictError).current.config).toEqual({ owner: 'Someone' });
+    expect(readFileSync(path, 'utf8')).toBe('{ "owner": "Someone" }');
+  });
+
+  it('sets the vault folder in a config that has none, keeping every other key', async () => {
+    const path = configFile('{ "owner": "Someone", "futureKey": 1 }');
+    const { version } = await readConfigForEdit(path);
+    await writeVaultDir(path, '/notes/vault', version);
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
+      owner: 'Someone',
+      futureKey: 1,
+      vaultDir: '/notes/vault',
+    });
+  });
+
+  it('refuses when the file changed since the dialog was shown', async () => {
+    const path = configFile('{}');
+    const { version } = await readConfigForEdit(path);
+    writeFileSync(path, '{ "owner": "Changed" }');
+    await expect(writeVaultDir(path, '/notes/vault', version)).rejects.toBeInstanceOf(ConfigConflictError);
+    expect(readFileSync(path, 'utf8')).toBe('{ "owner": "Changed" }');
+  });
+
+  it('refuses when another key keeps the config from loading, naming it', async () => {
+    const path = configFile('{ "activity": "sometimes" }');
+    const { version } = await readConfigForEdit(path);
+    const error = await rejection(writeVaultDir(path, '/notes/vault', version));
+    expect(error).toBeInstanceOf(InvalidConfigError);
+    expect((error as InvalidConfigError).issues.map((issue) => issue.path)).toEqual([['activity']]);
   });
 });
