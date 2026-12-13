@@ -40,6 +40,14 @@ test('a task opens in a panel beside its board, with its properties, its status,
   page,
 }) => {
   await page.goto('/projects/Job%20search');
+  // The title stretches over its card, but a property chip stays on top of it, so its key shows on hover.
+  const chip = page.getByRole('article', { name: 'Initech - Node developer' }).getByRole('listitem').first();
+  expect(
+    await chip.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === node;
+    }),
+  ).toBe(true);
   // Pressed on its title's top left corner, the card sinks with its title and still opens the task.
   const title = (await page.getByRole('link', { name: 'Détails de Initech - Node developer' }).boundingBox())!;
   await page.mouse.move(title.x + 1, title.y + 1);
