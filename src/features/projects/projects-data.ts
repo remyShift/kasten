@@ -78,7 +78,7 @@ export interface BoardView {
   name: string;
   folder: string;
   columns: { name: string; cards: CardView[] }[];
-  /** The board's own columns, before any a stray status opened. */
+  /** The board's own columns, before any a stray status opened, even past `MAX_COLUMNS`. */
   ownColumns: string[];
   doneColumn: string;
   /** The project note's `columns` as written, null when it sets none: what a change of columns expects. */
@@ -91,7 +91,7 @@ export interface BoardView {
   /** Its Bases file (ADR 0013). */
   obsidianView: { path: string; uri: string } | null;
   hidden: ProjectBoard['hidden'];
-  /** Every task, for the timeline. */
+  /** The tasks the board shows, for the timeline: none of a column past `MAX_COLUMNS` (ADR 0027). */
   tasks: ProjectBoard['tasks'];
   /** Notes that are not tasks, the project note first. */
   notes: ProjectBoard['notes'];
@@ -192,7 +192,7 @@ export async function boardView(
     name: project.name,
     folder: project.folder,
     columns: board.columns.map((column) => ({ name: column, cards: cards.filter((card) => card.status === column) })),
-    ownColumns: board.columns.slice(0, board.columns.indexOf(doneColumn) + 1),
+    ownColumns: board.ownColumns,
     doneColumn,
     columnsSetting: board.properties.columns ?? null,
     columnColors: columnColorsOf(board.properties.colors),
@@ -202,7 +202,7 @@ export async function boardView(
       ? { path: viewPath, uri: obsidianOpenUri(settings.vaultDir, viewPath) }
       : null,
     hidden: board.hidden,
-    tasks,
+    tasks: tasks.filter((task) => board.columns.includes(task.status)),
     notes: board.notes,
   };
 }

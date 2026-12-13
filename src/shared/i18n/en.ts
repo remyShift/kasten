@@ -415,6 +415,7 @@ export const en: Messages = {
     removeColumn: (name: string) => `Remove ${name}`,
     addColumn: '+ column',
     columnsInvalid: 'Every column needs a name, and no name twice.',
+    columnsTooMany: (max: number, extra: number) => `${max} columns at most: drop ${extra} more before saving.`,
     columnsFull: (max: number) => `${max} columns at most: any wider and a board no longer reads at a glance.`,
     hiddenColumns: (max: number, columns: number, tasks: number) =>
       `A board stops at ${max} columns: ${columns} more ${columns > 1 ? 'stay' : 'stays'} in the drawer` +

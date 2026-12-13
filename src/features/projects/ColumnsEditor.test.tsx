@@ -228,6 +228,25 @@ describe('ColumnsEditor', () => {
     expect(within(dialog).getByText(fr.projects.columnsFull(10))).toBeTruthy();
   });
 
+  it('lists every column of a note that names more than ten, and saves only once ten are left', async () => {
+    const user = userEvent.setup();
+    const names = Array.from({ length: 12 }, (_, at) => `C${at + 1}`);
+    render(<ColumnsEditor project="Site" columns={names} setting={names} colors={{}} colorsSetting={null} />);
+    await user.click(screen.getByRole('button', { name: fr.projects.editColumns }));
+    const dialog = screen.getByRole('dialog', { name: fr.projects.columnsDialog });
+    expect(within(dialog).getAllByRole('textbox')).toHaveLength(12);
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.removeColumn('C3') }));
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
+    expect(within(dialog).getByRole('alert').textContent).toBe(fr.projects.columnsTooMany(10, 1));
+    expect(fetchMock).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValueOnce(answer(200));
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.removeColumn('C4') }));
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)).set.columns).toEqual(
+      names.filter((name) => name !== 'C3' && name !== 'C4'),
+    );
+  });
+
   it('stops a column name at the length a save accepts', async () => {
     const { user, dialog, names } = await openEditor();
     await user.type(within(dialog).getByLabelText(fr.projects.columnName(1)), 'x'.repeat(205));

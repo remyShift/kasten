@@ -250,6 +250,7 @@ describe('a project board', () => {
       expect(board?.doneColumn).toBe('C10');
       expect(board?.hidden).toEqual({ columns: 3, tasks: 3 });
       expect(board?.tasks).toHaveLength(4);
+      expect(board?.ownColumns).toEqual(names);
     });
 
     it('opens columns for stray statuses only up to ten', async () => {

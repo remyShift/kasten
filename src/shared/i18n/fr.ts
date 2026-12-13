@@ -416,6 +416,8 @@ export const fr = {
     removeColumn: (name: string) => `Retirer ${name}`,
     addColumn: '+ colonne',
     columnsInvalid: 'Chaque colonne a besoin d’un nom, et pas deux fois le même.',
+    columnsTooMany: (max: number, extra: number) =>
+      `${max} colonnes au plus : retires-en encore ${extra} avant d’enregistrer.`,
     columnsFull: (max: number) => `${max} colonnes au plus : un tableau plus large ne se lit plus d’un coup d’œil.`,
     hiddenColumns: (max: number, columns: number, tasks: number) =>
       `Un tableau s’arrête à ${max} colonnes : ${columns} de plus ${columns > 1 ? 'restent' : 'reste'} dans le tiroir` +

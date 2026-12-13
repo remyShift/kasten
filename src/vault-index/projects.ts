@@ -41,6 +41,11 @@ export interface ProjectBoard {
   project: ProjectSummary;
   /** Column names in order: the project's, the config's or the defaults, then any status none of them names. */
   columns: string[];
+  /**
+   * The columns the project note, the config or the defaults name, even past `MAX_COLUMNS`: those
+   * a change of columns starts from, so the extra ones can be removed (ADR 0027).
+   */
+  ownColumns: string[];
   /** The last of the board's own columns shown, not one a stray status opened: a task there counts as done. */
   doneColumn: string;
   /** What a board wider than `MAX_COLUMNS` leaves out (ADR 0027): its last columns, and the tasks they hold, which stay in `tasks`. */
@@ -217,12 +222,12 @@ function boardOf(
   ];
   const all = boardColumns(configured, tasks);
   const columns = all.slice(0, MAX_COLUMNS);
-  const own = configured.slice(0, MAX_COLUMNS);
   return {
     project: summary,
     columns,
+    ownColumns: configured,
     // Never empty: the project note, the config and the defaults each give one column at least.
-    doneColumn: own.at(-1)!,
+    doneColumn: configured.slice(0, MAX_COLUMNS).at(-1)!,
     hidden: {
       columns: all.length - columns.length,
       tasks: tasks.filter((task) => !columns.includes(task.status)).length,

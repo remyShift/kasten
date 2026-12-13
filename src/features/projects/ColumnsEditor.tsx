@@ -95,6 +95,9 @@ function useSaveColumns(project: string, setting: Settings, onSaved: () => void)
     const changes = changesOf(saved, rows, setting);
     // Nothing to write: the note is left as it is, the config's columns still followed.
     if (!changes) return onSaved();
+    // A note may name more columns than a save accepts (ADR 0027): the user removes the extra ones here.
+    if (Object.hasOwn(changes.set, 'columns') && saved.length > MAX_COLUMNS)
+      return setSaving({ state: 'failed', message: copy.columnsTooMany(MAX_COLUMNS, saved.length - MAX_COLUMNS) });
     setSaving({ state: 'saving' });
     const response = await sendJson('/api/projects', 'PATCH', { project, ...changes });
     if (response?.ok) onSaved();
