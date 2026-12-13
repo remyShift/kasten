@@ -33,7 +33,6 @@ export function createLinkResolver(paths: string[]): LinkResolver {
     const matching = wanted.includes('/')
       ? candidates.filter((p) => `/${normalize(p)}`.endsWith(`/${wanted}`))
       : candidates;
-    if (matching.length === 0) return null;
-    return [...matching].sort((a, b) => a.length - b.length || a.localeCompare(b))[0];
+    return [...matching].sort((a, b) => a.length - b.length || a.localeCompare(b))[0] ?? null;
   };
 }

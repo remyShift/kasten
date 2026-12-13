@@ -20,7 +20,7 @@ afterEach(() => {
 });
 
 const answer = (status: number, body: unknown = {}) => Promise.resolve(new Response(JSON.stringify(body), { status }));
-const sent = (call: number) => JSON.parse(String(fetchMock.mock.calls[call][1]?.body));
+const sent = (call: number) => JSON.parse(String(fetchMock.mock.calls[call]?.[1]?.body));
 const COLUMNS = ['Found', 'Applied', 'Interview'];
 const COLORS = {
   Found: 'var(--color-drawer-5)',
@@ -55,8 +55,8 @@ describe('StatusSelect', () => {
     ]);
     await userEvent.setup().selectOptions(select, 'Applied');
     expect(fetchMock).toHaveBeenCalledOnce();
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/tasks');
-    expect(fetchMock.mock.calls[0][1]?.method).toBe('PATCH');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/tasks');
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('PATCH');
     expect(sent(0)).toEqual({ path: 'Jobs/Acme.md', set: { status: 'Applied' }, expect: { status: 2 } });
     expect(refresh).toHaveBeenCalledOnce();
     expect((select as HTMLSelectElement).value).toBe('Applied');

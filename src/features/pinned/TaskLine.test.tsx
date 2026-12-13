@@ -14,7 +14,7 @@ const task = (title: string, properties: Properties): PinnedTask => ({
   path: `Jobs/${title}.md`,
   title,
   status: String(properties.status),
-  rawStatus: properties.status,
+  rawStatus: properties.status!,
   properties,
   modified: '2026-12-12',
   href: `/notes/Jobs/${title}`,

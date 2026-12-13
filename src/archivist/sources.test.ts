@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { answerSources } from './sources';
 
 const note = (excerpt: string) => [{ path: 'K/Hexagonal.md', title: 'Hexagonal', excerpt }];
-const snippet = (excerpt: string) => answerSources('', note(excerpt))[0].snippet;
+const snippet = (excerpt: string) => answerSources('', note(excerpt))[0]!.snippet;
 
 describe('source snippets', () => {
   it('read as plain text: emphasis, code and heading marks are dropped', () => {

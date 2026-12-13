@@ -46,7 +46,7 @@ describe('DeleteTask', () => {
     const { user, button } = show('local');
     await user.click(button);
     expect(confirm).toHaveBeenCalledWith(fr.projects.deleteConfirm.local('Draft'));
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = fetchMock.mock.calls[0]!;
     expect([url, init?.method]).toEqual(['/api/tasks', 'DELETE']);
     expect(JSON.parse(String(init?.body))).toEqual({ path: 'Projects/Site/Draft.md', version: 'v1', trash: 'local' });
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/projects/Site', { scroll: false }));

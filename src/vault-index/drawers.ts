@@ -8,7 +8,7 @@ export interface Drawer {
 export interface DrawerInput {
   label: string;
   folder: string;
-  key?: string;
+  key?: string | undefined;
 }
 
 const keyOf = (label: string) => (label.trim()[0] ?? '?').toUpperCase();

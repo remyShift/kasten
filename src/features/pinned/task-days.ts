@@ -131,7 +131,7 @@ function asList(value: PropertyValue | undefined): PropertyValue[] {
 function parseEntry(text: string): HistoryEntry | null {
   const match = ENTRY.exec(text);
   if (!match) return null;
-  const [, year, month, day, status] = match;
+  const [, year, month, day, status = ''] = match;
   const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
   if (date.getUTCMonth() !== Number(month) - 1 || date.getUTCDate() !== Number(day)) return null;
   return { day: `${year}-${month}-${day}`, status: status.trim() };

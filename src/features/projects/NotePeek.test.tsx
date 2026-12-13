@@ -73,8 +73,8 @@ describe('NotePeek', () => {
       view.dispatch({ changes: { from: view.state.doc.length, insert: 'On a VPS.' }, userEvent: 'input.type' }),
     );
     await user.click(within(panel).getByRole('button', { name: fr.projects.save }));
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/tasks');
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/tasks');
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
       path: 'Projects/Site/Hosting.md',
       set: {},
       expect: {},

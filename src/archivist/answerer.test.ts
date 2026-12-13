@@ -208,7 +208,7 @@ describe('createLocalAnswerer', () => {
   it('adds the instructions of the config to the system prompt', async () => {
     const local = createLocalAnswerer({ url, model: 'qwen', instructions: 'Tutoie-moi.' });
     await collect(local.answer(context('Qu’est-ce que CQRS ?'), new AbortController().signal));
-    const system = (requests.at(-1) as { messages: { content: string }[] }).messages[0].content;
+    const system = (requests.at(-1) as { messages: { content: string }[] }).messages[0]!.content;
     expect(system).toBe(systemPrompt('Tutoie-moi.'));
     expect(system.startsWith(SYSTEM_PROMPT)).toBe(true);
     expect(system.endsWith('Tutoie-moi.')).toBe(true);

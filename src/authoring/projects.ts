@@ -55,8 +55,9 @@ export class ProjectExistsError extends Error {
   }
 }
 
-const TEMPLATE_NAMES: Record<string, string> = { en: 'Task template', fr: 'Modèle de tâche' };
-const language = (locale: string) => locale.toLowerCase().split(/[-_]/)[0];
+const ENGLISH_TEMPLATE_NAME = 'Task template';
+const TEMPLATE_NAMES: Record<string, string> = { en: ENGLISH_TEMPLATE_NAME, fr: 'Modèle de tâche' };
+const language = (locale: string) => locale.toLowerCase().split(/[-_]/)[0] ?? '';
 const sameName = (left: string, right: string) =>
   left.normalize('NFC').toLowerCase() === right.normalize('NFC').toLowerCase();
 const withoutMd = (path: string) => path.replace(/\.md$/i, '');
@@ -185,7 +186,7 @@ export const generalTemplateDefault = (settings: Pick<ProjectAuthoringSettings, 
   `${root}/${templateName(settings.locale)}.md`;
 
 /** The task template in the vault's language: the general template's name, the start of a project's. */
-const templateName = (locale: string) => TEMPLATE_NAMES[language(locale)] ?? TEMPLATE_NAMES.en;
+const templateName = (locale: string) => TEMPLATE_NAMES[language(locale)] ?? ENGLISH_TEMPLATE_NAME;
 
 /** Where a template's link is looked for from: a project, or the projects folder itself. */
 type TemplatePlace = Pick<ProjectRef, 'root' | 'folder' | 'findNote'>;
@@ -278,7 +279,7 @@ export interface NewTask {
   /** The column the task was created in. */
   status: string;
   /** Vault path of the task this one is a sub-task of. */
-  parent?: string;
+  parent?: string | undefined;
   /** When it is created: dates its first status, fills the template's `{{date}}` and `{{time}}`. */
   createdAt: Date;
 }

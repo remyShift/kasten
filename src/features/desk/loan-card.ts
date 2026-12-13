@@ -20,12 +20,15 @@ export function loanStamps(
     { length: count },
     (_, i) => new Date(today.getFullYear(), today.getMonth() - (count - 1 - i), 1),
   );
-  const files = window.map((d) => byMonth.get(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`) ?? 0);
-  const busiest = Math.max(0, ...files);
-  return window.map((d, i) => ({
-    label: formatDate(d, 'MMM', locale),
-    month: formatDate(d, 'MMMM YYYY', locale),
-    files: files[i],
-    quiet: busiest === 0 || files[i] < busiest / 10,
+  const counted = window.map((date) => ({
+    date,
+    files: byMonth.get(`${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`) ?? 0,
+  }));
+  const busiest = Math.max(0, ...counted.map(({ files }) => files));
+  return counted.map(({ date, files }) => ({
+    label: formatDate(date, 'MMM', locale),
+    month: formatDate(date, 'MMMM YYYY', locale),
+    files,
+    quiet: busiest === 0 || files < busiest / 10,
   }));
 }

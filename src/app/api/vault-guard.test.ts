@@ -21,7 +21,7 @@ const request = (method: string, body?: unknown) =>
   new Request('http://localhost/api/x?path=Note.md&q=note', {
     method,
     headers: { 'content-type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? null : JSON.stringify(body),
   });
 
 describe('the routes that need the vault, while none is open (ADR 0023)', () => {

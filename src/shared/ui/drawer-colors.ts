@@ -7,5 +7,5 @@ export function drawerColor(drawerIds: (string | null)[], drawerId: string | nul
 
 export function positionColor(items: (string | null)[], item: string): string {
   const i = items.indexOf(item);
-  return i === -1 ? 'var(--color-line)' : PALETTE[i % PALETTE.length];
+  return PALETTE[i % PALETTE.length] ?? 'var(--color-line)';
 }

@@ -31,8 +31,8 @@ describe('ActionButton', () => {
       />,
     );
     await userEvent.setup().click(screen.getByRole('button', { name: 'Create' }));
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/projects/obsidian-view');
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ project: 'Site' });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/projects/obsidian-view');
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ project: 'Site' });
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 

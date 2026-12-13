@@ -55,7 +55,7 @@ describe('SettingsForm', () => {
     await user.clear(screen.getByLabelText(label('owner')));
     await user.type(screen.getByLabelText(label('owner')), 'Remy');
     await save();
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('/api/settings');
     expect(init?.method).toBe('PUT');
     expect(JSON.parse(String(init?.body))).toEqual({ config: { ...written, owner: 'Remy' }, version: 'v1' });
@@ -72,7 +72,7 @@ describe('SettingsForm', () => {
     await save();
     await user.type(screen.getByLabelText(label('locale')), '-FR');
     await save();
-    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).version).toBe('v2');
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)).version).toBe('v2');
   });
 
   it('keeps what was typed while a save was on its way, still to be saved', async () => {

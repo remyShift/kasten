@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import type { VaultSettings } from '@/settings/settings';
-import type { Properties } from './frontmatter';
+import type { Properties, PropertyValue } from './frontmatter';
 import { createLinkResolver, type LinkResolver } from './link-resolver';
 
 /**
@@ -21,6 +21,8 @@ export interface Task {
   path: string;
   title: string;
   status: string;
+  /** The status as the note writes it (a number stays one), which a change must expect. */
+  rawStatus: PropertyValue;
   properties: Properties;
   /** The task this one is a sub-task of, from its `parent` property, when that names a task of the same project. */
   parent: string | null;
@@ -48,15 +50,16 @@ export interface ProjectBoard {
 }
 
 const PROJECTS_FOLDER_NAMES = ['projects', 'projets'];
+const ENGLISH_COLUMNS = ['To do', 'In progress', 'Done'];
 const DEFAULT_COLUMNS: Record<string, string[]> = {
-  en: ['To do', 'In progress', 'Done'],
+  en: ENGLISH_COLUMNS,
   fr: ['À faire', 'En cours', 'Fait'],
 };
 
-const language = (locale: string) => locale.toLowerCase().split(/[-_]/)[0];
+const language = (locale: string) => locale.toLowerCase().split(/[-_]/)[0] ?? '';
 
 export function defaultColumns(locale: string): string[] {
-  return [...(DEFAULT_COLUMNS[language(locale)] ?? DEFAULT_COLUMNS.en)];
+  return [...(DEFAULT_COLUMNS[language(locale)] ?? ENGLISH_COLUMNS)];
 }
 
 export function projectsFolderName(locale: string): string {
@@ -90,8 +93,9 @@ const columnsOf = (properties: Properties | undefined): string[] | null => {
 export const linkTarget = (value: unknown): string | null => {
   if (typeof value !== 'string') return null;
   const inner = value.trim().replace(/^\[\[/, '').replace(/\]\]$/, '');
-  const target = inner.split('|')[0].split('#')[0].trim();
-  return target || null;
+  const [beforeAlias = ''] = inner.split('|');
+  const [target = ''] = beforeAlias.split('#');
+  return target.trim() || null;
 };
 
 export function findProjectsFolder(db: Database.Database, settings: VaultSettings): string | null {
@@ -136,7 +140,7 @@ function summaries(db: Database.Database, root: string): { summary: ProjectSumma
   const byProject = new Map<string, NoteRow[]>();
   for (const row of notesUnder(db, root)) {
     if (row.folder === root) continue;
-    const name = row.folder.slice(root.length + 1).split('/')[0];
+    const [name = ''] = row.folder.slice(root.length + 1).split('/');
     const rows = byProject.get(name);
     if (rows) rows.push(row);
     else byProject.set(name, [row]);
@@ -211,7 +215,8 @@ function boardOf(
   return {
     project: summary,
     columns: boardColumns(configured, tasks),
-    doneColumn: configured[configured.length - 1],
+    // Never empty: the project note, the config and the defaults each give one column at least.
+    doneColumn: configured.at(-1)!,
     properties,
     tasks,
     notes,
@@ -229,8 +234,9 @@ function notesOf(rows: ParsedRow[], projectNote: string | null, tasks: Set<strin
 function tasksOf(rows: ParsedRow[], projectNote: string | null): Task[] {
   return rows.flatMap((row) => {
     const status = row.path === projectNote ? null : statusOf(row.props);
-    if (status === null) return [];
-    return [{ path: row.path, title: row.title, status, properties: row.props, parent: null, subtasks: [] }];
+    const rawStatus = row.props.status;
+    if (status === null || rawStatus === undefined) return [];
+    return [{ path: row.path, title: row.title, status, rawStatus, properties: row.props, parent: null, subtasks: [] }];
   });
 }
 

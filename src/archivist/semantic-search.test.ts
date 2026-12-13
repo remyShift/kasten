@@ -64,7 +64,7 @@ describe('createMcpSemanticSearch', () => {
     expect(pids).toHaveLength(1);
     await closeMcpClients();
     await new Promise((r) => setTimeout(r, 300));
-    expect(() => process.kill(pids[0], 0)).toThrow();
+    expect(() => process.kill(pids[0]!, 0)).toThrow();
   }, 20_000);
 
   it('asks the configured MCP tool and returns the notes it mentions', async () => {

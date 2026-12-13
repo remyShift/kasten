@@ -31,11 +31,12 @@ export function activityCalendar(activity: Map<string, number>, today: Date, max
     .filter(([d, n]) => n > 0 && d <= iso(end))
     .map(([d]) => d)
     .sort();
-  if (active.length === 0)
+  const [firstActive] = active;
+  if (!firstActive)
     return { weeks: [], activeDays: 0, coveredDays: 0, firstDay: null, longestSilence: null, busiestDay: null };
 
   const earliest = addDays(mondayOf(end), -7 * (maxWeeks - 1));
-  const first = fromIso(active[0]) < earliest ? earliest : fromIso(active[0]);
+  const first = fromIso(firstActive) < earliest ? earliest : fromIso(firstActive);
 
   const busy = active
     .filter((d) => fromIso(d) >= first)

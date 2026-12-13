@@ -24,7 +24,7 @@ export function extractWikilinks(markdown: string): WikiLink[] {
     if (inFence) continue;
     const visible = line.replace(/`[^`]*`/g, '');
     for (const match of visible.matchAll(LINK)) {
-      const inner = match[2].replace(/\\\|/g, '|');
+      const inner = (match[2] ?? '').replace(/\\\|/g, '|');
       const [pathPart, alias] = splitOnce(inner, '|');
       const [target, heading] = splitOnce(pathPart, '#');
       if (!target.trim()) continue;

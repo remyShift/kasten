@@ -1,5 +1,6 @@
 import type { StatusColor } from '@/settings/config-values';
 import { positionColor } from '@/shared/ui/drawer-colors';
+import { ownValue } from '@/shared/own-value';
 
 /** The token behind each colour a pinned project may give a status, or a project its columns (ADR 0016, 0020). */
 const STATUS_COLOR_TOKENS: Record<StatusColor, string> = {
@@ -16,7 +17,7 @@ const STATUS_COLOR_TOKENS: Record<StatusColor, string> = {
 export const statusColorToken = (color: StatusColor) => STATUS_COLOR_TOKENS[color];
 
 export function colorOf(colors: Record<string, string>, status: string): string {
-  return Object.hasOwn(colors, status) ? colors[status] : 'var(--color-line)';
+  return ownValue(colors, status) ?? 'var(--color-line)';
 }
 
 export function statusColors(columns: string[], picked: Record<string, StatusColor>): Record<string, string> {

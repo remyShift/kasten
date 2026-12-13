@@ -72,7 +72,7 @@ function records(activity: Map<string, number>, today: Date) {
 
   const byMonth = new Map<string, number>();
   for (const [day, n] of days) byMonth.set(day.slice(0, 7), (byMonth.get(day.slice(0, 7)) ?? 0) + n);
-  const first = [...byMonth.keys()].sort()[0];
+  const first = [...byMonth.keys()].sort()[0] ?? monthOf(today);
   const all: { month: string; files: number }[] = [];
   for (
     let d = new Date(Number(first.slice(0, 4)), Number(first.slice(5, 7)) - 1, 1);

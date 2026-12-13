@@ -105,7 +105,7 @@ describe('Board', () => {
     render(<Board project="Site" columns={columns()} />);
     drag('Docs', 'Done');
     expect(titlesIn('Done')).toEqual(['Docs']);
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('/api/tasks');
     expect(init?.method).toBe('PATCH');
     expect(JSON.parse(String(init?.body))).toEqual({
@@ -124,11 +124,11 @@ describe('Board', () => {
     drag('Docs', 'Done');
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const moved = columns();
-    moved[1].cards.push({ ...moved[0].cards.pop()!, status: 'In progress', rawStatus: 'In progress' });
+    moved[1]!.cards.push({ ...moved[0]!.cards.pop()!, status: 'In progress', rawStatus: 'In progress' });
     rerender(<Board project="Site" columns={moved} />);
     drag('Docs', 'Done');
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toEqual({
       path: 'Projects/Site/Docs.md',
       set: { status: 'Done' },
       expect: { status: 'In progress' },
@@ -170,7 +170,7 @@ describe('Board', () => {
     render(<Board project="Site" columns={columns()} />);
     await user.click(within(column('Done')).getByRole('button', { name: fr.projects.addTask }));
     await user.type(within(column('Done')).getByLabelText(fr.projects.newTaskIn('Done')), 'Deploy{Enter}');
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
       project: 'Site',
       title: 'Deploy',
       status: 'Done',

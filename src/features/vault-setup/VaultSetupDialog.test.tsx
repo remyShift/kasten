@@ -98,7 +98,7 @@ describe('the vault dialog (ADR 0023)', () => {
     await user.type(field, '~/Notes');
     await user.click(screen.getByRole('button', { name: fr.vaultSetup.open }));
     expect(fetchMock).toHaveBeenCalledWith('/api/vault', expect.objectContaining({ method: 'POST' }));
-    expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({ vaultDir: '~/Notes', version: null });
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toEqual({ vaultDir: '~/Notes', version: null });
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 

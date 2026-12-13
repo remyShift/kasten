@@ -19,7 +19,7 @@ export function valueAt(config: RawConfig, key: string): unknown {
  * objects on the way are created. `undefined` removes the key, so the default applies again.
  */
 export function withValueAt(config: RawConfig, key: string, value: unknown): RawConfig {
-  const [head, ...rest] = key.split('.');
+  const [head = '', ...rest] = key.split('.');
   if (rest.length > 0) {
     const inner = isObject(config[head]) ? config[head] : {};
     return { ...config, [head]: withValueAt(inner, rest.join('.'), value) };

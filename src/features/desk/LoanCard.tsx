@@ -30,7 +30,7 @@ export async function LoanCard({ months, today }: { months: { month: string; fil
                 <td key={index}>
                   <Stamp
                     stamp={stamp}
-                    tilt={TILTS[index % TILTS.length]}
+                    tilt={TILTS[index % TILTS.length] ?? '0deg'}
                     locale={t.locale}
                     title={t.desk.loanStampTitle}
                   />

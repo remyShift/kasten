@@ -54,8 +54,8 @@ function plainText(markdown: string): string {
     )
     .join('\n');
   return withoutEmphasis(text)
-    .replace(new RegExp(`${CODE}(\\d+)${CODE}`, 'g'), (_m, i: string) => code[Number(i)])
-    .replace(new RegExp(`${ESCAPED}(\\d+)${ESCAPED}`, 'g'), (_m, i: string) => escaped[Number(i)]);
+    .replace(new RegExp(`${CODE}(\\d+)${CODE}`, 'g'), (_m, i: string) => code[Number(i)] ?? '')
+    .replace(new RegExp(`${ESCAPED}(\\d+)${ESCAPED}`, 'g'), (_m, i: string) => escaped[Number(i)] ?? '');
 }
 
 function snippetOf(excerpt: string): string {

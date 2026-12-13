@@ -16,7 +16,7 @@ const task = (title: string, properties: Properties, modified = '2026-12-12'): P
   path: `Jobs/${title}.md`,
   title,
   status: String(properties.status),
-  rawStatus: properties.status,
+  rawStatus: properties.status!,
   properties,
   modified,
   href: `/notes/Jobs/${title}`,
@@ -36,14 +36,14 @@ describe('HistoryView', () => {
       'mercredi 9 décembre',
       'mardi 8 décembre',
     ]);
-    expect(within(days[0]).getByRole('listitem').textContent).toMatch(/^Interview : Globex/);
-    expect(within(days[0]).getByTitle(/hors de Kasten/)).toBeTruthy();
+    expect(within(days[0]!).getByRole('listitem').textContent).toMatch(/^Interview : Globex/);
+    expect(within(days[0]!).getByTitle(/hors de Kasten/)).toBeTruthy();
     expect(
-      within(days[1])
+      within(days[1]!)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
     ).toEqual(['Applied : Acme', 'Found : Globex']);
-    expect(within(days[1]).getByRole('link', { name: 'Acme' }).getAttribute('href')).toBe('/notes/Jobs/Acme');
+    expect(within(days[1]!).getByRole('link', { name: 'Acme' }).getAttribute('href')).toBe('/notes/Jobs/Acme');
   });
 
   it('dates a task without any history by its note, so every task shows on some day', () => {

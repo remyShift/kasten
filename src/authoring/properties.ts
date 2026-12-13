@@ -120,48 +120,70 @@ const join = (lines: Line[]) => lines.map((line) => line.text + line.eol).join('
 const DELIMITER = /^---[ \t]*$/;
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-interface Frontmatter {
+interface NoFrontmatter {
   lines: Line[];
-  /** Between the delimiters; null when the note has no frontmatter. */
-  inner: Line[] | null;
-  /** Index of the closing delimiter in `lines`. */
-  end: number;
+  inner: null;
   /** The break to give new lines. */
   eol: string;
 }
 
+interface WithFrontmatter {
+  lines: Line[];
+  /** Between the delimiters. */
+  inner: Line[];
+  opening: Line;
+  closing: Line;
+  /** Index of the closing delimiter in `lines`. */
+  end: number;
+  eol: string;
+}
+
+type Frontmatter = NoFrontmatter | WithFrontmatter;
+
 function frontmatterOf(text: string): Frontmatter {
   const lines = splitLines(text);
+  const [opening] = lines;
+  const eol = opening?.eol || '\n';
   const end =
-    lines.length > 0 && DELIMITER.test(lines[0].text)
+    opening && DELIMITER.test(opening.text)
       ? lines.findIndex((line, index) => index > 0 && DELIMITER.test(line.text))
       : -1;
-  const eol = lines[0]?.eol || '\n';
-  return { lines, inner: end === -1 ? null : lines.slice(1, end), end, eol };
+  const closing = lines[end];
+  if (!opening || !closing) return { lines, inner: null, eol };
+  return { lines, inner: lines.slice(1, end), opening, closing, end, eol };
+}
+
+interface Located {
+  start: number;
+  stop: number;
+  keyLine: Line;
+  last: Line;
 }
 
 /** Where a property's lines are in the frontmatter: its key line and its continuation lines, or null. */
-function locate(inner: Line[], key: string): { start: number; stop: number } | null {
+function locate(inner: Line[], key: string): Located | null {
   const escaped = escapeRegExp(key);
-  const keyLine = new RegExp(`^(?:${escaped}|"${escaped}"|'${escaped}')[ \\t]*:(\\s|$)`);
-  const start = inner.findIndex((line) => keyLine.test(line.text));
-  if (start === -1) return null;
+  const keyPattern = new RegExp(`^(?:${escaped}|"${escaped}"|'${escaped}')[ \\t]*:(\\s|$)`);
+  const start = inner.findIndex((line) => keyPattern.test(line.text));
+  const keyLine = inner[start];
+  if (!keyLine) return null;
   let stop = start + 1;
+  let last = keyLine;
   // Continuation lines are indented, or list items written at the left edge; blank lines and
   // comments belong to the value only when a continuation line follows them.
-  for (let index = start + 1; index < inner.length; index++) {
-    const text = inner[index].text;
-    if (text.trim() === '' || /^\s*#/.test(text)) continue;
-    if (!/^(\s|-(\s|$))/.test(text)) break;
+  for (const [index, line] of inner.entries()) {
+    if (index <= start || line.text.trim() === '' || /^\s*#/.test(line.text)) continue;
+    if (!/^(\s|-(\s|$))/.test(line.text)) break;
     stop = index + 1;
+    last = line;
   }
-  return { start, stop };
+  return { start, stop, keyLine, last };
 }
 
 const asLines = (texts: string[], eol: string): Line[] => texts.map((text) => ({ text, eol }));
 
-function rebuild(fm: Frontmatter, inner: Line[]): string {
-  return join([fm.lines[0], ...inner, ...fm.lines.slice(fm.end)]);
+function rebuild(fm: WithFrontmatter, inner: Line[]): string {
+  return join([fm.opening, ...inner, ...fm.lines.slice(fm.end)]);
 }
 
 /** The whole note when it has no frontmatter. */
@@ -174,7 +196,7 @@ export function bodyOf(raw: string): string {
 export function withBody(raw: string, body: string): string {
   const fm = frontmatterOf(raw);
   if (fm.inner === null) return body;
-  const closing = fm.lines[fm.end];
+  const { closing } = fm;
   // A closing line with no break after it was the note's last line: a body now follows it.
   const end = closing.eol === '' && body !== '' ? { ...closing, eol: fm.eol } : closing;
   return join([...fm.lines.slice(0, fm.end), end]) + body;
@@ -205,7 +227,7 @@ export function setProperties(raw: string, changes: PropertyChanges): string {
   const inner = [...fm.inner];
   for (const [key, value] of Object.entries(changes)) {
     const found = locate(inner, key);
-    const eol = found ? inner[found.start].eol : fm.eol;
+    const eol = found ? found.keyLine.eol : fm.eol;
     const replacement = value === null ? [] : asLines(propertyLines(key, value), eol);
     if (found) inner.splice(found.start, found.stop - found.start, ...replacement);
     else inner.push(...replacement);
@@ -226,8 +248,10 @@ export function withPropertyFrom(
   const found = from.inner ? locate(from.inner, key) : null;
   if (!from.inner || !found) return raw;
   const fm = frontmatterOf(raw);
-  const block = from.inner.slice(found.start, found.stop).map((line) => ({ text: line.text, eol: fm.eol }));
-  block[0] = { ...block[0], text: renamed(block[0].text, key, name) };
+  const block = [
+    { text: renamed(found.keyLine.text, key, name), eol: fm.eol },
+    ...from.inner.slice(found.start + 1, found.stop).map((line) => ({ text: line.text, eol: fm.eol })),
+  ];
   if (fm.inner === null) return join([...asLines(['---'], fm.eol), ...block, ...asLines(['---'], fm.eol)]) + raw;
   const inner = [...fm.inner];
   const own = locate(inner, name);
@@ -249,12 +273,11 @@ export function appendListItem(raw: string, key: string, item: PropertyValue): s
   const found = fm.inner ? locate(fm.inner, key) : null;
   if (!fm.inner || !found) return setProperties(raw, { [key]: [item] });
   const inner = [...fm.inner];
-  const emptyValue = /:\s*(#.*)?$/.test(inner[found.start].text);
-  const items = inner.slice(found.start + 1, found.stop).filter((line) => /^\s*-(\s|$)/.test(line.text));
-  if (emptyValue && items.length > 0) {
-    const indent = /^(\s*)-/.exec(items[0].text)?.[1] ?? '  ';
-    const last = inner[found.stop - 1];
-    inner.splice(found.stop, 0, { text: `${indent}- ${yamlScalar(item)}`, eol: last.eol || fm.eol });
+  const emptyValue = /:\s*(#.*)?$/.test(found.keyLine.text);
+  const firstItem = inner.slice(found.start + 1, found.stop).find((line) => /^\s*-(\s|$)/.test(line.text));
+  if (emptyValue && firstItem) {
+    const indent = /^(\s*)-/.exec(firstItem.text)?.[1] ?? '  ';
+    inner.splice(found.stop, 0, { text: `${indent}- ${yamlScalar(item)}`, eol: found.last.eol || fm.eol });
     return rebuild(fm, inner);
   }
   return setProperties(raw, { [key]: [...asList(parseProperties(raw)?.[key]), item] });
@@ -274,7 +297,7 @@ export interface TaskUpdate {
   /** The values the user saw for the properties they change, one for each of them; null for one the note did not have. */
   expect: PropertyChanges;
   /** The body's new text, and the version of the body the user started from (ADR 0015). */
-  body?: { text: string; version: string };
+  body?: { text: string; version: string } | undefined;
   /** When the change happens, to date a new status in `history`; now by default. */
   at?: Date;
 }

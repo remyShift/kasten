@@ -20,7 +20,7 @@ describe('archivist history', () => {
     const latest = latestAnswers(db);
     expect(latest).toHaveLength(50);
     expect(latest[0]).toMatchObject({ question: 'q54', mode: 'search' });
-    expect(latest[0].createdAt).toEqual(new Date(2026, 0, 1, 0, 54));
+    expect(latest[0]?.createdAt).toEqual(new Date(2026, 0, 1, 0, 54));
     expect(latest.at(-1)?.question).toBe('q5');
   });
 

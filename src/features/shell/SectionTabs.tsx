@@ -52,6 +52,7 @@ export function SectionTabs({ pinned }: { pinned: { href: string; label: string 
 
 /** Whether the page at this path is the tab's, the router giving the path encoded or not. */
 function isOpen(pathname: string, href: string): boolean {
-  const [path, tab] = [pathname, href].map((address) => decodeSegments(address.split('/')));
+  const path = decodeSegments(pathname.split('/'));
+  const tab = decodeSegments(href.split('/'));
   return path === tab || path.startsWith(`${tab}/`);
 }

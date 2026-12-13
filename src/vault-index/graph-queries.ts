@@ -171,7 +171,7 @@ export function neighbourhood(db: Database.Database, path: string, depth: number
   const links: NeighbourhoodLink[] = [];
   const paired = new Set<string>();
   for (const key of directed) {
-    const [source, target] = key.split('\0');
+    const [source = '', target = ''] = key.split('\0');
     const pair = [source, target].sort().join('\0');
     if (paired.has(pair)) continue;
     paired.add(pair);
