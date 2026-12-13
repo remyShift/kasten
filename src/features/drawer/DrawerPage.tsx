@@ -66,7 +66,7 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
                 <li key={f.folder}>
                   <Link
                     href={folderHref(f.folder)}
-                    className="kraft flex items-baseline justify-between gap-2.5 px-3 py-2.5 font-bold hover:no-underline hover:brightness-103"
+                    className="kraft flex items-baseline justify-between gap-2.5 px-3 py-2.5 font-bold shadow-dense hover:no-underline hover:shadow-dense-lift hover:brightness-103"
                   >
                     <span className="font-grotesk">{f.name}</span>
                     <span className="font-typewriter text-12 font-normal text-muted">{t.drawer.notes(f.notes)}</span>
@@ -87,7 +87,7 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
                 <li key={n.path}>
                   <Link
                     href={noteHref(n.path)}
-                    className="block min-h-8.5 border border-l-4 border-line bg-card px-3 py-1.75 text-14 hover:translate-x-1.5 hover:no-underline hover:shadow-lift"
+                    className="block min-h-8.5 border border-l-4 border-line bg-card px-3 py-1.75 text-14 shadow-dense hover:translate-x-1.5 hover:no-underline hover:shadow-dense-lift"
                     style={{ borderLeftColor: drawerColor(ids, n.drawer) }}
                   >
                     {n.title}
