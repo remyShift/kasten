@@ -15,10 +15,10 @@ interface Sent {
 }
 
 /**
- * The notes API's PATCH, faked: each tick answers with the next status in `statuses` (200 by
- * default) and a new version. `hold` keeps answers waiting until released.
+ * The notes API's PATCH, faked: each tick answers with the next of `answers`, an error status or the
+ * version written (a new one by default). `hold` keeps answers waiting until released.
  */
-function fakeTicks(...statuses: number[]) {
+function fakeTicks(...answers: (number | string)[]) {
   const sent: Sent[] = [];
   let held: (() => void)[] | null = null;
   vi.stubGlobal(
@@ -26,8 +26,10 @@ function fakeTicks(...statuses: number[]) {
     vi.fn(async (url: string, init: RequestInit) => {
       sent.push({ url, tick: JSON.parse(String(init.body)) as Sent['tick'] });
       if (held) await new Promise<void>((resolve) => held!.push(resolve));
-      const status = statuses.shift() ?? 200;
-      return Response.json(status === 200 ? { version: `v${sent.length + 1}` } : { error: 'no' }, { status });
+      const answer = answers.shift() ?? `v${sent.length + 1}`;
+      return typeof answer === 'string'
+        ? Response.json({ version: answer })
+        : Response.json({ error: 'no' }, { status: answer });
     }),
   );
   return {
@@ -175,5 +177,52 @@ describe('TickableCheckboxes', () => {
     render(page([{ line: 1, checked: false, label: 'one' }]));
     await userEvent.click(screen.getByRole('checkbox', { name: 'one' }));
     expect(screen.getByRole('alert').textContent).toContain(fr.checkboxes.failed);
+  });
+
+  it('shows the state on disk once the page refreshed, even when the disk goes back to the state it was ticked from', async () => {
+    const api = fakeTicks();
+    const { rerender } = render(page([{ line: 1, checked: false, label: 'one' }]));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'one' }));
+    rerender(page([{ line: 1, checked: true, label: 'one' }], 'v2'));
+    // Unticked in Obsidian, then the page reloaded.
+    rerender(page([{ line: 1, checked: false, label: 'one' }], 'from-obsidian'));
+    expect(box(screen.getByRole('checkbox', { name: 'one' })).checked).toBe(false);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'one' }));
+    expect(api.sent[1].tick).toEqual({ version: 'from-obsidian', line: 1, checked: true });
+  });
+
+  it('takes the Version a reload brings, even one this page wrote before', async () => {
+    const api = fakeTicks('v2', 'v1', 409);
+    const unticked = [
+      { line: 1, checked: false, label: 'one' },
+      { line: 2, checked: false, label: 'two' },
+    ];
+    const ticked = [{ ...unticked[0], checked: true }, unticked[1]];
+    const { rerender } = render(page(unticked, 'v1'));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'one' }));
+    rerender(page(ticked, 'v2'));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'one' }));
+    rerender(page(unticked, 'v1'));
+    // Ticked again in Obsidian: the disk holds the bytes of v2 once more.
+    await userEvent.click(screen.getByRole('checkbox', { name: 'two' }));
+    await userEvent.click(screen.getByRole('button', { name: fr.checkboxes.reload }));
+    rerender(page(ticked, 'v2'));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'two' }));
+    expect(api.sent.map((sent) => sent.tick.version)).toEqual(['v1', 'v2', 'v1', 'v2']);
+  });
+
+  it("takes the page's Version after a reload, even when the reload brings the one the page already shows", async () => {
+    const api = fakeTicks('v2', 'v3', 409);
+    const three = [1, 2, 3].map((line) => ({ line, checked: false, label: `box ${line}` }));
+    const { rerender } = render(page(three, 'v1'));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'box 1' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'box 2' }));
+    // The refresh of the first tick lands late, and the disk goes back to those bytes in Obsidian.
+    rerender(page(three, 'v2'));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'box 3' }));
+    await userEvent.click(screen.getByRole('button', { name: fr.checkboxes.reload }));
+    rerender(page(three, 'v2'));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'box 3' }));
+    expect(api.sent.map((sent) => sent.tick.version)).toEqual(['v1', 'v2', 'v3', 'v2']);
   });
 });

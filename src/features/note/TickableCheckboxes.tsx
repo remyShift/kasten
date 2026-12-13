@@ -36,14 +36,8 @@ export function TickableCheckboxes({
   version: string;
   children: React.ReactNode;
 }) {
-  const router = useRouter();
-  const { tick, problem, dismiss } = useTicks(path, version);
+  const { tick, problem, reload } = useTicks(path, version);
   const ticking = useMemo(() => ({ tick }), [tick]);
-
-  function reload() {
-    dismiss();
-    router.refresh();
-  }
 
   return (
     <TickingContext value={ticking}>
@@ -84,8 +78,12 @@ function useTicks(path: string, version: string) {
     },
     [latest, path, router],
   );
-  const dismiss = useCallback(() => setProblem(null), []);
-  return { tick, problem, dismiss };
+  const reload = useCallback(() => {
+    setProblem(null);
+    latest.forget();
+    router.refresh();
+  }, [latest, router]);
+  return { tick, problem, reload };
 }
 
 function problemOf(status: number | undefined): Problem {
@@ -95,21 +93,27 @@ function problemOf(status: number | undefined): Problem {
 }
 
 /**
- * The Version to send with the next tick: the one the last tick returned, or the page's own once a
- * refresh brings one this page did not write (a change made in Obsidian). A refresh that arrives
- * after a later tick brings back a Version this page already moved past: it is ignored.
+ * The Version to send with the next tick: the one the last tick returned, else the page's own. A
+ * refresh that follows a tick may land after a later one and bring back a Version this page already
+ * moved past: it is ignored. A reload asked by the user forgets what this page wrote, so the Version
+ * it brings is taken whatever it is, even bytes this page once wrote and Obsidian wrote again.
  */
 function useLatestVersion(version: string) {
-  const state = useRef({ latest: version, written: new Set<string>() });
+  const state = useRef({ page: version, latest: null as string | null, written: new Set<string>() });
   useEffect(() => {
-    if (!state.current.written.has(version)) state.current.latest = version;
+    state.current.page = version;
+    if (!state.current.written.has(version)) state.current.latest = null;
   }, [version]);
   return useMemo(
     () => ({
-      current: () => state.current.latest,
+      current: () => state.current.latest ?? state.current.page,
       wrote(written: string) {
         state.current.written.add(written);
         state.current.latest = written;
+      },
+      forget() {
+        state.current.written.clear();
+        state.current.latest = null;
       },
     }),
     [],
@@ -137,9 +141,14 @@ function TickProblem({ problem, onReload }: { problem: Problem; onReload: () => 
  */
 export function Checkbox({ line, checked, label }: { line?: number; checked: boolean; label?: string }) {
   const ticking = use(TickingContext);
-  // The state asked for, shown while the page still shows the state it was asked from.
-  const [pending, setPending] = useState<{ from: boolean; to: boolean } | null>(null);
-  const shown = pending && pending.from === checked ? pending.to : checked;
+  // The state asked for, shown until the page brings the state on disk or the tick wrote nothing.
+  const [pending, setPending] = useState<boolean | null>(null);
+  const [rendered, setRendered] = useState(checked);
+  if (rendered !== checked) {
+    setRendered(checked);
+    setPending(null);
+  }
+  const shown = pending ?? checked;
 
   if (!ticking || line === undefined) {
     return <input type="checkbox" checked={checked} disabled readOnly aria-label={label} />;
@@ -148,7 +157,7 @@ export function Checkbox({ line, checked, label }: { line?: number; checked: boo
   async function change(tick: Ticking['tick'], boxLine: number) {
     const wanted = !shown;
     const sent = tick({ line: boxLine, checked: wanted });
-    setPending({ from: checked, to: wanted });
+    setPending(wanted);
     if (!(await sent)) setPending(null);
   }
 
