@@ -25,13 +25,7 @@ export function LampToggle() {
 
   const label = dark ? t.header.lampOn : t.header.lampOff;
   return (
-    <button
-      type="button"
-      className="grid size-control-lg cursor-pointer place-items-center border border-line bg-card text-ink"
-      onClick={toggle}
-      aria-label={label}
-      title={label}
-    >
+    <button type="button" className="icon-btn" onClick={toggle} aria-label={label} title={label}>
       <svg
         width="18"
         height="18"

@@ -570,6 +570,16 @@ test('settings saved from their page apply without a restart, never over a confi
     await expect(page.getByText('TIROIR 01 · ARCHIVES')).toBeVisible();
     expect(JSON.parse(readFileSync(configFile, 'utf8'))).toEqual({ ...JSON.parse(original), owner: 'Archives' });
 
+    // A folder pinned from the page gets its tab in the header at once.
+    await page.getByRole('button', { name: '+ épingler un dossier' }).click();
+    const added = page.getByRole('list', { name: 'Onglets épinglés' }).getByRole('listitem').last();
+    await added.getByLabel('Nom affiché').fill('Écriture');
+    await added.getByLabel('Dossier dans le vault').fill('Writing');
+    await save.click();
+    await expect(
+      page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Écriture' }),
+    ).toBeVisible();
+
     const changedElsewhere = readFileSync(configFile, 'utf8').replace('"Archives"', '"Elsewhere"');
     writeFileSync(configFile, changedElsewhere);
     await owner.fill('Mine');

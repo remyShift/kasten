@@ -197,14 +197,22 @@ describe('SettingsForm', () => {
   });
 
   it('shows a refusal at a key the page has no field for, with its key', async () => {
+    fetchMock.mockResolvedValueOnce(answer(422, { issues: [{ path: ['futureKey'], message: 'Unknown here' }] }));
+    const { user, save } = renderForm();
+    await user.type(screen.getByLabelText(label('owner')), '!');
+    await save();
+    expect(await screen.findByText('futureKey')).toBeTruthy();
+    expect(screen.getByText('Unknown here')).toBeTruthy();
+  });
+
+  it('lists a refusal in the folded Advanced section at the save button too, where it shows', async () => {
     fetchMock.mockResolvedValueOnce(
-      answer(422, { issues: [{ path: ['projects', 'pinned', 0, 'folder'], message: 'Hidden folder' }] }),
+      answer(422, { issues: [{ path: ['semanticSearch', 'tool'], message: 'Required' }] }),
     );
     const { user, save } = renderForm();
     await user.type(screen.getByLabelText(label('owner')), '!');
     await save();
-    expect(await screen.findByText('projects.pinned.0.folder')).toBeTruthy();
-    expect(screen.getByText('Hidden folder')).toBeTruthy();
+    expect(await screen.findByText('semanticSearch.tool')).toBeTruthy();
   });
 
   it('flags each field the config refused, and the key only the file may change', async () => {

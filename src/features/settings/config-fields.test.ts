@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { issuesAt, linesOf, parseJsonObject, valueAt, withoutNewEmptyObjects, withValueAt } from './config-fields';
+import {
+  issuesAt,
+  issuesExactlyAt,
+  linesOf,
+  parseJsonObject,
+  valueAt,
+  withoutNewEmptyObjects,
+  withValueAt,
+} from './config-fields';
 
 const config = {
   vaultDir: './vault',
@@ -48,6 +56,12 @@ describe('the issues of a field', () => {
     expect(issuesAt(issues, 'projects.columns')).toEqual(['Too small']);
     expect(issuesAt(issues, 'projects.tasksFolder')).toEqual(['Hidden folder']);
     expect(issuesAt(issues, 'owner')).toEqual([]);
+  });
+
+  it('are only those at its very key when asked so, for a list or an item above its own fields', () => {
+    const atList = [...issues, { path: ['projects', 'columns'], message: 'Too few' }];
+    expect(issuesExactlyAt(atList, 'projects.columns')).toEqual(['Too few']);
+    expect(issuesExactlyAt(atList, 'projects.columns.1')).toEqual(['Too small']);
   });
 });
 

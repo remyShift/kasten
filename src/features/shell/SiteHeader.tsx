@@ -47,12 +47,7 @@ export async function SiteHeader({
 /** The way to the settings page (ADR 0018). */
 function SettingsLink({ label }: { label: string }) {
   return (
-    <Link
-      href="/settings"
-      className="grid size-control-lg place-items-center border border-line bg-card text-ink hover:no-underline"
-      aria-label={label}
-      title={label}
-    >
+    <Link href="/settings" className="icon-btn" aria-label={label} title={label}>
       <svg
         width="18"
         height="18"

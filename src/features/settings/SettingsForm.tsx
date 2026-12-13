@@ -1,9 +1,10 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { ArchivistMode } from '@/settings/user-config';
+import type { ArchivistMode } from '@/settings/config-values';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { issuesAt, valueAt, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
+import { CabinetSection, PinnedTabsEditor } from './ListSections';
 import { JsonField, LinesField, LongTextField, SelectField, TextField, type FieldKey } from './fields';
 import { useSettingsForm, type Outcome } from './use-settings-form';
 
@@ -55,11 +56,15 @@ const SEMANTIC_SEARCH_FIELDS: FieldKey[] = [
   'semanticSearch.limitArgument',
 ];
 
-/** Every field the page shows: a refusal anywhere else is listed by its key at the save button. */
-const PAGE_FIELDS: FieldKey[] = [
+/**
+ * The fields always in view: a refusal anywhere else, the folded Advanced section included, is also
+ * listed by its key at the save button.
+ */
+const VISIBLE_FIELDS: string[] = [
   ...SECTIONS.flatMap(({ fields }) => fields.map(([name]) => name)),
-  'vaultDir',
-  ...SEMANTIC_SEARCH_FIELDS,
+  'projects.pinned',
+  'drawers',
+  'shelves',
 ];
 
 const MODE_FALLBACK: ArchivistMode = 'search';
@@ -77,14 +82,14 @@ export interface SettingsFormProps {
 export function SettingsForm(props: SettingsFormProps) {
   const copy = useMessages().settings;
   const form = useSettingsForm(props);
+  // What every field and list reads and writes.
+  const edited = { config: form.edits.config, issues: form.issues, onChange: form.change };
   const field = (name: FieldKey, kind: Kind) => (
     <ConfigField
       key={`${name}@${form.edits.generation}`}
       name={name}
       kind={kind}
-      config={form.edits.config}
-      issues={form.issues}
-      onChange={form.change}
+      {...edited}
       onJsonValidity={form.edits.setJsonValid}
     />
   );
@@ -102,8 +107,10 @@ export function SettingsForm(props: SettingsFormProps) {
         <fieldset key={section} className="flex flex-col gap-4">
           <legend className="mb-4 font-grotesk text-24 font-bold">{copy.sections[section]}</legend>
           <div className={GRID}>{fields.map(([name, kind]) => field(name, kind))}</div>
+          {section === 'projects' && <PinnedTabsEditor key={form.edits.generation} {...edited} />}
         </fieldset>
       ))}
+      <CabinetSection key={form.edits.generation} {...edited} />
       <Advanced
         config={form.edits.config}
         renderField={field}
@@ -259,9 +266,9 @@ function SaveOutcome({ outcome, restartNeeded, reload }: Omit<SaveBarProps, 'can
   );
 }
 
-/** The refusals at keys the page has no field for (a pinned project, a drawer...), each with its key. */
+/** The refusals out of view (folded away, or at a key with no field), each with its key. */
 function Unplaced({ issues }: { issues: ConfigIssue[] }) {
-  const unplaced = issues.filter((issue) => !PAGE_FIELDS.some((name) => issuesAt([issue], name).length > 0));
+  const unplaced = issues.filter((issue) => !VISIBLE_FIELDS.some((name) => issuesAt([issue], name).length > 0));
   if (unplaced.length === 0) return null;
   return (
     <ul className="w-full text-13 leading-snug">
