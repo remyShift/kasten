@@ -41,7 +41,6 @@ function completed(
   return note;
 }
 
-/** Two lists as one, the first one's items first, each item once. */
 function joined(first: PropertyValue[], second: PropertyValue[]): PropertyValue[] {
   const seen = new Set<string>();
   return [...first, ...second].filter((item) => {

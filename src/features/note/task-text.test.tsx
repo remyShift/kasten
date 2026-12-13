@@ -11,7 +11,6 @@ const render = (markdown: string) =>
     </Markdown>,
   );
 
-/** The text of each task's own wrapper, in document order. */
 const wrapped = (html: string) =>
   [...html.matchAll(/<span class="task-text">([\s\S]*?)<\/span>(?=<ul|<ol|<\/li|<\/p)/g)].map(([, text]) => text);
 

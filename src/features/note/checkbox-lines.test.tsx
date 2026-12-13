@@ -14,7 +14,6 @@ const render = (markdown: string) =>
     </Markdown>,
   );
 
-/** Each rendered box: the line it names and its label. */
 const boxes = (html: string) =>
   [...html.matchAll(/<input[^>]*>/g)].map(([input]) => ({
     line: Number(/data-line="(\d+)"/.exec(input)?.[1]),

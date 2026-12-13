@@ -8,7 +8,7 @@ import { useMessages } from '@/shared/i18n/I18nProvider';
 
 const MarkdownEditor = dynamic(() => import('@/features/editor/MarkdownEditor'), { ssr: false });
 
-/** The body as the panel holds it: shown rendered, or edited from the version it was read at (ADR 0015). */
+/** Edited from the version it was read at (ADR 0015). */
 export type Content =
   { mode: 'viewing' } | { mode: 'editing'; text: string; base: string; version: string; disk: EditableBody | null };
 
@@ -21,7 +21,6 @@ interface TaskContentProps {
   children: React.ReactNode;
 }
 
-/** The body: rendered, or in the editor once the user asks; a note that is not text is never edited. */
 export function TaskContent({ body, content, saving, onContent, children }: TaskContentProps) {
   const copy = useMessages().projects;
   if (!body) {
@@ -54,7 +53,6 @@ export function TaskContent({ body, content, saving, onContent, children }: Task
   );
 }
 
-/** The body as the server rendered it, and the way into the editor. */
 function RenderedContent({
   body,
   onEdit,
@@ -77,7 +75,6 @@ function RenderedContent({
   );
 }
 
-/** The body in the editor, as read (or as the disk now holds it, after a conflict), to edit from there. */
 export const editingFrom = ({ body, version }: EditableBody): Content => ({
   mode: 'editing',
   text: body,
@@ -87,8 +84,8 @@ export const editingFrom = ({ body, version }: EditableBody): Content => ({
 });
 
 /**
- * The body on ruled paper with its margin, as on the note's own page: a task is a note in its own right.
- * The lines start 14px down; the top padding puts the first line of text on them (CodeMirror adds 4px).
+ * Ruled paper as on the note's own page: a task is a note in its own right. The lines start 14px
+ * down; the top padding puts the first line of text on them (CodeMirror adds 4px).
  */
 function RuledSheet({ editing, children }: { editing: boolean; children: React.ReactNode }) {
   return <div className={editing ? EDITING_SHEET : READING_SHEET}>{children}</div>;
@@ -109,7 +106,6 @@ function ContentSection({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** The body changed on disk while the user edited it: they reload it, or copy their text to redo the change. */
 function ContentConflict({ text, onReload }: { text: string; onReload: () => void }) {
   const copy = useMessages().projects;
   const [copied, setCopied] = useState(false);

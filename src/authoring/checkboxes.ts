@@ -19,7 +19,6 @@ const LINE_BREAK = /\r\n|\r|\n/g;
 const AFTER_LINE_BREAK = /(?<=\n|\r(?!\n))/;
 /** Quote markers, a list marker, then the box: GFM's task list item, the only kind it renders as a box. */
 const CHECKBOX = /^((?:[ \t]*>)*[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+\[)([ xX])(\])(?=[ \t\r\n]|$)/;
-/** What a box holds before the change, and the mark it gets. */
 interface MarkChange {
   from: RegExp;
   to: string;
@@ -27,7 +26,6 @@ interface MarkChange {
 const TICK: MarkChange = { from: / /, to: 'x' };
 const UNTICK: MarkChange = { from: /[xX]/, to: ' ' };
 
-/** A tick from the note page: the note's Version as the page read it, the body line, the state the user wants. */
 export interface Tick {
   version: string;
   line: number;
@@ -43,12 +41,12 @@ export async function setCheckbox(vaultDir: string, path: string, tick: Tick): P
   return updateNote(vaultDir, path, changed, tick.version);
 }
 
-/** The note with the checkbox on this line of its body ticked. `line` counts from 1, from the first line after the frontmatter. */
+/** `line` counts from 1, from the first line after the frontmatter. */
 export function tickLine(raw: string, line: number): string {
   return replaceMark(raw, line, TICK);
 }
 
-/** The note with the checkbox on this line of its body unticked, counted as for `tickLine`. */
+/** `line` counts as for `tickLine`. */
 export function untickLine(raw: string, line: number): string {
   return replaceMark(raw, line, UNTICK);
 }

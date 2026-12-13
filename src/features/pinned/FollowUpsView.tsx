@@ -4,7 +4,6 @@ import type { PinnedTask } from './pinned-data';
 import type { FollowUp } from './task-days';
 import { TaskLine, Undated } from './TaskLine';
 
-/** The tasks of a pinned project left in a status longer than its tab allows, longest waiting first. */
 export function FollowUpsView({
   followUps,
   rules,

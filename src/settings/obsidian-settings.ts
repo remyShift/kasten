@@ -32,7 +32,7 @@ async function readJson(path: string): Promise<Json | null> {
   return object(await readJsonValue(path));
 }
 
-/** Reads the few Obsidian settings the app relies on. Every file is optional. */
+/** Every file is optional. */
 export async function readObsidianSettings(vaultDir: string): Promise<ObsidianSettings> {
   const dir = join(vaultDir, '.obsidian');
   const periodic = object((await readJson(join(dir, 'plugins', 'periodic-notes', 'data.json')))?.daily);

@@ -23,7 +23,6 @@ export interface BoardColumn {
 const NOT_ON_CARD = new Set(['status', 'history', 'parent']);
 const MAX_ON_CARD = 3;
 
-/** A property as a card lists it; nothing for a checkbox or an empty list. */
 function shownValue(value: PropertyValue): string | null {
   if (typeof value === 'boolean') return null;
   if (!Array.isArray(value)) return String(value);
@@ -99,9 +98,8 @@ function useHeldMoves(columns: BoardColumn[]) {
 }
 
 /**
- * A project's board: a column per status, cards moved by drag and drop, a task created in any column.
- * A card opens its task in the panel beside the board (ADR 0015); `opened` is the task shown there.
- * A column the project gives a colour is edged with it (ADR 0020), and its cards cast their shadow in it.
+ * A card opens its task in the panel beside the board (ADR 0015). A column the project gives a colour
+ * is edged with it, and its cards cast their shadow in it (ADR 0020).
  */
 export function Board({ project, columns, colors = {}, opened = null }: BoardProps) {
   const { cards, columnOf, pending, alert, move } = useMoves(columns);
@@ -142,12 +140,10 @@ export function Board({ project, columns, colors = {}, opened = null }: BoardPro
 interface BoardProps {
   project: string;
   columns: BoardColumn[];
-  /** The colour the project picks for a column, by column. */
   colors?: Record<string, StatusColor>;
   opened?: string | null;
 }
 
-/** The card being dragged, and the move a drop on a column makes of it (or of the path the drop carries). */
 function useDrop(move: (path: string, to: string) => Promise<void>) {
   const [dragged, setDragged] = useState<string | null>(null);
   const drop = (column: string, fallback: string | undefined) => {
@@ -158,7 +154,6 @@ function useDrop(move: (path: string, to: string) => Promise<void>) {
   return { setDragged, drop };
 }
 
-/** One column: a drop target for cards, its cards, and the form for a new task in it. */
 interface ColumnProps {
   project: string;
   name: string;
@@ -167,7 +162,6 @@ interface ColumnProps {
   children: React.ReactNode[];
 }
 
-/** A column, kraft, or edged on top with the colour the project picks for it. */
 const PLAIN_COLUMN = 'drop-target kraft flex min-h-40 flex-col gap-2.5 px-2.5 pt-2.5 pb-3';
 const COLOURED_COLUMN =
   'drop-target kraft flex min-h-40 flex-col gap-2.5 border-t-8 border-t-(--status) px-2.5 pt-2.5 pb-3';
@@ -209,16 +203,13 @@ function ColumnView({ project, name, color, onDrop, children }: ColumnProps) {
 
 interface CardProps {
   card: CardView;
-  /** The board with this task open in its panel. */
   href: string;
   opened: boolean;
   pending: boolean;
-  /** Whether its column has a colour, which the card's shadow takes (the column sets it as `--status`). */
   coloured: boolean;
   onDrag: (path: string | null) => void;
 }
 
-/** A card to drag to another column, or to open in the panel. */
 function Card({ card, href, opened, pending, coloured, onDrag }: CardProps) {
   return (
     <li
@@ -237,8 +228,8 @@ function Card({ card, href, opened, pending, coloured, onDrag }: CardProps) {
 }
 
 /**
- * A card's face. On a coloured column its shadow takes the column's colour: `pressable` draws its
- * shadow in `--press-shadow`, which the coloured face points at the column's `--status`.
+ * On a coloured column the shadow takes the column's colour: `pressable` draws its shadow in
+ * `--press-shadow`, which the coloured face points at the `--status` the column sets.
  */
 const CARD_FACE =
   'card pressable flex flex-col gap-1.5 px-3 py-2.5 aria-[current=true]:outline-2 aria-[current=true]:outline-accent';

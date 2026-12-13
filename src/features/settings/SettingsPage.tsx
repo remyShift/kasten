@@ -4,7 +4,6 @@ import { getMessages } from '@/shared/i18n/server';
 import { SettingsForm } from './SettingsForm';
 import { settingsFormData, type SettingsFormData } from './settings-data';
 
-/** The settings page: the config file on one sheet (ADR 0018). */
 export async function SettingsPage() {
   await connection();
   const copy = (await getMessages()).settings;
@@ -27,7 +26,6 @@ export async function SettingsPage() {
   );
 }
 
-/** The form's data, or why the config file cannot be shown. */
 async function formOrReason(): Promise<SettingsFormData | { reason: string }> {
   try {
     return await settingsFormData();

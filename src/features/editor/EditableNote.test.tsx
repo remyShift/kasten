@@ -39,7 +39,6 @@ function fakeNotesApi(body: string) {
     api,
     disk,
     puts,
-    /** Someone else saves the note, as Obsidian would. */
     changeOnDisk(text: string) {
       Object.assign(disk, { body: text, version: `v${++versions}` });
     },

@@ -14,7 +14,6 @@ export interface SearchResult {
   snippet: SnippetPart[];
 }
 
-/** Splits an FTS snippet into plain and highlighted parts. */
 export function snippetParts(snippet: string): SnippetPart[] {
   return snippet
     .split(new RegExp(`(${HIT_START}[^${HIT_END}]*${HIT_END})`))

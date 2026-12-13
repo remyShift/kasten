@@ -1,6 +1,6 @@
 import type { ArchivistEvent } from '@/archivist/ask';
 
-/** The events of an archivist response, one JSON object per line. An unfinished last line is dropped. */
+/** One JSON object per line. An unfinished last line is dropped. */
 export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<ArchivistEvent> {
   const reader = body.getReader();
   const decoder = new TextDecoder();

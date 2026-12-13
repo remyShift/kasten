@@ -2,19 +2,17 @@ import { LOCKED_CONFIG_KEYS, readConfigForEdit, type RawConfig } from '@/setting
 import { configuredVaultDir, defaultConfigPath } from '@/settings/settings';
 import { getIndex, getStartupError, isIndexReady } from '@/vault-index/index-service';
 
-/** What the settings page shows and edits (ADR 0018). */
 export interface SettingsFormData {
-  /** The config as written in the file, unknown keys included and no default filled in. */
+  /** As written in the file: unknown keys included, no default filled in. */
   config: RawConfig;
   version: string;
-  /** Keys the page shows and never changes: they run a command or send the vault elsewhere. */
+  /** Shown, never changed by the page: they run a command or send the vault elsewhere. */
   lockedKeys: string[];
   restartNeeded: boolean;
   /** Where the file is, to change the locked keys by hand. */
   configPath: string;
 }
 
-/** The config file as written, its Version, and what the page needs around it. */
 export async function settingsFormData(configPath = defaultConfigPath()): Promise<SettingsFormData> {
   const { config, version } = await readConfigForEdit(configPath);
   return {

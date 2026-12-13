@@ -14,11 +14,7 @@ import type { CardView } from './projects-data';
 import { TaskContent } from './TaskContent';
 import { NewPropertyFieldset, PropertyFields, StatusField } from './task-property-fields';
 
-/**
- * A task beside its board (ADR 0015): its status, its properties to edit, add or remove, its body to
- * read or edit, its history, a new sub-task and its deletion (ADR 0019). One save writes the properties
- * and the body together.
- */
+/** One save writes the properties and the body together (ADR 0015); deleting follows ADR 0019. */
 export function TaskPeek({
   project,
   card,
@@ -32,7 +28,7 @@ export function TaskPeek({
   card: CardView;
   columns: string[];
   body: EditableBody | null;
-  /** What deleting the task needs, null when the note could not be read as text. */
+  /** Null when the note could not be read as text. */
   deletion: TaskDeletion | null;
   closeHref: string;
   /** The body rendered on the server. */
@@ -71,7 +67,6 @@ interface TaskFormProps {
   children: React.ReactNode;
 }
 
-/** The task's fields and body, saved together by one button or ⌘S. */
 function TaskForm({ panel, card, columns, body, closeHref, children }: TaskFormProps) {
   const copy = useMessages().projects;
   const form = usePanelForm(card, body, { panel, closeHref, gone: copy.taskGone });

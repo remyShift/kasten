@@ -12,14 +12,10 @@ import { boardView, type BoardView } from './projects-data';
 import { timelineToday, timelineView, type TimelineView } from './timeline';
 import { TimelineChart, type ChartBar, type ChartView, type ListedTask } from './TimelineChart';
 
-/** A `YYYY-MM-DD` day or a `YYYY-MM` month of the timeline, as a date to format. */
 const isoDate = (iso: string) =>
   parseDate(iso, iso.length === 'YYYY-MM'.length ? 'YYYY-MM' : 'YYYY-MM-DD') ?? new Date(iso);
 
-/**
- * A project's tasks placed along the days by their start and end dates, with the task or note
- * `peek` names open in a panel beside them (ADR 0015).
- */
+/** The task or note `peek` names opens in a panel beside the timeline (ADR 0015). */
 export async function TimelinePage({ segment, peek }: { segment: string; peek: string | null }) {
   const messages = await getMessages();
   await connection();
@@ -51,7 +47,6 @@ export async function TimelinePage({ segment, peek }: { segment: string; peek: s
   );
 }
 
-/** The project's tasks along the days; `place.here` is the timeline's page, `place.opened` the task in its panel. */
 function Timeline({
   messages,
   board,
@@ -82,7 +77,6 @@ function Timeline({
   );
 }
 
-/** The timeline's days and months as the chart draws them, the months named in the interface's language. */
 function chartView(view: TimelineView, messages: Messages): ChartView {
   return {
     days: view.days,
@@ -96,7 +90,6 @@ function chartView(view: TimelineView, messages: Messages): ChartView {
   };
 }
 
-/** Each dated task as a bar: its parent, whether it is done, how far its sub-tasks are, where it opens. */
 function barsOf(
   view: TimelineView,
   board: BoardView,

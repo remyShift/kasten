@@ -7,8 +7,8 @@ import { historyByDay } from './task-days';
 import { Undated } from './TaskLine';
 
 /**
- * The status changes of every task of a pinned project, day by day. Never empty: the page shows no
- * view without tasks, and a task without history still has a day, its note's last change.
+ * Never empty: the page shows no view without tasks, and a task without history still has a day,
+ * its note's last change.
  */
 export function HistoryView({ tasks, today, messages }: { tasks: PinnedTask[]; today: string; messages: Messages }) {
   const days = historyByDay(tasks);

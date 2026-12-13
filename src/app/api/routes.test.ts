@@ -80,7 +80,6 @@ async function useVault(settings: VaultSettings) {
   state = { db, settings, ...(await rebuildIndex(db, settings)) };
 }
 
-/** What a search in the app finds now, by path. */
 const found = async (query: string): Promise<string[]> =>
   (
     (await (await search.GET(json('GET', `/api/search?q=${encodeURIComponent(query)}`))).json()) as { path: string }[]

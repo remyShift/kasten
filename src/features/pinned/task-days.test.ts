@@ -10,7 +10,6 @@ import {
   type DatedTask,
 } from './task-days';
 
-/** A task of the board, last modified on `modified` (a local day). */
 const task = (title: string, properties: Properties, modified = '2026-12-12'): DatedTask => ({
   path: `Jobs/${title}.md`,
   title,

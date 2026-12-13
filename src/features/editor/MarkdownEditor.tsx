@@ -30,7 +30,7 @@ const external = Annotation.define<boolean>();
 
 const editable = (readOnly: boolean) => [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)];
 
-/** A CodeMirror 6 markdown editor. Loaded only when the user starts editing, to keep it out of the page bundle. */
+/** Loaded only when the user starts editing, to keep CodeMirror out of the page bundle. */
 export default function MarkdownEditor({ value, label, lineSeparator, readOnly, onChange }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);

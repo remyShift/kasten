@@ -35,13 +35,12 @@ export type ProjectAuthoringSettings = Pick<
   'vaultDir' | 'locale' | 'templateFormats' | 'templatesFolder' | 'projects'
 >;
 
-/** A project as the write side needs it. */
 export interface ProjectRef {
   name: string;
   folder: string;
   /** The projects folder the project sits in. */
   root: string;
-  /** The project note's properties, none when it has no project note. */
+  /** Empty when the project has no project note. */
   properties: Properties;
   /** Finds a note by a link's target, as the vault's own links resolve from the project. */
   findNote?: (target: string) => string | null;
@@ -49,7 +48,7 @@ export interface ProjectRef {
   notes?: string[];
 }
 
-/** A project (or any file or folder) already has this name in the projects folder. */
+/** Any file or folder already at this name in the projects folder counts, not only a project. */
 export class ProjectExistsError extends Error {
   constructor(folder: string) {
     super(`A project already exists at ${folder}`);
@@ -91,7 +90,6 @@ export function writeObsidianView(
   return createBase(settings.vaultDir, `${project.folder}/${project.name}.base`, body);
 }
 
-/** Creates a project: its folder (and the projects folder if needed), an empty project note and its Bases file. */
 export async function createProject(
   settings: ProjectAuthoringSettings,
   root: string,
@@ -137,7 +135,7 @@ export async function updateProjectNote(
   }
 }
 
-/** The project note's `template` property, unless absent or an empty list (a List property with no item yet). */
+/** An empty list is a List property with no item yet: it reads as no template. */
 const templateSetting = (properties: Properties): PropertyValue | undefined => {
   const value = properties.template;
   return Array.isArray(value) && value.length === 0 ? undefined : value;
@@ -152,9 +150,8 @@ function templateTarget(value: PropertyValue): string | null {
 }
 
 export interface TaskTemplate {
-  /** Vault path of the template note. */
   path: string;
-  /** Its content, or null when the note it names cannot be read. */
+  /** Null when the note it names cannot be read. */
   content: string | null;
 }
 
@@ -170,10 +167,7 @@ export interface TaskTemplates {
   generalDefault: string;
 }
 
-/**
- * The templates a new task of this project may start from: the note its project note links to in
- * a `template` property, and the general one; either may be none, and both may be the same note.
- */
+/** Either may be none, and both may be the same note. */
 export async function resolveTaskTemplates(
   settings: ProjectAuthoringSettings,
   project: ProjectRef,
@@ -273,7 +267,6 @@ export async function createGeneralTemplate(settings: ProjectAuthoringSettings, 
   return createNote(settings.vaultDir, generalTemplateDefault(settings, root), templateBody(settings));
 }
 
-/** A new template's properties: an empty status, a creation date and the timeline's two dates. */
 function templateBody(settings: ProjectAuthoringSettings): string {
   const { start, end } = settings.projects.timeline;
   // Empty properties read as absent, so the template itself is not a task; `{{date}}` is quoted to stay text.
@@ -290,7 +283,6 @@ export interface NewTask {
   createdAt: Date;
 }
 
-/** Creates a task in its project from the task template, with its status dated in its history. */
 export async function createTask(
   settings: ProjectAuthoringSettings,
   project: ProjectRef,
@@ -332,7 +324,6 @@ export async function createTask(
   return createNote(settings.vaultDir, `${tasksFolderOf(settings, project)}/${fileName}`, body);
 }
 
-/** A template filled for a new task, null when there is none to read; refused when its properties cannot be read. */
 function renderedTemplate(template: TaskTemplate | null, values: TemplateContext): string | null {
   if (!template?.content) return null;
   const rendered = renderTemplate(template.content, values);
@@ -340,6 +331,5 @@ function renderedTemplate(template: TaskTemplate | null, values: TemplateContext
   return rendered;
 }
 
-/** Where the project's new tasks go: its tasks folder, or the project itself when the config empties it. */
 const tasksFolderOf = (settings: ProjectAuthoringSettings, project: ProjectRef) =>
   settings.projects.tasksFolder ? `${project.folder}/${settings.projects.tasksFolder}` : project.folder;

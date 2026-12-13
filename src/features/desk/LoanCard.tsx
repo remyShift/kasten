@@ -3,7 +3,7 @@ import { loanStamps, type LoanStamp } from './loan-card';
 
 const TILTS = ['-4deg', '3deg', '-2deg', '5deg', '-3deg', '2deg', '-5deg', '4deg', '-1deg', '3deg', '-3deg', '1deg'];
 
-/** The notes created each month, one stamp a month. Stretched beside a taller card, the stamps' row takes the extra height. */
+/** Stretched beside a taller card, the stamps' row takes the extra height. */
 export async function LoanCard({ months, today }: { months: { month: string; files: number }[]; today: Date }) {
   const t = await getMessages();
   const stamps = loanStamps(months, t.locale, 12, today);
@@ -44,7 +44,6 @@ export async function LoanCard({ months, today }: { months: { month: string; fil
   );
 }
 
-/** One month's stamp, tilted unless the month was quiet; pointed at, it says what it counts. */
 function Stamp({
   stamp,
   tilt,

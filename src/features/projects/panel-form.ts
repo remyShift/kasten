@@ -10,18 +10,15 @@ import { HTTP_CONFLICT, HTTP_NOT_FOUND, HTTP_UNPROCESSABLE, refusal, sendJson } 
 import { changesOf, fieldsOf, statusOf, type Field } from './task-fields';
 import { editingFrom, type Content } from './TaskContent';
 
-/** The note a panel shows: a task, or another note of the project. */
 export interface PanelSubject {
   path: string;
   properties: Properties;
 }
 
-/** Where the panel's form sits and how it closes, for its keys and its guard. */
 export interface PanelPlace {
-  /** The panel the form sits in, where ⌘S belongs to it. */
+  /** ⌘S belongs to the form only inside it. */
   panel: React.RefObject<HTMLElement | null>;
   closeHref: string;
-  /** The message for a note that is no longer on disk. */
   gone: string;
 }
 
@@ -33,13 +30,10 @@ export type Saving =
   | { state: 'nothing' }
   | { state: 'failed'; message: string };
 
-/** What a refused save answers when the note changed meanwhile: its properties, or its body, as they are now. */
+/** A conflict carries what changed meanwhile, as it is now. */
 type Conflict = { properties: Properties } | { body: string; bodyVersion: string };
 
-/**
- * A panel's form (ADR 0015): its fields and body and their save, ⌘S and Escape, and the question
- * asked before leaving changes not saved yet.
- */
+/** A panel's form (ADR 0015). */
 export function usePanelForm(subject: PanelSubject, body: EditableBody | null, place: PanelPlace) {
   const question = useMessages().projects.leaveUnsaved;
   const form = useSaveForm(subject, body, place.gone);
@@ -48,7 +42,7 @@ export function usePanelForm(subject: PanelSubject, body: EditableBody | null, p
   return form;
 }
 
-/** The code the server gives a body refused because it would read as properties. */
+/** The server refuses a body that would read as properties. */
 const BODY_READS_AS_PROPERTIES = 'body-reads-as-properties';
 
 async function whyNotSaved(response: Response | null, copy: Messages['projects'], gone: string): Promise<string> {
@@ -104,20 +98,18 @@ function useSaveForm(subject: PanelSubject, body: EditableBody | null, gone: str
   return { ...properties, content, setContent, saving, save, dirty };
 }
 
-/** The note's properties as the panel edits them, from the values the user saw. */
 function usePropertyForm(initial: Properties) {
   const [seen, setSeen] = useState<Properties>(initial);
   const [status, setStatus] = useState(() => statusOf(initial));
   const [fields, setFields] = useState<Field[]>(() => fieldsOf(initial));
   const outcome = changesOf(fields, status, seen);
-  /** Shows these properties as the ones the user sees, dropping what was typed in the fields. */
   function show(properties: Properties) {
     setSeen(properties);
     setFields(fieldsOf(properties));
     setStatus(statusOf(properties));
   }
   const changed = 'invalid' in outcome || outcome.changes !== null;
-  /** A field typed in, added or removed: the status, shown apart, does not count. */
+  /** The status, shown apart, does not count. */
   const fieldsChanged = JSON.stringify(fields) !== JSON.stringify(fieldsOf(seen));
   return { seen, status, setStatus, fields, setFields, outcome, changed, fieldsChanged, show };
 }
@@ -150,12 +142,10 @@ function useFollowSubject(
   if (!form.edited) form.setContent((current) => untouchedContent(current, task.body));
 }
 
-/** An editor left untouched opens on the body as reloaded; a body shown rendered stays so. */
 function untouchedContent(current: Content, body: EditableBody | null): Content {
   return current.mode === 'viewing' || !body ? { mode: 'viewing' } : editingFrom(body);
 }
 
-/** The body to send, when the user changed it since it was read. */
 function editedBody(content: Content): { text: string; version: string } | undefined {
   if (content.mode !== 'editing' || content.text === content.base) return undefined;
   return { text: content.text, version: content.version };
@@ -164,7 +154,6 @@ function editedBody(content: Content): { text: string; version: string } | undef
 /** Where Escape belongs to something else: a field it may clear, a dialog it closes, the body's editor. */
 const KEEPS_ESCAPE = 'input, textarea, select, dialog, [contenteditable="true"]';
 
-/** ⌘S typed in the panel saves it; Escape closes it, after asking when that would drop changes not saved yet. */
 function usePanelKeys({
   panel,
   closeHref,
@@ -219,7 +208,6 @@ function useLeaveGuard(question: string | null) {
   }, [question]);
 }
 
-/** A plain click on a link that opens in this tab. */
 function leavesPage(event: MouseEvent): boolean {
   const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
   if (!link || link.getAttribute('target') === '_blank') return false;

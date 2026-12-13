@@ -12,7 +12,7 @@ import { vaultNotOpen } from '../vault-guard';
 
 const bodySchema = z.object({ question: z.string().trim().min(1).max(4000), mode: z.string() });
 
-/** Answers a question as NDJSON events (see `ArchivistEvent`); closing the request stops the model. */
+/** NDJSON events (see `ArchivistEvent`); closing the request stops the model. */
 export async function POST(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;

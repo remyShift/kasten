@@ -8,7 +8,6 @@ import { APART, type Field } from './task-fields';
 /** A list field grows with its items, up to this many lines. */
 const MAX_LIST_ROWS = 5;
 
-/** The status of a task, picked among the board's columns. */
 export function StatusField({
   status,
   columns,
@@ -43,7 +42,6 @@ export function StatusField({
   );
 }
 
-/** The task's other properties, each in a field fit for its kind, with a way to remove it. */
 export function PropertyFields({ fields, onChange }: { fields: Field[]; onChange: (fields: Field[]) => void }) {
   const copy = useMessages().projects;
   return (
@@ -97,7 +95,6 @@ function PropertyRow({
   );
 }
 
-/** The input type of each kind of property a plain input holds. */
 const INPUT_TYPES: Record<PropertyKind, string> = {
   text: 'text',
   number: 'number',
@@ -108,7 +105,6 @@ const INPUT_TYPES: Record<PropertyKind, string> = {
 
 type InputProps = { id: string; field: Field; onInput: (input: string | boolean) => void };
 
-/** The field fit for a property's kind: a checkbox, a list one item per line, a number, a date, or text. */
 function PropertyInput({ id, field, onInput }: InputProps) {
   if (field.kind === 'checkbox') {
     return (
@@ -149,7 +145,7 @@ function ListInput({ id, field, onInput }: InputProps) {
   );
 }
 
-/** A new property's name and kind, added as an empty field once the name is one YAML reads back and no field has. */
+/** Added once the name is one YAML reads back and no field has. */
 function useNewProperty(taken: string[], onAdd: (field: Field) => void) {
   const copy = useMessages().projects;
   const [name, setName] = useState('');

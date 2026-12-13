@@ -5,7 +5,6 @@ import { useMessages } from '@/shared/i18n/I18nProvider';
 import { issuesExactlyAt, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
 import { Issues } from './fields';
 
-/** The lists of objects the page edits, by their dotted key. */
 export type ListKey = 'projects.pinned' | 'drawers' | 'shelves';
 
 interface Row {
@@ -13,7 +12,6 @@ interface Row {
   item: RawConfig;
 }
 
-/** A list of objects of the config, each in a card that can move up or down, or go. */
 export function ListEditor({
   name,
   items,
@@ -25,7 +23,6 @@ export function ListEditor({
   items: RawConfig[];
   onChange: (items: RawConfig[]) => void;
   issues: ConfigIssue[];
-  /** The fields of an item: its key in the config, a setter for a field of it. */
   children: (item: RawConfig, key: string, set: (field: string, value: unknown) => void) => ReactNode;
 }) {
   const copy = useMessages().settings.lists[name];
@@ -52,7 +49,7 @@ export function ListEditor({
   );
 }
 
-/** The items kept here with an id each, so an item's fields keep what they hold when it moves. */
+/** Each item gets an id, so its fields keep what they hold when it moves. */
 function useRows(items: RawConfig[], onChange: (items: RawConfig[]) => void) {
   const [rows, setRows] = useState<Row[]>(() => items.map((item) => ({ id: crypto.randomUUID(), item })));
   const commit = (next: Row[]) => {
@@ -68,7 +65,6 @@ function useRows(items: RawConfig[], onChange: (items: RawConfig[]) => void) {
   };
 }
 
-/** One item: its name, the buttons that move it or take it out, then its fields. */
 function ItemCard({
   name,
   rows,
@@ -135,7 +131,6 @@ function MoveButtons({
   );
 }
 
-/** A small square button named by its label, for an action on one row. */
 export function SmallButton({
   label,
   disabled,

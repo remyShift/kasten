@@ -6,7 +6,7 @@ import { refreshAfterWrite } from '../../refresh-after-write';
 import { findProject, MAX_NAME_LENGTH, projectWriteError } from '../project-ref';
 import { vaultNotOpen } from '../../vault-guard';
 
-/** Writes a task template for a project that has none, and links it from its project note (ADR 0014). */
+/** For a project that has none; links it from the project note (ADR 0014). */
 export async function POST(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;

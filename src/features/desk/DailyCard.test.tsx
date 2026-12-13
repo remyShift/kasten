@@ -4,8 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
 import { DailyCard } from './DailyCard';
 
-vi.mock('@/shared/i18n/server', () => ({ getMessages: async () => fr }));
-vi.mock('@/shared/i18n/I18nProvider', () => ({ useMessages: () => fr }));
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: () => undefined }),
+  headers: async () => new Headers({ 'accept-language': 'fr-FR' }),
+}));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 afterEach(cleanup);

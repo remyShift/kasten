@@ -3,10 +3,7 @@ import type { Messages } from '@/shared/i18n/fr';
 
 export type DataviewQueryText = Messages['note']['dataview'];
 
-/**
- * What a note body needs to show Dataview blocks: the card's strings, the vault's DataviewJS keyword
- * (a setting of the plugin), and the link that opens the note in Obsidian when there is a note.
- */
+/** `jsKeyword` is a setting of the Dataview plugin; `obsidianHref` is missing when there is no note. */
 export interface DataviewBlocks {
   text: DataviewQueryText;
   jsKeyword: string;
@@ -28,9 +25,8 @@ export function dataviewQuery(pre: ExtraProps['node'], jsKeyword: string): strin
 }
 
 /**
- * A Dataview block, shown as a card that says Obsidian computes it, its query folded. The link opens
- * the note in Obsidian; without one (an archivist's answer has no note) the card offers none.
- * Strings come as props: NoteBody renders on the server and in the client (ADR 0008).
+ * Without a link (an archivist's answer has no note) the card offers none. Strings come as props:
+ * NoteBody renders on the server and in the client (ADR 0008).
  */
 export function DataviewQuery({
   query,

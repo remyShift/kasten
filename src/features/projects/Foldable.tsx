@@ -3,10 +3,8 @@
 import { useId, useState } from 'react';
 
 /**
- * A part of the panel folded away until asked, pushing what follows down once unfolded. Its toggle
- * is either its heading, a chevron that turns once open (`disclosure`), or a + beside it that turns
- * into a ✕ (`plus`), for a part that adds something. Once `pinned` (it holds changes not saved yet)
- * it unfolds and offers no toggle, so nothing a save would send stays out of sight.
+ * `plus` is for a part that adds something. Once `pinned` (it holds changes not saved yet) it unfolds
+ * and offers no toggle, so nothing a save would send stays out of sight.
  */
 export function Foldable({
   title,
@@ -16,7 +14,7 @@ export function Foldable({
   children,
 }: {
   title: React.ReactNode;
-  /** The names of the + and the ✕; a disclosure heading is named by its title. */
+  /** Unused by a disclosure heading, which its title names. */
   labels?: { unfold: string; fold: string };
   toggle?: 'plus' | 'disclosure';
   pinned?: boolean;
@@ -49,7 +47,6 @@ export function Foldable({
   );
 }
 
-/** A heading that unfolds its part: a chevron, then the title. Pinned, it is a plain heading. */
 function DisclosureHeading({
   title,
   open,
@@ -85,7 +82,6 @@ function DisclosureHeading({
   );
 }
 
-/** The + that unfolds a part of the panel, the ✕ that folds it again. */
 function FoldButton({
   open,
   controls,

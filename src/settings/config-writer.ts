@@ -26,15 +26,12 @@ import { userConfigSchema } from './user-config';
 
 export type RawConfig = Record<string, unknown>;
 
-/** Two spaces, as a hand-written config usually has. */
 const JSON_INDENT = 2;
-/** Random bytes in the name of the file a save is written to first: enough never to meet another one. */
 const STAGING_NAME_BYTES = 4;
-/** The permission bits of a file mode, kept from the replaced config. */
 const PERMISSION_BITS = 0o777;
 /** A config file the app creates is its owner's alone: it may come to name commands the app runs. */
 const NEW_CONFIG_MODE = 0o600;
-/** Links followed to find where a new config goes, as the system follows them before giving up. */
+/** As many links as the system follows before giving up. */
 const MAX_LINK_HOPS = 32;
 
 /** The config as written on disk, with the version to give back on save. */
@@ -90,7 +87,6 @@ export class LockedConfigKeyError extends Error {
   }
 }
 
-/** Reads the config file to edit it: the JSON as written, and its version (the sha-256 of its bytes). */
 export async function readConfigForEdit(configPath: string): Promise<EditableConfig> {
   const bytes = await readFile(configPath);
   let config: unknown;
@@ -103,10 +99,6 @@ export async function readConfigForEdit(configPath: string): Promise<EditableCon
   return { config, version: contentVersion(bytes) };
 }
 
-/**
- * Replaces the config file with this config, only if the file is still at the version it was read at,
- * the config would load, and no locked key changed.
- */
 export async function updateConfig(configPath: string, config: unknown, version: string): Promise<{ version: string }> {
   const next = loadableConfig(config);
   const file = await realpath(configPath);
@@ -120,11 +112,7 @@ export async function updateConfig(configPath: string, config: unknown, version:
   });
 }
 
-/**
- * Names the vault folder, from the vault dialog (ADR 0023). With no `version`, the dialog saw no file:
- * the file is created, with the folders it sits in. Otherwise `vaultDir` is set in the file as written,
- * on the same terms as a save from the settings page.
- */
+/** ADR 0023. A null `version` means the dialog saw no file: it is created, with its folders. */
 export async function writeVaultDir(
   configPath: string,
   vaultDir: string,
@@ -177,7 +165,6 @@ async function creationTarget(path: string): Promise<string> {
 
 const configBytes = (config: RawConfig) => Buffer.from(`${JSON.stringify(config, null, JSON_INDENT)}\n`, 'utf8');
 
-/** The temporary file a write goes to first, next to the config. */
 const stagingPath = (file: string) =>
   join(dirname(file), `.kasten-config-${randomBytes(STAGING_NAME_BYTES).toString('hex')}.tmp`);
 
@@ -200,7 +187,6 @@ function refuseLockedChanges(before: RawConfig, next: RawConfig): void {
   if (changed) throw new LockedConfigKeyError(changed);
 }
 
-/** Writes a temporary file next to the config, checks the config once more, then renames over it. */
 async function replaceFile(file: string, bytes: Buffer, version: string): Promise<void> {
   const staging = stagingPath(file);
   try {

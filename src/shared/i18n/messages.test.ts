@@ -3,7 +3,7 @@ import { en } from './en';
 import { fr } from './fr';
 import { messagesFor } from './messages';
 
-/** Every key path of a dictionary, functions noted with their arity, so both languages can be compared. */
+/** Functions noted with their arity, so both languages can be compared. */
 function shape(value: unknown, path = ''): string[] {
   if (typeof value === 'function') return [`${path}()${value.length}`];
   if (value && typeof value === 'object')

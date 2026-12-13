@@ -20,28 +20,27 @@ const columns = z
   .min(1)
   .max(MAX_COLUMNS)
   .refine((names) => new Set(names).size === names.length);
-/** A property value as a note holds it: a text, a number, a checkbox or a list of them. */
 const propertyValue: z.ZodType<PropertyValue> = z.lazy(() =>
   z.union([z.string(), z.number(), z.boolean(), z.array(propertyValue)]),
 );
 /**
- * The project note settings the site changes: its columns and their colours (ADR 0020), null
- * removing the colours. Each colour is `Status: colour`; the items the board cannot read come
- * back as they were written. The task template is linked when it is created.
+ * Columns and their colours (ADR 0020), null removing the colours. Each colour is `Status: colour`;
+ * the items the board cannot read come back as they were written. The task template is linked when
+ * it is created.
  */
 const settingsChanges = z
   .object({ columns: columns.optional(), colors: z.array(propertyValue).max(MAX_COLOR_ITEMS).nullable().optional() })
   .strict();
 /** What the user saw, only compared: whatever the note holds, a text or a list of numbers included. */
 const expected = z.object({ columns: z.json().optional(), colors: z.json().optional() }).strict();
-/** A change of the columns, of their colours or of both, each checked against the value the user saw. */
+/** Each value set comes with the value the user saw. */
 const patchSchema = z
   .object({ project: name, set: settingsChanges, expect: expected })
   .refine(({ set }) => set.columns !== undefined || set.colors !== undefined)
   .refine(({ set, expect }) => set.columns === undefined || expect.columns !== undefined)
   .refine(({ set, expect }) => set.colors === undefined || expect.colors !== undefined);
 
-/** Creates a project, and the projects folder when the vault has none (named in the vault's language). */
+/** Creates the projects folder too when the vault has none, named in the vault's language. */
 export async function POST(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;
@@ -64,7 +63,7 @@ export async function POST(request: Request) {
   }
 }
 
-/** Changes a project's columns and their colours, in its project note (ADR 0010, 0020). */
+/** In the project note (ADR 0010, 0020). */
 export async function PATCH(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;

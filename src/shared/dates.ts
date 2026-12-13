@@ -17,7 +17,7 @@ export function formatDate(date: Date, format: string, locale = 'en'): string {
   return dayjs(date).locale(locale).format(format);
 }
 
-/** Strictly parses a whole string with the given format, or returns null. */
+/** Strict: the whole string must match the format. */
 export function parseDate(text: string, format: string, locale = 'en'): Date | null {
   const parsed = dayjs(text, format, locale, true);
   return parsed.isValid() ? parsed.toDate() : null;
@@ -38,7 +38,6 @@ function formattedLengths(format: string, locale: string): number[] {
   return lengths;
 }
 
-/** The date a file name starts with, in the given format, or null. */
 export function parseLeadingDate(name: string, format: string, locale = 'en'): Date | null {
   for (const length of formattedLengths(format, locale)) {
     if (length > name.length) continue;

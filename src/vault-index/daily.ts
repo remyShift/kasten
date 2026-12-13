@@ -78,7 +78,6 @@ export function hasDailyNamedNote(paths: string[], settings: DailySettings, toda
 /** Tokens whose output depends on the language: month and weekday names, ordinals, am/pm, locale weeks. */
 const WORDY_TOKENS = /MMM|dd|Do|[Aawg]/;
 
-/** Whether a note sits in the folders the format gives for this date, wordy folders matching anything. */
 function inFoldersOfDate(path: string, date: Date, settings: DailySettings): boolean {
   const folders = path.split('/').slice(0, -1);
   const formats = settings.pathFormat.split('/').slice(0, -1);
@@ -96,7 +95,6 @@ function nameFormatOf(settings: DailySettings): string {
   return settings.pathFormat.split('/').pop() ?? settings.pathFormat;
 }
 
-/** Today's daily note among these paths, as findDailyNotes recognises it, or null. */
 export function findTodaysDaily(paths: string[], settings: DailySettings, today = new Date()): string | null {
   const day = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
   return findDailyNotes(paths, settings, today).find((daily) => day(daily.date) === day(today))?.path ?? null;

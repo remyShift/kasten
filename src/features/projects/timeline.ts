@@ -1,7 +1,6 @@
 import { parseDate } from '@/shared/dates';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 
-/** A task as the timeline needs it. */
 export interface TimelineTask {
   path: string;
   title: string;
@@ -11,16 +10,16 @@ export interface TimelineTask {
 }
 
 export interface TimelineRow extends TimelineTask {
-  /** First and last day of the task, `YYYY-MM-DD`, as its dates say. */
+  /** `YYYY-MM-DD`, as the task's dates say. */
   from: string;
   to: string;
-  /** Days from the start of the timeline to the bar, and the bar's length in days, cut to the year around today. */
+  /** In days from the start of the timeline, cut to the year around today. */
   offset: number;
   length: number;
 }
 
 export interface TimelineView {
-  /** First and last day shown, `YYYY-MM-DD`. */
+  /** `YYYY-MM-DD`. */
   start: string;
   end: string;
   days: number;
@@ -29,16 +28,14 @@ export interface TimelineView {
   unscheduled: TimelineTask[];
   /** Tasks dated only more than a year from today, a typo in a year often: listed apart, not drawn. */
   farOff: TimelineTask[];
-  /** Today's offset, or null when today is outside the timeline. */
-  today: number | null;
-  /** Each month the timeline crosses (`YYYY-MM`), where it starts and how many of its days show. */
+  today: number;
+  /** `month` is `YYYY-MM`; `length` counts only its days shown. */
   months: { month: string; offset: number; length: number }[];
-  /** Each day shown, in order: its day of the month, and whether it falls on a weekend. */
   axis: { day: number; weekend: boolean }[];
 }
 
 const DAY = 86_400_000;
-/** A date property as a day number (days since 1970-01-01), or null when it does not start with a real `YYYY-MM-DD`. */
+/** Days since 1970-01-01, or null when the value does not start with a real `YYYY-MM-DD`. */
 function dayOf(value: PropertyValue | undefined): number | null {
   if (typeof value !== 'string') return null;
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
@@ -119,7 +116,7 @@ function withinReach(placed: { task: TimelineTask; from: number; to: number }[],
   };
 }
 
-/** The tasks with a date the timeline can read, from their first to their last day, and the others by title. */
+/** A task may have only one of its two dates, or have them in the wrong order. */
 function placeTasks(tasks: TimelineTask[], dates: { start: string; end: string }) {
   const placed: { task: TimelineTask; from: number; to: number }[] = [];
   const undated: TimelineTask[] = [];
@@ -133,7 +130,6 @@ function placeTasks(tasks: TimelineTask[], dates: { start: string; end: string }
   return { placed, unscheduled: undated.toSorted((left, right) => left.title.localeCompare(right.title)) };
 }
 
-/** Each month between two days, where it starts and how many of its days fall between them. */
 function monthsBetween(first: number, last: number): TimelineView['months'] {
   const months: TimelineView['months'] = [];
   for (let day = first; day <= last; day++) {
@@ -145,7 +141,6 @@ function monthsBetween(first: number, last: number): TimelineView['months'] {
   return months;
 }
 
-/** Each day between two days: its day of the month, and whether it is a Saturday or a Sunday. */
 function axisBetween(first: number, last: number): TimelineView['axis'] {
   return Array.from({ length: last - first + 1 }, (_, index) => {
     const date = new Date((first + index) * DAY);

@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { HTTP_CONFLICT, sendJson } from './responses';
 
-/** A button that posts one request (write a template, a Bases file...) and reloads the page once it is done. */
 export function ActionButton({
   url,
   body,

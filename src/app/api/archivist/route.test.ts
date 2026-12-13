@@ -58,7 +58,7 @@ afterAll(async () => {
   await closeMcpClients();
 });
 
-/** A vault holding `files`, indexed, with every mode configured and no semantic search. */
+/** Every mode configured, no semantic search. */
 async function vault(files: Record<string, string>): Promise<VaultSettings> {
   const settings = testVault();
   for (const [path, content] of Object.entries(files)) {
@@ -77,7 +77,6 @@ async function vault(files: Record<string, string>): Promise<VaultSettings> {
   return settings;
 }
 
-/** The status of a response, its body left unread. */
 const statusOf = async (response: Promise<Response>) => {
   const { status, body } = await response;
   await body?.cancel();

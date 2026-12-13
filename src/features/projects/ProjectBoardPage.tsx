@@ -9,7 +9,7 @@ import { PeekSlot } from './PeekSlot';
 import { ProjectHeader } from './ProjectHeader';
 import { boardView } from './projects-data';
 
-/** A project's board, with the task or note `peek` names open in a panel beside it (ADR 0015). */
+/** The task or note `peek` names opens in a panel beside the board (ADR 0015). */
 export async function ProjectBoardPage({ segment, peek }: { segment: string; peek: string | null }) {
   const messages = await getMessages();
   await connection();

@@ -11,16 +11,15 @@ interface SectionProps {
   onChange: (key: string, value: unknown) => void;
 }
 
-/** What a field of an item writes: its key in the item, and the value (undefined takes it out). */
+/** `undefined` takes the field out of the item. */
 type SetField = (field: string, value: unknown) => void;
 
 /** The keys of a pinned tab its project note holds now (ADR 0021): the config refuses them. */
 const MOVED_TO_PROJECT_NOTE = ['view', 'followUp', 'colors'];
 
-/** A drawer key is one letter. */
 const KEY_LENGTH = 1;
 
-/** The folders with a tab of their own (ADR 0012), by name and folder: their views are set in their project note (ADR 0021). */
+/** Pinned tabs (ADR 0012): their views are set in their project note, not here (ADR 0021). */
 export function PinnedTabsEditor({ config, issues, onChange }: SectionProps) {
   return (
     <ListEditor
@@ -36,7 +35,6 @@ export function PinnedTabsEditor({ config, issues, onChange }: SectionProps) {
   );
 }
 
-/** The drawers, automatic or chosen, and the shelves. */
 export function CabinetSection({ config, issues, onChange }: SectionProps) {
   const copy = useMessages().settings;
   return (
@@ -143,7 +141,6 @@ function ShelfFields({ item, issuesOf, set }: ItemFieldsProps) {
   );
 }
 
-/** The name shown and the folder, which every item has. */
 function NameAndFolder({ item, issuesOf, set }: ItemFieldsProps) {
   const copy = useMessages().settings.item;
   return (
@@ -165,7 +162,6 @@ function NameAndFolder({ item, issuesOf, set }: ItemFieldsProps) {
   );
 }
 
-/** The objects of a list in the config; anything else reads as no item. */
 function itemsOf(value: unknown): RawConfig[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is RawConfig => typeof item === 'object' && item !== null && !Array.isArray(item));

@@ -5,14 +5,13 @@ import { STATUS_COLORS, type StatusColor } from '@/settings/config-values';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { statusColorToken } from '@/shared/ui/status-colors';
 
-/** A column as the dialog edits it: an id that stays with it while it moves, its name and its colour. */
+/** `id` stays with the row while it moves. */
 export interface ColumnRow {
   id: number;
   name: string;
   color: StatusColor | null;
 }
 
-/** The item at `from` moved to `to`, the others keeping their order. */
 export function moved<T>(items: T[], from: number, to: number): T[] {
   const next = [...items];
   const [item] = next.splice(from, 1);
@@ -20,10 +19,7 @@ export function moved<T>(items: T[], from: number, to: number): T[] {
   return next;
 }
 
-/**
- * The columns in order, each renamed, coloured, moved or removed in place, and a button for one
- * more. A column moves by its handle: dragged onto another row, or with the up and down arrows.
- */
+/** A column moves by its handle: dragged onto another row, or with the up and down arrows. */
 export function ColumnList({ rows, onChange }: { rows: ColumnRow[]; onChange: (rows: ColumnRow[]) => void }) {
   const copy = useMessages().projects;
   const hint = useId();
@@ -50,7 +46,6 @@ export function ColumnList({ rows, onChange }: { rows: ColumnRow[]; onChange: (r
   );
 }
 
-/** A row's name, colour and removal, each changing the rows in place. */
 function ColumnFields({
   row,
   index,
@@ -87,7 +82,6 @@ function ColumnFields({
   );
 }
 
-/** The rows and an empty one after them, with an id none of them has. */
 const withNewRow = (rows: ColumnRow[]): ColumnRow[] => [
   ...rows,
   { id: Math.max(0, ...rows.map((row) => row.id)) + 1, name: '', color: null },
@@ -126,7 +120,6 @@ function useReorder(rows: ColumnRow[], onChange: (rows: ColumnRow[]) => void) {
   return { armed, setArmed, dragged, setDragged, over, setOver, announcement, handles, setFocused, move, end };
 }
 
-/** One row: its handle and number, then the fields it is given; a drop target while a row is dragged. */
 function ColumnLine({
   row,
   index,
@@ -154,7 +147,6 @@ function ColumnLine({
   );
 }
 
-/** A row's part in a drag: it starts one once its handle is held, and takes the dragged row when dropped on. */
 function dragHandlers(row: ColumnRow, index: number, reorder: Reorder) {
   return {
     onDragStart: (event: React.DragEvent) => {
@@ -180,7 +172,6 @@ function dragHandlers(row: ColumnRow, index: number, reorder: Reorder) {
   };
 }
 
-/** The grip a row is dragged by, which the up and down arrows also move. */
 function Handle({ row, index, reorder, hint }: { row: ColumnRow; index: number; reorder: Reorder; hint: string }) {
   const copy = useMessages().projects;
   const step: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
@@ -209,7 +200,7 @@ function Handle({ row, index, reorder, hint }: { row: ColumnRow; index: number; 
   );
 }
 
-/** A column's colour among the palette's (ADR 0016), or none: the column then stays kraft. */
+/** Among the palette's colours (ADR 0016), or none: the column then stays kraft. */
 function ColorSelect({
   name,
   value,

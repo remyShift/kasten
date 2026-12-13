@@ -54,14 +54,14 @@ const run = promisify(execFile);
 const GIT_LOG_TIMEOUT_MS = 5_000;
 const GIT_HEAD_TIMEOUT_MS = 2_000;
 
-/** Read-only: `git log` never modifies anything. No git command that writes is allowed in this app. */
+/** Read-only, like every git command in this app. */
 export function readGitActivity(vaultDir: string, timeoutMs = GIT_LOG_TIMEOUT_MS): Promise<Map<string, number>> {
   return readGitLog(vaultDir, ['--no-renames'], timeoutMs);
 }
 
 /**
- * The notes added per day, from the commits that add a file. A moved note is seen as moved
- * (`-M`, whatever the vault's own git config says), so it is not counted again. Read-only.
+ * A moved note is seen as moved (`-M`, whatever the vault's own git config says), so it is not counted
+ * again as added.
  */
 export function readGitCreations(vaultDir: string, timeoutMs = GIT_LOG_TIMEOUT_MS): Promise<Map<string, number>> {
   return readGitLog(vaultDir, ['-M', '--diff-filter=A'], timeoutMs);
@@ -88,7 +88,7 @@ async function readGitLog(vaultDir: string, filter: string[], timeoutMs: number)
   return parseGitLog(stdout);
 }
 
-/** The id of the vault's current commit: cheap, and it changes whenever the history does. Read-only. */
+/** Cheap, and it changes whenever the history does: the history cache is keyed on it. */
 export async function readGitHead(vaultDir: string): Promise<string> {
   const { stdout } = await run('git', ['-C', vaultDir, 'rev-parse', 'HEAD'], { timeout: GIT_HEAD_TIMEOUT_MS });
   return stdout.trim();
@@ -127,7 +127,6 @@ async function cachedGitDays(vaultDir: string, count: Count, git: GitReaders): P
   return days;
 }
 
-/** The vault's activity from its git history when it has one (or the settings say so), else from the index's modification times. */
 export function readVaultActivity(
   db: Database.Database,
   settings: VaultSettings,
@@ -136,7 +135,6 @@ export function readVaultActivity(
   return readVaultDays(db, settings, { count: 'activity', git });
 }
 
-/** The notes created per day: from the commits that added them when the vault has a history, else from their birth times. */
 export function readVaultCreations(
   db: Database.Database,
   settings: VaultSettings,

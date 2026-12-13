@@ -1,16 +1,19 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { en } from '@/shared/i18n/en';
-import { fr, type Messages } from '@/shared/i18n/fr';
+import { LANGUAGE_COOKIE, type Language } from '@/shared/i18n/language';
 import { LoanCard } from './LoanCard';
 
-let messages: Messages = fr;
-vi.mock('@/shared/i18n/server', () => ({ getMessages: async () => messages }));
+// The language cookie the request carries, read by the real `getMessages`.
+let language: Language = 'fr';
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: (name: string) => (name === LANGUAGE_COOKIE ? { value: language } : undefined) }),
+  headers: async () => new Headers(),
+}));
 
 afterEach(() => {
   cleanup();
-  messages = fr;
+  language = 'fr';
 });
 
 const today = new Date(2026, 11, 11);
@@ -87,12 +90,12 @@ describe('LoanCard', () => {
   });
 
   it('says it in English too', async () => {
-    messages = en;
+    language = 'en';
     expect((await stamps([{ month: '2026-12', files: 1 }])).at(-1)?.title).toBe('1 note created in December 2026');
   });
 
   it('writes the count in the tooltip as on the stamp', async () => {
-    messages = en;
+    language = 'en';
     expect((await stamps([{ month: '2026-12', files: 2345 }])).at(-1)?.title).toBe(
       '2,345 notes created in December 2026',
     );
@@ -103,7 +106,7 @@ describe('LoanCard', () => {
   });
 
   it('names the months and writes the figures in the interface language', async () => {
-    messages = en;
+    language = 'en';
     const card = await stamps([{ month: '2026-12', files: 1234 }]);
     expect(card.map((s) => s.label)).toEqual([
       'Jan',

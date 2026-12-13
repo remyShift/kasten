@@ -5,17 +5,14 @@ import { describe, expect, it } from 'vitest';
 import { contentVersion } from '@/authoring/writer';
 import { chosenFolderProblem, findMissingVault, typedFolder } from './vault-folder';
 
-/** A fresh temporary folder. */
 const folder = (prefix = 'kasten-folder-') => mkdtempSync(join(tmpdir(), prefix));
 
-/** A folder Obsidian has opened: it holds `.obsidian/`. */
 function obsidianVault(): string {
   const dir = folder('kasten-vault-');
   mkdirSync(join(dir, '.obsidian'));
   return dir;
 }
 
-/** A config file with this text, in a folder of its own; returns its path. */
 function configFile(text: string): string {
   const path = join(folder('kasten-config-'), 'config.json');
   writeFileSync(path, text);

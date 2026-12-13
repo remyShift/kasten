@@ -15,7 +15,7 @@ export function noteHref(notePath: string): string {
   return `/notes/${encodePath(notePath.replace(/\.md$/, ''))}`;
 }
 
-/** The corkboard centred on a note; its route segments read back with `notePathFromSegments`. */
+/** Its route segments read back with `notePathFromSegments`. */
 export function corkboardHref(notePath: string, depth: 1 | 2 = 1): string {
   const href = `/corkboard/${encodePath(notePath.replace(/\.md$/, ''))}`;
   return depth === 1 ? href : `${href}?depth=${depth}`;
@@ -33,12 +33,11 @@ export function folderFromSegments(segments: string[] | undefined): string {
   return segments ? decodeSegments(segments) : '';
 }
 
-/** A project's board; its name is the name of its folder. */
+/** A project's name is the name of its folder. */
 export function projectHref(name: string): string {
   return `/projects/${encodeURIComponent(name)}`;
 }
 
-/** A project's timeline. */
 export function projectTimelineHref(name: string): string {
   return `${projectHref(name)}/timeline`;
 }

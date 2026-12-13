@@ -116,7 +116,6 @@ test('a header control pressed on its top left corner still gets the click, thou
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 
-/** Hovers, presses and releases the mouse one pixel inside the element's top left corner. */
 async function pressCorner(page: Page, target: Locator) {
   const box = await target.boundingBox();
   if (!box) throw new Error('the target is not on screen');
@@ -125,7 +124,6 @@ async function pressCorner(page: Page, target: Locator) {
   await page.mouse.up();
 }
 
-/** Hovering `target` moves `moved` down and right, into its shadow, and shrinks the shadow. */
 async function expectSinksOnHover(page: Page, target: Locator, moved: Locator) {
   await page.mouse.move(0, 0);
   const rest = await pose(moved);
@@ -145,7 +143,6 @@ async function pose(element: Locator) {
   });
 }
 
-/** The cards sit on one line and their bottom edges meet the same rule. */
 async function expectLevel(cards: Locator[]) {
   const boxes = await Promise.all(cards.map(async (card) => card.boundingBox()));
   const tops = boxes.map((box) => Math.round(box?.y ?? -1));

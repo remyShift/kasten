@@ -1,4 +1,4 @@
-/** Where an edit of a note stands, from reading it to saving it (see ADR 0007 for conflicts). */
+/** Conflicts are handled as ADR 0007 decides. */
 export type EditState =
   | { mode: 'viewing'; failed?: 'unreadable' | 'notText' }
   | { mode: 'loading' }
@@ -17,7 +17,6 @@ export type EditAction =
   | { type: 'loaded'; body: string; version: string }
   | { type: 'changed'; text: string }
   | { type: 'saving' }
-  /** The save of `sent` succeeded and the note is now at `version`. */
   | { type: 'saved'; sent: string; version: string }
   | { type: 'cancelled' }
   | { type: 'conflict'; body: string; version: string }

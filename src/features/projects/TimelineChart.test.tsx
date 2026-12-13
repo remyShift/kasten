@@ -14,7 +14,7 @@ afterEach(() => {
   scrollTo.mockReset();
 });
 
-/** A task's bar, `span` its offset and its length in days. */
+/** Offset and length in days. */
 const bar = (title: string, [offset, length]: [number, number], extra: Partial<ChartBar> = {}): ChartBar => ({
   path: `Projects/Site/${title}.md`,
   title,

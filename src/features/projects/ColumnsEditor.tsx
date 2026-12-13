@@ -12,7 +12,6 @@ import { HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_UNPROCESSABLE, refusal, sendJson 
 
 type Saving = { state: 'idle' } | { state: 'saving' } | { state: 'failed'; message: string };
 
-/** Column names as they are saved, or null when one is empty or repeated. */
 function validColumns(names: string[]): string[] | null {
   const trimmed = names.map((name) => name.trim());
   const valid = trimmed.length > 0 && trimmed.every(Boolean) && new Set(trimmed).size === trimmed.length;
@@ -75,7 +74,6 @@ function colorsChange(columns: string[], rows: ColumnRow[], setting: Settings): 
   return { set: { colors: colors.length > 0 ? colors : null }, expect: { colors: setting.colors } };
 }
 
-/** Whether two sets of colours give each status the same colour. */
 function sameColors(before: Record<string, string>, after: Record<string, string>): boolean {
   const statuses = Object.keys(before);
   return (
@@ -84,7 +82,6 @@ function sameColors(before: Record<string, string>, after: Record<string, string
   );
 }
 
-/** Saves the columns and their colours, checked against those the user saw; reloads the board once saved or found changed. */
 function useSaveColumns(project: string, setting: Settings, onSaved: () => void) {
   const copy = useMessages().projects;
   const router = useRouter();
@@ -105,15 +102,13 @@ function useSaveColumns(project: string, setting: Settings, onSaved: () => void)
   return { saving, save, reset: () => setSaving({ state: 'idle' }) };
 }
 
-/** The colours the note gives statuses that are not among these columns. */
 const strayColors = (columns: string[], colors: Record<string, StatusColor>) =>
   Object.fromEntries(Object.entries(colors).filter(([status]) => !columns.includes(status)));
 
-/** The rows of the dialog for the board's columns, each with the colour the note picks for it. */
 const rowsOf = (columns: string[], colors: Record<string, StatusColor>): ColumnRow[] =>
   columns.map((name, id) => ({ id, name, color: Object.hasOwn(colors, name) ? colors[name] : null }));
 
-/** Edits a board's columns and their colours, kept in the project note (ADR 0010, 0020). */
+/** Columns and their colours are kept in the project note (ADR 0010, 0020). */
 export function ColumnsEditor({
   project,
   columns,

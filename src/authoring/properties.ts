@@ -122,7 +122,7 @@ const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\
 
 interface Frontmatter {
   lines: Line[];
-  /** The frontmatter's lines, between the delimiters; null when the note has none. */
+  /** Between the delimiters; null when the note has no frontmatter. */
   inner: Line[] | null;
   /** Index of the closing delimiter in `lines`. */
   end: number;
@@ -164,13 +164,13 @@ function rebuild(fm: Frontmatter, inner: Line[]): string {
   return join([fm.lines[0], ...inner, ...fm.lines.slice(fm.end)]);
 }
 
-/** A note's body: everything after its frontmatter, the whole note when it has none. */
+/** The whole note when it has no frontmatter. */
 export function bodyOf(raw: string): string {
   const fm = frontmatterOf(raw);
   return fm.inner === null ? raw : join(fm.lines.slice(fm.end + 1));
 }
 
-/** The note with its body replaced, its frontmatter kept byte for byte. */
+/** The frontmatter is kept byte for byte. */
 export function withBody(raw: string, body: string): string {
   const fm = frontmatterOf(raw);
   if (fm.inner === null) return body;
@@ -183,19 +183,17 @@ export function withBody(raw: string, body: string): string {
 /** The version of a body: the sha-256 of its text, so any change to it, from anyone, gives a new one. */
 export const bodyVersion = (body: string) => createHash('sha256').update(body).digest('hex');
 
-/** A body to edit, and the version to give back with its new text. */
 export interface EditableBody {
   body: string;
   version: string;
 }
 
-/** A note's body as the task panel edits it. */
 export function editableBody(raw: string): EditableBody {
   const body = bodyOf(raw);
   return { body, version: bodyVersion(body) };
 }
 
-/** The note with these properties set (null removes one), everything else left as it was. */
+/** Null removes a property; everything else is left as it was. */
 export function setProperties(raw: string, changes: PropertyChanges): string {
   const fm = frontmatterOf(raw);
   if (fm.inner === null) {
@@ -238,14 +236,14 @@ export function withPropertyFrom(
   return rebuild(fm, inner);
 }
 
-/** A property's key line under another name, its value and comment left as written. */
+/** The value and comment are left as written. */
 function renamed(keyLine: string, key: string, name: string): string {
   if (key === name) return keyLine;
   const escaped = escapeRegExp(key);
   return keyLine.replace(new RegExp(`^(?:${escaped}|"${escaped}"|'${escaped}')`), name);
 }
 
-/** The note with an item added at the end of a list property, the items already there left as written. */
+/** The items already there are left as written. */
 export function appendListItem(raw: string, key: string, item: PropertyValue): string {
   const fm = frontmatterOf(raw);
   const found = fm.inner ? locate(fm.inner, key) : null;
@@ -306,7 +304,7 @@ async function attempt(vaultDir: string, relativePath: string, update: DatedUpda
   return updateNote(vaultDir, relativePath, body, note.version);
 }
 
-/** The note with the properties set and a new status dated in `history`, and the properties it must then read back as. */
+/** A new status is dated in `history`; `expected` is what the note must then read back as. */
 function withChangedProperties(
   raw: string,
   current: Properties,

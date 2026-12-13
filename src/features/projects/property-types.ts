@@ -1,6 +1,6 @@
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 
-/** The kinds of property the task card edits, as Obsidian names them. */
+/** As Obsidian names them. */
 export const PROPERTY_KINDS = ['text', 'number', 'date', 'checkbox', 'list'] as const;
 export type PropertyKind = (typeof PROPERTY_KINDS)[number];
 
@@ -17,20 +17,19 @@ export function kindOf(value: PropertyValue): PropertyKind {
   return DATE.test(value) ? 'date' : 'text';
 }
 
-/** A list item as text; an unquoted `[[link]]`, which YAML reads as a list holding the link's name, as the link it was. */
+/** An unquoted `[[link]]`, which YAML reads as a list holding the link's name, shows as the link it was. */
 function itemText(item: PropertyValue): string {
   if (!Array.isArray(item)) return String(item);
   return item.length === 1 && typeof item[0] === 'string' ? `[[${item[0]}]]` : JSON.stringify(item);
 }
 
-/** What a property's field shows: a checkbox's state, else text (a list one item per line). */
 export function toInput(value: PropertyValue, kind: PropertyKind): string | boolean {
   if (kind === 'checkbox') return value === true;
   if (Array.isArray(value)) return value.map(itemText).join('\n');
   return String(value);
 }
 
-/** A field's input as a property value; null removes the property, since an empty one reads as none. */
+/** Null removes the property: an empty one reads as none. */
 export function fromInput(
   kind: PropertyKind,
   input: string | boolean,
@@ -57,7 +56,6 @@ export function fromInput(
 const same = (before: PropertyValue | null | undefined, after: PropertyValue | null | undefined) =>
   JSON.stringify(before ?? null) === JSON.stringify(after ?? null);
 
-/** The changes from one set of properties to another, each with the value the user saw; null when nothing changed. */
 export function changedProperties(
   before: Properties,
   after: Record<string, PropertyValue | null>,

@@ -1,7 +1,6 @@
 /**
- * A note's tags, one rubber stamp each in its drawer's colour, beside the title. Each row of stamps
- * is two ruled lines high (40px stamp and 24px gap, the title's own line height), and the padding
- * makes up the missing gap, so the text below stays on the paper's lines.
+ * Each row of stamps is two ruled lines high (40px stamp and 24px gap, the title's own line
+ * height), and the padding makes up the missing gap, so the text below stays on the paper's lines.
  */
 export function TagStamps({ tags, color }: { tags: string[]; color: string }) {
   if (tags.length === 0) return null;

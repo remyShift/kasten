@@ -15,7 +15,7 @@ interface TaskStatus {
   rawStatus: PropertyValue;
 }
 
-/** What the note holds as far as the select knows; `raw` is null once the note has no status, so a change expects none. */
+/** `raw` is null once the note has no status, so a change expects none. */
 interface Known {
   raw: PropertyValue | null;
   shown: string;
@@ -25,10 +25,9 @@ const HTTP_CONFLICT = 409;
 const HTTP_NOT_FOUND = 404;
 
 /**
- * A task's status, changed in place among the board's columns (ADR 0010). The change expects the
- * status as the note wrote it; when it changed on disk meanwhile, nothing is written and the
- * status found there is shown instead. The select is stamped in the colour of the status it
- * shows, which may not yet be the page's after a conflict (ADR 0016).
+ * The change expects the status as the note wrote it (ADR 0010); when it changed on disk meanwhile,
+ * nothing is written and the status found there is shown instead. The stamp takes the colour of the
+ * status it shows, which may not yet be the page's after a conflict (ADR 0016).
  */
 export function StatusSelect({
   path,
@@ -68,7 +67,6 @@ export function StatusSelect({
   );
 }
 
-/** Sends a status change and keeps what the note holds, from the page's data or from the last answer. */
 function useStatusChange({ path, status, rawStatus }: TaskStatus) {
   const router = useRouter();
   const [known, setKnown] = useState<Known>({ raw: rawStatus, shown: status });
@@ -119,7 +117,6 @@ function problemText(problem: Problem, messages: Messages): string {
   return problem.kind === 'gone' ? messages.pinned.gone : messages.pinned.failed;
 }
 
-/** A status as the board shows it: trimmed, a number as text. */
 function statusText(value: PropertyValue | undefined): string {
   if (typeof value === 'number') return String(value);
   return typeof value === 'string' ? value.trim() : '';

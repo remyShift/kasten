@@ -6,7 +6,6 @@ import { readConfigForEdit } from '@/settings/config-writer';
 import { getIndex, startIndexing } from '@/vault-index/index-service';
 import { openVault } from './open-vault';
 
-/** A vault Obsidian has opened, with one note. */
 function obsidianVault(): string {
   const dir = mkdtempSync(join(tmpdir(), 'kasten-vault-'));
   mkdirSync(join(dir, '.obsidian'));

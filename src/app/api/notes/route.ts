@@ -19,7 +19,6 @@ function failure(error: unknown): Response {
   return Response.json({ error: (error as Error).message }, { status });
 }
 
-/** A note's whole content and its Version, to edit it. */
 export async function GET(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;
@@ -31,7 +30,7 @@ export async function GET(request: Request) {
   }
 }
 
-/** Saves an edit, only if the note is still at the Version it was read at (ADR 0007). */
+/** Only if the note is still at the Version it was read at (ADR 0007). */
 export async function PUT(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;
@@ -48,7 +47,7 @@ export async function PUT(request: Request) {
   }
 }
 
-/** Ticks or unticks one checkbox, only if the note is still at the Version the page read (ADR 0024). */
+/** One checkbox, only if the note is still at the Version the page read (ADR 0024). */
 export async function PATCH(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;

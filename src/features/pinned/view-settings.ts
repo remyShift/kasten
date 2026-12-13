@@ -2,13 +2,11 @@ import { PINNED_VIEWS, type PinnedView, type StatusColor } from '@/settings/conf
 import { columnColorsOf } from '@/vault-index/column-colors';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 
-/** How a pinned tab's views read its folder, as its project note says (ADR 0021). */
+/** Read from the project note (ADR 0021). */
 export interface PinnedViewSettings {
-  /** The view the tab opens on. */
   view: PinnedView;
-  /** Days a task may stay in a status before it is due for a follow-up, by status. */
   followUp: Record<string, number>;
-  /** The colour of a status, by status; a status left out takes its position's colour. */
+  /** A status left out takes its position's colour. */
   colors: Record<string, StatusColor>;
 }
 
@@ -29,7 +27,7 @@ export function pinnedViewSettings(properties: Properties | undefined): PinnedVi
   };
 }
 
-/** Each `Status: days` item of a list, split at its last colon; days are a whole number above zero. */
+/** `Status: days` items, split at the last colon so a status may hold one. */
 function followUpOf(value: PropertyValue | undefined): Record<string, number> {
   if (!Array.isArray(value)) return {};
   const followUp: Record<string, number> = {};

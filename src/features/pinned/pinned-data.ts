@@ -9,7 +9,7 @@ import { statusColors } from '@/shared/ui/status-colors';
 import { followUpsDue, localDay, type DatedTask, type FollowUp } from './task-days';
 import { pinnedViewSettings, type PinnedViewSettings } from './view-settings';
 
-/** A project the config pins as a header tab (ADR 0012), with the address of its page. */
+/** A project the config pins as a header tab (ADR 0012). */
 export interface PinnedTab extends PinnedProject {
   slug: string;
   href: string;
@@ -17,38 +17,35 @@ export interface PinnedTab extends PinnedProject {
 
 export interface PinnedTask extends DatedTask {
   href: string;
-  /** The status as the note writes it (a number stays one), which a change must expect. */
+  /** As the note writes it (a number stays one): a change must expect it. */
   rawStatus: PropertyValue;
 }
 
 export interface PinnedData {
   /** Null when the folder holds no note yet. */
   project: { name: string; folder: string; note: string | null; noteHref: string | null } | null;
-  /** Where the project note goes, for a page that says what to create. */
   expectedNote: string;
-  /** The board's columns; those a new board would get when there is no project yet. */
+  /** Those a new board would get when there is no project yet. */
   columns: string[];
   tasks: PinnedTask[];
-  /** Each column's colour, as a CSS value (ADR 0016). */
+  /** CSS values (ADR 0016). */
   colors: Record<string, string>;
-  /** Tasks per column, empty columns included. */
   counts: { status: string; count: number }[];
   followUps: FollowUp<PinnedTask>[];
-  /** Days a task may stay in a status before it is due for a follow-up, by status (ADR 0021). */
+  /** Days a task may stay in a status before a follow-up is due (ADR 0021). */
   followUp: Record<string, number>;
-  /** The views the tab offers: the follow-ups only once the project note sets days for a status. */
+  /** The follow-ups only once the project note sets days for a status. */
   views: PinnedView[];
-  /** The view the tab opens on: the project note's, when the tab offers it. */
+  /** The project note's, when the tab offers it. */
   view: PinnedView;
 }
 
-/** The tab at this address, which the router may give encoded or not. */
+/** The router may give the address encoded or not. */
 export function findPinnedTab(settings: VaultSettings, param: string): PinnedTab | null {
   const slug = decodeSegments([param]);
   return pinnedTabs(settings).find((tab) => tab.slug === slug) ?? null;
 }
 
-/** The tabs the config pins, in its order; a tab's address is its label as a slug, unique among them. */
 export function pinnedTabs(settings: VaultSettings): PinnedTab[] {
   const slugger = new GithubSlugger();
   return settings.projects.pinned.map((pinned, index) => {
@@ -60,7 +57,6 @@ export function pinnedTabs(settings: VaultSettings): PinnedTab[] {
   });
 }
 
-/** The view an address asks for (`?view=`) when the tab offers it, else the one the tab opens on. */
 export function pickView(
   pinned: Pick<PinnedData, 'views' | 'view'>,
   requested: string | string[] | undefined,
@@ -68,10 +64,8 @@ export function pickView(
   return pinned.views.find((view) => view === requested) ?? pinned.view;
 }
 
-/** The views every tab offers, the first one opening when the project note names none it offers. */
 const ALWAYS_OFFERED: PinnedView[] = ['arrivals', 'history'];
 
-/** A pinned tab's project as its page shows it, on the given day. */
 export function getPinnedData(
   db: Database.Database,
   settings: VaultSettings,
@@ -114,13 +108,11 @@ export function getPinnedData(
   };
 }
 
-/** The views a tab offers, the one it opens on, and the follow-up rules they read. */
 function offeredViews({ view, followUp }: Omit<PinnedViewSettings, 'colors'>) {
   const views: PinnedView[] = Object.keys(followUp).length > 0 ? [...ALWAYS_OFFERED, 'followUps'] : ALWAYS_OFFERED;
   return { followUp, views, view: views.includes(view) ? view : views[0] };
 }
 
-/** The board's tasks with what the views need: the day their note was modified, their raw status, their page. */
 function datedTasks(db: Database.Database, tasks: Task[]): PinnedTask[] {
   const modifiedAt = db.prepare('SELECT mtime_ms FROM notes WHERE path = ?').pluck();
   return tasks.map(({ path, title, status, properties }) => ({

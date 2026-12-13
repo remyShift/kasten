@@ -7,18 +7,17 @@ import { linesOf, parseJsonObject } from './config-fields';
 
 export type FieldKey = keyof Messages['settings']['fields'];
 
-/** Two spaces, as the config file is written (ADR 0018). */
+/** As the config file is written (ADR 0018). */
 const JSON_INDENT = 2;
 
 interface FieldProps<T> {
   name: FieldKey;
   value: unknown;
   onChange: (value: T | undefined) => void;
-  /** What the config refused at this field on the last save. */
   issues: string[];
 }
 
-/** A line of text; emptied, the key leaves the file. */
+/** Emptied, the key leaves the file. */
 export function TextField({ name, value, onChange, issues }: FieldProps<string>) {
   return (
     <Field name={name} issues={issues}>
@@ -34,7 +33,7 @@ export function TextField({ name, value, onChange, issues }: FieldProps<string>)
   );
 }
 
-/** A longer text, kept as typed; emptied, the key leaves the file. */
+/** Kept as typed; emptied, the key leaves the file. */
 export function LongTextField({ name, value, onChange, issues }: FieldProps<string>) {
   return (
     <Field name={name} issues={issues}>
@@ -51,7 +50,7 @@ export function LongTextField({ name, value, onChange, issues }: FieldProps<stri
   );
 }
 
-/** A list typed one item per line. The text is kept as typed, so an empty line can be on its way to an item. */
+/** The text is kept as typed, so an empty line can be on its way to an item. */
 export function LinesField({ name, value, onChange, issues }: FieldProps<string[]>) {
   const [text, setText] = useState(() => (Array.isArray(value) ? value.join('\n') : ''));
   return (
@@ -104,7 +103,7 @@ export function JsonField({
   );
 }
 
-/** One value among a few, each with its label; a key left out shows its default. */
+/** A key left out shows its default. */
 export function SelectField<T extends string>({
   name,
   value,
@@ -134,7 +133,7 @@ export function SelectField<T extends string>({
   );
 }
 
-/** A text of a list item (a tab, a drawer, a shelf); emptied, the key leaves the item. */
+/** Emptied, the key leaves the item. */
 export function ItemTextField({
   label,
   hint,
@@ -165,7 +164,6 @@ export function ItemTextField({
   );
 }
 
-/** A field of the config, labelled and explained by its key. */
 function Field({
   name,
   issues,
@@ -185,13 +183,11 @@ function Field({
   );
 }
 
-/** What a control needs from its label: its id, and the hint that describes it. */
 interface ControlProps {
   id: string;
   'aria-describedby'?: string;
 }
 
-/** A control with its label, its hint read before it, and what was refused. */
 function Labelled({
   label,
   hint,
@@ -228,7 +224,6 @@ function Labelled({
   );
 }
 
-/** What the config refused at a field, a list or an item. */
 export function Issues({ issues }: { issues: string[] }) {
   return issues.map((issue) => (
     <p key={issue} className="text-13 leading-snug text-stamp">

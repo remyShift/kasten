@@ -11,7 +11,7 @@ import { useSettingsForm, type Outcome } from './use-settings-form';
 type Kind = 'text' | 'folder' | 'long' | 'lines' | 'json' | 'mode' | 'activity' | 'templateMode';
 type Section = 'projects' | 'archivist' | 'vault';
 
-/** The fields of each section, in the order the page shows them. Lists of objects come with their own editors. */
+/** In the order the page shows them. Lists of objects come with their own editors. */
 const SECTIONS: { section: Section; fields: [FieldKey, Kind][] }[] = [
   {
     section: 'projects',
@@ -76,7 +76,6 @@ export interface SettingsFormProps {
 export function SettingsForm(props: SettingsFormProps) {
   const copy = useMessages().settings;
   const form = useSettingsForm(props);
-  // What every field and list reads and writes.
   const edited = { config: form.edits.config, issues: form.issues, onChange: form.change };
   const field = (name: FieldKey, kind: Kind) => (
     <ConfigField
@@ -125,7 +124,6 @@ function RestartNotice() {
   );
 }
 
-/** The foundations, folded away: the vault folder and the keys only the file changes. */
 function Advanced({
   config,
   renderField,
@@ -151,7 +149,6 @@ function Advanced({
   );
 }
 
-/** One field of the config, by its kind. */
 function ConfigField({
   name,
   kind,
@@ -198,7 +195,6 @@ function withMode(config: RawConfig, mode: ArchivistMode): RawConfig {
   return { ...archivist, [mode]: {} };
 }
 
-/** The keys that run something, pick what it runs or send the vault elsewhere: shown, changed only in the file. */
 function LockedKeys({ config, keys, configPath }: { config: RawConfig; keys: string[]; configPath: string }) {
   const copy = useMessages().settings;
   return (
@@ -228,7 +224,6 @@ interface SaveBarProps {
   restartNeeded: boolean;
 }
 
-/** The save button and what the last save answered, kept in view at the bottom of the sheet. */
 function SaveBar({ outcome, canSave, reload, issues, restartNeeded }: SaveBarProps) {
   const messages = useMessages();
   return (
@@ -242,7 +237,6 @@ function SaveBar({ outcome, canSave, reload, issues, restartNeeded }: SaveBarPro
   );
 }
 
-/** What the last save answered: filed, refused, or in conflict with the disk. */
 function SaveOutcome({ outcome, restartNeeded, reload }: Omit<SaveBarProps, 'canSave' | 'issues'>) {
   const messages = useMessages();
   if (outcome.state === 'saved')

@@ -12,7 +12,6 @@ import { HistoryView } from './HistoryView';
 import { findPinnedTab, getPinnedData, pickView, type PinnedData, type PinnedTab } from './pinned-data';
 import { localDay } from './task-days';
 
-/** What every part of the page reads: the tab, its project as of today, and the interface's words. */
 interface PageParts {
   tab: PinnedTab;
   pinned: PinnedData;
@@ -24,7 +23,6 @@ const VIEW_LINK =
 const STATUS_COUNT = 'status-stamp px-2.5 py-0.5 text-13';
 const EMPTY_STATUS_COUNT = 'status-stamp px-2.5 py-0.5 text-13 opacity-40';
 
-/** A project the config pins as a tab of its own (ADR 0012), in one of its day-by-day views. */
 export async function PinnedPage({ slug, view: requested }: { slug: string; view: string | string[] | undefined }) {
   const messages = await getMessages();
   await connection();
@@ -77,7 +75,6 @@ function PinnedHeader({ tab, pinned, messages }: PageParts) {
   );
 }
 
-/** The view asked for; what to create when the folder holds no note; a word when it holds no task. */
 function PinnedBody({ view, today, ...parts }: PageParts & { view: PinnedView; today: string }) {
   const { pinned, messages } = parts;
   if (pinned.project === null) return <Missing {...parts} />;
@@ -126,7 +123,6 @@ function ViewLinks({ tab, pinned, messages, current }: PageParts & { current: Pi
   );
 }
 
-/** What to create when the pinned folder holds no note yet. */
 function Missing({ tab, pinned, messages }: PageParts) {
   return (
     <section className="kraft max-w-[46em] px-5.5 py-5">

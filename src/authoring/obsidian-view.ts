@@ -7,9 +7,8 @@ export interface ObsidianViewInput {
   folder: string;
   /** The project note, left out of the view: it is never a task. */
   note: string | null;
-  /** The board's columns, in order. */
   columns: string[];
-  /** Locale of the vault, for the names of the views. */
+  /** For the names of the views. */
   locale: string;
   /** Names of the date properties a task is placed by. */
   timeline: { start: string; end: string };

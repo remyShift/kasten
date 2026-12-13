@@ -9,7 +9,6 @@ import { arrivalsByDay, type ArrivedTask } from './task-days';
 import { TaskLine, Undated } from './TaskLine';
 
 interface Filters {
-  /** The filters that apply to the tasks as they are now. */
   filter: TaskFilter;
   properties: string[];
   values: string[];
@@ -19,12 +18,10 @@ interface Filters {
 interface ArrivalsViewProps {
   tasks: PinnedTask[];
   columns: string[];
-  /** Each column's colour (ADR 0016). */
   colors: Record<string, string>;
   today: string;
 }
 
-/** Every task of a pinned project under the day it arrived, filtered by status and by one property. */
 export function ArrivalsView({ tasks, columns, colors, today }: ArrivalsViewProps) {
   const messages = useMessages();
   const filters = useFilters(tasks, columns);
@@ -51,8 +48,8 @@ export function ArrivalsView({ tasks, columns, colors, today }: ArrivalsViewProp
 }
 
 /**
- * The filters chosen, kept to those the tasks still offer: a refresh can take away a status, a
- * property or a value, and such a filter no longer applies.
+ * Kept to those the tasks still offer: a refresh can take away a status, a property or a value,
+ * and such a filter no longer applies.
  */
 function useFilters(tasks: PinnedTask[], columns: string[]): Filters {
   const [chosen, setFilter] = useState<TaskFilter>({});

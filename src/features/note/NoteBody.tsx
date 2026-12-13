@@ -12,11 +12,10 @@ import { MISSING_HREF } from './wikilink-markdown';
 const VAULT_FILE = /^\/api\/vault-file\?/;
 
 /**
- * Renders a note's markdown. Raw HTML is never rendered; links to missing notes become plain marks.
+ * Raw HTML is never rendered; links to missing notes become plain marks.
  * `imagesFromVaultOnly` is for text the app did not read from the vault (a model's answer): an image
  * loads without a click, so one pointing elsewhere could carry vault content out in its URL.
  * `missingLinkTitle` and `dataview.text` come from the caller's dictionary: this component renders on the server and in the client.
- * A Dataview block becomes a card that opens the note at `dataview.obsidianHref`, or offers no link without one.
  */
 export function NoteBody({
   markdown,

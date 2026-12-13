@@ -17,7 +17,7 @@ const bodySchema = z.object({
     .nullable(),
 });
 
-/** Opens the folder typed in the vault dialog as the vault, while none is open (ADR 0023). */
+/** Only while no vault is open (ADR 0023). */
 export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid vault folder' }, { status: 400 });
