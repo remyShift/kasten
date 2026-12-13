@@ -59,6 +59,7 @@ export async function NotePage({ segments }: { segments: string[] }) {
     note.drawer,
   );
   const crumbs = note.folder ? note.folder.split('/') : [];
+  const obsidianHref = obsidianOpenUri(settings.vaultDir, note.path);
 
   return (
     <main className="mx-auto max-w-page px-gutter pt-5 pb-16">
@@ -96,12 +97,14 @@ export async function NotePage({ segments }: { segments: string[] }) {
               markdown={markdown}
               strictLineBreaks={settings.strictLineBreaks}
               missingLinkTitle={t.note.missingLink}
+              dataviewText={t.note.dataview}
+              obsidianHref={obsidianHref}
             />
           </EditableNote>
         </article>
 
         <aside className="flex flex-col gap-5.5">
-          <a className="btn px-3.5 hover:bg-card" href={obsidianOpenUri(settings.vaultDir, note.path)}>
+          <a className="btn px-3.5 hover:bg-card" href={obsidianHref}>
             {t.note.openInObsidian}
           </a>
           <Link className="btn px-3.5 hover:bg-card" href={corkboardHref(note.path)}>

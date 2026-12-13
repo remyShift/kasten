@@ -27,6 +27,7 @@ export function PeekSlot({
       markdown={opened.markdown}
       strictLineBreaks={strictLineBreaks}
       missingLinkTitle={messages.note.missingLink}
+      dataviewText={messages.note.dataview}
     />
   );
   // Keyed by the note alone: a reload only changes its props, so a conflict keeps what the user typed.

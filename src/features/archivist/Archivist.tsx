@@ -220,6 +220,7 @@ export function Archivist({
                   markdown={answerMarkdown(answer, links, sources)}
                   strictLineBreaks={strictLineBreaks}
                   missingLinkTitle={t.note.missingLink}
+                  dataviewText={t.note.dataview}
                   imagesFromVaultOnly
                 />
               )}

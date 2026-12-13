@@ -4,9 +4,15 @@ import { fr } from '@/shared/i18n/fr';
 import { NoteBody } from './NoteBody';
 import { wikilinksToMarkdown } from './wikilink-markdown';
 
-const render = (markdown: string, strictLineBreaks = false) =>
+const render = (markdown: string, strictLineBreaks = false, obsidianHref?: string) =>
   renderToStaticMarkup(
-    <NoteBody markdown={markdown} strictLineBreaks={strictLineBreaks} missingLinkTitle={fr.note.missingLink} />,
+    <NoteBody
+      markdown={markdown}
+      strictLineBreaks={strictLineBreaks}
+      missingLinkTitle={fr.note.missingLink}
+      dataviewText={fr.note.dataview}
+      obsidianHref={obsidianHref}
+    />,
   );
 
 describe('NoteBody', () => {
@@ -57,6 +63,23 @@ describe('NoteBody', () => {
     expect(html).toContain(`title="${fr.note.missingLink.replace(/'/g, '&#x27;')}">Ghost</span>`);
     expect(html).toMatch(/<span class="[^"]+" title="[^"]+">Ghost<\/span>/);
   });
+
+  it('shows a Dataview block as a card that says Obsidian computes it, with its query folded', () => {
+    for (const language of ['dataview', 'dataviewjs']) {
+      const html = render(['```' + language, 'LIST FROM "Projets"', '```'].join('\n'), false, 'obsidian://open?file=x');
+      expect(html).not.toContain(`language-${language}`);
+      expect(html).toContain(`aria-label="${fr.note.dataview.label}"`);
+      expect(html).toContain('<code>LIST FROM &quot;Projets&quot;</code>');
+      expect(html).toContain('href="obsidian://open?file=x"');
+    }
+  });
+
+  it('keeps any other code block as code', () => {
+    const html = render(['```js', 'const a = 1;', '```', '', '```', 'plain', '```'].join('\n'));
+    expect(html).toContain('<pre><code class="language-js">const a = 1;\n</code></pre>');
+    expect(html).toContain('<pre><code>plain\n</code></pre>');
+    expect(html).not.toContain(fr.note.dataview.label);
+  });
 });
 
 describe('NoteBody with vault images only', () => {
@@ -66,6 +89,7 @@ describe('NoteBody with vault images only', () => {
         markdown={markdown}
         strictLineBreaks={false}
         missingLinkTitle={fr.note.missingLink}
+        dataviewText={fr.note.dataview}
         imagesFromVaultOnly
       />,
     );
