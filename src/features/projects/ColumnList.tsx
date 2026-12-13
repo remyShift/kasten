@@ -158,6 +158,8 @@ function ColumnLine({
 function dragHandlers(row: ColumnRow, index: number, reorder: Reorder) {
   return {
     onDragStart: (event: React.DragEvent) => {
+      // A text dragged out of a field bubbles up here too: only a drag from the held handle moves the row.
+      if (reorder.armed !== row.id) return;
       event.dataTransfer?.setData('text/plain', row.name);
       reorder.setDragged(index);
     },

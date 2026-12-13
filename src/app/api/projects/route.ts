@@ -1,16 +1,16 @@
 import { z } from 'zod';
 import { PropertyConflictError, type PropertyChanges } from '@/authoring/properties';
 import { createProject, updateProjectNote } from '@/authoring/projects';
-import { STATUS_COLORS } from '@/settings/config-values';
 import { projectHref } from '@/shared/routes';
+import type { PropertyValue } from '@/vault-index/frontmatter';
 import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder, listProjects, projectsFolderName } from '@/vault-index/projects';
 import { refreshAfterWrite } from '../refresh-after-write';
 import { findProject, MAX_NAME_LENGTH, projectWriteError } from './project-ref';
 
 const MAX_COLUMNS = 50;
-/** A colour's item: a column's name, a colon and a space, then the longest colour's name. */
-const MAX_COLOR_ENTRY_LENGTH = MAX_NAME_LENGTH + ': '.length + Math.max(...STATUS_COLORS.map((color) => color.length));
+/** Items of `colors`: one per column, and those the board cannot read, carried over as written. */
+const MAX_COLOR_ITEMS = 200;
 
 const name = z.string().max(MAX_NAME_LENGTH);
 const columnName = z.string().trim().min(1).max(MAX_NAME_LENGTH);
@@ -19,17 +19,17 @@ const columns = z
   .min(1)
   .max(MAX_COLUMNS)
   .refine((names) => new Set(names).size === names.length);
-/** A column's colour as the project note keeps it (ADR 0020): `Status: colour`, a colour of the palette. */
-const colorEntry = z
-  .string()
-  .max(MAX_COLOR_ENTRY_LENGTH)
-  .regex(new RegExp(`^.*\\S\\s*:\\s*(${STATUS_COLORS.join('|')})$`));
+/** A property value as a note holds it: a text, a number, a checkbox or a list of them. */
+const propertyValue: z.ZodType<PropertyValue> = z.lazy(() =>
+  z.union([z.string(), z.number(), z.boolean(), z.array(propertyValue)]),
+);
 /**
- * The project note settings the site changes: its columns and their colours, null removing the
- * colours. The task template is linked when it is created.
+ * The project note settings the site changes: its columns and their colours (ADR 0020), null
+ * removing the colours. Each colour is `Status: colour`; the items the board cannot read come
+ * back as they were written. The task template is linked when it is created.
  */
 const settingsChanges = z
-  .object({ columns, colors: z.array(colorEntry).max(MAX_COLUMNS).nullable().optional() })
+  .object({ columns, colors: z.array(propertyValue).max(MAX_COLOR_ITEMS).nullable().optional() })
   .strict();
 /** What the user saw, only compared: whatever the note holds, a text or a list of numbers included. */
 const expected = z.object({ columns: z.json(), colors: z.json().optional() }).strict();

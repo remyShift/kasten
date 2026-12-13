@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnColorEntries, columnColorsOf } from './column-colors';
+import { columnColorEntries, columnColorsOf, unreadColorItems } from './column-colors';
 
 describe('column colours in the project note', () => {
   it('reads each "Status: colour" item of a list, by status', () => {
@@ -35,5 +35,11 @@ describe('column colours in the project note', () => {
       'To do: blue',
       'Done: green',
     ]);
+  });
+
+  it('gives the items it cannot read as written, a value that is not a list as one item, nothing for none', () => {
+    expect(unreadColorItems(['Done: green', 'Lost: pink', 3, ['x']])).toEqual(['Lost: pink', 3, ['x']]);
+    expect(unreadColorItems('blue')).toEqual(['blue']);
+    expect(unreadColorItems(null)).toEqual([]);
   });
 });

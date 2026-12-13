@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
 import type { StatusColor } from '@/settings/config-values';
+import type { PropertyValue } from '@/vault-index/frontmatter';
 import { ColumnsEditor } from './ColumnsEditor';
 
 const refresh = vi.fn();
@@ -31,7 +32,7 @@ const answer = (status: number, body: unknown = {}) =>
 
 async function openEditor(
   setting: string[] | null = null,
-  colors: { picked: Record<string, StatusColor>; setting: string[] | null } = { picked: {}, setting: null },
+  colors: { picked: Record<string, StatusColor>; setting: PropertyValue[] | null } = { picked: {}, setting: null },
 ) {
   const user = userEvent.setup();
   render(
@@ -123,7 +124,36 @@ describe('ColumnsEditor', () => {
     expect(names()).toEqual(['Done', 'To do', 'Doing']);
     expect((colour('Done') as HTMLSelectElement).value).toBe('green');
     await save();
-    expect(sent().set).toEqual({ columns: ['Done', 'To do', 'Doing'], colors: ['Done: green'] });
+    // The colours did not change: the note's `colors` is left as it is.
+    expect(sent()).toEqual({
+      project: 'Site',
+      set: { columns: ['Done', 'To do', 'Doing'] },
+      expect: { columns: null },
+    });
+  });
+
+  it('leaves a row in place when a text dragged from its field is dropped on another row', async () => {
+    const { dialog, names } = await openEditor();
+    const rows = within(dialog).getAllByRole('listitem');
+    fireEvent.dragStart(within(rows[2]).getByRole('textbox'));
+    fireEvent.dragOver(rows[0]);
+    fireEvent.drop(rows[0]);
+    expect(names()).toEqual(['To do', 'Doing', 'Done']);
+  });
+
+  it('keeps the colours it cannot read as they are written when a colour changes', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200));
+    const { user, colour, sent, save } = await openEditor(null, {
+      picked: { Done: 'green' },
+      setting: ['Done: green', 'Lost: pink', 3],
+    });
+    await user.selectOptions(colour('Done'), fr.settings.colors.blue);
+    await save();
+    expect(sent()).toEqual({
+      project: 'Site',
+      set: { columns: ['To do', 'Doing', 'Done'], colors: ['Done: blue', 'Lost: pink', 3] },
+      expect: { columns: null, colors: ['Done: green', 'Lost: pink', 3] },
+    });
   });
 
   it('writes the colour picked for a column next to the columns, checked against the colours the note had', async () => {

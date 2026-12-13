@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import type { StatusColor } from '@/settings/config-values';
 import type { Messages } from '@/shared/i18n/fr';
 import { useMessages } from '@/shared/i18n/I18nProvider';
-import { columnColorEntries } from '@/vault-index/column-colors';
+import { columnColorEntries, columnColorsOf, unreadColorItems } from '@/vault-index/column-colors';
 import type { PropertyValue } from '@/vault-index/frontmatter';
 import { ColumnList, type ColumnRow } from './ColumnList';
 import { HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_UNPROCESSABLE, refusal, sendJson } from './responses';
@@ -41,22 +41,35 @@ interface Settings {
 }
 
 /**
- * The project note's changes for these rows: the columns, and their colours once any is picked or
- * the note had some (null removing them), each checked against what the note held (ADR 0020). The
- * colour of a status outside the rows is carried over, unless a row now takes its name.
+ * The project note's changes for these rows: the columns, and their colours when one of them
+ * changed, each checked against what the note held (ADR 0020). The colour of a status outside the
+ * rows is carried over, unless a row now takes its name, and so are the items the board cannot
+ * read, as written; null removes the colours once nothing is left of them.
  */
 function changesOf(columns: string[], rows: ColumnRow[], setting: Settings) {
   const picked = Object.fromEntries(rows.flatMap((row) => (row.color ? [[row.name.trim(), row.color]] : [])));
   const others = Object.keys(setting.stray).filter((status) => !columns.includes(status));
+  const kept = Object.fromEntries(others.map((status) => [status, setting.stray[status]]));
+  if (sameColors(columnColorsOf(setting.colors ?? undefined), { ...kept, ...picked }))
+    return { set: { columns }, expect: { columns: setting.columns } };
   const colors = [
     ...columnColorEntries(columns, picked as Record<string, StatusColor>),
     ...columnColorEntries(others, setting.stray),
+    ...unreadColorItems(setting.colors),
   ];
-  if (colors.length === 0 && setting.colors === null) return { set: { columns }, expect: { columns: setting.columns } };
   return {
     set: { columns, colors: colors.length > 0 ? colors : null },
     expect: { columns: setting.columns, colors: setting.colors },
   };
+}
+
+/** Whether two sets of colours give each status the same colour. */
+function sameColors(before: Record<string, string>, after: Record<string, string>): boolean {
+  const statuses = Object.keys(before);
+  return (
+    statuses.length === Object.keys(after).length &&
+    statuses.every((status) => Object.hasOwn(after, status) && after[status] === before[status])
+  );
 }
 
 /** Saves the columns and their colours, checked against those the user saw; reloads the board once saved or found changed. */
