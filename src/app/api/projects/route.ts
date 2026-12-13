@@ -29,13 +29,15 @@ const propertyValue: z.ZodType<PropertyValue> = z.lazy(() =>
  * back as they were written. The task template is linked when it is created.
  */
 const settingsChanges = z
-  .object({ columns, colors: z.array(propertyValue).max(MAX_COLOR_ITEMS).nullable().optional() })
+  .object({ columns: columns.optional(), colors: z.array(propertyValue).max(MAX_COLOR_ITEMS).nullable().optional() })
   .strict();
 /** What the user saw, only compared: whatever the note holds, a text or a list of numbers included. */
-const expected = z.object({ columns: z.json(), colors: z.json().optional() }).strict();
-/** A change of colours is checked like a change of columns: against the colours the user saw. */
+const expected = z.object({ columns: z.json().optional(), colors: z.json().optional() }).strict();
+/** A change of the columns, of their colours or of both, each checked against the value the user saw. */
 const patchSchema = z
   .object({ project: name, set: settingsChanges, expect: expected })
+  .refine(({ set }) => set.columns !== undefined || set.colors !== undefined)
+  .refine(({ set, expect }) => set.columns === undefined || expect.columns !== undefined)
   .refine(({ set, expect }) => set.colors === undefined || expect.colors !== undefined);
 
 /** Creates a project, and the projects folder when the vault has none (named in the vault's language). */
