@@ -32,6 +32,15 @@ describe('dictionaries', () => {
   });
 });
 
+describe('the header plate', () => {
+  it('reads KASTEN in both languages, then the owner when the config names one', () => {
+    for (const messages of [fr, en]) {
+      expect(messages.header.plate('')).toBe('KASTEN');
+      expect(messages.header.plate('Rémy')).toBe('KASTEN · RÉMY');
+    }
+  });
+});
+
 describe('English plurals', () => {
   it('treat zero as plural and one as singular, unlike French', () => {
     expect(en.drawer.notes(0)).toBe('0 cards');

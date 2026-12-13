@@ -35,6 +35,8 @@
   --color-placeholder: #757575;
   --color-backdrop: rgb(28 25 21 / 0.45);
   --color-paper-shade: rgb(40 30 20 / 0.12);
+  /* The solid violet block under raised surfaces and buttons (the shadow-* tokens). */
+  --color-solid-shadow: #7650b8;
   /* The brushed metal of the drawer's name plate and of the paper clip: the same in both themes. */
   --color-metal-shine: #f2f0eb;
   --color-metal-light: #d9d6cf;
@@ -122,24 +124,24 @@
   --container-*: initial;
   --container-page: 1376px;
 
+  /* Neo-brutalist: no radius at all. Tailwind's radii are removed and none is added back. */
   --radius-*: initial;
-  --radius-cell: 2px;
-  --radius-plate: 4px;
-  --radius-folder: 6px;
-  --radius-tab: 8px;
 
+  /* Shadows are solid and offset, never blurred: a block of --color-solid-shadow under the element. Surfaces sit
+     4px off the desk, buttons 3px so a press can sink them; the names say what each is for. */
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --text-shadow-*: initial;
-  --shadow-paper: 0 2px 0 var(--color-line), 0 12px 26px var(--color-paper-shade);
-  --shadow-kraft: 0 10px 24px rgb(40 30 20 / 0.1);
-  --shadow-pile: 0 4px 10px rgb(40 30 20 / 0.08);
-  --shadow-raised: 0 6px 14px rgb(40 30 20 / 0.08);
-  --shadow-lift: 0 6px 14px rgb(40 30 20 / 0.14);
-  --shadow-dialog: 0 24px 60px rgb(20 14 8 / 0.35);
-  --shadow-plate: inset 0 1px 0 var(--color-metal-shine), 0 1px 0 rgb(0 0 0 / 0.15);
-  --shadow-frame:
-    inset 0 0 0 1px var(--color-cork-frame-edge), 0 2px 0 var(--color-line), 0 12px 26px var(--color-paper-shade);
+  --shadow-paper: 4px 4px 0 var(--color-solid-shadow);
+  --shadow-kraft: 4px 4px 0 var(--color-solid-shadow);
+  --shadow-pile: 4px 4px 0 var(--color-solid-shadow);
+  --shadow-raised: 4px 4px 0 var(--color-solid-shadow);
+  --shadow-lift: 6px 6px 0 var(--color-solid-shadow);
+  --shadow-dialog: 8px 8px 0 var(--color-solid-shadow);
+  --shadow-plate: inset 0 1px 0 var(--color-metal-shine), 4px 4px 0 var(--color-solid-shadow);
+  --shadow-frame: inset 0 0 0 1px var(--color-cork-frame-edge), 4px 4px 0 var(--color-solid-shadow);
+  --shadow-button: 3px 3px 0 var(--color-solid-shadow);
+  --shadow-button-hover: 2px 2px 0 var(--color-solid-shadow);
   --shadow-selected: inset 4px 0 0 var(--color-accent);
 
   --drop-shadow-*: initial;
@@ -168,6 +170,7 @@
     --color-kraft-ink: #ebdcc0;
     --color-kraft-line: #5a4a36;
     --color-paper-shade: rgb(0 0 0 / 0.35);
+    --color-solid-shadow: #9b7be0;
     --color-cork: #7a5a35;
     --color-cork-frame: #4a3020;
   }

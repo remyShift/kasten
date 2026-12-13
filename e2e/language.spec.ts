@@ -7,7 +7,6 @@ test('the toggle switches the interface to English and keeps it across a reload'
 
   const tabs = page.getByRole('navigation', { name: 'Sections' });
   await expect(tabs.getByRole('link', { name: 'The desk' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByText('DRAWER 01 · TEST')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
 

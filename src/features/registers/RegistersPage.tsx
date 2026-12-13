@@ -40,7 +40,7 @@ const PALETTE_BY_POSITION = [
 ];
 /** A day of the date stamp, inked by its level (0 to 4); its size is set where it is used. */
 const DAY =
-  'block rounded-cell data-[level=0]:border data-[level=0]:border-kraft-line data-[level=1]:bg-accent/30 data-[level=2]:bg-accent/55 data-[level=3]:bg-accent/80 data-[level=4]:bg-stamp';
+  'block data-[level=0]:border data-[level=0]:border-kraft-line data-[level=1]:bg-accent/30 data-[level=2]:bg-accent/55 data-[level=3]:bg-accent/80 data-[level=4]:bg-stamp';
 /** A day of the date stamp at its smallest and at its largest, and the gap between two (`gap-1`). */
 const DAY_MIN_PX = 16;
 const DAY_MAX_PX = 40;
@@ -98,7 +98,7 @@ function Kpi({
     <div
       role="group"
       aria-labelledby={id}
-      className="card min-w-0 border-t-5 px-4 pt-3.5 pb-4 shadow-raised"
+      className="card raised min-w-0 border-t-5 px-4 pt-3.5 pb-4"
       style={{ borderTopColor: color }}
     >
       <div id={id} className="text-12 text-muted uppercase">
