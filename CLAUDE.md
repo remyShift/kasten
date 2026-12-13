@@ -39,3 +39,4 @@ CQRS with vertical slices, no tactical DDD (0004). Vault files are the write mod
 - Done means `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` and `pnpm e2e` all pass: CI runs the same five. `pnpm format` applies Prettier.
 - `pnpm dev` reads `~/.config/kasten/config.json`, the owner's real vault. QA there is browse-only; anything that writes points `KASTEN_CONFIG` at a config targeting a copy of `test/fixtures/vault`.
 - Code, tests, ADRs and docs are in English.
+- A PR body follows `.github/PULL_REQUEST_TEMPLATE.md`. Its Visuals section shows the change with real captures taken on a copy of the fixture vault, never the owner's real vault (the repo is public): screenshots for a static change, a recording for anything that moves (hover, drag, dialog, flow). Text goes there only when nothing changes on screen, in one line; if a capture is impossible in the session, say so to the owner instead of describing the screen.
