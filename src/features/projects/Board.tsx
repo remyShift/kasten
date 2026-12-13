@@ -157,7 +157,7 @@ function useDrop(move: (path: string, to: string) => Promise<void>) {
 interface ColumnProps {
   project: string;
   name: string;
-  color?: StatusColor;
+  color?: StatusColor | undefined;
   onDrop: (column: string, fallback: string | undefined) => void;
   children: React.ReactNode[];
 }

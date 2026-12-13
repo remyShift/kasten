@@ -36,7 +36,7 @@ const PALETTE_BY_POSITION = [
   'var(--color-drawer-2)',
   'var(--color-drawer-3)',
   'var(--color-drawer-4)',
-];
+] as const;
 const DAY =
   'block data-[level=0]:border data-[level=0]:border-kraft-line data-[level=1]:bg-accent/30 data-[level=2]:bg-accent/55 data-[level=3]:bg-accent/80 data-[level=4]:bg-stamp';
 /** DAY_GAP_PX is the `gap-1` between two days. */

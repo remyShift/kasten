@@ -15,7 +15,7 @@ export function checkboxLines() {
   return (tree: { children: Content[] }) => visitElements(tree.children, stampCheckbox);
 }
 
-export function checkboxPlace(node: Element | undefined): { line?: number; label?: string } {
+export function checkboxPlace(node: Element | undefined): { line: number | undefined; label: string | undefined } {
   const { dataLine, ariaLabel } = node?.properties ?? {};
   return {
     line: typeof dataLine === 'number' ? dataLine : undefined,

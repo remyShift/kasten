@@ -56,7 +56,7 @@ async function openEditor(
     names,
     handle: (name: string) => within(dialog).getByRole('button', { name: fr.projects.moveColumn(name) }),
     colour: (name: string) => within(dialog).getByRole('combobox', { name: fr.projects.columnColor(name) }),
-    sent: () => JSON.parse(String(fetchMock.mock.calls[0][1]?.body)),
+    sent: () => JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)),
     save: () => user.click(within(dialog).getByRole('button', { name: fr.projects.save })),
   };
 }
@@ -74,7 +74,7 @@ describe('ColumnsEditor', () => {
     await user.clear(within(dialog).getByLabelText(fr.projects.columnName(2)));
     await user.type(within(dialog).getByLabelText(fr.projects.columnName(2)), 'In review');
     await save();
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('/api/projects');
     expect(init?.method).toBe('PATCH');
     expect(JSON.parse(String(init?.body))).toEqual({
@@ -91,7 +91,7 @@ describe('ColumnsEditor', () => {
     handle('To do').focus();
     await user.keyboard('{ArrowDown}');
     await save();
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
       project: 'Site',
       set: { columns: ['Doing', 'To do', 'Done'] },
       expect: { columns: null },
@@ -117,10 +117,10 @@ describe('ColumnsEditor', () => {
     });
     const rows = within(dialog).getAllByRole('listitem');
     fireEvent.pointerDown(handle('Done'));
-    expect(rows[2].getAttribute('draggable')).toBe('true');
-    fireEvent.dragStart(rows[2]);
-    fireEvent.dragOver(rows[0]);
-    fireEvent.drop(rows[0]);
+    expect(rows[2]?.getAttribute('draggable')).toBe('true');
+    fireEvent.dragStart(rows[2]!);
+    fireEvent.dragOver(rows[0]!);
+    fireEvent.drop(rows[0]!);
     expect(names()).toEqual(['Done', 'To do', 'Doing']);
     expect((colour('Done') as HTMLSelectElement).value).toBe('green');
     await save();
@@ -135,10 +135,10 @@ describe('ColumnsEditor', () => {
   it('leaves a row in place when a text dragged from its field is dropped on another row', async () => {
     const { dialog, names } = await openEditor();
     const rows = within(dialog).getAllByRole('listitem');
-    fireEvent.dragStart(within(rows[2]).getByRole('textbox'));
-    fireEvent.dragOver(rows[0]);
+    fireEvent.dragStart(within(rows[2]!).getByRole('textbox'));
+    fireEvent.dragOver(rows[0]!);
     // Not cancelled: the browser drops the text into the field as it would without the dialog's rows.
-    expect(fireEvent.drop(within(rows[0]).getByRole('textbox'))).toBe(true);
+    expect(fireEvent.drop(within(rows[0]!).getByRole('textbox'))).toBe(true);
     expect(names()).toEqual(['To do', 'Doing', 'Done']);
   });
 

@@ -31,8 +31,8 @@ describe('NewProjectForm', () => {
     render(<NewProjectForm />);
     expect((screen.getByRole('button', { name: fr.projects.createProject }) as HTMLButtonElement).disabled).toBe(true);
     await user.type(screen.getByLabelText(fr.projects.projectName), 'Garden{Enter}');
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/projects');
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ name: 'Garden' });
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/projects');
+    expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ name: 'Garden' });
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith('/projects/Garden'));
   });
 

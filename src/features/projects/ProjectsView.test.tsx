@@ -70,8 +70,8 @@ describe('ProjectsView', () => {
       '/notes/Projets/Id%C3%A9es',
       '/notes/Projets/Plan',
     ]);
-    expect(within(links[1]).getByText(fr.projects.generalTemplateStamp)).toBeTruthy();
-    expect(within(links[0]).queryByText(fr.projects.generalTemplateStamp)).toBeNull();
+    expect(within(links[1]!).getByText(fr.projects.generalTemplateStamp)).toBeTruthy();
+    expect(within(links[0]!).queryByText(fr.projects.generalTemplateStamp)).toBeNull();
     expect(within(loose).queryByRole('link', { name: /^Site/ })).toBeNull();
   });
 

@@ -24,7 +24,7 @@ export function notePathsInText(text: string, notePaths: string[]): string[] {
   for (const path of notePaths) {
     const needle = path.normalize('NFC');
     for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + 1)) {
-      if (at === 0 || BOUNDARY.test(haystack[at - 1])) hits.push({ path, start: at, end: at + needle.length });
+      if (at === 0 || BOUNDARY.test(haystack.charAt(at - 1))) hits.push({ path, start: at, end: at + needle.length });
     }
   }
   const inside = (h: { start: number; end: number }) =>

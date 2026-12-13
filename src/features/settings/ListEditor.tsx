@@ -81,7 +81,9 @@ function ItemCard({
   children: ReactNode;
 }) {
   const copy = useMessages().settings.lists;
-  const { item } = rows[position];
+  const row = rows[position];
+  if (!row) return null;
+  const { item } = row;
   const title = typeof item.label === 'string' && item.label ? item.label : copy[name].item(position + 1);
   return (
     <li className="card flex flex-col gap-4 border border-line px-5 py-4">
@@ -108,8 +110,12 @@ function MoveButtons({
 }) {
   const copy = useMessages().settings.lists;
   const swap = (other: number) => {
+    const mine = rows[position];
+    const theirs = rows[other];
+    if (!mine || !theirs) return;
     const next = [...rows];
-    [next[position], next[other]] = [next[other], next[position]];
+    next[position] = theirs;
+    next[other] = mine;
     onMove(next);
   };
   return (

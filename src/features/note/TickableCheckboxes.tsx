@@ -137,7 +137,15 @@ function TickProblem({ problem, onReload }: { problem: Problem; onReload: () => 
  * A checkbox of a rendered note: tickable on the note page, read-only anywhere else. While a tick
  * runs it shows the state asked for; once the page refreshes it shows the state on disk.
  */
-export function Checkbox({ line, checked, label }: { line?: number; checked: boolean; label?: string }) {
+export function Checkbox({
+  line,
+  checked,
+  label,
+}: {
+  line?: number | undefined;
+  checked: boolean;
+  label?: string | undefined;
+}) {
   const ticking = use(TickingContext);
   // The state asked for, shown until the page brings the state on disk or the tick wrote nothing.
   const [pending, setPending] = useState<boolean | null>(null);

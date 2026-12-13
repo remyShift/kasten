@@ -21,7 +21,7 @@ const boxes = (html: string) =>
   }));
 
 /** The line of the file each rendered box changes when it is flipped, as it read before. */
-function flippedLines(raw: string, html: string): string[] {
+function flippedLines(raw: string, html: string): (string | undefined)[] {
   const before = raw.split('\n');
   return [...html.matchAll(/<input[^>]*>/g)].map(([input]) => {
     const line = Number(/data-line="(\d+)"/.exec(input)?.[1]);

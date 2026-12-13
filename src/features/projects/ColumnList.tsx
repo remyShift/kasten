@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { STATUS_COLORS, type StatusColor } from '@/settings/config-values';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { statusColorToken } from '@/shared/ui/status-colors';
+import { ownValue } from '@/shared/own-value';
 
 /** `id` stays with the row while it moves. */
 export interface ColumnRow {
@@ -14,8 +15,7 @@ export interface ColumnRow {
 
 export function moved<T>(items: T[], from: number, to: number): T[] {
   const next = [...items];
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item);
+  next.splice(to, 0, ...next.splice(from, 1));
   return next;
 }
 
@@ -108,9 +108,10 @@ function useReorder(rows: ColumnRow[], onChange: (rows: ColumnRow[]) => void) {
   }, [rows, focused]);
 
   function move(from: number, to: number) {
-    if (from === to || to < 0 || to >= rows.length) return;
+    const row = rows[from];
+    if (!row || from === to || to < 0 || to >= rows.length) return;
     onChange(moved(rows, from, to));
-    setAnnouncement(copy.columnMoved(rows[from].name, to + 1));
+    setAnnouncement(copy.columnMoved(row.name, to + 1));
   }
   function end() {
     setArmed(null);
@@ -190,9 +191,10 @@ function Handle({ row, index, reorder, hint }: { row: ColumnRow; index: number; 
       onFocus={() => reorder.setFocused(row.id)}
       onBlur={() => reorder.setFocused(null)}
       onKeyDown={(event) => {
-        if (!Object.hasOwn(step, event.key)) return;
+        const delta = ownValue(step, event.key);
+        if (delta === undefined) return;
         event.preventDefault();
-        reorder.move(index, index + step[event.key]);
+        reorder.move(index, index + delta);
       }}
     >
       <span aria-hidden="true">⠿</span>

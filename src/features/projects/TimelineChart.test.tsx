@@ -125,8 +125,8 @@ describe('TimelineChart', () => {
     const days = within(chart).getByRole('list', { name: fr.projects.timelineDays });
     const cells = within(days).getAllByRole('listitem');
     expect(cells).toHaveLength(30);
-    expect(cells[5].getAttribute('data-weekend')).toBe('true');
-    expect(cells[10].getAttribute('aria-current')).toBe('date');
+    expect(cells[5]?.getAttribute('data-weekend')).toBe('true');
+    expect(cells[10]?.getAttribute('aria-current')).toBe('date');
   });
 
   it('lists the undated tasks behind a button, each a link to its panel, and hides it when there are none', async () => {

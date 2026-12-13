@@ -86,7 +86,7 @@ function inFoldersOfDate(path: string, date: Date, settings: DailySettings): boo
     if (WORDY_TOKENS.test(format.replace(/\[[^\]]*\]/g, ''))) return true;
     return (
       formatDate(date, format, settings.locale).normalize('NFC').toLowerCase() ===
-      folders[index].normalize('NFC').toLowerCase()
+      (folders[index] ?? '').normalize('NFC').toLowerCase()
     );
   });
 }

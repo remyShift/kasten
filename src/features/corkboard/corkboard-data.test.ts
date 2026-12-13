@@ -49,12 +49,12 @@ describe('corkboardView', () => {
     for (const value of [undefined, '1', '3', 'x', ['2', '1']]) {
       const view = corkboardView(db, drawers, CQRS, parseDepth(value));
       expect(view?.depth).toBe(1);
-      expect(view?.nodes[1].boardHref).not.toContain('depth');
+      expect(view?.nodes[1]?.boardHref).not.toContain('depth');
     }
   });
 
   it('keeps the depth in the links to other boards', () => {
-    expect(corkboardView(db, drawers, CQRS, 2)?.nodes[1].boardHref).toBe(
+    expect(corkboardView(db, drawers, CQRS, 2)?.nodes[1]?.boardHref).toBe(
       '/corkboard/Knowledge/Architecture/Repository?depth=2',
     );
   });

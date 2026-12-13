@@ -46,7 +46,7 @@ describe('pinned tabs', () => {
     );
     const tabs = pinnedTabs(settings);
     expect(tabs.map((tab) => tab.slug)).toEqual(['1', '2', 'café']);
-    expect(findPinnedTab(settings, tabs[2].href.slice('/pinned/'.length))?.folder).toBe('C');
+    expect(findPinnedTab(settings, tabs[2]!.href.slice('/pinned/'.length))?.folder).toBe('C');
   });
 
   it('finds a tab from its own address when its label was written decomposed (NFD)', async () => {
@@ -55,8 +55,8 @@ describe('pinned tabs', () => {
       pinnedConfig([{ label: 'Lectures à faire'.normalize('NFD'), folder: 'Reading' }]),
     );
     const [tab] = pinnedTabs(settings);
-    expect(tab.href).toBe('/pinned/lectures-%C3%A0-faire');
-    expect(findPinnedTab(settings, tab.href.slice('/pinned/'.length))?.folder).toBe('Reading');
+    expect(tab?.href).toBe('/pinned/lectures-%C3%A0-faire');
+    expect(findPinnedTab(settings, tab!.href.slice('/pinned/'.length))?.folder).toBe('Reading');
   });
 });
 

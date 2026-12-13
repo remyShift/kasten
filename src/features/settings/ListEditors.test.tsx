@@ -38,7 +38,7 @@ function renderForm(config: Record<string, unknown>) {
     />,
   );
   const list = (name: ListKey) => screen.getByRole('list', { name: copy.lists[name].label });
-  const card = (name: ListKey, position: number) => within(within(list(name)).getAllByRole('listitem')[position]);
+  const card = (name: ListKey, position: number) => within(within(list(name)).getAllByRole('listitem')[position]!);
   const save = () => user.click(screen.getByRole('button', { name: fr.editor.save }));
   const sent = () => JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body)).config as Record<string, unknown>;
   return { user, list, card, save, sent };

@@ -56,8 +56,9 @@ function replaceMark(raw: string, line: number, change: MarkChange): string {
   const frontmatterLines = raw.slice(0, raw.length - body.length).match(LINE_BREAK)?.length ?? 0;
   const lines = raw.split(AFTER_LINE_BREAK);
   const index = frontmatterLines + line - 1;
-  const box = CHECKBOX.exec(lines[index] ?? '');
-  if (!box || !change.from.test(box[2])) throw new NotACheckboxError(line);
-  lines[index] = `${box[1]}${change.to}${box[3]}${lines[index].slice(box[0].length)}`;
+  const current = lines[index] ?? '';
+  const box = CHECKBOX.exec(current);
+  if (!box || !change.from.test(box[2] ?? '')) throw new NotACheckboxError(line);
+  lines[index] = `${box[1]}${change.to}${box[3]}${current.slice(box[0].length)}`;
   return lines.join('');
 }

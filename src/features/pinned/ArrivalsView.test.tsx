@@ -14,7 +14,7 @@ const task = (title: string, properties: Properties, modified = '2026-12-12'): P
   path: `Jobs/${title}.md`,
   title,
   status: String(properties.status),
-  rawStatus: properties.status,
+  rawStatus: properties.status!,
   properties,
   modified,
   href: `/notes/Jobs/${title}`,

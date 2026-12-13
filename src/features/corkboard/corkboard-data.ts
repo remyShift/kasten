@@ -37,9 +37,11 @@ export function corkboardView(db: Database.Database, drawers: Drawer[], path: st
     noteHref: noteHref(n.path),
     boardHref: corkboardHref(n.path, depth),
   }));
+  const [centre] = nodes;
+  if (!centre) return null;
   const onBoard = new Set(nodes.map((n) => n.drawer));
   return {
-    centre: nodes[0],
+    centre,
     nodes,
     links: hood.links,
     board: { width: board.width, height: board.height },

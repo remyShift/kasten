@@ -27,7 +27,7 @@ export function folderView(db: Database.Database, folder: string): FolderView | 
   for (const c of inside) {
     if (c.folder === folder) continue;
     const rest = folder === '' ? c.folder : c.folder.slice(folder.length + 1);
-    const name = rest.split('/')[0];
+    const [name = ''] = rest.split('/');
     children.set(name, (children.get(name) ?? 0) + c.notes);
   }
 

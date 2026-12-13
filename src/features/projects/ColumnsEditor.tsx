@@ -9,6 +9,7 @@ import { columnColorEntries, columnColorsOf, unreadColorItems } from '@/vault-in
 import type { PropertyValue } from '@/vault-index/frontmatter';
 import { ColumnList, type ColumnRow } from './ColumnList';
 import { HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_UNPROCESSABLE, refusal, sendJson } from './responses';
+import { ownValue } from '@/shared/own-value';
 
 type Saving = { state: 'idle' } | { state: 'saving' } | { state: 'failed'; message: string };
 
@@ -63,8 +64,8 @@ function changesOf(columns: string[], rows: ColumnRow[], setting: Settings): Cha
  */
 function colorsChange(columns: string[], rows: ColumnRow[], setting: Settings): Changes | null {
   const picked = Object.fromEntries(rows.flatMap((row) => (row.color ? [[row.name.trim(), row.color]] : [])));
-  const others = Object.keys(setting.stray).filter((status) => !columns.includes(status));
-  const kept = Object.fromEntries(others.map((status) => [status, setting.stray[status]]));
+  const kept = strayColors(columns, setting.stray);
+  const others = Object.keys(kept);
   if (sameColors(columnColorsOf(setting.colors ?? undefined), { ...kept, ...picked })) return null;
   const colors = [
     ...columnColorEntries(columns, picked as Record<string, StatusColor>),
@@ -106,7 +107,7 @@ const strayColors = (columns: string[], colors: Record<string, StatusColor>) =>
   Object.fromEntries(Object.entries(colors).filter(([status]) => !columns.includes(status)));
 
 const rowsOf = (columns: string[], colors: Record<string, StatusColor>): ColumnRow[] =>
-  columns.map((name, id) => ({ id, name, color: Object.hasOwn(colors, name) ? colors[name] : null }));
+  columns.map((name, id) => ({ id, name, color: ownValue(colors, name) ?? null }));
 
 /** Columns and their colours are kept in the project note (ADR 0010, 0020). */
 export function ColumnsEditor({

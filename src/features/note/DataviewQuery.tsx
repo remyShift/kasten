@@ -7,7 +7,7 @@ export type DataviewQueryText = Messages['note']['dataview'];
 export interface DataviewBlocks {
   text: DataviewQueryText;
   jsKeyword: string;
-  obsidianHref?: string;
+  obsidianHref?: string | undefined;
 }
 
 /**
@@ -35,7 +35,7 @@ export function DataviewQuery({
 }: {
   query: string;
   text: DataviewQueryText;
-  obsidianHref?: string;
+  obsidianHref?: string | undefined;
 }) {
   return (
     <aside aria-label={text.label} className="kraft mt-8 px-5 pt-4 pb-4.5 font-typewriter text-15 leading-normal">

@@ -14,8 +14,9 @@ export interface ObsidianViewInput {
   timeline: { start: string; end: string };
 }
 
+const ENGLISH_VIEW_NAMES = { board: 'Board', table: 'Tasks' };
 const VIEW_NAMES: Record<string, { board: string; table: string }> = {
-  en: { board: 'Board', table: 'Tasks' },
+  en: ENGLISH_VIEW_NAMES,
   fr: { board: 'Tableau', table: 'Tâches' },
 };
 
@@ -25,7 +26,7 @@ const quoted = (value: string) => JSON.stringify(value);
 const expression = (value: string) => `'${value.replace(/'/g, "''")}'`;
 
 export function obsidianView({ folder, note, columns, locale, timeline }: ObsidianViewInput): string {
-  const names = VIEW_NAMES[locale.toLowerCase().split(/[-_]/)[0]] ?? VIEW_NAMES.en;
+  const names = VIEW_NAMES[locale.toLowerCase().split(/[-_]/)[0] ?? ''] ?? ENGLISH_VIEW_NAMES;
   const filters = [
     `file.inFolder(${quoted(folder)})`,
     'file.ext == "md"',
