@@ -73,6 +73,10 @@ describe('the PR body guard', () => {
     ['a --repo flag after pr', 'gh pr --repo=remyShift/kasten create --title t --body-file filled.md'],
     ['a command chain', 'pnpm lint && gh pr edit 46 --body-file filled.md'],
     ['an absolute path after a cd', `cd sub && gh pr create --title t --body-file ${join(project, 'filled.md')}`],
+    ['an earlier command that leaves the file alone', 'git push -u origin x && gh pr create --title t -F filled.md'],
+    ['a title that starts with -F', 'gh pr create --body-file filled.md --title "-Fix drawer"'],
+    ['a title that starts with -b', 'gh pr edit 46 --body-file filled.md -t "-bump deps"'],
+    ['a label that starts with -F', 'gh pr edit 46 -F filled.md --add-label -Flaky'],
   ])('lets a body file that fills every required heading through: %s', (_, command) => {
     expect(runCommand(command).status).toBe(ALLOWED);
   });
@@ -108,6 +112,17 @@ describe('the PR body guard', () => {
     ['a body file that cannot be read', 'gh pr create --title t --body-file missing.md'],
     ['a relative path after a cd, even one that exists here', 'cd sub && gh pr create --title t --body-file filled.md'],
     ['a relative path after a pushd', 'pushd sub; gh pr create --title t -F filled.md'],
+    [
+      'a heredoc written to the body file first',
+      `cat > filled.md <<'EOF' && gh pr create --title t --body-file filled.md\nFree-form body.\nEOF`,
+    ],
+    [
+      'a heredoc written to the body file by its absolute path',
+      `cat > ${join(project, 'filled.md')} <<'EOF'\nFree-form body.\nEOF\ngh pr create --title t --body-file filled.md`,
+    ],
+    ['a redirection to the body file first', "printf 'x' > filled.md; gh pr create --title t --body-file filled.md"],
+    ['a tee to the body file first', 'echo x | tee filled.md && gh pr edit 46 -F filled.md'],
+    ['a copy onto the body file first', 'cp partial.md filled.md && gh pr create --title t --body-file filled.md'],
   ])('blocks a pull request whose body it cannot check against the template: %s', (_, command) => {
     expect(runCommand(command).status).toBe(BLOCKED);
   });
@@ -137,6 +152,10 @@ describe('the PR body guard', () => {
 
   it('asks for an absolute path when the command changes directory before gh', () => {
     expect(runCommand('cd sub && gh pr create --title t --body-file filled.md').stderr).toContain('absolute path');
+  });
+
+  it('asks for the Write tool when the command touches the body file before gh', () => {
+    expect(runCommand('cp partial.md filled.md && gh pr create --title t -F filled.md').stderr).toContain('Write tool');
   });
 
   it('reads the required headings from the template, not from a copy', () => {

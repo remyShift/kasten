@@ -33,8 +33,43 @@ const REPO_FLAG_WITH_VALUE = /^(-R.|--repo=)/;
 const LONG_BODY_FLAG = /^(--body|--body-file)(?:=([\s\S]*))?$/;
 // gh also takes a short flag's value attached to it: -bText, -b=Text, -Fpath.
 const SHORT_BODY_FLAG = /^-([bF])=?([\s\S]*)$/;
-const LONG_NAME_OF = { b: '--body', F: '--body-file' };
 const BODY_FILE_FLAG = '--body-file';
+const LONG_NAME_OF = { b: '--body', F: BODY_FILE_FLAG };
+// The flags of gh pr create and edit whose value is the next argument, so `--title "-Fix"` is a title.
+const FLAGS_WITH_A_VALUE = new Set([
+  '-a',
+  '--assignee',
+  '--attach',
+  '-B',
+  '--base',
+  '-b',
+  '--body',
+  '-F',
+  BODY_FILE_FLAG,
+  '-H',
+  '--head',
+  '-l',
+  '--label',
+  '-m',
+  '--milestone',
+  '-p',
+  '--project',
+  '--recover',
+  '-r',
+  '--reviewer',
+  '-T',
+  '--template',
+  '-t',
+  '--title',
+  '--add-assignee',
+  '--add-label',
+  '--add-project',
+  '--add-reviewer',
+  '--remove-assignee',
+  '--remove-label',
+  '--remove-project',
+  '--remove-reviewer',
+]);
 const DIRECTORY_CHANGES = new Set(['cd', 'pushd']);
 const STDIN = '-';
 const PASS_A_BODY_FILE =
@@ -72,26 +107,21 @@ function guardPullRequest(pullRequest, requiredHeadings) {
 }
 
 // Returns { body } to check, { problem } to refuse, or {} when the command leaves the body alone.
-function readBody({ subcommand, args, changesDirectory }) {
+function readBody({ subcommand, args, earlierCommands }) {
   const flag = findBodyFlag(args);
   if (!flag) return subcommand === 'create' ? { problem: `This PR has no body. ${PASS_A_BODY_FILE}` } : {};
   if (flag.name !== BODY_FILE_FLAG || flag.value === STDIN || !flag.value) {
     return { problem: `This PR body is passed inline. ${PASS_A_BODY_FILE}` };
   }
-  const path = expandPath(flag.value);
-  // The guard cannot follow a `cd` earlier in the command, so it would check another file than gh sends.
-  if (changesDirectory && !isAbsolute(path)) {
-    return { problem: 'This command changes directory before gh: pass the body file as an absolute path.' };
-  }
-  return readBodyFile(path);
+  return checkBodyFile(expandPath(flag.value), earlierCommands);
 }
 
 function findBodyFlag(args) {
   let flag;
-  args.forEach((arg, index) => {
-    const found = readBodyFlag(arg, args[index + 1]);
-    if (found) flag = found;
-  });
+  for (let index = 0; index < args.length; index += 1) {
+    flag = readBodyFlag(args[index], args[index + 1]) ?? flag;
+    if (FLAGS_WITH_A_VALUE.has(args[index])) index += 1;
+  }
   return flag;
 }
 
@@ -103,8 +133,20 @@ function readBodyFlag(arg, nextArg) {
   return undefined;
 }
 
-function readBodyFile(path) {
+// The guard runs before the command, so it reads the body file as it is now: refused when an earlier
+// command could move to another directory or change the file (a redirection, tee, cp, mv...) first.
+function checkBodyFile(path, earlierCommands) {
+  if (!isAbsolute(path) && earlierCommands.some(([program]) => DIRECTORY_CHANGES.has(program))) {
+    return { problem: 'This command changes directory before gh: pass the body file as an absolute path.' };
+  }
   const file = resolve(workingDir, path);
+  if (earlierCommands.flat().some((word) => resolve(workingDir, expandPath(word)) === file)) {
+    return { problem: `This command names the body file before gh, which may change it first. ${PASS_A_BODY_FILE}` };
+  }
+  return readBodyFile(file);
+}
+
+function readBodyFile(file) {
   try {
     return { body: readFileSync(file, 'utf8') };
   } catch {
@@ -125,8 +167,7 @@ function findPullRequestCommands(shellCommand) {
   return simpleCommands.flatMap((words, index) => {
     const pullRequest = parsePullRequestCommand(words);
     if (!pullRequest) return [];
-    const changesDirectory = simpleCommands.slice(0, index).some(([program]) => DIRECTORY_CHANGES.has(program));
-    return [{ ...pullRequest, changesDirectory }];
+    return [{ ...pullRequest, earlierCommands: simpleCommands.slice(0, index) }];
   });
 }
 
