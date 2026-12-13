@@ -55,12 +55,10 @@ const DEFAULT_COLUMNS: Record<string, string[]> = {
 
 const language = (locale: string) => locale.toLowerCase().split(/[-_]/)[0];
 
-/** The columns of a board nobody configured, in the language of the vault's names. */
 export function defaultColumns(locale: string): string[] {
   return [...(DEFAULT_COLUMNS[language(locale)] ?? DEFAULT_COLUMNS.en)];
 }
 
-/** The name to give a projects folder created for this vault. */
 export function projectsFolderName(locale: string): string {
   return language(locale) === 'fr' ? 'Projets' : 'Projects';
 }
@@ -96,7 +94,6 @@ export const linkTarget = (value: unknown): string | null => {
   return target || null;
 };
 
-/** The folder the config names, else the shallowest folder called projects or projets, else null. */
 export function findProjectsFolder(db: Database.Database, settings: VaultSettings): string | null {
   if (settings.projects.folder) return settings.projects.folder;
   const found = allFolders(db)
@@ -109,7 +106,6 @@ const isProjectsFolder = (folder: string) =>
   PROJECTS_FOLDER_NAMES.includes((folder.split('/').pop() ?? '').normalize('NFC').toLowerCase());
 const depthOf = (folder: string) => folder.split('/').length;
 
-/** Every folder that holds a note, and each of their ancestors. */
 function allFolders(db: Database.Database): string[] {
   const noteFolders = db.prepare('SELECT DISTINCT folder FROM notes').pluck().all() as string[];
   return [...new Set(noteFolders.flatMap(folderAndAncestors))];
@@ -156,7 +152,6 @@ function summaries(db: Database.Database, root: string): { summary: ProjectSumma
     });
 }
 
-/** The projects of the vault, by name; none without a projects folder. */
 export function listProjects(db: Database.Database, settings: VaultSettings): ProjectSummary[] {
   const root = findProjectsFolder(db, settings);
   return root ? summaries(db, root).map((project) => project.summary) : [];
@@ -168,7 +163,6 @@ export interface RootNote {
   title: string;
 }
 
-/** The notes at the root of the projects folder, by title; none without a projects folder. */
 export function rootNotes(db: Database.Database, settings: VaultSettings): RootNote[] {
   const root = findProjectsFolder(db, settings);
   if (!root) return [];
@@ -177,7 +171,6 @@ export function rootNotes(db: Database.Database, settings: VaultSettings): RootN
     .map((row) => ({ path: row.path, title: row.title }));
 }
 
-/** One project's board, or null when the folder is not a project. */
 export function projectBoard(db: Database.Database, settings: VaultSettings, folder: string): ProjectBoard | null {
   const root = findProjectsFolder(db, settings);
   if (!root) return null;
@@ -233,7 +226,6 @@ function notesOf(rows: ParsedRow[], projectNote: string | null, tasks: Set<strin
   return notes.toSorted((left, right) => Number(right.path === projectNote) - Number(left.path === projectNote));
 }
 
-/** Every note of the project with a status, except the project note itself. */
 function tasksOf(rows: ParsedRow[], projectNote: string | null): Task[] {
   return rows.flatMap((row) => {
     const status = row.path === projectNote ? null : statusOf(row.props);
@@ -242,7 +234,6 @@ function tasksOf(rows: ParsedRow[], projectNote: string | null): Task[] {
   });
 }
 
-/** Links each task to the task its `parent` property names, then sorts every task's sub-tasks. */
 function attachToParents(tasks: Task[], resolve: LinkResolver): void {
   const byPath = new Map(tasks.map((task) => [task.path, task]));
   for (const task of tasks) {
@@ -267,7 +258,7 @@ function parentTask(task: Task, byPath: Map<string, Task>, resolve: LinkResolver
   return parentPath && parentPath !== task.path ? byPath.get(parentPath) : undefined;
 }
 
-/** Whether following the parents up from this task comes back to it. */
+/** True only when the parents lead back to this task, not to a loop further up. */
 function closesParentLoop(task: Task, byPath: Map<string, Task>): boolean {
   const seen = new Set([task.path]);
   for (let ancestor = task.parent; ancestor; ancestor = byPath.get(ancestor)?.parent ?? null) {
@@ -277,7 +268,6 @@ function closesParentLoop(task: Task, byPath: Map<string, Task>): boolean {
   return false;
 }
 
-/** The configured columns, then any status none of them names, in task order. */
 function boardColumns(configured: string[], tasks: Task[]): string[] {
   const columns = [...configured];
   for (const task of tasks) if (!columns.includes(task.status)) columns.push(task.status);

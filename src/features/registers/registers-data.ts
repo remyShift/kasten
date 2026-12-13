@@ -9,9 +9,7 @@ import { activityCalendar } from './activity-calendar';
 
 export interface RegistersOptions {
   drawers: Drawer[];
-  /** The vault's non-markdown files, as the index found them. */
   attachments: string[];
-  /** The notes the settings exclude, as the index found them. */
   excludedNotes: string[];
   activity: Map<string, number>;
   today: Date;
@@ -94,7 +92,6 @@ function records(activity: Map<string, number>, today: Date) {
   };
 }
 
-/** Everything the registers show, from the index only. */
 export function getRegistersData(
   db: Database.Database,
   settings: VaultSettings,

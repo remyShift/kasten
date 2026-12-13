@@ -35,7 +35,7 @@ export function serialize(task: () => Promise<void>): () => void {
   };
 }
 
-/** Whether a watched path is hidden, judged only on its segments inside the vault (the vault itself may live under a dot-folder). */
+/** Judged only on the segments inside the vault: the vault itself may live under a dot-folder. */
 export function isHiddenInVault(vaultDir: string, absolutePath: string): boolean {
   const rel = relative(vaultDir, absolutePath);
   return rel !== '' && rel.split('/').some((segment) => segment.startsWith('.'));
@@ -82,7 +82,6 @@ const holder = globalThis as typeof globalThis & {
   [STARTING_KEY]?: Promise<MissingVault | null>;
 };
 
-/** Why the index could not start, if it could not. */
 export function getStartupError(): string | null {
   return holder[ERROR_KEY] ?? null;
 }
@@ -94,19 +93,17 @@ export class IndexNotReadyError extends Error {
   }
 }
 
-/** The live index, available once `startIndexing` has opened a vault. */
 export function getIndex(): IndexState {
   const state = holder[STATE_KEY];
   if (!state) throw new IndexNotReadyError();
   return state;
 }
 
-/** Whether a vault is open and indexed. */
 export function isIndexReady(): boolean {
   return holder[STATE_KEY] !== undefined;
 }
 
-/** Whether a start is under way: the first rebuild of a vault can take a while. */
+/** The first rebuild of a vault can take a while. */
 export function isIndexStarting(): boolean {
   return holder[STARTING_KEY] !== undefined;
 }
@@ -135,7 +132,6 @@ export function reloadSettings(configPath = defaultConfigPath()): Promise<void> 
   });
 }
 
-/** Runs a task once the rebuild or reload under way has finished. */
 function queued(task: () => Promise<void>): Promise<void> {
   const state = getIndex();
   const run = state.rebuilds.then(task);
@@ -143,7 +139,6 @@ function queued(task: () => Promise<void>): Promise<void> {
   return run;
 }
 
-/** Rebuilds the index with the settings in effect now. */
 async function rebuildNow(): Promise<void> {
   const state = getIndex();
   const next = await rebuildIndex(state.db, state.settings);
@@ -153,8 +148,8 @@ async function rebuildNow(): Promise<void> {
 }
 
 /**
- * Opens the vault the config names, indexes it and starts following it. When the config names no
- * vault folder that exists, nothing starts: this says why, and the vault dialog asks for one (ADR 0023).
+ * When the config names no vault folder that exists, nothing starts: this says why, and the vault
+ * dialog asks for one (ADR 0023).
  */
 export function startIndexing(configPath = defaultConfigPath()): Promise<MissingVault | null> {
   // One start at a time: a second caller waits for the one under way.

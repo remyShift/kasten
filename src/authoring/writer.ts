@@ -43,7 +43,6 @@ export class NoteNotFoundError extends Error {
   }
 }
 
-/** A note's content as read, with its version. */
 export interface EditableNote {
   body: string;
   version: string;
@@ -103,7 +102,7 @@ const FORBIDDEN = /[\\/:*?"<>|#^[\]\p{Cc}]/gu;
 const MAX_NAME_BYTES = 240;
 const MAX_SEGMENT_BYTES = 255;
 
-/** The longest start of a text that fits in a UTF-8 byte budget, cut between characters. */
+/** Cuts between characters, never inside a multi-byte one. */
 function fitBytes(text: string, budget: number): string {
   let bytes = 0;
   let out = '';
@@ -115,7 +114,7 @@ function fitBytes(text: string, budget: number): string {
   return out;
 }
 
-/** A note file name for a title, or null when nothing usable is left. Accents and case are kept. */
+/** Accents and case are kept. */
 export function noteFileName(title: string): string | null {
   const cleaned = title
     .normalize('NFC')
@@ -141,7 +140,7 @@ async function existingEntry(dir: string, name: string, kind: 'dir' | 'any'): Pr
 
 const errorCode = (error: unknown) => (error as NodeJS.ErrnoException).code;
 
-/** The path of an existing note matching this one with any case in its folders and name, or null. */
+/** Matches folders and name ignoring case. */
 export async function findExistingNote(vaultDir: string, relativePath: string): Promise<string | null> {
   const segments = vaultSegments(relativePath);
   if (!segments) return null;
@@ -158,21 +157,21 @@ export async function findExistingNote(vaultDir: string, relativePath: string): 
   return found.join('/');
 }
 
-/** Creates a note at a vault-relative path and returns the path it was written to. */
+/** Returns the path written to, which keeps the case of folders that already exist. */
 export function createNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
   return withLock(`create:${noteLockKey(join(vaultDir, relativePath))}`, () =>
     writeNewFile(vaultDir, withExtension(relativePath, '.md'), body),
   );
 }
 
-/** Creates an Obsidian Bases file (`.base`), on the same terms as a new note (ADR 0013), and returns its path. */
+/** An Obsidian Bases file, created on the same terms as a new note (ADR 0013). */
 export function createBase(vaultDir: string, relativePath: string, body: string): Promise<string> {
   return withLock(`create:${noteLockKey(join(vaultDir, relativePath))}`, () =>
     writeNewFile(vaultDir, withExtension(relativePath, '.base'), body),
   );
 }
 
-/** The path, refused unless its file has this extension: each kind of file the writer creates is named. */
+/** Each kind of file the writer creates is named: any other extension is refused. */
 function withExtension(relativePath: string, extension: '.md' | '.base'): string {
   if (!relativePath.toLowerCase().endsWith(extension)) throw new InvalidNotePathError(relativePath);
   return relativePath;

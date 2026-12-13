@@ -15,7 +15,6 @@ export function checkboxLines() {
   return (tree: { children: Content[] }) => visitElements(tree.children, stampCheckbox);
 }
 
-/** The line and label the plugin gave a checkbox, as props for `Checkbox`. */
 export function checkboxPlace(node: Element | undefined): { line?: number; label?: string } {
   const { dataLine, ariaLabel } = node?.properties ?? {};
   return {

@@ -8,7 +8,6 @@ import {
 } from '@/settings/vault-folder';
 import { isIndexReady, startIndexing, startUnderWay } from '@/vault-index/index-service';
 
-/** Why the folder typed in the vault dialog was not opened. */
 export type OpenVaultProblem = ChosenFolderProblem | MissingVaultReason | 'already-open';
 
 export type OpenVaultOutcome = { opened: true } | { opened: false; problem: OpenVaultProblem };

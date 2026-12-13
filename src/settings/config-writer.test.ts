@@ -22,7 +22,6 @@ import {
   writeVaultDir,
 } from './config-writer';
 
-/** A config file written as given, in a folder of its own; returns its path. */
 function configFile(text: string): string {
   const path = join(mkdtempSync(join(tmpdir(), 'kasten-config-')), 'config.json');
   writeFileSync(path, text);
@@ -44,13 +43,12 @@ const save = async (path: string, change: (config: Config) => Config) => {
   return updateConfig(path, change(config), version);
 };
 
-/** A copy of the config with the value at this path replaced; `undefined` removes the key. */
+/** `undefined` removes the key, as JSON drops it. */
 function withValueAt(config: Config, [key, ...rest]: string[], value: unknown): Config {
   if (rest.length === 0) return { ...config, [key]: value };
   return { ...config, [key]: withValueAt((config[key] ?? {}) as Config, rest, value) };
 }
 
-/** What a promise was rejected with, or null when it was fulfilled. */
 const rejection = (promise: Promise<unknown>) =>
   promise.then(
     () => null,

@@ -4,22 +4,17 @@ import Link from 'next/link';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 
-/** A task as its bar shows it. */
 export interface ChartBar {
   path: string;
   title: string;
   status: string;
-  /** Days from the start of the timeline to the bar, and the bar's length in days. */
+  /** In days, from the start of the timeline. */
   offset: number;
   length: number;
-  /** The task this one is a sub-task of. */
   parentTitle: string | null;
   done: boolean;
-  /** How many of its sub-tasks are done, for a parent. */
   progress: { done: number; total: number } | null;
-  /** The page with the task open in its panel. */
   href: string;
-  /** The bar read aloud: the task and its days. */
   label: string;
 }
 
@@ -30,7 +25,7 @@ export interface ChartView {
   axis: { day: number; weekend: boolean }[];
 }
 
-/** A task listed apart from the bars: undated, or dated beyond the timeline's reach. */
+/** Undated, or dated beyond the timeline's reach. */
 export interface ListedTask {
   path: string;
   title: string;
@@ -40,7 +35,7 @@ export interface ListedTask {
 
 const SCALES = ['week', 'month'] as const;
 type Scale = (typeof SCALES)[number];
-/** The width of a day at each scale, in pixels. */
+/** In pixels. */
 const DAY_WIDTH: Record<Scale, number> = { week: 44, month: 22 };
 /** Below this width, in pixels, a bar's title shows beside it rather than inside. */
 const LABEL_MIN_WIDTH = 132;
@@ -63,12 +58,7 @@ interface TimelineChartProps {
   empty: string | null;
 }
 
-/**
- * A project's tasks along the days, as Notion's timeline shows them: a bar per task carrying its
- * title, status and sub-tasks, a day axis with the weekends shaded and today marked, two scales, and
- * the undated tasks, and those dated beyond its reach, behind buttons. A bar opens its task in the
- * page's panel.
- */
+/** Modelled on Notion's timeline. */
 export function TimelineChart({ label, view, bars, unscheduled, farOff, opened, empty }: TimelineChartProps) {
   const copy = useMessages().projects;
   const [scale, setScale] = useState<Scale>('week');
@@ -119,7 +109,6 @@ function scrollToToday(
   element.scrollTo({ left: Math.max(0, today * width - element.clientWidth * TODAY_POSITION), behavior });
 }
 
-/** A row per task with its bar, and blank rows under the note of an empty timeline. */
 function Rows({
   bars,
   width,
@@ -181,7 +170,6 @@ function onScrollbar(scroller: HTMLElement, clientY: number): boolean {
   return clientY >= scroller.getBoundingClientRect().top + scroller.clientHeight;
 }
 
-/** An index card over the blank rows: the timeline is empty, and how a task gets on it. */
 function EmptyNote({ hint }: { hint: string }) {
   const copy = useMessages().projects;
   return (
@@ -195,7 +183,6 @@ function EmptyNote({ hint }: { hint: string }) {
   );
 }
 
-/** The scales of the timeline and the way back to today. */
 function ScaleControls({
   scale,
   onScale,
@@ -228,7 +215,6 @@ function ScaleControls({
   );
 }
 
-/** Tasks listed apart, behind a button, each opening in the panel; nothing when there are none. */
 function TaskListMenu({ label, tasks }: { label: string; tasks: ListedTask[] }) {
   if (tasks.length === 0) return null;
   return (
@@ -249,7 +235,6 @@ function TaskListMenu({ label, tasks }: { label: string; tasks: ListedTask[] }) 
   );
 }
 
-/** The months, then each day's number, the weekends shaded and today stamped. */
 function Axis({ view, width }: { view: ChartView; width: number }) {
   const copy = useMessages().projects;
   return (
@@ -287,7 +272,6 @@ function Axis({ view, width }: { view: ChartView; width: number }) {
   );
 }
 
-/** The weekends shaded down the rows, and today's line. */
 function Stripes({ view, width }: { view: ChartView; width: number }) {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-14 bottom-0">
@@ -311,7 +295,6 @@ function Stripes({ view, width }: { view: ChartView; width: number }) {
   );
 }
 
-/** A task's bar, its title inside when it fits, beside it when the bar is too short. */
 function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; opened: boolean }) {
   const barWidth = bar.length * width;
   const inside = barWidth >= LABEL_MIN_WIDTH;

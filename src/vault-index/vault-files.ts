@@ -43,7 +43,6 @@ export function creationTimeMs({ birthtimeMs, mtimeMs }: { birthtimeMs: number; 
   return birthtimeMs > 0 ? Math.min(birthtimeMs, mtimeMs) : mtimeMs;
 }
 
-/** Reads every markdown note of the vault. */
 export async function scanVaultFiles(vaultDir: string, exclude: string[]): Promise<SourceFile[]> {
   const files: SourceFile[] = [];
   await walkVault(vaultDir, exclude, async (relativePath, absolutePath) => {

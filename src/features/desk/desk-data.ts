@@ -18,7 +18,7 @@ const sameDay = (first: Date, second: Date) =>
   first.getMonth() === second.getMonth() &&
   first.getDate() === second.getDate();
 
-/** Everything the desk (home page) shows, computed from the index. Nothing here knows how the vault is organised. */
+/** Nothing here knows how the vault is organised. */
 export function getDeskData(
   db: Database.Database,
   settings: VaultSettings,

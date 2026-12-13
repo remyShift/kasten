@@ -61,7 +61,6 @@ describe('the projects overview', () => {
   });
 });
 
-/** A vault indexed with this config, as `boardView` takes it. */
 async function indexed(files: Record<string, string>, config: Record<string, unknown> = {}) {
   const vault = await indexVault(files, config);
   return [vault.db, vault.settings] as const;

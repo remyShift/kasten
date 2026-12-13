@@ -7,14 +7,11 @@ import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { TaskDeletion } from './peek-data';
 import { HTTP_CONFLICT, HTTP_NOT_FOUND, refusal, sendJson } from './responses';
 
-/** The codes the server gives a deletion refused because the task still has sub-tasks, or because Obsidian's trash setting changed since the panel read it. */
+/** Codes the server refuses a deletion with. */
 const HAS_SUBTASKS = 'has-subtasks';
 const TRASH_CHANGED = 'trash-changed';
 
-/**
- * Deletes the task where Obsidian would put a deleted note (ADR 0019), after asking, from the version
- * the panel read; the panel closes once it is gone, and says why when it is refused.
- */
+/** Deletes where Obsidian would put a deleted note (ADR 0019), from the version the panel read. */
 export function DeleteTask({
   path,
   title,

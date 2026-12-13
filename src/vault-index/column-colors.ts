@@ -27,12 +27,10 @@ export function unreadColorItems(value: PropertyValue | null | undefined): Prope
   return value.filter((item) => readItem(item) === null);
 }
 
-/** The `colors` list to write: one item per column that has a colour, in column order. */
 export function columnColorEntries(columns: string[], colors: Record<string, StatusColor>): string[] {
   return columns.filter((column) => Object.hasOwn(colors, column)).map((column) => `${column}: ${colors[column]}`);
 }
 
-/** An item of `colors` as a status and its colour, or null when it does not read as `Status: colour`. */
 function readItem(item: PropertyValue): { status: string; color: StatusColor } | null {
   if (typeof item !== 'string') return null;
   const colon = item.lastIndexOf(':');

@@ -24,7 +24,6 @@ let vault: string;
 let settings: ProjectAuthoringSettings;
 
 const read = (path: string) => readFileSync(join(vault, path), 'utf8');
-/** The project and the notes it holds. */
 const site = (properties: ProjectRef['properties'] = {}, notes = ['Projects/Site/Plan.md']): ProjectRef => ({
   name: 'Site',
   folder: 'Projects/Site',
@@ -143,7 +142,6 @@ describe("a project note's settings", () => {
   });
 });
 
-/** The template the project note links to, as `resolveTaskTemplates` finds it. */
 const own = async (project: ProjectRef) => (await resolveTaskTemplates(settings, project)).own;
 
 describe('the task template', () => {

@@ -3,7 +3,6 @@ import type { Messages } from '@/shared/i18n/fr';
 import { NewProjectForm } from './NewProjectForm';
 import type { ProjectsOverview } from './projects-data';
 
-/** The projects of the vault as folders, or the invitation to start a first one; then the form for a new one. */
 export function ProjectsView({ messages, overview }: { messages: Messages; overview: ProjectsOverview }) {
   if (overview.root === null) return <Invitation messages={messages} folder={overview.createIn} />;
   return (
@@ -27,10 +26,7 @@ export function ProjectsView({ messages, overview }: { messages: Messages; overv
   );
 }
 
-/**
- * The notes lying at the root of the projects folder, beside the projects: index cards, not
- * folders, each opening its note; the general template stamped as such (ADR 0022).
- */
+/** Notes at the root of the projects folder, the general template stamped as such (ADR 0022). */
 function RootNotes({ messages, notes }: { messages: Messages; notes: ProjectsOverview['notes'] }) {
   const copy = messages.projects;
   return (
@@ -62,7 +58,6 @@ function RootNotes({ messages, notes }: { messages: Messages; notes: ProjectsOve
 /** The section is once on the page: its title names it. */
 const ROOT_NOTES_TITLE_ID = 'projects-root-notes';
 
-/** A vault without a projects folder: what creating a first project will make, and the form for it. */
 function Invitation({ messages, folder }: { messages: Messages; folder: string }) {
   return (
     <section className="paper ruled margin-rule mt-6 max-w-[46em] bg-position-[0_14px] py-6 pr-8 pl-18 leading-rule">

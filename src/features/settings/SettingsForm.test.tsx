@@ -43,7 +43,6 @@ function renderForm(props: Partial<Parameters<typeof SettingsForm>[0]> = {}) {
     />,
   );
   const save = () => user.click(screen.getByRole('button', { name: fr.editor.save }));
-  /** The config sent by the last save. */
   const sent = () => JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body)) as { config: Record<string, unknown> };
   return { user, save, sent };
 }

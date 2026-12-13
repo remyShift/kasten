@@ -39,7 +39,6 @@ const NO_INCOMING = 'NOT EXISTS (SELECT 1 FROM links i WHERE i.target_path = n.p
 const NO_OUTGOING =
   'NOT EXISTS (SELECT 1 FROM links o WHERE o.src = n.path AND o.target_path IS NOT NULL AND o.target_path <> n.path)';
 
-/** Notes nobody links to. */
 export function noIncoming(db: Database.Database): NoteRef[] {
   return db.prepare(`SELECT ${REF} FROM notes n WHERE ${NO_INCOMING} ORDER BY ${BY_TITLE}`).all() as NoteRef[];
 }
@@ -99,7 +98,6 @@ export function searchAnyWord(db: Database.Database, question: string, limit: nu
 }
 
 export interface NeighbourhoodNote extends NoteRef {
-  /** Distinct notes linking to this one. */
   backlinks: number;
   /** Number of links between this note and the centre (0 for the centre itself). */
   distance: number;
@@ -108,7 +106,6 @@ export interface NeighbourhoodNote extends NoteRef {
 export interface NeighbourhoodLink {
   source: string;
   target: string;
-  /** Whether each note links to the other. */
   mutual: boolean;
 }
 

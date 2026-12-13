@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { VaultSettings } from '@/settings/settings';
 
-/** A small vault in a temporary folder and settings pointing at it, for route tests. */
 export function testVault(): VaultSettings {
   const vaultDir = mkdtempSync(join(tmpdir(), 'kasten-route-'));
   mkdirSync(join(vaultDir, 'Inbox'));

@@ -2,7 +2,6 @@
 
 import { useMessages } from '@/shared/i18n/I18nProvider';
 
-/** The parent of a sub-task: an arrow and its title on screen, the words read aloud. */
 export function ParentLabel({ title }: { title: string }) {
   const copy = useMessages().projects;
   return (

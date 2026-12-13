@@ -6,10 +6,7 @@ import type { PeekView } from './peek-data';
 import type { BoardView } from './projects-data';
 import { TaskPeek } from './TaskPeek';
 
-/**
- * The task or note a project page shows in its panel (ADR 0015), its body rendered on the server
- * with the vault's reading settings; closing it leads to `closeHref`, the page without the panel.
- */
+/** The panel of a project page (ADR 0015), its body rendered on the server with the vault's reading settings. */
 export function PeekSlot({
   messages,
   board,

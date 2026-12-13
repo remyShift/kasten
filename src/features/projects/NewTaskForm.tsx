@@ -12,7 +12,6 @@ interface NewTask {
   parent?: string;
 }
 
-/** A button that opens a one-line form creating a task with this status (and parent), from the project's template. */
 export function NewTaskForm({
   openLabel,
   fieldLabel,
@@ -20,7 +19,6 @@ export function NewTaskForm({
   status,
   parent,
 }: NewTask & { openLabel: string; fieldLabel: string }) {
-  // The request carries a parent only for a sub-task.
   const task: NewTask = parent ? { project, status, parent } : { project, status };
   const [open, setOpen] = useState(false);
   if (!open) {

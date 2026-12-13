@@ -6,10 +6,6 @@ import { ActionButton } from './ActionButton';
 import { ColumnsEditor } from './ColumnsEditor';
 import type { BoardView } from './projects-data';
 
-/**
- * A project's name, its notes, its two views, its settings (columns, Obsidian view), and what a
- * new task starts from. `opened` is the note open in the board's panel.
- */
 export function ProjectHeader({
   messages,
   board,
@@ -43,7 +39,6 @@ export function ProjectHeader({
   );
 }
 
-/** The board and the timeline, the current one marked. */
 function ViewLinks({ messages, name, view }: { messages: Messages; name: string; view: 'board' | 'timeline' }) {
   const copy = messages.projects;
   return (
@@ -66,7 +61,6 @@ function ViewLinks({ messages, name, view }: { messages: Messages; name: string;
   );
 }
 
-/** The project's notes that are not tasks, each opening in the panel of the page they are listed on, `here`. */
 function NotesMenu({
   messages,
   board,
@@ -134,11 +128,7 @@ function ProjectSettings({ messages, board }: { messages: Messages; board: Board
   );
 }
 
-/**
- * What a new task of the project starts from (ADR 0014, 0022), read at a glance: the general
- * template, plus the project's own when the config merges them, each named, missing or offered,
- * then what the board does with them and the mode the settings pick.
- */
+/** What a new task of the project starts from (ADR 0014, 0022). */
 function TemplatesBlock({ messages, board }: { messages: Messages; board: BoardView }) {
   const copy = messages.projects;
   const { templates } = board;
@@ -188,7 +178,6 @@ function usedOwnTemplate(templates: TemplatesView): TemplatesView['own'] | undef
   return templates.own;
 }
 
-/** One sentence on what the board does with the templates that can be read. */
 function templatesOutcome(
   copy: Messages['projects'],
   templates: TemplatesView,
@@ -199,7 +188,6 @@ function templatesOutcome(
   return readable(templates.general) || readable(own) ? copy.templateUsed : copy.noTemplateUsed;
 }
 
-/** The general template: its name, where to fix it when it cannot be found, or how to get one. */
 function GeneralSlot({ messages, templates }: { messages: Messages; templates: TemplatesView }) {
   const copy = messages.projects;
   const { general } = templates;
@@ -228,7 +216,6 @@ function GeneralSlot({ messages, templates }: { messages: Messages; templates: T
   );
 }
 
-/** The project's own template: its name, where to fix it when it cannot be found, or a button to write one. */
 function OwnSlot({ messages, board, own }: { messages: Messages; board: BoardView; own: TemplatesView['own'] }) {
   const copy = messages.projects;
   return (
@@ -247,7 +234,6 @@ function OwnSlot({ messages, board, own }: { messages: Messages; board: BoardVie
   );
 }
 
-/** A labelled slot: the template's name opening it in Obsidian, the word that it is missing, or none; then its actions. */
 function TemplateSlot({
   label,
   template,
@@ -277,6 +263,5 @@ function TemplateSlot({
   );
 }
 
-/** A slot that holds a template, and one that holds none or a missing one. */
 const FILLED_SLOT = 'card border border-line inline-flex items-baseline gap-1.5 px-2.5 py-1';
 const EMPTY_SLOT = 'inline-flex items-baseline gap-1.5 border border-dashed border-line px-2.5 py-1';

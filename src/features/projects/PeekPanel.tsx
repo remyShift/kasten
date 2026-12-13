@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { Saving } from './panel-form';
 
-/** A note beside its board: its title, a link to its full page, a way back to the board alone. */
 export function PeekPanel({
   panel,
   label,
@@ -56,7 +55,6 @@ function PeekHeader({
   );
 }
 
-/** The save button and what the last save said. */
 export function SaveActions({ saving }: { saving: Saving }) {
   const copy = useMessages().projects;
   return (

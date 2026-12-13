@@ -13,7 +13,6 @@ import { monthLabelDays, type ActivityCalendar } from './activity-calendar';
 import { getRegistersData } from './registers-data';
 
 const fromIso = (s: string) => new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)) || 1);
-/** Numbers and dates the way the interface language writes them. */
 const formats = (t: Messages) => {
   const number = (n: number, options?: Intl.NumberFormatOptions) => n.toLocaleString(t.locale, options);
   return {
@@ -38,21 +37,19 @@ const PALETTE_BY_POSITION = [
   'var(--color-drawer-3)',
   'var(--color-drawer-4)',
 ];
-/** A day of the date stamp, inked by its level (0 to 4); its size is set where it is used. */
 const DAY =
   'block data-[level=0]:border data-[level=0]:border-kraft-line data-[level=1]:bg-accent/30 data-[level=2]:bg-accent/55 data-[level=3]:bg-accent/80 data-[level=4]:bg-stamp';
-/** A day of the date stamp at its smallest and at its largest, and the gap between two (`gap-1`). */
+/** DAY_GAP_PX is the `gap-1` between two days. */
 const DAY_MIN_PX = 16;
 const DAY_MAX_PX = 40;
 const DAY_GAP_PX = 4;
-/** The ledgers: figures on the right, the row's name on the left in grotesk. */
 const LEDGER = [
   'w-full border-collapse text-15 tabular-nums',
   '[&_:is(th,td)]:px-2.5 [&_:is(th,td)]:text-right [&_:is(th,td)]:font-normal [&_:is(th,td)]:whitespace-nowrap [&_:is(th,td):first-child]:pl-0',
   '[&_thead_th]:text-12 [&_thead_th]:text-muted [&_thead_th:first-child]:text-left',
   '[&_th[scope=row]]:text-left [&_th[scope=row]]:font-grotesk [&_th[scope=row]]:font-bold [&_th[scope=row]]:whitespace-normal',
 ].join(' ');
-/** A ledger's row height: roomy for the drawers, tighter for the dailies so their card sits level with its neighbours. */
+/** The dailies' ledger is tighter, so their card sits level with its neighbours. */
 const LEDGER_ROW = '[&_:is(th,td)]:h-10';
 const LEDGER_ROW_TIGHT = '[&_:is(th,td)]:h-8';
 /**

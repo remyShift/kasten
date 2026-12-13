@@ -4,7 +4,7 @@ import { getIndex } from '@/vault-index/index-service';
 import { refreshAfterWrite } from '../../refresh-after-write';
 import { vaultNotOpen } from '../../vault-guard';
 
-/** Today's daily note: 200 when it was already there, 201 when it was just created from its template. */
+/** 200 when it was already there, 201 when it was just created from its template. */
 export async function POST() {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;

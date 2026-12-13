@@ -4,7 +4,7 @@ import { noteHref } from '@/shared/routes';
 import { getIndex } from '@/vault-index/index-service';
 import { refreshAfterWrite } from '../refresh-after-write';
 
-/** Files a Capture or an accepted Draft through the single writer, and answers where it landed. */
+/** A Capture or an accepted Draft, through the single writer. */
 export async function fileCapture(title: string, text: string): Promise<Response> {
   const { settings } = getIndex();
   try {

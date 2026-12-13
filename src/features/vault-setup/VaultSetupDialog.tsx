@@ -169,7 +169,6 @@ function Refusal({ copy, problem, detail }: { copy: Copy; problem: Problem; deta
   );
 }
 
-/** Asks the server to open the folder; what it answered, as the dialog shows it. */
 async function sendFolder(folder: string, version: string | null): Promise<Sending> {
   const response = await fetch('/api/vault', {
     method: 'POST',

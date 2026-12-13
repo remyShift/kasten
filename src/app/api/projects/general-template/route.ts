@@ -5,7 +5,7 @@ import { refreshAfterWrite } from '../../refresh-after-write';
 import { vaultNotOpen } from '../../vault-guard';
 import { projectWriteError } from '../project-ref';
 
-/** Writes the general task template at its default place, when the config names none (ADR 0022). */
+/** At its default place, when the config names none (ADR 0022). */
 export async function POST() {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;

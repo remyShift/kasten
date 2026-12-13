@@ -16,19 +16,13 @@ const WEB_ADDRESS = /^https?:\/\/\S+$/;
 interface TaskLineProps {
   task: PinnedTask;
   columns: string[];
-  /** Each column's colour (ADR 0016); a status outside them takes the line colour. */
+  /** ADR 0016; a status outside them takes the line colour. */
   colors: Record<string, string>;
-  /** The page's day, for the year of the history's dates. */
+  /** For the year of the history's dates. */
   today: string;
-  /** What the list adds after the title: a mark, the time waited. */
   children?: ReactNode;
 }
 
-/**
- * One task of a pinned project's lists, an index card behind a tab of its status colour. Folded,
- * its title, its web addresses and its status to change; a click on the row pulls out the card of
- * its own properties and of its history.
- */
 export function TaskLine({ task, columns, colors, today, children }: TaskLineProps) {
   const detailsId = useId();
   const [open, setOpen] = useState(false);
@@ -62,10 +56,7 @@ export function TaskLine({ task, columns, colors, today, children }: TaskLinePro
   );
 }
 
-/**
- * The mark of a day read from the note's last change (an arrival without any history, or a status
- * that moved outside the app), with what it means in words.
- */
+/** A day read from the note's last change: an arrival without any history, or a status moved outside the app. */
 export function Undated({ label }: { label: string }) {
   return (
     <span title={label} className="ml-1.5 text-13 text-muted">
@@ -81,10 +72,7 @@ interface Fold {
   toggle: () => void;
 }
 
-/**
- * The row always shown: the fold button stretched under it, so a click anywhere unfolds, and above
- * it what keeps its own click (the title, the links, what the list adds, the status).
- */
+/** The fold button is stretched under the row so a click anywhere unfolds; what keeps its own click sits above it. */
 function TaskHeader(props: {
   task: PinnedTask;
   columns: string[];
@@ -135,7 +123,7 @@ function FoldToggle({ title, fold }: { title: string; fold: Fold }) {
   );
 }
 
-/** The mark that says the task unfolds, turned down once it has; clicks go through to the fold button. */
+/** Clicks go through to the fold button. */
 function Chevron() {
   return (
     <span
@@ -147,7 +135,6 @@ function Chevron() {
   );
 }
 
-/** The task's web addresses, each a short link named after its property. */
 function WebLinks({ task, properties }: { task: PinnedTask; properties: string[] }) {
   const links = properties.filter((key) => isWebAddress(task.properties[key]));
   return links.map((key) => (
@@ -165,9 +152,8 @@ function WebLinks({ task, properties }: { task: PinnedTask; properties: string[]
 }
 
 /**
- * The index card pulled out of the row: ruled paper with its margin, the properties typed on the
- * lines, the history written by hand. The status stays in the row, where it can be changed, and is
- * not repeated here. Always rendered so it can slide open; out of reach (`inert`) while folded.
+ * The status stays in the row, where it can be changed, and is not repeated here. Always rendered
+ * so it can slide open; out of reach (`inert`) while folded.
  */
 function TaskCard(props: {
   id: string;
@@ -194,7 +180,6 @@ function TaskCard(props: {
   );
 }
 
-/** Every property of the task's own: its name in the margin, its value typed on the line. */
 function PropertyGrid({ task, properties }: { task: PinnedTask; properties: string[] }) {
   return (
     <dl className="grid grid-cols-[8rem_1fr] text-14 leading-rule">
@@ -212,7 +197,6 @@ function PropertyGrid({ task, properties }: { task: PinnedTask; properties: stri
   );
 }
 
-/** The task's history, written by hand under its properties: `Applied on December 9`. */
 function HistoryLine({ entries, today }: { entries: HistoryEntry[]; today: string }) {
   const messages = useMessages();
   return (

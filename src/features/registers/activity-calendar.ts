@@ -24,7 +24,6 @@ const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), 
 const mondayOf = (d: Date) => addDays(d, -((d.getDay() + 6) % 7));
 const fromIso = (s: string) => new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));
 
-/** A day-by-day calendar of activity, ending today, over at most `maxWeeks` weeks. */
 export function activityCalendar(activity: Map<string, number>, today: Date, maxWeeks = 53): ActivityCalendar {
   const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   // Days after today (a clock or a commit date in the future) are not drawn, so they count for nothing.

@@ -62,7 +62,6 @@ test('the registers are a bento: the cards of a line end level, leaving no hole 
   ]);
 });
 
-/** The cards sit on one line and their bottom edges meet the same rule. */
 async function expectLevel(cards: Locator[]) {
   const boxes = await Promise.all(cards.map(async (card) => card.boundingBox()));
   const tops = boxes.map((box) => Math.round(box?.y ?? -1));

@@ -21,13 +21,12 @@ function toValue(value: unknown): PropertyValue | undefined {
   return JSON.stringify(value);
 }
 
-/** The frontmatter properties of a note, none without frontmatter, or null when its frontmatter cannot be read as properties. */
+/** None without frontmatter; null when its frontmatter cannot be read as properties. */
 export function parseProperties(raw: string): Properties | null {
   const { frontmatter } = splitNote(raw);
   return frontmatter === null ? null : propertiesOf(frontmatter);
 }
 
-/** Frontmatter values, as `splitNote` gives them, turned into properties as Obsidian shows them. */
 export function propertiesOf(frontmatter: Record<string, unknown>): Properties {
   const properties: Properties = {};
   for (const [key, value] of Object.entries(frontmatter)) {
@@ -37,7 +36,7 @@ export function propertiesOf(frontmatter: Record<string, unknown>): Properties {
   return properties;
 }
 
-/** The frontmatter properties of a note; none when it has no frontmatter or one that is not valid YAML. */
+/** None when the note has no frontmatter or one that is not valid YAML. */
 export function readProperties(raw: string): Properties {
   return parseProperties(raw) ?? {};
 }
@@ -57,7 +56,7 @@ const BYTE_ORDER_MARK = /^\uFEFF/;
  */
 const FRONTMATTER_BLOCK = /^---[ \t]*\r?\n(?:[\s\S]*?\r?\n)?---[ \t]*(?:\r?\n|$)/;
 
-/** A note split into its frontmatter and its body; never throws, whatever the frontmatter holds. */
+/** Never throws, whatever the frontmatter holds. */
 export function splitNote(raw: string): NoteParts {
   const text = raw.replace(BYTE_ORDER_MARK, '');
   const block = FRONTMATTER_BLOCK.exec(text)?.[0];
@@ -77,7 +76,6 @@ function readFrontmatter(block: string): Record<string, unknown> | null {
   }
 }
 
-/** Parsed YAML as properties: a mapping is, an empty value holds none, a lone value or a list cannot be read as any. */
 function asProperties(parsed: unknown): Record<string, unknown> | null {
   if (parsed === null || parsed === undefined) return {};
   return isMapping(parsed) ? parsed : null;

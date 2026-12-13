@@ -23,12 +23,12 @@ export interface VaultSettings {
   drawers: DrawerInput[] | 'auto';
   exclude: string[];
   daily: DailySettings | null;
-  /** Obsidian's templates folder, where a new task template is written; null when none is set. */
+  /** Obsidian's templates folder, where a new task template is written. */
   templatesFolder: string | null;
-  /** Vault path of the template a new daily note starts from, possibly without `.md`. */
+  /** Possibly without `.md`. */
   dailyTemplate: string | null;
   captureFolder: string;
-  /** Vault path of the template a capture or an accepted Draft starts from, possibly without `.md`. */
+  /** The template a capture or an accepted Draft starts from; possibly without `.md`. */
   captureTemplate: string | null;
   templateFormats: TemplateFormats;
   shelves: Shelf[];
@@ -42,9 +42,8 @@ export interface VaultSettings {
 }
 
 export interface ProjectsSettings {
-  /** The folder the config names, or null to look for one by name. */
+  /** null: looked for by name. */
   folder: string | null;
-  /** Columns the config sets for every board, or null for the defaults. */
   columns: string[] | null;
   /** Vault path or name of the general task template the config names; null for the default note (ADR 0022). */
   template: string | null;
@@ -61,7 +60,6 @@ export interface ProjectsSettings {
 /** A folder with a tab of its own; how its views read it is set in its project note (ADR 0021). */
 export interface PinnedProject {
   label: string;
-  /** Any folder of the vault, read as a project. */
   folder: string;
 }
 
@@ -117,7 +115,6 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
   };
 }
 
-/** The folder new tasks go into when the config names none, in the vault's language (ADR 0017). */
 function defaultTasksFolder(locale: string): string {
   return locale.toLowerCase().split(/[-_]/)[0] === 'fr' ? 'Tâches' : 'Tasks';
 }
@@ -156,8 +153,8 @@ export function dataDir(): string {
 }
 
 /**
- * Loads the user config and merges Obsidian settings. `runningVaultDir` keeps the vault the app runs
- * on whatever the config now names, since another vault needs a restart (ADR 0018).
+ * `runningVaultDir` keeps the vault the app runs on whatever the config now names, since another vault
+ * needs a restart (ADR 0018).
  */
 export async function loadSettings(configPath = defaultConfigPath(), runningVaultDir?: string): Promise<VaultSettings> {
   const user = await readUserConfig(configPath);
@@ -165,12 +162,10 @@ export async function loadSettings(configPath = defaultConfigPath(), runningVaul
   return resolveSettings(user, vaultDir, await readObsidianSettings(vaultDir));
 }
 
-/** The vault folder a config names: a relative one is resolved against the config file. */
 export function configuredVaultDir(configPath: string, vaultDir: string): string {
   return resolve(dirname(configPath), vaultDir);
 }
 
-/** The user config, or an error that names the file and says in plain text what is wrong with it. */
 async function readUserConfig(configPath: string): Promise<UserConfig> {
   const text = await readFile(configPath, 'utf8');
   let json: unknown;

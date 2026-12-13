@@ -13,15 +13,12 @@ const STATUS_COLOR_TOKENS: Record<StatusColor, string> = {
   red: 'var(--color-alarm)',
 };
 
-/** The colour token a status takes when the config picks this colour for it. */
 export const statusColorToken = (color: StatusColor) => STATUS_COLOR_TOKENS[color];
 
-/** A status's colour among the columns', the line colour for a status outside them. */
 export function colorOf(colors: Record<string, string>, status: string): string {
   return Object.hasOwn(colors, status) ? colors[status] : 'var(--color-line)';
 }
 
-/** Each column's colour: the one the tab picks for it, else the colour of its position. */
 export function statusColors(columns: string[], picked: Record<string, StatusColor>): Record<string, string> {
   return Object.fromEntries(
     columns.map((status) => {

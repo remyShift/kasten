@@ -37,7 +37,6 @@ const movedToProjectNote = (key: string) =>
 /** A folder given a header tab of its own, read as a project (ADR 0012); its views are set in its project note. */
 const pinnedSchema = z.object({
   label: z.string().trim().min(1),
-  /** A folder the index reads: not hidden, no `.` or `..` segment. */
   folder: z.string().refine((folder) => vaultSegments(folder.trim().replace(/^\/+|\/+$/g, '')) !== null, {
     message: 'folder names no folder the vault index reads (empty, hidden, or with a . or .. segment)',
   }),
@@ -62,7 +61,7 @@ const projectsSchema = z.object({
   timeline: z.object({ start: z.string().min(1).default('start'), end: z.string().min(1).default('due') }).prefault({}),
   /**
    * Folder of each project new tasks are written into (ADR 0017), named in the vault's language
-   * when not set; empty keeps them at the root of the project. Not hidden, no `.` or `..` segment.
+   * when not set; empty keeps them at the root of the project.
    */
   tasksFolder: z
     .string()
@@ -76,7 +75,6 @@ const projectsSchema = z.object({
       },
     )
     .optional(),
-  /** Projects shown as header tabs of their own; none unless configured. */
   pinned: z.array(pinnedSchema).default([]),
 });
 

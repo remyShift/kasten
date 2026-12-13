@@ -30,7 +30,6 @@ export function autoDrawers(paths: string[]): Drawer[] {
   return toDrawers(sorted.map(([folder]) => ({ label: folder, folder })));
 }
 
-/** The drawer whose folder is the longest prefix of the path, or null. */
 export function drawerOf(path: string, drawers: Drawer[]): string | null {
   let best: Drawer | null = null;
   for (const d of drawers) {

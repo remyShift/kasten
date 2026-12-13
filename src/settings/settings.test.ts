@@ -18,11 +18,9 @@ interface Setup {
   config?: Record<string, unknown> | string;
   /** Files of the vault's `.obsidian` folder, by name; objects are written as JSON. */
   obsidian?: Record<string, unknown>;
-  /** Notes of the vault, by vault path. */
   notes?: Record<string, string>;
 }
 
-/** A temporary config file and the vault next to it; returns the config path. */
 function setup({ config = {}, obsidian, notes = {} }: Setup = {}): string {
   const root = mkdtempSync(join(tmpdir(), 'kasten-settings-'));
   const vault = join(root, 'vault');

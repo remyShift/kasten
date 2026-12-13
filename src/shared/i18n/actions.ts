@@ -3,7 +3,7 @@
 import { cookies } from 'next/headers';
 import { isLanguage, LANGUAGE_COOKIE, type Language } from './language';
 
-/** Keeps the interface language in a cookie; Next renders the page again with it. */
+/** Next renders the page again with the new cookie. */
 export async function setLanguage(language: Language): Promise<void> {
   if (!isLanguage(language)) return;
   (await cookies()).set(LANGUAGE_COOKIE, language, {

@@ -11,7 +11,6 @@ import { compareText } from './text-order';
  */
 
 export type DatedTask = Pick<Task, 'path' | 'title' | 'status' | 'properties'> & {
-  /** The local day the note was last modified. */
   modified: string;
 };
 
@@ -21,7 +20,6 @@ export interface HistoryEntry {
 }
 
 export type ArrivedTask<T extends DatedTask = DatedTask> = T & {
-  /** The day the task arrived. */
   arrived: string;
   dated: boolean;
 };
@@ -35,9 +33,7 @@ export interface StatusChange {
 
 export interface FollowUp<T extends DatedTask = DatedTask> {
   task: T;
-  /** The day the task entered its status. */
   since: string;
-  /** Days since then. */
   days: number;
   dated: boolean;
 }
@@ -45,7 +41,6 @@ export interface FollowUp<T extends DatedTask = DatedTask> {
 const MS_PER_DAY = 86_400_000;
 const ENTRY = /^(\d{4})-(\d{2})-(\d{2})\s+(\S.*)$/;
 
-/** Tasks grouped by the day they arrived: their first history entry, else the day their note was modified. */
 export function arrivalsByDay<T extends DatedTask>(tasks: T[]): { day: string; tasks: ArrivedTask<T>[] }[] {
   const arrived = tasks.map((task): ArrivedTask<T> => {
     const first = historyEntries(task)[0];
@@ -54,10 +49,6 @@ export function arrivalsByDay<T extends DatedTask>(tasks: T[]): { day: string; t
   return groupByDay(arrived, (task) => task.arrived).map(({ day, items }) => ({ day, tasks: items.toSorted(byTitle) }));
 }
 
-/**
- * Every status change of every task, under its day. A task whose status is not its last entry
- * (changed in Obsidian), or that has no history, gets one more change on the day it was modified.
- */
 export function historyByDay(tasks: DatedTask[]): { day: string; entries: StatusChange[] }[] {
   return groupByDay(tasks.flatMap(statusChanges), (change) => change.day).map(({ day, items }) => ({
     day,
@@ -67,11 +58,6 @@ export function historyByDay(tasks: DatedTask[]): { day: string; entries: Status
   }));
 }
 
-/**
- * The tasks left in a status at least as many days as the rules give it (by status), longest
- * waiting first. A task entered its status on its last history entry, when that entry names it;
- * otherwise the status was changed outside the app, on the day the note was modified.
- */
 export function followUpsDue<T extends DatedTask>(
   tasks: T[],
   rules: Record<string, number>,
@@ -90,7 +76,7 @@ export function followUpsDue<T extends DatedTask>(
     .toSorted((left, right) => right.days - left.days || byTitle(left.task, right.task));
 }
 
-/** A task's dated changes, and one dated by its note's last change when its status is not its last entry. */
+/** A status that is not the last history entry was changed outside the app, on the day the note was modified. */
 function statusChanges(task: DatedTask) {
   const entries = historyEntries(task);
   const { path, title } = task;
@@ -106,7 +92,7 @@ function statusChanges(task: DatedTask) {
   return [...changes, { day: task.modified, order: entries.length, path, title, status: task.status, dated: false }];
 }
 
-/** The dated entries of a task's history, `2026-12-12 Applied` as the app writes them; anything else is skipped. */
+/** Entries as the app writes them, `2026-12-12 Applied`; anything else is skipped. */
 export function historyEntries(task: Pick<Task, 'properties'>): HistoryEntry[] {
   return asList(task.properties.history).flatMap((item) => {
     const entry = typeof item === 'string' ? parseEntry(item.trim()) : null;
@@ -114,7 +100,7 @@ export function historyEntries(task: Pick<Task, 'properties'>): HistoryEntry[] {
   });
 }
 
-/** Whole days from one day to a later one; days are calendar days, so a change of hour does not count. */
+/** Calendar days, so a change of hour does not count. */
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / MS_PER_DAY);
 }
@@ -123,7 +109,6 @@ export function localDay(date: Date): string {
   return formatDate(date, 'YYYY-MM-DD');
 }
 
-/** Items grouped under their day, newest day first, each group in the items' order. */
 function groupByDay<T>(items: T[], dayOf: (item: T) => string): { day: string; items: T[] }[] {
   const groups = new Map<string, T[]>();
   for (const item of items) {
@@ -142,7 +127,7 @@ function asList(value: PropertyValue | undefined): PropertyValue[] {
   return Array.isArray(value) ? value : [value];
 }
 
-/** `2026-12-12 Applied` → its day and status, or null for text that is not one or a day that does not exist. */
+/** Null for a day that does not exist, which `Date.UTC` would roll over into the next month. */
 function parseEntry(text: string): HistoryEntry | null {
   const match = ENTRY.exec(text);
   if (!match) return null;

@@ -4,7 +4,6 @@ import { vaultNotOpen } from '../vault-guard';
 
 const bodySchema = z.object({ title: z.string().max(500), body: z.string().max(200_000) });
 
-/** Files an accepted Draft into the Capture folder, like a Capture. */
 export async function POST(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;

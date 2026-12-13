@@ -32,6 +32,8 @@ CQRS with vertical slices, no tactical DDD (0004). Vault files are the write mod
 - After fixing a baselined violation, `pnpm lint` fails on the stale entry: run `pnpm exec eslint --prune-suppressions` and keep the smaller baseline in the change. A moved or renamed file loses its entries, so its old violations come back.
 - Split a long function into functions you can each name in one sentence, each at one level of abstraction. Name a constant after its meaning (`SESSION_TIMEOUT_MS`), never after its value.
 - Beyond the linter: order a file top-down, callers above the functions they call (`no-use-before-define` stays off); talk to direct collaborators only, reaching through plain data structures is fine (Law of Demeter).
+- Comment only what the code cannot say: why (a constraint, a workaround, an invariant), a rule from Obsidian or the domain the reader would not guess, a pointer to an ADR. No comment that restates a name or a signature, no JSDoc on a prop or a field whose name is clear, no narration of what the JSX draws. Most functions need none.
+- Tests run real code over the fixture vault. A mock or stub only stands at a boundary the test cannot cross (the network, the Next router, the system trash, a disk failure to provoke), and a test asserts what the user or caller gets, not how the code got there.
 
 ## Working
 

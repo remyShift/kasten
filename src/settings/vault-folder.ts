@@ -9,10 +9,8 @@ import { configuredVaultDir } from './settings';
  * one (ADR 0023).
  */
 
-/** Why a folder named as the vault cannot be opened. */
 export type FolderProblem = 'not-found' | 'not-a-folder';
 
-/** Why the app starts without a vault. */
 export type MissingVaultReason = 'no-config' | 'no-vault-dir' | FolderProblem;
 
 /** Why a folder typed in the vault dialog is refused. */
@@ -24,7 +22,6 @@ export interface MissingVault {
   vaultDir: string | null;
   /** The Version of the config file, or null when there is no file yet: the dialog saves against it. */
   version: string | null;
-  /** Where the config file is, or will be. */
   configPath: string;
 }
 
@@ -32,8 +29,8 @@ export interface MissingVault {
 const OBSIDIAN_FOLDER = '.obsidian';
 
 /**
- * Why the app has no vault to open, or null when it has one. A config file that is not a JSON object
- * gives null too: the startup error names it and says what is wrong, and only a hand can fix it.
+ * A config file that is not a JSON object gives null too: the startup error names it and says what is
+ * wrong, and only a hand can fix it.
  */
 export async function findMissingVault(configPath: string): Promise<MissingVault | null> {
   let read;
@@ -52,7 +49,6 @@ export async function findMissingVault(configPath: string): Promise<MissingVault
   return problem ? { reason: problem, vaultDir, version, configPath } : null;
 }
 
-/** A folder as typed in the vault dialog: trimmed, a leading `~` read as the home folder. */
 export function typedFolder(input: string): string {
   const trimmed = input.trim();
   const expanded = trimmed === '~' || trimmed.startsWith('~/') ? join(homedir(), trimmed.slice(1)) : trimmed;
@@ -60,9 +56,8 @@ export function typedFolder(input: string): string {
 }
 
 /**
- * Why a folder typed in the vault dialog cannot be the vault, or null when it can: an absolute path to
- * a folder Obsidian has opened. Stricter than the check at startup, so a typo or the folder above the
- * vault is caught before it is written in the config.
+ * Stricter than the check at startup (an absolute path to a folder Obsidian has opened), so a typo or
+ * the folder above the vault is caught before it is written in the config.
  */
 export async function chosenFolderProblem(dir: string): Promise<ChosenFolderProblem | null> {
   if (!isAbsolute(dir)) return 'not-absolute';

@@ -10,7 +10,6 @@ const HTTP_NOT_FOUND = 404;
 /** Why a tick wrote nothing, as the page tells the user. */
 type Problem = 'conflict' | 'deleted' | 'failed';
 
-/** A box to set: its body line, and the state the user wants. */
 interface Tick {
   line: number;
   checked: boolean;
@@ -47,7 +46,6 @@ export function TickableCheckboxes({
   );
 }
 
-/** Sends ticks one at a time, refreshing the page after each one written, and keeps why the last one failed. */
 function useTicks(path: string, version: string) {
   const router = useRouter();
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -120,7 +118,7 @@ function useLatestVersion(version: string) {
   );
 }
 
-/** What the page says when a tick wrote nothing, floating at the bottom of the note so a long one shows it too. */
+/** Floats at the bottom of the note, so a long note shows it too. */
 function TickProblem({ problem, onReload }: { problem: Problem; onReload: () => void }) {
   const messages = useMessages();
   return (

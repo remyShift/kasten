@@ -22,7 +22,6 @@ interface Saved {
   version: string;
 }
 
-/** What a save answered, read into what the form shows next. */
 interface Answer {
   outcome: Outcome;
   issues: ConfigIssue[];
@@ -109,7 +108,6 @@ function useEdits(initial: RawConfig) {
   };
 }
 
-/** The config without the keys the user emptied. */
 const withoutCleared = (config: RawConfig, cleared: string[]) =>
   cleared.reduce(
     (current, key) => (valueAt(current, key) === null ? withValueAt(current, key, undefined) : current),
@@ -135,7 +133,6 @@ async function sendSettings(config: RawConfig, version: string, copy: Messages['
   return { outcome: { state: 'failed', message: copy.failed }, issues: [] };
 }
 
-/** The config as the disk holds it now, or null when it could not be read. */
 async function readSettings(): Promise<(Saved & { restartNeeded: boolean }) | null> {
   const response = await fetch('/api/settings').catch(() => null);
   if (!response?.ok) return null;

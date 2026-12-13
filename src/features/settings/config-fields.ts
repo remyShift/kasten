@@ -10,7 +10,6 @@ export interface ConfigIssue {
   message: string;
 }
 
-/** The value at a dotted key, or undefined when a step is missing or not an object. */
 export function valueAt(config: RawConfig, key: string): unknown {
   return key.split('.').reduce<unknown>((node, segment) => (isObject(node) ? node[segment] : undefined), config);
 }
@@ -54,7 +53,6 @@ export function issuesAt(issues: ConfigIssue[], key: string): string[] {
     .map((issue) => issue.message);
 }
 
-/** The messages of the issues at exactly a dotted key, not under it. */
 export function issuesExactlyAt(issues: ConfigIssue[], key: string): string[] {
   return issues.filter((issue) => issue.path.join('.') === key).map((issue) => issue.message);
 }

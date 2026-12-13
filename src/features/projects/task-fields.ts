@@ -4,7 +4,6 @@ import { changedProperties, fromInput, kindOf, toInput, type PropertyKind } from
 /** Properties the task dialog shows apart: the status has its own field, the history is only read. */
 export const APART = new Set(['status', 'history']);
 
-/** A property as its field in the task dialog holds it. */
 export interface Field {
   key: string;
   kind: PropertyKind;
@@ -23,7 +22,6 @@ export const fieldsOf = (properties: Properties): Field[] =>
       return { key, kind, input, value, initial: input };
     });
 
-/** A status as the board reads it: trimmed, a number as text, empty when there is none. */
 export function statusOf(properties: Properties): string {
   const status = properties.status;
   if (typeof status === 'number') return String(status);
@@ -32,10 +30,7 @@ export function statusOf(properties: Properties): string {
 
 type FieldChanges = { changes: NonNullable<ReturnType<typeof changedProperties>> | null } | { invalid: string };
 
-/**
- * What the fields and the chosen status change in the properties the user saw, each with its value
- * then; or the name of a field whose input does not fit its kind.
- */
+/** `invalid` names a field whose input does not fit its kind. */
 export function changesOf(fields: Field[], status: string, seen: Properties): FieldChanges {
   const after: Record<string, PropertyValue | null> = {};
   for (const field of fields) {

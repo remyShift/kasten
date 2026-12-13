@@ -19,7 +19,6 @@ export function defaultCentre(db: Database.Database): string | null {
   return hubs(db, 1)[0]?.path ?? null;
 }
 
-/** What the corkboard shows around a note, from the index only. */
 export function corkboardView(db: Database.Database, drawers: Drawer[], path: string, depth: Depth) {
   const hood = neighbourhood(db, path, depth, MAX_CARDS);
   if (!hood) return null;

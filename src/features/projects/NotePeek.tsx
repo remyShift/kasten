@@ -10,10 +10,7 @@ import { usePanelForm } from './panel-form';
 import { PeekPanel, SaveActions } from './PeekPanel';
 import { TaskContent } from './TaskContent';
 
-/**
- * A note of the project that is not a task, beside its board: its properties to read, its body to
- * read or edit and save (ADR 0015). Its properties are changed in Obsidian or on its full page.
- */
+/** Only the body is edited here (ADR 0015): properties are changed in Obsidian or on the note's full page. */
 export function NotePeek({
   note,
   projectNote,
@@ -22,7 +19,7 @@ export function NotePeek({
   children,
 }: {
   note: ProjectNote;
-  /** Whether this is the project note, which holds the project's own settings. */
+  /** The project note holds the project's own settings. */
   projectNote: boolean;
   body: EditableBody | null;
   closeHref: string;
@@ -74,7 +71,6 @@ function NoteForm({ panel, note, body, closeHref, children }: NoteFormProps) {
   );
 }
 
-/** A value as the panel shows it, a list as its items. */
 const shown = (value: PropertyValue): string => (Array.isArray(value) ? value.map(shown).join(', ') : String(value));
 
 function NoteProperties({ properties }: { properties: Properties }) {

@@ -15,7 +15,6 @@ const MarkdownEditor = dynamic(() => import('./MarkdownEditor'), { ssr: false, l
 
 const notesUrl = (path: string) => `/api/notes?path=${encodeURIComponent(path)}`;
 
-/** The note's body, replaced by a markdown editor once the user clicks "Modifier". */
 export function EditableNote({ path, children }: { path: string; children: React.ReactNode }) {
   const t = useMessages();
   const router = useRouter();

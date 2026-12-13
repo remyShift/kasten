@@ -27,7 +27,6 @@ const MAX_TEXT_LENGTH = 10_000;
 const MAX_LIST_ITEMS = 500;
 const MAX_CHANGED_PROPERTIES = 50;
 const MAX_BODY_LENGTH = 2_000_000;
-/** The code of a refused body that would read as properties, for the panel to say so. */
 const BODY_READS_AS_PROPERTIES = 'body-reads-as-properties';
 
 /** Text YAML can hold as written: no control character but line breaks and tabs, no lone surrogate. */
@@ -46,11 +45,11 @@ const key = z.string().regex(/^[\p{L}_](?:[\p{L}\p{N} _.-]{0,98}[\p{L}\p{N}_.-])
 const changes = z.record(key, value).refine((changed) => Object.keys(changed).length <= MAX_CHANGED_PROPERTIES);
 /** The values the user saw are only compared, never written: anything a note holds, an unquoted `[[link]]` read as a list in a list included. */
 const expected = z.record(key, z.json()).refine((seen) => Object.keys(seen).length <= MAX_CHANGED_PROPERTIES);
-/** A task's new body, and the version of the body the user started from (ADR 0015). */
+/** `version` is the body the user started from (ADR 0015). */
 const newBody = z.object({ text: z.string().max(MAX_BODY_LENGTH), version: z.string().regex(/^[0-9a-f]{64}$/) });
 const bodySchema = z.object({ path: z.string().min(1), set: changes, expect: expected, body: newBody.optional() });
 
-/** Sets a task's properties, only if those the user saw are unchanged (ADR 0010), and its body with them (ADR 0015). */
+/** Only if the properties the user saw are unchanged (ADR 0010); the body goes with them (ADR 0015). */
 export async function PATCH(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;
@@ -72,7 +71,6 @@ export async function PATCH(request: Request) {
   }
 }
 
-/** The answer to a refused change of a task: a conflict gives what the disk holds now. */
 async function taskWriteFailure(error: unknown): Promise<Response> {
   if (error instanceof PropertyConflictError) {
     // The note changed outside the app: the index may not have caught up yet, and the board reloads from it.
@@ -102,7 +100,7 @@ const newTaskSchema = z.object({
   parent: z.string().max(MAX_PATH_LENGTH).optional(),
 });
 
-/** Creates a task in a column of a project's board, from the project's task template (ADR 0014). */
+/** From the project's task template (ADR 0014). */
 export async function POST(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;
@@ -123,10 +121,9 @@ export async function POST(request: Request) {
   }
 }
 
-/** The codes of a refused deletion the panel tells apart: sub-tasks left, another trash than the one confirmed. */
 const HAS_SUBTASKS = 'has-subtasks';
 const TRASH_CHANGED = 'trash-changed';
-/** The note's version as the panel read it, and the trash its confirmation named (ADR 0019). */
+/** `trash` is the one the confirmation named (ADR 0019). */
 const deletionSchema = z.object({
   path: z.string().min(1).max(MAX_PATH_LENGTH),
   version: z.string().regex(/^[0-9a-f]{64}$/),
@@ -134,9 +131,8 @@ const deletionSchema = z.object({
 });
 
 /**
- * Deletes a task of a project's board where Obsidian would put it, only if it is still the note the
- * panel read, has no sub-task left, and Obsidian still sends a deleted note where the user was told
- * it would go (ADR 0019).
+ * Deletes where Obsidian would put the note, only if it is still the note the panel read and
+ * Obsidian still sends it where the user was told (ADR 0019).
  */
 export async function DELETE(request: Request) {
   const notOpen = vaultNotOpen();
@@ -161,7 +157,6 @@ export async function DELETE(request: Request) {
   }
 }
 
-/** The task of a project's board at this path, as the index holds it; null for any other note. */
 function boardTask(path: string) {
   const { db, settings } = getIndex();
   const projects = findProjectsFolder(db, settings);
@@ -170,7 +165,6 @@ function boardTask(path: string) {
   return findProject(project)?.board.tasks.find((task) => task.path === path) ?? null;
 }
 
-/** The answer to a refused deletion: a task changed meanwhile is a conflict, and the board reloads. */
 async function deletionFailure(error: unknown): Promise<Response> {
   if (error instanceof NoteConflictError) {
     await refreshAfterWrite();
@@ -181,14 +175,14 @@ async function deletionFailure(error: unknown): Promise<Response> {
   return Response.json({ error: (error as Error).message }, { status });
 }
 
-/** A note inside a project, the project note included; not a loose note of the projects folder. */
+/** The project note included; not a loose note of the projects folder. */
 function isInProject(path: string, projects: string): boolean {
   const segments = vaultSegments(path);
   if (!segments || !path.startsWith(`${projects}/`)) return false;
   return path.slice(projects.length + 1).includes('/');
 }
 
-/** A note inside a folder the config pins as a project, wherever it is in the vault (ADR 0012). */
+/** A pinned folder may sit anywhere in the vault (ADR 0012). */
 function isInPinnedFolder(path: string, settings: VaultSettings): boolean {
   return (
     vaultSegments(path) !== null && settings.projects.pinned.some((pinned) => path.startsWith(`${pinned.folder}/`))
@@ -196,8 +190,8 @@ function isInPinnedFolder(path: string, settings: VaultSettings): boolean {
 }
 
 /**
- * A note the index holds. The guards above read the path as text, while the writer follows
- * symlinks; the index never holds one, so a symlink in a project cannot lead the write elsewhere.
+ * The guards above read the path as text, while the writer follows symlinks; the index never holds
+ * one, so a symlink in a project cannot lead the write elsewhere.
  */
 function isIndexed(db: Database.Database, path: string): boolean {
   return db.prepare('SELECT 1 FROM notes WHERE path = ?').get(path) !== undefined;

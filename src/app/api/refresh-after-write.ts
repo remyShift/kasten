@@ -1,8 +1,8 @@
 import { refreshIndex } from '@/vault-index/index-service';
 
 /**
- * Refreshes the index after a write that succeeded. A failed refresh must not turn that write into
- * an error: the client would retry and conflict with its own text. The watcher catches up anyway.
+ * A failed refresh must not turn a write that succeeded into an error: the client would retry and
+ * conflict with its own text. The watcher catches up anyway.
  */
 export async function refreshAfterWrite(): Promise<void> {
   try {

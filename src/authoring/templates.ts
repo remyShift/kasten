@@ -32,9 +32,8 @@ export function renderTemplate(template: string, context: TemplateContext): stri
 }
 
 export interface DailyTemplateContext {
-  /** The daily note's date. */
   date: Date;
-  /** When the note is created: gives `{{time}}`. */
+  /** Gives `{{time}}`. */
   now: Date;
   /** Format of the daily note's file name. */
   format: string;
@@ -76,17 +75,13 @@ export function renderDailyTemplate(template: string, context: DailyTemplateCont
     .replace(/\{\{\s*tomorrow\s*\}\}/gi, at(day.add(1, 'day'), context.format));
 }
 
-/** A new note's content: the rendered template, a blank line, then the user's text; either may be missing. */
 export function withTemplate(rendered: string | null, text: string): string {
   if (!rendered) return text;
   if (!text.trim()) return rendered;
   return `${rendered.replace(/\s+$/, '')}\n\n${text}`;
 }
 
-/**
- * A template's content by its vault path (with or without `.md`), or null when there is none to use.
- * A byte order mark is left out: it belongs to the template's file, not to the note it starts.
- */
+/** A byte order mark is left out: it belongs to the template's file, not to the note it starts. */
 export async function readTemplate(vaultDir: string, path: string | null): Promise<string | null> {
   if (!path) return null;
   const file = resolveVaultPath(vaultDir, path.toLowerCase().endsWith('.md') ? path : `${path}.md`);

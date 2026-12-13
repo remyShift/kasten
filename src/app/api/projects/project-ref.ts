@@ -6,7 +6,6 @@ import { createLinkResolver } from '@/vault-index/link-resolver';
 import { findProjectsFolder, projectBoard, type ProjectBoard } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
 
-/** The longest project, column or status name a request may carry. */
 export const MAX_NAME_LENGTH = 200;
 
 export interface FoundProject {
@@ -14,7 +13,6 @@ export interface FoundProject {
   board: ProjectBoard;
 }
 
-/** A project of the vault by its name (its folder's name), or null when there is none. */
 export function findProject(name: string): FoundProject | null {
   const { db, settings } = getIndex();
   const root = findProjectsFolder(db, settings);
@@ -36,7 +34,7 @@ export function findProject(name: string): FoundProject | null {
   };
 }
 
-/** The answer to a project or task write that failed for a reason the request explains; rethrows the others. */
+/** Rethrows a failure the request does not explain. */
 export function projectWriteError(error: unknown): Response {
   if (error instanceof PropertyConflictError) return Response.json({ properties: error.current }, { status: 409 });
   if (error instanceof NoteExistsError || error instanceof ProjectExistsError)

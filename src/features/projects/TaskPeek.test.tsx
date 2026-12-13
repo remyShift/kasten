@@ -52,7 +52,7 @@ const task: CardView = {
 
 const written: EditableBody = { body: 'Draft the hero.\n', version: 'b1' };
 
-/** The panel as the board page renders it: keyed by the task alone, so a refresh only changes its props. */
+/** Keyed by the task alone, as the board page does, so a refresh only changes its props. */
 const panel = (card: CardView, body: EditableBody | null) => (
   <TaskPeek
     key={card.path}
@@ -74,7 +74,6 @@ function show(card: CardView = task, body: EditableBody | null = written) {
   return screen.getByRole('complementary', { name: fr.projects.taskPanel(card.title) });
 }
 
-/** The props the server sends back once the board reloads. */
 function refreshedWith(properties: CardView['properties'], body: EditableBody | null = written) {
   act(() =>
     rerender(panel({ ...task, status: String(properties.status), rawStatus: properties.status, properties }, body)),
@@ -88,13 +87,12 @@ function open() {
 }
 
 const editor = () => screen.findByRole('textbox', { name: fr.projects.contentLabel });
-/** Text typed at the end of the body, through CodeMirror's input transaction (jsdom has no layout). */
+/** Through CodeMirror's input transaction: jsdom has no layout to type into. */
 async function typeAtEnd(text: string) {
   const view = EditorView.findFromDOM(await editor())!;
   act(() => view.dispatch({ changes: { from: view.state.doc.length, insert: text }, userEvent: 'input.type' }));
 }
 const sent = () => JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
-/** The properties' heading, whatever their count. */
 const PROPERTIES = /^▸?\s*PROPRIÉTÉS · \d+$/;
 
 describe('TaskPeek', () => {
