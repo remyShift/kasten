@@ -50,6 +50,7 @@ Primitives sit in the components layer: any utility on the same element wins ove
 | `line-input` | Text written on the paper's line | The question fields |
 | `field` | Boxed form field | Titles and texts of forms |
 | `dotted-rows` | A dotted rule under each child | Stacked lists: the registers' lists, a pinned project's history (`*:last:border-b-0` drops the last rule) |
+| `drop-target` | A dashed accent outline while a drag hovers it, once the element has `data-over` | The board's columns a card is dropped on, the rows of the columns dialog |
 | `status-stamp` | A stamp in its status colour (`--status`, set inline), its ink mixed toward `ink` to read in both themes | A pinned project's statuses: the counts, the status select |
 | `popover` | A card that opens under a `<summary>`, raised over the page | A list behind a button: a project's notes, the undated tasks of a timeline (`left-0 w-80`) |
 | `ref-link` | A note link in a stacked list, coloured left edge | Backlinks, sources, neighbours (list with `*:-mt-px`) |

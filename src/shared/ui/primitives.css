@@ -222,6 +222,12 @@
   .dialog::backdrop {
     background-color: var(--color-backdrop);
   }
+
+  /* Drop target: a dashed accent outline while something dragged hovers it (`data-over`, set by the caller). */
+  .drop-target[data-over] {
+    outline: 2px dashed var(--color-accent);
+    outline-offset: 2px;
+  }
 }
 
 /* One tick per unit, drawn in the current colour (registers' most cited). */

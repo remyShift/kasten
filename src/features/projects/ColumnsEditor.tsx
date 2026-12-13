@@ -30,19 +30,28 @@ const whyNotSaved = (status: number | undefined, copy: Messages['projects']) =>
     copy.actionFailed,
   );
 
-/** What the project note held when the dialog opened, whatever its shape: only compared. */
+/**
+ * What the project note held when the dialog opened, whatever its shape (only compared), and the
+ * colours it gives statuses outside the board's own columns, which the dialog does not list.
+ */
 interface Settings {
   columns: PropertyValue | null;
   colors: PropertyValue | null;
+  stray: Record<string, StatusColor>;
 }
 
 /**
  * The project note's changes for these rows: the columns, and their colours once any is picked or
- * the note had some (null removing them), each checked against what the note held (ADR 0020).
+ * the note had some (null removing them), each checked against what the note held (ADR 0020). The
+ * colour of a status outside the rows is carried over, unless a row now takes its name.
  */
 function changesOf(columns: string[], rows: ColumnRow[], setting: Settings) {
   const picked = Object.fromEntries(rows.flatMap((row) => (row.color ? [[row.name.trim(), row.color]] : [])));
-  const colors = columnColorEntries(columns, picked as Record<string, StatusColor>);
+  const others = Object.keys(setting.stray).filter((status) => !columns.includes(status));
+  const colors = [
+    ...columnColorEntries(columns, picked as Record<string, StatusColor>),
+    ...columnColorEntries(others, setting.stray),
+  ];
   if (colors.length === 0 && setting.colors === null) return { set: { columns }, expect: { columns: setting.columns } };
   return {
     set: { columns, colors: colors.length > 0 ? colors : null },
@@ -68,6 +77,10 @@ function useSaveColumns(project: string, setting: Settings, onSaved: () => void)
   return { saving, save, reset: () => setSaving({ state: 'idle' }) };
 }
 
+/** The colours the note gives statuses that are not among these columns. */
+const strayColors = (columns: string[], colors: Record<string, StatusColor>) =>
+  Object.fromEntries(Object.entries(colors).filter(([status]) => !columns.includes(status)));
+
 /** The rows of the dialog for the board's columns, each with the colour the note picks for it. */
 const rowsOf = (columns: string[], colors: Record<string, StatusColor>): ColumnRow[] =>
   columns.map((name, id) => ({ id, name, color: Object.hasOwn(colors, name) ? colors[name] : null }));
@@ -89,9 +102,8 @@ export function ColumnsEditor({
   const copy = useMessages().projects;
   const dialog = useRef<HTMLDialogElement>(null);
   const [rows, setRows] = useState(() => rowsOf(columns, colors));
-  const { saving, save, reset } = useSaveColumns(project, { columns: setting, colors: colorsSetting }, () =>
-    dialog.current?.close(),
-  );
+  const settings = { columns: setting, colors: colorsSetting, stray: strayColors(columns, colors) };
+  const { saving, save, reset } = useSaveColumns(project, settings, () => dialog.current?.close());
 
   function open() {
     setRows(rowsOf(columns, colors));

@@ -68,6 +68,8 @@ export interface BoardView {
   template: TemplateView | null;
   /** The config's template, which every project's own completes; missing when its note cannot be read. */
   sharedTemplate: TemplateView | null;
+  /** Whether the config names a shared template, even one that is the project's own and so not named apart. */
+  sharedTemplateSet: boolean;
   /** The project's Obsidian view, its Bases file (ADR 0013), when it has one. */
   obsidianView: { path: string; uri: string } | null;
   /** Every task, for the timeline. */
@@ -113,6 +115,28 @@ function cardOf(
   };
 }
 
+/** The templates a new task of the project starts from (ADR 0014), as the board names them. */
+async function templatesOf(
+  db: Database.Database,
+  settings: VaultSettings,
+  { root, board }: { root: string; board: ProjectBoard },
+): Promise<Pick<BoardView, 'template' | 'sharedTemplate' | 'sharedTemplateSet'>> {
+  const { project } = board;
+  const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
+  const templates = await resolveTaskTemplates(settings, {
+    name: project.name,
+    folder: project.folder,
+    root,
+    properties: board.properties,
+    findNote: (target: string) => resolve(target, project.folder),
+  });
+  return {
+    template: templateView(templates.own),
+    sharedTemplate: templateView(templates.projects),
+    sharedTemplateSet: settings.projects.template !== null,
+  };
+}
+
 /** A project's board by its name, or null when there is no such project. */
 export async function boardView(
   db: Database.Database,
@@ -128,15 +152,7 @@ export async function boardView(
   const byPath = new Map(tasks.map((task) => [task.path, task]));
   const cards = tasks.map((task) => cardOf(task, byPath, doneColumn));
 
-  const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
-  const findNote = (target: string) => resolve(target, project.folder);
-  const templates = await resolveTaskTemplates(settings, {
-    name: project.name,
-    folder: project.folder,
-    root,
-    properties: board.properties,
-    findNote,
-  });
+  const templates = await templatesOf(db, settings, { root, board });
   const viewPath = `${project.folder}/${project.name}.base`;
 
   return {
@@ -148,8 +164,7 @@ export async function boardView(
     columnsSetting: board.properties.columns ?? null,
     columnColors: columnColorsOf(board.properties.colors),
     colorsSetting: board.properties.colors ?? null,
-    template: templateView(templates.own),
-    sharedTemplate: templateView(templates.projects),
+    ...templates,
     obsidianView: existsSync(join(settings.vaultDir, viewPath))
       ? { path: viewPath, uri: obsidianOpenUri(settings.vaultDir, viewPath) }
       : null,

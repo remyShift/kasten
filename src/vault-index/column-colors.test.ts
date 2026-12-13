@@ -16,8 +16,14 @@ describe('column colours in the project note', () => {
     expect(columnColorsOf(undefined)).toEqual({});
   });
 
-  it('reads a colour whatever its case and spacing, the status trimmed and composed as the index writes it', () => {
-    expect(columnColorsOf(['  Café :  Blue '])).toEqual({ Café: 'blue' });
+  it('reads a colour whatever its case and spacing, the status trimmed', () => {
+    expect(columnColorsOf(['  To do :  Blue '])).toEqual({ 'To do': 'blue' });
+  });
+
+  it('keeps a status as written, as the columns are: a decomposed name finds its colour again', () => {
+    const decomposed = 'Termine\u0301';
+    const colors = columnColorsOf(columnColorEntries([decomposed], { [decomposed]: 'green' }));
+    expect(Object.hasOwn(colors, decomposed)).toBe(true);
   });
 
   it('keeps a status named like an object property as a status', () => {

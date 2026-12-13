@@ -19,6 +19,7 @@ const board = (extra: Partial<BoardView> = {}): BoardView => ({
   colorsSetting: null,
   template: null,
   sharedTemplate: null,
+  sharedTemplateSet: false,
   obsidianView: null,
   tasks: [],
   notes: [],
@@ -50,7 +51,14 @@ describe('ProjectHeader', () => {
     expect(screen.getByText(fr.projects.noSharedTemplate)).toBeTruthy();
     expect(screen.getByRole('link', { name: fr.projects.chooseSharedTemplate }).getAttribute('href')).toBe('/settings');
     const shared = { path: 'Templates/Shared.md', name: 'Shared', missing: false };
-    rerender(<ProjectHeader messages={fr} board={board({ sharedTemplate: shared })} view="board" />);
+    rerender(
+      <ProjectHeader messages={fr} board={board({ sharedTemplate: shared, sharedTemplateSet: true })} view="board" />,
+    );
+    expect(screen.queryByText(fr.projects.noSharedTemplate)).toBeNull();
+    expect(screen.queryByRole('link', { name: fr.projects.chooseSharedTemplate })).toBeNull();
+    // The config's template is the project's own: the board names it once, as the project's.
+    const own = { path: 'Templates/Shared.md', name: 'Shared', missing: false };
+    rerender(<ProjectHeader messages={fr} board={board({ template: own, sharedTemplateSet: true })} view="board" />);
     expect(screen.queryByText(fr.projects.noSharedTemplate)).toBeNull();
     expect(screen.queryByRole('link', { name: fr.projects.chooseSharedTemplate })).toBeNull();
   });

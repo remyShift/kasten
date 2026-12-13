@@ -134,8 +134,8 @@ function ProjectSettings({ messages, board }: { messages: Messages; board: Board
 }
 
 /**
- * The project's own template and the shared one its tasks also start from (ADR 0014); without a
- * shared one, a word and a link to the setting that picks it.
+ * The project's own template and the shared one its tasks also start from (ADR 0014); when the
+ * config sets no shared one, a word and a link to the setting that picks it.
  */
 function TemplateSetting({ messages, board }: { messages: Messages; board: BoardView }) {
   const copy = messages.projects;
@@ -145,7 +145,7 @@ function TemplateSetting({ messages, board }: { messages: Messages; board: Board
       <OwnTemplate messages={messages} board={board} />
       {shared?.missing && <span className="text-accent-text">{copy.sharedTemplateMissing(shared.name)}</span>}
       {shared && !shared.missing && <span className="text-muted">{copy.sharedTemplate(shared.name)}</span>}
-      {!shared && (
+      {!board.sharedTemplateSet && (
         <span className="text-accent-text">
           {copy.noSharedTemplate}{' '}
           <Link href="/settings" className="font-grotesk font-bold">

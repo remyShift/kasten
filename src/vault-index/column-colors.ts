@@ -13,7 +13,8 @@ export function columnColorsOf(value: PropertyValue | undefined): Record<string,
   for (const item of value) {
     if (typeof item !== 'string') continue;
     const colon = item.lastIndexOf(':');
-    const status = item.slice(0, Math.max(colon, 0)).trim().normalize('NFC');
+    // Kept as written, not composed: column names are, and a colour must find its column.
+    const status = item.slice(0, Math.max(colon, 0)).trim();
     const color = item
       .slice(colon + 1)
       .trim()

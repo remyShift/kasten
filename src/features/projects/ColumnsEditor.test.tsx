@@ -160,6 +160,18 @@ describe('ColumnsEditor', () => {
     });
   });
 
+  it("carries over the colour of a status outside the board's own columns, which the dialog does not list", async () => {
+    fetchMock.mockResolvedValueOnce(answer(200));
+    const { user, dialog, sent, save } = await openEditor(null, {
+      picked: { Archived: 'grey', 'To do': 'blue' },
+      setting: ['Archived: grey', 'To do: blue'],
+    });
+    await user.clear(within(dialog).getByLabelText(fr.projects.columnName(1)));
+    await user.type(within(dialog).getByLabelText(fr.projects.columnName(1)), 'Backlog');
+    await save();
+    expect(sent().set).toEqual({ columns: ['Backlog', 'Doing', 'Done'], colors: ['Backlog: blue', 'Archived: grey'] });
+  });
+
   it('refuses an empty or repeated name without writing anything', async () => {
     const { user, dialog, save } = await openEditor();
     await user.clear(within(dialog).getByLabelText(fr.projects.columnName(1)));

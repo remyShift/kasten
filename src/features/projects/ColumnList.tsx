@@ -144,7 +144,7 @@ function ColumnLine({
     <li
       draggable={reorder.armed === row.id}
       data-over={reorder.over === index || undefined}
-      className="flex items-center gap-1.5 data-over:outline-2 data-over:outline-offset-2 data-over:outline-accent data-over:outline-dashed"
+      className="drop-target flex items-center gap-1.5"
       {...dragHandlers(row, index, reorder)}
     >
       <Handle row={row} index={index} reorder={reorder} hint={hint} />

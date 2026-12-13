@@ -170,10 +170,9 @@ interface ColumnProps {
 }
 
 /** A column, kraft, or edged on top with the colour the project picks for it. */
-const PLAIN_COLUMN =
-  'kraft flex min-h-40 flex-col gap-2.5 rounded-t-folder px-2.5 pt-2.5 pb-3 data-over:outline-2 data-over:outline-offset-2 data-over:outline-accent data-over:outline-dashed';
+const PLAIN_COLUMN = 'drop-target kraft flex min-h-40 flex-col gap-2.5 rounded-t-folder px-2.5 pt-2.5 pb-3';
 const COLOURED_COLUMN =
-  'kraft flex min-h-40 flex-col gap-2.5 rounded-t-folder border-t-8 border-t-(--status) px-2.5 pt-2.5 pb-3 data-over:outline-2 data-over:outline-offset-2 data-over:outline-accent data-over:outline-dashed';
+  'drop-target kraft flex min-h-40 flex-col gap-2.5 rounded-t-folder border-t-8 border-t-(--status) px-2.5 pt-2.5 pb-3';
 
 function ColumnView({ project, name, color, onDrop, children }: ColumnProps) {
   const copy = useMessages().projects;

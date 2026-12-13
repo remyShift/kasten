@@ -135,6 +135,13 @@ describe('a board', () => {
     expect((await boardView(...(await indexed(files)), 'Site'))!.sharedTemplate).toBeNull();
   });
 
+  it("says whether the config sets a shared template, even when it is the project's own one", async () => {
+    const same = (await boardView(...(await indexed(files, { projects: { template: 'Templates/Task' } })), 'Site'))!;
+    expect(same.sharedTemplate).toBeNull();
+    expect(same.sharedTemplateSet).toBe(true);
+    expect((await boardView(...(await indexed(files)), 'Site'))!.sharedTemplateSet).toBe(false);
+  });
+
   it("lists the project's notes that are not tasks, the project note first", async () => {
     const vault = await indexVault({ ...files, 'Projects/Site/Hosting.md': 'Where it runs.' });
     const board = (await boardView(vault.db, vault.settings, 'Site'))!;
