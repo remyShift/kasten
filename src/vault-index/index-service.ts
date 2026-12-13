@@ -111,6 +111,11 @@ export function isIndexStarting(): boolean {
   return holder[STARTING_KEY] !== undefined;
 }
 
+/** Settles once the start under way, if any, has finished, whether it opened a vault or not. */
+export async function startUnderWay(): Promise<void> {
+  await holder[STARTING_KEY]?.catch(() => {});
+}
+
 /** Rebuilds the index now, for a page that must show a note the app has just written. */
 export function refreshIndex(): Promise<void> {
   return queued(rebuildNow);

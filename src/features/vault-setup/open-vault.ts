@@ -6,7 +6,7 @@ import {
   type ChosenFolderProblem,
   type MissingVaultReason,
 } from '@/settings/vault-folder';
-import { isIndexReady, startIndexing } from '@/vault-index/index-service';
+import { isIndexReady, startIndexing, startUnderWay } from '@/vault-index/index-service';
 
 /** Why the folder typed in the vault dialog was not opened. */
 export type OpenVaultProblem = ChosenFolderProblem | MissingVaultReason | 'already-open';
@@ -40,6 +40,9 @@ export function openVault(
 }
 
 async function open(typed: string, version: string | null, configPath: string): Promise<OpenVaultOutcome> {
+  // A start under way, another tab's after the vault folder came back, decides first: the folder
+  // typed here is written only if it did not open a vault.
+  await startUnderWay();
   if (isIndexReady()) return { opened: false, problem: 'already-open' };
   const vaultDir = typedFolder(typed);
   const problem = await chosenFolderProblem(vaultDir);
