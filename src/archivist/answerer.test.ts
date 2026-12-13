@@ -152,7 +152,8 @@ describe('createLocalAnswerer', () => {
         const question: string = json.messages.at(-1).content;
         if (question.includes('FAKE_ERROR')) {
           res.writeHead(500, { 'content-type': 'application/json' });
-          return res.end('{"error":{"message":"model not loaded"}}');
+          res.end('{"error":{"message":"model not loaded"}}');
+          return;
         }
         res.writeHead(200, { 'content-type': 'text/event-stream' });
         const event = (delta: object) => `data: ${JSON.stringify({ choices: [{ index: 0, delta }] })}\n\n`;

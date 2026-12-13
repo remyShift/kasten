@@ -38,8 +38,8 @@ export function activityCalendar(activity: Map<string, number>, today: Date, max
   const first = fromIso(active[0]) < earliest ? earliest : fromIso(active[0]);
 
   const busy = active
+    .filter((d) => fromIso(d) >= first)
     .map((d) => activity.get(d) ?? 0)
-    .filter((n, i) => fromIso(active[i]) >= first)
     .sort((a, b) => a - b);
   const at = (q: number) => busy[Math.floor((busy.length - 1) * q)] ?? 0;
   const [q1, q2, q3] = [at(0.25), at(0.5), at(0.75)];

@@ -20,7 +20,7 @@ export interface ChartBar {
 
 export interface ChartView {
   days: number;
-  today: number | null;
+  today: number;
   months: { label: string; offset: number; length: number }[];
   axis: { day: number; weekend: boolean }[];
 }
@@ -95,7 +95,7 @@ export function TimelineChart({ label, view, bars, unscheduled, farOff, opened, 
  * Scrolls today into view when the timeline opens or changes scale, and on demand, smoothly. Only
  * then: a save that moves the timeline's first day moves today's offset, and leaves the view alone.
  */
-function useShowToday(scroller: React.RefObject<HTMLDivElement | null>, today: number | null, width: number) {
+function useShowToday(scroller: React.RefObject<HTMLDivElement | null>, today: number, width: number) {
   const showNow = useEffectEvent(() => scrollToToday(scroller.current, { today, width, behavior: 'instant' }));
   useEffect(() => showNow(), [width]);
   return () => scrollToToday(scroller.current, { today, width, behavior: 'smooth' });
@@ -103,9 +103,9 @@ function useShowToday(scroller: React.RefObject<HTMLDivElement | null>, today: n
 
 function scrollToToday(
   element: HTMLElement | null,
-  { today, width, behavior }: { today: number | null; width: number; behavior: ScrollBehavior },
+  { today, width, behavior }: { today: number; width: number; behavior: ScrollBehavior },
 ) {
-  if (!element || today === null) return;
+  if (!element) return;
   element.scrollTo({ left: Math.max(0, today * width - element.clientWidth * TODAY_POSITION), behavior });
 }
 
@@ -285,12 +285,10 @@ function Stripes({ view, width }: { view: ChartView; width: number }) {
             />
           ),
       )}
-      {view.today !== null && (
-        <span
-          className="absolute top-0 bottom-0 w-0.5 bg-stamp opacity-60"
-          style={{ left: px((view.today + MIDDLE_OF_DAY) * width) }}
-        />
-      )}
+      <span
+        className="absolute top-0 bottom-0 w-0.5 bg-stamp opacity-60"
+        style={{ left: px((view.today + MIDDLE_OF_DAY) * width) }}
+      />
     </div>
   );
 }

@@ -28,7 +28,7 @@ export interface TimelineView {
   unscheduled: TimelineTask[];
   /** Tasks dated only more than a year from today, a typo in a year often: listed apart, not drawn. */
   farOff: TimelineTask[];
-  today: number | null;
+  today: number;
   /** `month` is `YYYY-MM`; `length` counts only its days shown. */
   months: { month: string; offset: number; length: number }[];
   axis: { day: number; weekend: boolean }[];
