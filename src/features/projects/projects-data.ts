@@ -2,9 +2,11 @@ import type Database from 'better-sqlite3';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolveTaskTemplates, type TaskTemplate } from '@/authoring/projects';
+import type { StatusColor } from '@/settings/config-values';
 import type { VaultSettings } from '@/settings/settings';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
 import { noteHref, projectHref } from '@/shared/routes';
+import { columnColorsOf } from '@/vault-index/column-colors';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import {
@@ -58,6 +60,10 @@ export interface BoardView {
   doneColumn: string;
   /** The project note's `columns` as written, null when it sets none: what a change of columns expects. */
   columnsSetting: PropertyValue | null;
+  /** The colour the project note picks for a column, by column (ADR 0020); a column left out stays kraft. */
+  columnColors: Record<string, StatusColor>;
+  /** The project note's `colors` as written, null when it sets none: what a change of colours expects. */
+  colorsSetting: PropertyValue | null;
   /** The project's own task template (ADR 0014), missing when the note it names cannot be read. */
   template: TemplateView | null;
   /** The config's template, which every project's own completes; missing when its note cannot be read. */
@@ -140,6 +146,8 @@ export async function boardView(
     ownColumns: board.columns.slice(0, board.columns.indexOf(doneColumn) + 1),
     doneColumn,
     columnsSetting: board.properties.columns ?? null,
+    columnColors: columnColorsOf(board.properties.colors),
+    colorsSetting: board.properties.colors ?? null,
     template: templateView(templates.own),
     sharedTemplate: templateView(templates.projects),
     obsidianView: existsSync(join(settings.vaultDir, viewPath))

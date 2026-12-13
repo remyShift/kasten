@@ -84,11 +84,7 @@ function TaskForm({ panel, card, columns, body, closeHref, children }: TaskFormP
       }}
     >
       <StatusField status={form.status} columns={columns} onChange={form.setStatus} />
-      <Foldable
-        title={copy.propertiesCount(form.fields.length)}
-        labels={{ unfold: copy.showProperties, fold: copy.hideProperties }}
-        pinned={form.fieldsChanged}
-      >
+      <Foldable title={copy.propertiesCount(form.fields.length)} toggle="disclosure" pinned={form.fieldsChanged}>
         <PropertyFields fields={form.fields} onChange={form.setFields} />
       </Foldable>
       <Foldable title={copy.newProperty} labels={{ unfold: copy.showNewProperty, fold: copy.hideNewProperty }}>

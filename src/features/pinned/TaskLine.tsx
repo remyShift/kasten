@@ -7,7 +7,7 @@ import type { PropertyValue } from '@/vault-index/frontmatter';
 import { historyDayLabel } from './day-label';
 import { filterableProperties, propertyText } from './filters';
 import type { PinnedTask } from './pinned-data';
-import { colorOf } from './status-colors';
+import { colorOf } from '@/shared/ui/status-colors';
 import { StatusSelect } from './StatusSelect';
 import { historyEntries, type HistoryEntry } from './task-days';
 

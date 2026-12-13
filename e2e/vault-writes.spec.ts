@@ -369,7 +369,7 @@ test("a task's properties are edited, added and removed from its panel", async (
   await page.goto('/projects/Website');
   await page.getByRole('link', { name: 'Détails de Design the homepage' }).click();
   const dialog = page.getByRole('complementary', { name: 'Tâche Design the homepage' });
-  await dialog.getByRole('button', { name: 'Déplier les propriétés' }).click();
+  await dialog.getByRole('button', { name: /^PROPRIÉTÉS · \d+$/ }).click();
   await dialog.getByLabel('priority', { exact: true }).fill('urgent');
   await dialog.getByRole('button', { name: 'Retirer owner' }).click();
   await dialog.getByRole('button', { name: 'Ajouter une propriété' }).click();
@@ -399,7 +399,7 @@ test("a task's content is edited in its panel and saved with its properties in o
   await editor.click();
   await page.keyboard.press('ControlOrMeta+End');
   await page.keyboard.type('DNS checked.');
-  await panel.getByRole('button', { name: 'Déplier les propriétés' }).click();
+  await panel.getByRole('button', { name: /^PROPRIÉTÉS · \d+$/ }).click();
   await panel.getByLabel('priority', { exact: true }).fill('high');
   await andRefresh(page, () => page.keyboard.press('ControlOrMeta+s'));
   await expect(panel).toContainText('DNS checked.');
@@ -491,12 +491,24 @@ test('a project created from the site gets its folder, its project note and its 
   const dialog = page.getByRole('dialog', { name: 'Colonnes du tableau' });
   await dialog.getByRole('button', { name: '+ colonne' }).click();
   await dialog.getByLabel('Colonne 4').fill('Someday');
-  await dialog.getByRole('button', { name: 'Monter Someday' }).click();
+  await dialog.getByRole('button', { name: 'Déplacer Someday' }).press('ArrowUp');
   await andRefresh(page, () => dialog.getByRole('button', { name: 'Enregistrer' }).click());
   const board = page.getByRole('group', { name: 'Tableau du projet Garden' });
   await expect(board.getByRole('region')).toHaveText([/^To do/, /^In progress/, /^Someday/, /^Done/]);
   expect(readFileSync(`${VAULT}/Projects/Garden/Garden.md`, 'utf8')).toBe(
     '---\ncolumns:\n  - To do\n  - In progress\n  - Someday\n  - Done\n---\n',
+  );
+
+  // A column dragged by its handle onto the first row, and given a colour (ADR 0020).
+  await page.getByRole('button', { name: 'Colonnes' }).click();
+  await dialog.getByRole('button', { name: 'Déplacer Done' }).dragTo(dialog.getByRole('listitem').first());
+  await expect(dialog.getByRole('textbox').first()).toHaveValue('Done');
+  await dialog.getByLabel('Couleur de Done').selectOption({ label: 'Vert' });
+  await andRefresh(page, () => dialog.getByRole('button', { name: 'Enregistrer' }).click());
+  await expect(board.getByRole('region')).toHaveText([/^Done/, /^To do/, /^In progress/, /^Someday/]);
+  await expect(board.getByRole('region', { name: /^Done,/ })).toHaveAttribute('data-color', 'green');
+  expect(readFileSync(`${VAULT}/Projects/Garden/Garden.md`, 'utf8')).toBe(
+    '---\ncolumns:\n  - Done\n  - To do\n  - In progress\n  - Someday\ncolors:\n  - "Done: green"\n---\n',
   );
 
   await page.goto('/projects');

@@ -91,6 +91,20 @@ describe('a board', () => {
     expect((await boardView(jobs.db, jobs.settings, 'Jobs'))!.columnsSetting).toEqual(['Found', 'Closed']);
   });
 
+  it("gives each column the colour the project note picks for it, and the note's colours as written", async () => {
+    const plain = await indexVault(files);
+    const site = (await boardView(plain.db, plain.settings, 'Site'))!;
+    expect(site.columnColors).toEqual({});
+    expect(site.colorsSetting).toBeNull();
+    const jobs = await indexVault({
+      'Projects/Jobs/Jobs.md': '---\ncolumns: [Found, Closed]\ncolors:\n  - "Closed: green"\n  - "Lost: pink"\n---\n',
+      'Projects/Jobs/A.md': task('Found'),
+    });
+    const board = (await boardView(jobs.db, jobs.settings, 'Jobs'))!;
+    expect(board.columnColors).toEqual({ Closed: 'green' });
+    expect(board.colorsSetting).toEqual(['Closed: green', 'Lost: pink']);
+  });
+
   it('says which task template new tasks start from, and whether the project has its Obsidian view', async () => {
     const vault = await indexVault(files);
     const board = (await boardView(vault.db, vault.settings, 'Site'))!;

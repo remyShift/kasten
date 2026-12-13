@@ -1,7 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { statusColorToken } from '@/features/pinned/status-colors';
+import { statusColorToken } from '@/shared/ui/status-colors';
 import { STATUS_COLORS, type StatusColor } from '@/settings/config-values';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { issuesAt, valueAt, type ConfigIssue, type RawConfig } from './config-fields';

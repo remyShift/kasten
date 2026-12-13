@@ -107,6 +107,26 @@ describe("a project note's settings", () => {
     ).rejects.toBeInstanceOf(PropertyConflictError);
   });
 
+  it('writes the colours with the columns, removes them when none is left, and refuses colours changed meanwhile', async () => {
+    tempVault({ 'Projects/Site/Site.md': '---\ncolumns: [A, B]\n---\n' }, vault);
+    await updateProjectNote(settings, site(), {
+      set: { columns: ['B', 'A'], colors: ['A: green'] },
+      expect: { columns: ['A', 'B'], colors: null },
+    });
+    expect(read('Projects/Site/Site.md')).toBe('---\ncolumns:\n  - B\n  - A\ncolors:\n  - "A: green"\n---\n');
+    await expect(
+      updateProjectNote(settings, site(), {
+        set: { columns: ['B', 'A'], colors: ['A: red'] },
+        expect: { columns: ['B', 'A'], colors: ['A: blue'] },
+      }),
+    ).rejects.toBeInstanceOf(PropertyConflictError);
+    await updateProjectNote(settings, site(), {
+      set: { columns: ['B', 'A'], colors: null },
+      expect: { columns: ['B', 'A'], colors: ['A: green'] },
+    });
+    expect(read('Projects/Site/Site.md')).toBe('---\ncolumns:\n  - B\n  - A\n---\n');
+  });
+
   it('creates the project note when there is none yet', async () => {
     await updateProjectNote(settings, site(), { set: { columns: ['A', 'B'] }, expect: { columns: null } });
     expect(read('Projects/Site/Site.md')).toBe('---\ncolumns:\n  - A\n  - B\n---\n');

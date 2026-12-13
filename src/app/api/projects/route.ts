@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PropertyConflictError, type PropertyChanges } from '@/authoring/properties';
 import { createProject, updateProjectNote } from '@/authoring/projects';
+import { STATUS_COLORS } from '@/settings/config-values';
 import { projectHref } from '@/shared/routes';
 import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder, listProjects, projectsFolderName } from '@/vault-index/projects';
@@ -8,6 +9,8 @@ import { refreshAfterWrite } from '../refresh-after-write';
 import { findProject, MAX_NAME_LENGTH, projectWriteError } from './project-ref';
 
 const MAX_COLUMNS = 50;
+/** A colour's item: a column's name, a colon and a space, then the longest colour's name. */
+const MAX_COLOR_ENTRY_LENGTH = MAX_NAME_LENGTH + ': '.length + Math.max(...STATUS_COLORS.map((color) => color.length));
 
 const name = z.string().max(MAX_NAME_LENGTH);
 const columnName = z.string().trim().min(1).max(MAX_NAME_LENGTH);
@@ -16,11 +19,24 @@ const columns = z
   .min(1)
   .max(MAX_COLUMNS)
   .refine((names) => new Set(names).size === names.length);
-/** The project note setting the site changes: its columns. The task template is linked when it is created. */
-const settingsChanges = z.object({ columns }).strict();
-/** The columns the user saw, only compared: whatever the note holds, a text or a list of numbers included. */
-const expected = z.object({ columns: z.json() }).strict();
-const patchSchema = z.object({ project: name, set: settingsChanges, expect: expected });
+/** A column's colour as the project note keeps it (ADR 0020): `Status: colour`, a colour of the palette. */
+const colorEntry = z
+  .string()
+  .max(MAX_COLOR_ENTRY_LENGTH)
+  .regex(new RegExp(`^.*\\S\\s*:\\s*(${STATUS_COLORS.join('|')})$`));
+/**
+ * The project note settings the site changes: its columns and their colours, null removing the
+ * colours. The task template is linked when it is created.
+ */
+const settingsChanges = z
+  .object({ columns, colors: z.array(colorEntry).max(MAX_COLUMNS).nullable().optional() })
+  .strict();
+/** What the user saw, only compared: whatever the note holds, a text or a list of numbers included. */
+const expected = z.object({ columns: z.json(), colors: z.json().optional() }).strict();
+/** A change of colours is checked like a change of columns: against the colours the user saw. */
+const patchSchema = z
+  .object({ project: name, set: settingsChanges, expect: expected })
+  .refine(({ set, expect }) => set.colors === undefined || expect.colors !== undefined);
 
 /** Creates a project, and the projects folder when the vault has none (named in the vault's language). */
 export async function POST(request: Request) {
@@ -43,7 +59,7 @@ export async function POST(request: Request) {
   }
 }
 
-/** Changes a project's columns, in its project note (ADR 0010). */
+/** Changes a project's columns and their colours, in its project note (ADR 0010, 0020). */
 export async function PATCH(request: Request) {
   const parsed = patchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid project settings' }, { status: 400 });

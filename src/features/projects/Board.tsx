@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
+import type { StatusColor } from '@/settings/config-values';
 import type { Messages } from '@/shared/i18n/fr';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { projectHref } from '@/shared/routes';
+import { statusColorToken } from '@/shared/ui/status-colors';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 import { NewTaskForm } from './NewTaskForm';
 import { ParentLabel } from './ParentLabel';
@@ -99,8 +101,9 @@ function useHeldMoves(columns: BoardColumn[]) {
 /**
  * A project's board: a column per status, cards moved by drag and drop, a task created in any column.
  * A card opens its task in the panel beside the board (ADR 0015); `opened` is the task shown there.
+ * A column the project gives a colour is edged with it (ADR 0020).
  */
-export function Board({ project, columns, opened = null }: BoardProps) {
+export function Board({ project, columns, colors = {}, opened = null }: BoardProps) {
   const { cards, columnOf, pending, alert, move } = useMoves(columns);
   const { setDragged, drop } = useDrop(move);
   return (
@@ -112,7 +115,13 @@ export function Board({ project, columns, opened = null }: BoardProps) {
       )}
       <div className="grid auto-cols-[minmax(240px,1fr)] grid-flow-col items-start gap-3.5 overflow-x-auto pb-3">
         {columns.map((column) => (
-          <ColumnView key={column.name} project={project} name={column.name} onDrop={drop}>
+          <ColumnView
+            key={column.name}
+            project={project}
+            name={column.name}
+            color={Object.hasOwn(colors, column.name) ? colors[column.name] : undefined}
+            onDrop={drop}
+          >
             {cards
               .filter((card) => columnOf(card) === column.name)
               .map((card) => (
@@ -135,6 +144,8 @@ export function Board({ project, columns, opened = null }: BoardProps) {
 interface BoardProps {
   project: string;
   columns: BoardColumn[];
+  /** The colour the project picks for a column, by column. */
+  colors?: Record<string, StatusColor>;
   opened?: string | null;
 }
 
@@ -153,18 +164,27 @@ function useDrop(move: (path: string, to: string) => Promise<void>) {
 interface ColumnProps {
   project: string;
   name: string;
+  color?: StatusColor;
   onDrop: (column: string, fallback: string | undefined) => void;
   children: React.ReactNode[];
 }
 
-function ColumnView({ project, name, onDrop, children }: ColumnProps) {
+/** A column, kraft, or edged on top with the colour the project picks for it. */
+const PLAIN_COLUMN =
+  'kraft flex min-h-40 flex-col gap-2.5 rounded-t-folder px-2.5 pt-2.5 pb-3 data-over:outline-2 data-over:outline-offset-2 data-over:outline-accent data-over:outline-dashed';
+const COLOURED_COLUMN =
+  'kraft flex min-h-40 flex-col gap-2.5 rounded-t-folder border-t-8 border-t-(--status) px-2.5 pt-2.5 pb-3 data-over:outline-2 data-over:outline-offset-2 data-over:outline-accent data-over:outline-dashed';
+
+function ColumnView({ project, name, color, onDrop, children }: ColumnProps) {
   const copy = useMessages().projects;
   const [over, setOver] = useState(false);
   return (
     <section
       aria-label={copy.columnLabel(name, children.length)}
       data-over={over || undefined}
-      className="kraft flex min-h-40 flex-col gap-2.5 rounded-t-folder px-2.5 pt-2.5 pb-3 data-over:outline-2 data-over:outline-offset-2 data-over:outline-accent data-over:outline-dashed"
+      data-color={color}
+      className={color ? COLOURED_COLUMN : PLAIN_COLUMN}
+      style={color ? ({ '--status': statusColorToken(color) } as CSSProperties) : undefined}
       onDragOver={(event) => {
         event.preventDefault();
         setOver(true);

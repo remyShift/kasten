@@ -5,7 +5,7 @@ import { useState, type CSSProperties } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { Messages } from '@/shared/i18n/fr';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
-import { colorOf } from './status-colors';
+import { colorOf } from '@/shared/ui/status-colors';
 
 type Problem = { kind: 'conflict'; status: string } | { kind: 'gone' } | { kind: 'failed' };
 
