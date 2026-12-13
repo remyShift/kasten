@@ -11,7 +11,11 @@ test('browse the drawer down to a note, follow its wikilinks and backlinks', asy
     .click();
   await expect(page).toHaveURL('/drawer/Knowledge');
   await page.getByRole('link', { name: /Architecture/ }).click();
-  await page.getByRole('link', { name: 'CQRS', exact: true }).click();
+  // Pressed on its 4px coloured left edge, the note sinks into its shadow and still opens.
+  const note = (await page.getByRole('link', { name: 'CQRS', exact: true }).boundingBox())!;
+  await page.mouse.move(note.x + 1, note.y + note.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
 
   await expect(page).toHaveURL('/notes/Knowledge/Architecture/CQRS');
   await expect(page.getByRole('heading', { level: 1, name: 'CQRS' })).toBeVisible();

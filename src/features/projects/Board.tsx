@@ -259,11 +259,14 @@ function CardFace({ card, href, opened, coloured }: Pick<CardProps, 'card' | 'hr
           <ParentLabel title={card.parent.title} />
         </p>
       )}
+      {/* Stretched over the card (`press-link`), so the whole card opens it; not draggable itself, so a
+          drag that starts on it moves the card. */}
       <Link
         href={href}
         scroll={false}
+        draggable={false}
         aria-label={copy.details(card.title)}
-        className="font-grotesk text-15 leading-snug font-bold text-ink no-underline hover:underline"
+        className="press-link font-grotesk text-15 leading-snug font-bold text-ink no-underline hover:underline"
       >
         {card.title}
       </Link>

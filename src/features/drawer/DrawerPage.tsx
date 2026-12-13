@@ -87,7 +87,7 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
                 <li key={n.path}>
                   <Link
                     href={noteHref(n.path)}
-                    className="card pressable pressable-dense block min-h-8.5 border border-l-4 border-line px-3 py-1.75 text-14"
+                    className="card pressable pressable-dense block min-h-8.5 border border-l-4 border-line px-3 py-1.75 text-14 [--edge-left:4px]"
                     style={{ borderLeftColor: drawerColor(ids, n.drawer) }}
                   >
                     {n.title}

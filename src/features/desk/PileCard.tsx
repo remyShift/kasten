@@ -19,7 +19,7 @@ export async function PileCard({ notes }: { notes: PileNote[] }) {
         <a
           key={n.path}
           href={n.href}
-          className="card pressable -mt-1 block border-t-5 px-4 py-3 hover:z-1"
+          className="card pressable -mt-1 block border-t-5 px-4 py-3 [--edge-top:5px] hover:z-1"
           style={{ borderTopColor: n.color, transform: `rotate(${TILTS[i % TILTS.length]})` }}
         >
           <div className="text-12 text-muted">

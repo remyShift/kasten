@@ -40,7 +40,11 @@ test('a task opens in a panel beside its board, with its properties, its status,
   page,
 }) => {
   await page.goto('/projects/Job%20search');
-  await page.getByRole('link', { name: 'Détails de Initech - Node developer' }).click();
+  // Pressed on its title's top left corner, the card sinks with its title and still opens the task.
+  const title = (await page.getByRole('link', { name: 'Détails de Initech - Node developer' }).boundingBox())!;
+  await page.mouse.move(title.x + 1, title.y + 1);
+  await page.mouse.down();
+  await page.mouse.up();
   await expect(page).toHaveURL(
     '/projects/Job%20search?peek=Projects%2FJob%20search%2FInitech%20-%20Node%20developer.md',
   );

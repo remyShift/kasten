@@ -64,6 +64,24 @@ test('what can be clicked sinks into its shadow when hovered, never lifts off it
   }
 });
 
+test('a pile card pressed on its thick top edge still opens its note, though it sinks', async ({ page }) => {
+  await page.goto('/');
+  const card = page.locator('section').filter({ hasText: 'SUR LA PILE' }).getByRole('link').first();
+  const href = await card.getAttribute('href');
+  // Its top edge is a 5px coloured border: one pixel into it, above where a 2px border would start its strip.
+  // The card is tilted, so the point is found along its own axes from its centre.
+  const point = await card.evaluate((node: HTMLElement) => {
+    const box = node.getBoundingClientRect();
+    const tilt = new DOMMatrix(getComputedStyle(node).transform);
+    const towardsTop = node.offsetHeight / 2 - 1;
+    return { x: box.x + box.width / 2 - tilt.c * towardsTop, y: box.y + box.height / 2 - tilt.d * towardsTop };
+  });
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page).toHaveURL(href!);
+});
+
 test('the lamp switches to the dark theme and remembers it', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Éteindre la lampe' }).click();

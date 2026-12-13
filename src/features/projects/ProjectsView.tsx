@@ -44,7 +44,7 @@ function RootNotes({ messages, notes }: { messages: Messages; notes: ProjectsOve
           <li key={note.path}>
             <Link
               href={note.href}
-              className="card pressable flex min-h-24 flex-col gap-1.5 border-t-6 border-t-accent px-4 pt-3 pb-3.5"
+              className="card pressable flex min-h-24 flex-col gap-1.5 border-t-6 border-t-accent px-4 pt-3 pb-3.5 [--edge-top:6px]"
             >
               <span className="eyebrow">{copy.rootNoteKind}</span>
               <span className="font-serif text-18 leading-snug">{note.title}</span>
