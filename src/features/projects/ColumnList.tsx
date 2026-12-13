@@ -170,8 +170,10 @@ function dragHandlers(row: ColumnRow, index: number, reorder: Reorder) {
     },
     onDragLeave: () => reorder.setOver(null),
     onDrop: (event: React.DragEvent) => {
+      // A text dropped into a field is the browser's to insert: only a row's drop is taken here.
+      if (reorder.dragged === null) return;
       event.preventDefault();
-      if (reorder.dragged !== null) reorder.move(reorder.dragged, index);
+      reorder.move(reorder.dragged, index);
       reorder.end();
     },
     onDragEnd: reorder.end,

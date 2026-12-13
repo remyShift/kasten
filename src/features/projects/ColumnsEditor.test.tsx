@@ -137,7 +137,8 @@ describe('ColumnsEditor', () => {
     const rows = within(dialog).getAllByRole('listitem');
     fireEvent.dragStart(within(rows[2]).getByRole('textbox'));
     fireEvent.dragOver(rows[0]);
-    fireEvent.drop(rows[0]);
+    // Not cancelled: the browser drops the text into the field as it would without the dialog's rows.
+    expect(fireEvent.drop(within(rows[0]).getByRole('textbox'))).toBe(true);
     expect(names()).toEqual(['To do', 'Doing', 'Done']);
   });
 
@@ -151,8 +152,8 @@ describe('ColumnsEditor', () => {
     await save();
     expect(sent()).toEqual({
       project: 'Site',
-      set: { columns: ['To do', 'Doing', 'Done'], colors: ['Done: blue', 'Lost: pink', 3] },
-      expect: { columns: null, colors: ['Done: green', 'Lost: pink', 3] },
+      set: { colors: ['Done: blue', 'Lost: pink', 3] },
+      expect: { colors: ['Done: green', 'Lost: pink', 3] },
     });
   });
 
@@ -164,8 +165,8 @@ describe('ColumnsEditor', () => {
     await save();
     expect(sent()).toEqual({
       project: 'Site',
-      set: { columns: ['To do', 'Doing', 'Done'], colors: ['Done: green'] },
-      expect: { columns: ['To do', 'Doing', 'Done'], colors: null },
+      set: { colors: ['Done: green'] },
+      expect: { colors: null },
     });
   });
 
@@ -185,8 +186,8 @@ describe('ColumnsEditor', () => {
     await again.save();
     expect(again.sent()).toEqual({
       project: 'Site',
-      set: { columns: ['To do', 'Doing', 'Done'], colors: null },
-      expect: { columns: null, colors: ['To do: blue'] },
+      set: { colors: null },
+      expect: { colors: ['To do: blue'] },
     });
   });
 
@@ -202,6 +203,13 @@ describe('ColumnsEditor', () => {
     expect(sent().set).toEqual({ columns: ['Backlog', 'Doing', 'Done'], colors: ['Backlog: blue', 'Archived: grey'] });
   });
 
+  it('writes nothing when neither the columns nor their colours changed, and closes', async () => {
+    const { dialog, save } = await openEditor(null);
+    await save();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect((dialog as HTMLDialogElement).open).toBe(false);
+  });
+
   it('refuses an empty or repeated name without writing anything', async () => {
     const { user, dialog, save } = await openEditor();
     await user.clear(within(dialog).getByLabelText(fr.projects.columnName(1)));
@@ -213,7 +221,9 @@ describe('ColumnsEditor', () => {
 
   it('reloads the board and says why when the columns changed in Obsidian meanwhile', async () => {
     fetchMock.mockResolvedValueOnce(answer(409, { properties: { columns: ['A'] } }));
-    const { dialog, save } = await openEditor();
+    const { user, dialog, handle, save } = await openEditor();
+    handle('Done').focus();
+    await user.keyboard('{ArrowUp}');
     await save();
     expect((await within(dialog).findByRole('alert')).textContent).toBe(fr.projects.columnsConflict);
     expect(refresh).toHaveBeenCalled();

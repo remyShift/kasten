@@ -31,36 +31,48 @@ const whyNotSaved = (status: number | undefined, copy: Messages['projects']) =>
   );
 
 /**
- * What the project note held when the dialog opened, whatever its shape (only compared), and the
- * colours it gives statuses outside the board's own columns, which the dialog does not list.
+ * What the project note held when the dialog opened, whatever its shape (only compared), the
+ * columns the board showed, and the colours the note gives statuses outside the board's own
+ * columns, which the dialog does not list.
  */
 interface Settings {
   columns: PropertyValue | null;
   colors: PropertyValue | null;
+  shown: string[];
   stray: Record<string, StatusColor>;
 }
 
+type Changes = { set: Record<string, PropertyValue | null>; expect: Record<string, PropertyValue | null> };
+
 /**
- * The project note's changes for these rows: the columns, and their colours when one of them
- * changed, each checked against what the note held (ADR 0020). The colour of a status outside the
+ * The project note's changes for these rows, each checked against what the note held (ADR 0020):
+ * the columns when they differ from those the board showed, so a board that follows the config's
+ * columns keeps following them; the colours when one of them changed. Null when nothing changed.
+ */
+function changesOf(columns: string[], rows: ColumnRow[], setting: Settings): Changes | null {
+  const moved = columns.length !== setting.shown.length || columns.some((name, at) => name !== setting.shown[at]);
+  const colors = colorsChange(columns, rows, setting);
+  if (!moved && !colors) return null;
+  const own: Changes = moved ? { set: { columns }, expect: { columns: setting.columns } } : { set: {}, expect: {} };
+  return { set: { ...own.set, ...colors?.set }, expect: { ...own.expect, ...colors?.expect } };
+}
+
+/**
+ * The colours to write when one of them changed, else null. The colour of a status outside the
  * rows is carried over, unless a row now takes its name, and so are the items the board cannot
  * read, as written; null removes the colours once nothing is left of them.
  */
-function changesOf(columns: string[], rows: ColumnRow[], setting: Settings) {
+function colorsChange(columns: string[], rows: ColumnRow[], setting: Settings): Changes | null {
   const picked = Object.fromEntries(rows.flatMap((row) => (row.color ? [[row.name.trim(), row.color]] : [])));
   const others = Object.keys(setting.stray).filter((status) => !columns.includes(status));
   const kept = Object.fromEntries(others.map((status) => [status, setting.stray[status]]));
-  if (sameColors(columnColorsOf(setting.colors ?? undefined), { ...kept, ...picked }))
-    return { set: { columns }, expect: { columns: setting.columns } };
+  if (sameColors(columnColorsOf(setting.colors ?? undefined), { ...kept, ...picked })) return null;
   const colors = [
     ...columnColorEntries(columns, picked as Record<string, StatusColor>),
     ...columnColorEntries(others, setting.stray),
     ...unreadColorItems(setting.colors),
   ];
-  return {
-    set: { columns, colors: colors.length > 0 ? colors : null },
-    expect: { columns: setting.columns, colors: setting.colors },
-  };
+  return { set: { colors: colors.length > 0 ? colors : null }, expect: { colors: setting.colors } };
 }
 
 /** Whether two sets of colours give each status the same colour. */
@@ -81,8 +93,11 @@ function useSaveColumns(project: string, setting: Settings, onSaved: () => void)
     const saved = validColumns(rows.map((row) => row.name));
     if (saving.state === 'saving') return;
     if (!saved) return setSaving({ state: 'failed', message: copy.columnsInvalid });
+    const changes = changesOf(saved, rows, setting);
+    // Nothing to write: the note is left as it is, the config's columns still followed.
+    if (!changes) return onSaved();
     setSaving({ state: 'saving' });
-    const response = await sendJson('/api/projects', 'PATCH', { project, ...changesOf(saved, rows, setting) });
+    const response = await sendJson('/api/projects', 'PATCH', { project, ...changes });
     if (response?.ok) onSaved();
     if (response?.ok || response?.status === HTTP_CONFLICT) router.refresh();
     setSaving(response?.ok ? { state: 'idle' } : { state: 'failed', message: whyNotSaved(response?.status, copy) });
@@ -115,7 +130,7 @@ export function ColumnsEditor({
   const copy = useMessages().projects;
   const dialog = useRef<HTMLDialogElement>(null);
   const [rows, setRows] = useState(() => rowsOf(columns, colors));
-  const settings = { columns: setting, colors: colorsSetting, stray: strayColors(columns, colors) };
+  const settings = { columns: setting, colors: colorsSetting, shown: columns, stray: strayColors(columns, colors) };
   const { saving, save, reset } = useSaveColumns(project, settings, () => dialog.current?.close());
 
   function open() {
