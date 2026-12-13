@@ -13,6 +13,7 @@ import { createLinkResolver } from '@/vault-index/link-resolver';
 import { getIndex } from '@/vault-index/index-service';
 import { findNeighbours } from './neighbours';
 import { NoteBody } from './NoteBody';
+import { TagStamps } from './TagStamps';
 import { noteView, type NoteView } from './note-data';
 import { wikilinksToMarkdown } from './wikilink-markdown';
 
@@ -59,6 +60,7 @@ export async function NotePage({ segments }: { segments: string[] }) {
     note.drawer,
   );
   const crumbs = note.folder ? note.folder.split('/') : [];
+  const obsidianHref = obsidianOpenUri(settings.vaultDir, note.path);
 
   return (
     <main className="mx-auto max-w-page px-gutter pt-5 pb-16">
@@ -81,27 +83,23 @@ export async function NotePage({ segments }: { segments: string[] }) {
             <span>{drawer ? `${drawer.key} · ${note.folder}` : note.folder || '/'}</span>
             <span>{t.note.meta(note.words, formatDate(note.modifiedAt, t.dates.fullDay, t.locale))}</span>
           </div>
-          <h1 className="font-grotesk text-48 leading-16 font-bold tracking-tighter wrap-anywhere">{note.title}</h1>
-          {note.tags.length > 0 && (
-            <div className="flex min-h-8 flex-wrap items-center gap-2">
-              {note.tags.map((t) => (
-                <span key={t} className="border border-stamp px-2 py-px text-13 text-stamp">
-                  #{t}
-                </span>
-              ))}
-            </div>
-          )}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 max-md:grid-cols-1">
+            <h1 className="font-grotesk text-48 leading-16 font-bold tracking-tighter wrap-anywhere">{note.title}</h1>
+            {/* A note outside every drawer has the line's grey, too pale for ink: it takes the stamp's red. */}
+            <TagStamps tags={note.tags} color={drawer ? color : 'var(--color-stamp)'} />
+          </div>
           <EditableNote path={note.path}>
             <NoteBody
               markdown={markdown}
               strictLineBreaks={settings.strictLineBreaks}
               missingLinkTitle={t.note.missingLink}
+              dataview={{ text: t.note.dataview, jsKeyword: settings.dataviewJsKeyword, obsidianHref }}
             />
           </EditableNote>
         </article>
 
         <aside className="flex flex-col gap-5.5">
-          <a className="btn px-3.5 hover:bg-card" href={obsidianOpenUri(settings.vaultDir, note.path)}>
+          <a className="btn px-3.5 hover:bg-card" href={obsidianHref}>
             {t.note.openInObsidian}
           </a>
           <Link className="btn px-3.5 hover:bg-card" href={corkboardHref(note.path)}>

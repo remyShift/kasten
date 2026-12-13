@@ -40,6 +40,20 @@ test('browse the drawer down to a note, follow its wikilinks and backlinks', asy
   await expect(page.getByRole('heading', { level: 1, name: 'Blind spots' })).toBeVisible();
 });
 
+test('a Dataview block is a card that sends to Obsidian, its query folded', async ({ page }) => {
+  await page.goto('/notes/Projects/Website/Website');
+  const card = page.getByRole('complementary', { name: 'Requête Dataview' });
+  await expect(card).toContainText('le plugin Dataview d’Obsidian qui le calcule');
+  await expect(card.getByRole('link', { name: 'Ouvrir dans Obsidian ↗' })).toHaveAttribute(
+    'href',
+    /^obsidian:\/\/open\?vault=[^&]+&file=Projects%2FWebsite%2FWebsite$/,
+  );
+  const query = card.getByText('FROM "Projects/Website"');
+  await expect(query).toBeHidden();
+  await card.getByText('Voir la requête').click();
+  await expect(query).toBeVisible();
+});
+
 test('a bad URL is a 404 or a client error, never a server error', async ({ page }) => {
   for (const url of [
     '/notes/Nowhere/Missing',

@@ -16,6 +16,7 @@ const page = (language: Language, history: PastQuestion[]) => (
       entry={null}
       history={history}
       strictLineBreaks={false}
+      dataviewJsKeyword="dataviewjs"
     />
   </I18nProvider>
 );

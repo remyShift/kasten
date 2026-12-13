@@ -27,6 +27,7 @@ export function testVault(): VaultSettings {
     activity: 'mtime',
     semanticSearch: null,
     strictLineBreaks: false,
+    dataviewJsKeyword: 'dataviewjs',
     archivist: { defaultMode: 'search', local: null, claude: null, instructions: '' },
     projects: {
       folder: null,

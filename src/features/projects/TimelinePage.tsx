@@ -44,13 +44,7 @@ export async function TimelinePage({ segment, peek }: { segment: string; peek: s
           place={{ here, opened: opened?.kind === 'task' ? opened.card.path : null }}
         />
         {opened && (
-          <PeekSlot
-            messages={messages}
-            board={board}
-            opened={opened}
-            strictLineBreaks={index.settings.strictLineBreaks}
-            closeHref={here}
-          />
+          <PeekSlot messages={messages} board={board} opened={opened} readingView={index.settings} closeHref={here} />
         )}
       </div>
     </main>
