@@ -48,10 +48,24 @@ const DAY_GAP_PX = 4;
 /** The ledgers: figures on the right, the row's name on the left in grotesk. */
 const LEDGER = [
   'w-full border-collapse text-15 tabular-nums',
-  '[&_:is(th,td)]:h-10 [&_:is(th,td)]:px-2.5 [&_:is(th,td)]:text-right [&_:is(th,td)]:font-normal [&_:is(th,td)]:whitespace-nowrap [&_:is(th,td):first-child]:pl-0',
+  '[&_:is(th,td)]:px-2.5 [&_:is(th,td)]:text-right [&_:is(th,td)]:font-normal [&_:is(th,td)]:whitespace-nowrap [&_:is(th,td):first-child]:pl-0',
   '[&_thead_th]:text-12 [&_thead_th]:text-muted [&_thead_th:first-child]:text-left',
   '[&_th[scope=row]]:text-left [&_th[scope=row]]:font-grotesk [&_th[scope=row]]:font-bold [&_th[scope=row]]:whitespace-normal',
 ].join(' ');
+/** A ledger's row height: roomy for the drawers, tighter for the dailies so their card sits level with its neighbours. */
+const LEDGER_ROW = '[&_:is(th,td)]:h-10';
+const LEDGER_ROW_TIGHT = '[&_:is(th,td)]:h-8';
+/**
+ * The bento's bands wrap their cards and stretch them to the tallest of their line, so no line
+ * leaves the desk showing under a short card; each card says how wide it likes to be.
+ */
+const BAND = 'flex flex-wrap gap-7';
+/** A list of notes long enough to scroll inside its card, so it never outgrows its neighbours. */
+const LIST_SCROLL = 'mt-2.5 max-h-104 overflow-y-auto';
+/** A list card with entries, and one with none: a one-line strip after the others, not an empty box. */
+const LIST_CARD = 'flex flex-[1_1_300px] flex-col';
+const EMPTY_LIST_CARD = 'order-last flex basis-full flex-wrap items-baseline gap-x-3 *:mt-0';
+const listCard = (entries: number) => (entries === 0 ? EMPTY_LIST_CARD : LIST_CARD);
 /** A bar of a ledger, drawn to scale by its inline width. */
 const BAR = 'block h-2.5 bg-stamp';
 
@@ -174,15 +188,17 @@ function NoteList({ list, t }: { list: { total: number; notes: NoteRef[] }; t: M
   if (list.total === 0) return <p className="mt-2.5 text-muted">{t.registers.none}</p>;
   return (
     <>
-      <ul className="dotted-rows mt-2.5 *:py-1.25 *:text-14 *:wrap-anywhere">
-        {list.notes.map((n) => (
-          <li key={n.path}>
-            <Link href={noteHref(n.path)}>{n.title}</Link>
-          </li>
-        ))}
-      </ul>
+      <div className={LIST_SCROLL}>
+        <ul className="dotted-rows *:py-1.25 *:text-14 *:wrap-anywhere">
+          {list.notes.map((n) => (
+            <li key={n.path}>
+              <Link href={noteHref(n.path)}>{n.title}</Link>
+            </li>
+          ))}
+        </ul>
+      </div>
       {list.total > list.notes.length && (
-        <p className="mt-1 text-13 text-muted">{t.registers.more(list.total - list.notes.length)}</p>
+        <p className="mt-auto pt-1 text-13 text-muted">{t.registers.more(list.total - list.notes.length)}</p>
       )}
     </>
   );
@@ -293,10 +309,13 @@ export async function RegistersPage() {
         )}
       </Card>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(420px,1fr))] items-start gap-7 max-md:grid-cols-1">
-        <Card title={t.registers.inventory} className="ruled bg-size-[100%_40px] bg-position-[0_52px]">
+      <div className={BAND}>
+        <Card
+          title={t.registers.inventory}
+          className="ruled flex flex-[7_1_520px] flex-col bg-size-[100%_40px] bg-position-[0_52px]"
+        >
           <div className="mt-2 overflow-x-auto">
-            <table className={LEDGER}>
+            <table className={`${LEDGER} ${LEDGER_ROW}`}>
               <thead>
                 <tr>
                   <th scope="col">{t.registers.drawer}</th>
@@ -346,17 +365,17 @@ export async function RegistersPage() {
             </table>
           </div>
           {wordiest && wordiestRatio >= 1.5 && (
-            <p className="mt-2.5 font-hand text-22 leading-tight text-accent-text">
+            <p className="mt-auto pt-2.5 font-hand text-22 leading-tight text-accent-text">
               {t.registers.longest(wordiest.label, number(wordiestRatio, { maximumFractionDigits: 1 }))}
             </p>
           )}
         </Card>
 
-        <Card title={t.registers.hubs} caption={t.registers.hubsCaption}>
+        <Card title={t.registers.hubs} caption={t.registers.hubsCaption} className="flex flex-[5_1_360px] flex-col">
           {data.hubs.length === 0 ? (
             <p className="mt-2.5 text-muted">{t.registers.noHubs}</p>
           ) : (
-            <ol className="mt-3">
+            <ol className="mt-3 flex flex-1 flex-col justify-between">
               {data.hubs.map((h) => {
                 const color = drawerColor(ids, h.drawer);
                 return (
@@ -383,9 +402,9 @@ export async function RegistersPage() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] items-start gap-7">
-        <Card title={t.registers.linksState} small>
-          <dl className="dotted-rows mt-2.5 text-15 *:flex *:justify-between *:gap-3 *:py-1.75 [&_dd]:text-right [&_dd]:font-bold [&_dt]:min-w-0">
+      <div className={BAND}>
+        <Card title={t.registers.linksState} small className="flex flex-[1_1_260px] flex-col">
+          <dl className="dotted-rows mt-2.5 flex flex-1 flex-col text-15 *:flex *:flex-1 *:items-center *:justify-between *:gap-3 *:py-1.75 [&_dd]:text-right [&_dd]:font-bold [&_dt]:min-w-0">
             <div>
               <dt>{t.registers.linksPerNote}</dt>
               <dd>{number(totals.notes === 0 ? 0 : totals.links / totals.notes, { maximumFractionDigits: 1 })}</dd>
@@ -405,8 +424,8 @@ export async function RegistersPage() {
           </dl>
         </Card>
 
-        <Card title={t.registers.records} small>
-          <dl className="dotted-rows mt-2.5 text-15 *:py-1.75 [&_dd]:mt-0.5 [&_dd]:font-bold [&_dt]:text-13 [&_dt]:text-muted">
+        <Card title={t.registers.records} small className="flex flex-[1_1_260px] flex-col">
+          <dl className="dotted-rows mt-2.5 flex flex-1 flex-col text-15 *:flex *:flex-1 *:flex-col *:justify-center *:py-1.75 [&_dd]:mt-0.5 [&_dd]:font-bold [&_dt]:text-13 [&_dt]:text-muted">
             {records.busiestMonth && (
               <div>
                 <dt>{t.registers.busiestMonth}</dt>
@@ -436,11 +455,11 @@ export async function RegistersPage() {
         </Card>
 
         {dailies && (
-          <Card title={t.registers.dailies} small>
+          <Card title={t.registers.dailies} small className="flex-[1_1_340px]">
             {dailies.length === 0 ? (
               <p className="mt-2.5 text-muted">{t.registers.noDailies}</p>
             ) : (
-              <table className={LEDGER}>
+              <table className={`${LEDGER} ${LEDGER_ROW_TIGHT}`}>
                 <thead>
                   <tr>
                     <th scope="col">{t.registers.month}</th>
@@ -469,25 +488,42 @@ export async function RegistersPage() {
         )}
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] items-start gap-7">
-        <Card small title={t.registers.orphans(data.orphans.total)} caption={t.registers.orphansCaption}>
+      <div className={BAND}>
+        <Card
+          small
+          title={t.registers.orphans(data.orphans.total)}
+          caption={t.registers.orphansCaption}
+          className={listCard(data.orphans.total)}
+        >
           <NoteList list={data.orphans} t={t} />
         </Card>
-        <Card small title={t.registers.unreferenced(data.unreferenced.total)} caption={t.registers.unreferencedCaption}>
+        <Card
+          small
+          title={t.registers.unreferenced(data.unreferenced.total)}
+          caption={t.registers.unreferencedCaption}
+          className={listCard(data.unreferenced.total)}
+        >
           <NoteList list={data.unreferenced} t={t} />
         </Card>
-        <Card small title={t.registers.unresolved} caption={t.registers.unresolvedCaption}>
+        <Card
+          small
+          title={t.registers.unresolved}
+          caption={t.registers.unresolvedCaption}
+          className={listCard(data.unresolved.length)}
+        >
           {data.unresolved.length === 0 ? (
             <p className="mt-2.5 text-muted">{t.registers.noUnresolved}</p>
           ) : (
-            <ul className="dotted-rows mt-2.5 *:flex *:flex-wrap *:justify-between *:gap-x-3 *:gap-y-0.5 *:py-1.25 *:text-14 *:wrap-anywhere">
-              {data.unresolved.map((u) => (
-                <li key={u.target}>
-                  <span className="min-w-0 text-accent-text italic">{u.target}</span>
-                  <span className="text-right text-13 text-muted tabular-nums">{t.registers.asked(u.count)}</span>
-                </li>
-              ))}
-            </ul>
+            <div className={LIST_SCROLL}>
+              <ul className="dotted-rows *:flex *:flex-wrap *:justify-between *:gap-x-3 *:gap-y-0.5 *:py-1.25 *:text-14 *:wrap-anywhere">
+                {data.unresolved.map((u) => (
+                  <li key={u.target}>
+                    <span className="min-w-0 text-accent-text italic">{u.target}</span>
+                    <span className="text-right text-13 text-muted tabular-nums">{t.registers.asked(u.count)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </Card>
       </div>

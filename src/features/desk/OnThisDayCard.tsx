@@ -3,7 +3,7 @@ import { getMessages } from '@/shared/i18n/server';
 export async function OnThisDayCard({ title, href }: { title: string; href: string }) {
   const t = await getMessages();
   return (
-    <section className="card relative px-5.5 py-5">
+    <section className="card relative flex flex-wrap items-baseline gap-x-5 gap-y-2 py-5 pr-16 pl-5.5">
       <svg
         aria-hidden="true"
         width="22"
@@ -16,9 +16,9 @@ export async function OnThisDayCard({ title, href }: { title: string; href: stri
         <path d="M6 14V36a5 5 0 0010 0V8a3.5 3.5 0 00-7 0v26" />
       </svg>
       <div className="eyebrow">{t.desk.onThisDay}</div>
-      <div className="mt-2.5 font-grotesk text-24 font-bold">{title}</div>
-      <p className="mt-3.5 text-15 leading-normal">{t.desk.onThisDayText}</p>
-      <a href={href} className="mt-3 inline-block text-14 text-accent-text">
+      <div className="font-grotesk text-24 font-bold">{title}</div>
+      <p className="text-15 leading-normal">{t.desk.onThisDayText}</p>
+      <a href={href} className="text-14 text-accent-text">
         {t.desk.open}
       </a>
     </section>
