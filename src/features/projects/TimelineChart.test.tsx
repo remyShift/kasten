@@ -72,6 +72,14 @@ function show(
   return screen.getByRole('region', { name: 'Frise du projet Site' });
 }
 
+/** The scroller as a browser lays it out (jsdom lays nothing out): its content 200px tall, a scrollbar below. */
+function laidOut(scroller: HTMLElement): HTMLElement {
+  vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 215));
+  Object.defineProperty(scroller, 'clientHeight', { value: 200 });
+  Object.defineProperty(scroller, 'setPointerCapture', { value: vi.fn() });
+  return scroller;
+}
+
 describe('TimelineChart', () => {
   it('draws each task as a link to its panel, its title, status and sub-tasks inside the bar', () => {
     const chart = show([bar('Design', [2, 12], { progress: { done: 1, total: 3 } })]);
@@ -164,10 +172,9 @@ describe('TimelineChart', () => {
 
   it('scrolls along the days when its background is dragged, empty or not, and leaves a drag on a bar alone', () => {
     const chart = show([bar('Design', [2, 12])], { empty: null });
-    const scroller = chart.querySelector<HTMLElement>('[data-scroller]')!;
-    scroller.setPointerCapture = vi.fn();
+    const scroller = laidOut(chart.querySelector<HTMLElement>('[data-scroller]')!);
     scrollTo.mockReset();
-    fireEvent.pointerDown(scroller, { button: 0, clientX: 500, pointerId: 1 });
+    fireEvent.pointerDown(scroller, { button: 0, clientX: 500, clientY: 150, pointerId: 1 });
     expect(scroller.hasAttribute('data-dragging')).toBe(true);
     fireEvent.pointerMove(scroller, { clientX: 380, pointerId: 1 });
     expect(scrollTo).toHaveBeenLastCalledWith({ left: 120, behavior: 'instant' });
@@ -178,6 +185,15 @@ describe('TimelineChart', () => {
 
     fireEvent.pointerDown(within(chart).getByRole('link', { name: 'Design, du 1 au 2' }), { button: 0, clientX: 500 });
     expect(scroller.hasAttribute('data-dragging')).toBe(false);
+  });
+
+  it('leaves a press on its own scrollbar to the browser, so dragging the thumb is never fought', () => {
+    const chart = show([bar('Design', [2, 12])], { empty: null });
+    const scroller = laidOut(chart.querySelector<HTMLElement>('[data-scroller]')!);
+    // The content ends 200px down; the scrollbar sits under it, inside the element's box.
+    fireEvent.pointerDown(scroller, { button: 0, clientX: 500, clientY: 210, pointerId: 1 });
+    expect(scroller.hasAttribute('data-dragging')).toBe(false);
+    expect(scroller.setPointerCapture).not.toHaveBeenCalled();
   });
 
   it('lets the pointer through the note of an empty timeline, so it scrolls under it too', () => {

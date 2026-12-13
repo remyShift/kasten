@@ -148,12 +148,14 @@ function Rows({
 
 /**
  * Dragging the timeline's background scrolls it along the days, as a hand slides a sheet. A drag
- * that starts on a bar or a button leaves it its click; a finger already scrolls the page natively.
+ * that starts on a bar or a button leaves it its click, one on the scrollbar leaves it to the
+ * browser; a finger already scrolls the page natively.
  */
 function startDrag(event: React.PointerEvent<HTMLDivElement>) {
   if (event.button !== 0 || event.pointerType === 'touch') return;
   if (event.target instanceof Element && event.target.closest('a, button')) return;
   const scroller = event.currentTarget;
+  if (onScrollbar(scroller, event.clientY)) return;
   const [startX, startLeft] = [event.clientX, scroller.scrollLeft];
   scroller.setPointerCapture(event.pointerId);
   scroller.setAttribute('data-dragging', '');
@@ -169,6 +171,14 @@ function startDrag(event: React.PointerEvent<HTMLDivElement>) {
   scroller.addEventListener('pointermove', move);
   scroller.addEventListener('pointerup', stop);
   scroller.addEventListener('pointercancel', stop);
+}
+
+/**
+ * A press below the scroller's content, on its horizontal scrollbar: the browser sends it to the
+ * scroller too, and a drag of ours would pull the thumb the other way.
+ */
+function onScrollbar(scroller: HTMLElement, clientY: number): boolean {
+  return clientY >= scroller.getBoundingClientRect().top + scroller.clientHeight;
 }
 
 /** An index card over the blank rows: the timeline is empty, and how a task gets on it. */
