@@ -20,8 +20,8 @@ export async function SiteHeader({
     <header className="mx-auto max-w-page px-gutter pt-4.5">
       <div className="flex flex-wrap items-center justify-between gap-3.5">
         <Link href="/" className="flex items-center gap-4 hover:no-underline">
-          <span className="rounded-plate border border-metal-edge bg-linear-to-b/srgb from-metal-light to-metal px-4 py-2 text-18 font-bold tracking-plate text-metal-ink shadow-plate">
-            <span className="font-grotesk">{t.header.drawerPlate(owner)}</span>
+          <span className="border-2 border-ink bg-linear-to-b/srgb from-metal-light to-metal px-4 py-2 text-18 font-bold tracking-plate text-metal-ink shadow-plate">
+            <span className="font-grotesk">{t.header.plate(owner)}</span>
           </span>
           {noteCount !== null && (
             <span className="text-13 leading-cozy text-muted max-md:hidden">
@@ -33,7 +33,7 @@ export async function SiteHeader({
         </Link>
         <div className="flex items-center gap-2.5">
           <SearchDialog />
-          <CaptureDialog className="btn btn-primary btn-lg border-0" />
+          <CaptureDialog className="btn btn-primary btn-lg" />
           <SettingsLink label={t.header.settings} />
           <LampToggle />
           <LanguageToggle />

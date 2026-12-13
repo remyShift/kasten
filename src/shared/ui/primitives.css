@@ -2,6 +2,8 @@
  * Primitives: the recurring surfaces and controls of "Le Fichier". They live in the components
  * layer, so any utility on the same element overrides them (`btn mt-3.5`, `card p-5`).
  * One class per pattern, built only from tokens. See docs/design-system.md.
+ * Neo-brutalist: square corners, and what is raised (paper, folders, popovers, dialogs, buttons)
+ * gets a 2px ink border and a solid offset shadow; flat things (cards, fields) keep a thin line.
  */
 
 @layer components {
@@ -16,15 +18,22 @@
   .kraft {
     background-color: var(--color-kraft);
     color: var(--color-kraft-ink);
-    border: 1px solid var(--color-kraft-line);
+    border: 2px solid var(--color-ink);
   }
 
   /* Paper: a card lifted off the desk. Add `ruled` for lines, `margin-rule` for the red margin. */
   .paper {
     position: relative;
     background-color: var(--color-card);
-    border: 1px solid var(--color-line);
+    border: 2px solid var(--color-ink);
     box-shadow: var(--shadow-paper);
+  }
+
+  /* Raised: what stands off the desk without being a sheet (a pile card, a board card, a stat card):
+     the 2px ink edge and the solid shadow. Combine with `card` (`card raised`); keep it after `.card`. */
+  .raised {
+    border: 2px solid var(--color-ink);
+    box-shadow: var(--shadow-raised);
   }
 
   /* Ruled lines every --spacing-rule. Shift them with `bg-position-[0_14px]` to sit under the text. */
@@ -79,28 +88,38 @@
     font-weight: 700;
   }
 
-  /* Buttons: `btn` is the outline button, `btn-primary` the orange one; `btn-sm`, `btn-lg` the sizes. */
+  /* Buttons: `btn` is the outline button, `btn-primary` the orange one; `btn-sm`, `btn-lg` the sizes.
+     A button stands on its shadow: hovered it slides 1px into it, pressed it sinks flat. */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-height: var(--spacing-control);
     padding: 0 16px;
-    border: 1px solid var(--color-ink);
-    background-color: transparent;
+    border: 2px solid var(--color-ink);
+    background-color: var(--color-card);
     color: var(--color-ink);
     font-family: var(--font-grotesk);
     font-size: var(--text-14);
     font-weight: 700;
     cursor: pointer;
+    box-shadow: var(--shadow-button);
   }
 
   .btn:hover {
     text-decoration: none;
   }
 
-  .btn:hover:not(:disabled) {
-    background-color: var(--color-desk);
+  .btn:hover:not(:disabled),
+  .icon-btn:hover {
+    translate: 1px 1px;
+    box-shadow: var(--shadow-button-hover);
+  }
+
+  .btn:active:not(:disabled),
+  .icon-btn:active {
+    translate: 3px 3px;
+    box-shadow: none;
   }
 
   .btn:disabled {
@@ -110,13 +129,7 @@
 
   .btn-primary {
     background-color: var(--color-accent);
-    border-color: var(--color-accent);
     color: var(--color-on-accent);
-  }
-
-  .btn-primary:hover:not(:disabled) {
-    background-color: var(--color-accent);
-    filter: brightness(1.05);
   }
 
   .btn-sm {
@@ -134,10 +147,11 @@
     place-items: center;
     width: var(--spacing-control-lg);
     height: var(--spacing-control-lg);
-    border: 1px solid var(--color-line);
+    border: 2px solid var(--color-ink);
     background-color: var(--color-card);
     color: var(--color-ink);
     cursor: pointer;
+    box-shadow: var(--shadow-button);
   }
 
   .icon-btn:hover {
@@ -183,7 +197,7 @@
     margin-top: 6px;
     padding: 10px 14px;
     background-color: var(--color-card);
-    border: 1px solid var(--color-line);
+    border: 2px solid var(--color-ink);
     box-shadow: var(--shadow-raised);
   }
 
@@ -213,7 +227,7 @@
     width: min(640px, calc(100vw - 32px));
     margin: auto;
     padding: 0;
-    border: 1px solid var(--color-line);
+    border: 2px solid var(--color-ink);
     background-color: var(--color-card);
     color: var(--color-ink);
     box-shadow: var(--shadow-dialog);

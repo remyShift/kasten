@@ -68,7 +68,7 @@ export function SearchDialog() {
     <>
       <button
         type="button"
-        className="flex min-h-control-lg cursor-pointer items-center gap-7 border border-line bg-card pr-3 pl-3.5 text-14 text-muted max-md:[&_span]:hidden"
+        className="flex min-h-control-lg cursor-pointer items-center gap-7 border-2 border-ink bg-card pr-3 pl-3.5 text-14 text-muted shadow-button max-md:[&_span]:hidden"
         onClick={() => dialog.current?.showModal()}
       >
         <span>{t.header.search}</span>

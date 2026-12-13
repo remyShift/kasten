@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('the desk shows the fixture vault', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('TIROIR 01 · TEST')).toBeVisible();
+  await expect(page.getByText('KASTEN · TEST')).toBeVisible();
   await expect(
     page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le bureau' }),
   ).toHaveAttribute('aria-current', 'page');
