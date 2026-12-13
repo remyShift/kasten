@@ -46,6 +46,7 @@ Primitives sit in the components layer: any utility on the same element wins ove
 | `eyebrow` | Small muted label (13px) | The label above a card or a list |
 | `stamp` | Rubber stamp: stamp-coloured border and bold text | Counts and statuses; tilt and size are yours (`-rotate-5 text-28`) |
 | `btn`, `btn-primary`, `btn-sm`, `btn-lg` | Outline button, the orange one, sizes 36 and 42px | Every button or button-like link |
+| `icon-btn` | Square button of the header: card, line border, icon centred (42px) | The lamp, the settings link |
 | `line-input` | Text written on the paper's line | The question fields |
 | `field` | Boxed form field | Titles and texts of forms |
 | `dotted-rows` | A dotted rule under each child | Stacked lists: the registers' lists, a pinned project's history (`*:last:border-b-0` drops the last rule) |

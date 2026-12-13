@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { vaultSegments } from '@/shared/vault-path';
+import { ARCHIVIST_MODES, PINNED_VIEWS, STATUS_COLORS } from './config-values';
+
+export { ARCHIVIST_MODES, PINNED_VIEWS, STATUS_COLORS };
+export type { ArchivistMode, PinnedView, StatusColor } from './config-values';
 
 const drawerSchema = z.object({
   label: z.string().min(1),
@@ -23,11 +27,6 @@ const mcpSearchSchema = z.object({
   queryArgument: z.string().min(1).default('query'),
   limitArgument: z.string().min(1).default('limit'),
 });
-
-export const PINNED_VIEWS = ['arrivals', 'history', 'followUps'] as const;
-
-/** The colours a pinned project may give a status, each one a token of the design system (ADR 0016). */
-export const STATUS_COLORS = ['orange', 'blue', 'green', 'purple', 'grey', 'ochre', 'teal', 'red'] as const;
 
 /** A project given a header tab of its own: any folder of the vault, read as a project (ADR 0012). */
 const pinnedSchema = z
@@ -77,8 +76,6 @@ const projectsSchema = z.object({
   /** Projects shown as header tabs of their own; none unless configured. */
   pinned: z.array(pinnedSchema).default([]),
 });
-
-export const ARCHIVIST_MODES = ['search', 'local', 'claude'] as const;
 
 const archivistSchema = z
   .object({
@@ -132,7 +129,4 @@ export const userConfigSchema = z.object({
 export type UserConfig = z.infer<typeof userConfigSchema>;
 export type Shelf = z.infer<typeof shelfSchema>;
 export type McpSearch = z.infer<typeof mcpSearchSchema>;
-export type ArchivistMode = (typeof ARCHIVIST_MODES)[number];
 export type ArchivistConfig = z.infer<typeof archivistSchema>;
-export type PinnedView = (typeof PINNED_VIEWS)[number];
-export type StatusColor = (typeof STATUS_COLORS)[number];

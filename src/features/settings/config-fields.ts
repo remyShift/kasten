@@ -54,6 +54,11 @@ export function issuesAt(issues: ConfigIssue[], key: string): string[] {
     .map((issue) => issue.message);
 }
 
+/** The messages of the issues at exactly a dotted key, not under it. */
+export function issuesExactlyAt(issues: ConfigIssue[], key: string): string[] {
+  return issues.filter((issue) => issue.path.join('.') === key).map((issue) => issue.message);
+}
+
 /** The lines of a text that hold something, trimmed; undefined when none does. */
 export function linesOf(text: string): string[] | undefined {
   const lines = text

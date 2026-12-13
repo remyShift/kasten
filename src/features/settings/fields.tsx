@@ -134,7 +134,75 @@ export function SelectField<T extends string>({
   );
 }
 
-/** A field's label, its hint and what was refused, around the control. */
+/** A text of a list item (a tab, a drawer, a shelf); emptied, the key leaves the item. */
+export function ItemTextField({
+  label,
+  hint,
+  value,
+  onChange,
+  issues,
+  maxLength,
+}: {
+  label: string;
+  hint?: string;
+  value: unknown;
+  onChange: (value: string | undefined) => void;
+  issues: string[];
+  maxLength?: number;
+}) {
+  return (
+    <Labelled label={label} hint={hint} issues={issues}>
+      {(id) => (
+        <input
+          id={id}
+          className="field text-14"
+          value={asText(value)}
+          maxLength={maxLength}
+          onChange={(event) => onChange(event.target.value || undefined)}
+        />
+      )}
+    </Labelled>
+  );
+}
+
+/** One value among a few for a list item; a key left out shows its default. */
+export function ItemSelectField<T extends string>({
+  label,
+  value,
+  onChange,
+  issues,
+  options,
+  fallback,
+}: {
+  label: string;
+  value: unknown;
+  onChange: (value: T) => void;
+  issues: string[];
+  options: Record<T, string>;
+  fallback: T;
+}) {
+  const current = typeof value === 'string' && value in options ? (value as T) : fallback;
+  return (
+    <Labelled label={label} issues={issues}>
+      {(id) => (
+        <select
+          id={id}
+          className="field text-14"
+          value={current}
+          onChange={(event) => onChange(event.target.value as T)}
+        >
+          {(Object.entries(options) as [T, string][]).map(([option, text]) => (
+            <option key={option} value={option}>
+              {text}
+            </option>
+          ))}
+        </select>
+      )}
+    </Labelled>
+  );
+}
+
+/** A field of the config, labelled and explained by its key. */
 function Field({
   name,
   issues,
@@ -147,6 +215,27 @@ function Field({
   children: (id: string) => ReactNode;
 }) {
   const { label, hint } = useMessages().settings.fields[name];
+  return (
+    <Labelled label={label} hint={hint} issues={issues} extra={extra}>
+      {children}
+    </Labelled>
+  );
+}
+
+/** A control with its label, its hint and what was refused. */
+export function Labelled({
+  label,
+  hint,
+  issues,
+  extra,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  issues: string[];
+  extra?: ReactNode;
+  children: (id: string) => ReactNode;
+}) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
@@ -154,15 +243,20 @@ function Field({
         {label}
       </label>
       {children(id)}
-      <p className="text-13 leading-snug text-muted">{hint}</p>
+      {hint && <p className="text-13 leading-snug text-muted">{hint}</p>}
       {extra}
-      {issues.map((issue) => (
-        <p key={issue} className="text-13 leading-snug text-stamp">
-          {issue}
-        </p>
-      ))}
+      <Issues issues={issues} />
     </div>
   );
+}
+
+/** What the config refused at a field, a list or an item. */
+export function Issues({ issues }: { issues: string[] }) {
+  return issues.map((issue) => (
+    <p key={issue} className="text-13 leading-snug text-stamp">
+      {issue}
+    </p>
+  ));
 }
 
 const asText = (value: unknown) => (typeof value === 'string' ? value : '');
