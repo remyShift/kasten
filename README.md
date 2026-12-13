@@ -1,20 +1,120 @@
 # Kasten
 
-A local companion to an Obsidian vault. It reads the vault, shows it as a drawer of index cards (a morning desk, folders, a corkboard graph, statistics) and answers questions about it through an archivist backed by a local model or Claude.
+**Your Obsidian vault, filed like an old library card catalogue.**
+
+Kasten is a local companion to an Obsidian vault. It reads the vault, shows it as a drawer of index cards (a morning desk, folders, a corkboard of links, project boards, statistics) and answers questions about it through an archivist backed by a local model or Claude. It runs on your machine, for you alone, and only writes to the vault when you ask it to.
+
+<p align="center">
+  <a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" alt="A tour of Kasten: the desk, a search for a card, the corkboard, a task dragged across a project board, a question answered by the archivist, and the lamp switched off for dark mode" width="880"></a>
+</p>
+<p align="center"><sub>45 seconds on a demo vault. <a href="docs/media/demo.mp4">Watch the full-quality video</a>.</sub></p>
 
 The app knows nothing about a specific vault: everything vault-specific lives in a config file outside the repository, or is read from Obsidian's own settings.
 
-## Requirements
+## A tour of the cabinet
+
+Every screenshot below comes from a fictional demo vault, and follows your GitHub theme: dark mode shows the lamp switched off.
+
+### The desk
+
+What matters this morning: a question card for the archivist, today's daily note, the notes you touched last, the one you wrote six months ago, the most cited ones, the orphans waiting for a link, the shelves you keep an eye on (an overdue item turns red), and a stamped loan card of your last twelve months.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/desk-dark.png">
+  <img src="docs/media/desk-light.png" alt="The desk, Kasten's home page">
+</picture>
+
+### Notes and the corkboard
+
+A note reads like an index card, with its backlinks and outgoing links beside it, and can be edited in place. The corkboard pins it in the middle of its links, one or two hops away; a click recentres on a neighbour.
+
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/media/note-dark.png">
+        <img src="docs/media/note-light.png" alt="A note page with its backlinks">
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/media/corkboard-dark.png">
+        <img src="docs/media/corkboard-light.png" alt="The corkboard, a graph of links centred on one note">
+      </picture>
+    </td>
+  </tr>
+</table>
+
+### Projects
+
+A project is a folder, a task is a note with a `status` property: no database, nothing Obsidian cannot read. Each project gets a board whose columns you name and colour, and a timeline drawn from the tasks' dates. Dragging a card writes its new status to the note.
+
+<table>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/media/board-dark.png">
+        <img src="docs/media/board-light.png" alt="A project board with coloured columns">
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/media/timeline-dark.png">
+        <img src="docs/media/timeline-light.png" alt="A project timeline">
+      </picture>
+    </td>
+  </tr>
+</table>
+
+Any folder can also be pinned as a header tab of its own, for a reading list, a job search or anything a routine files notes into: its tasks by arrival day, their history, and the ones due for a follow-up. See [Pinned projects](#pinned-projects).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/pinned-dark.png">
+  <img src="docs/media/pinned-light.png" alt="A pinned reading list, books grouped by the day they arrived">
+</picture>
+
+### The archivist
+
+Ask a question in plain words. The archivist searches the vault, answers with links to the notes it used, and lists its sources, cited or only consulted. It answers by search alone, with a local model (any OpenAI-compatible endpoint, such as Ollama) or with Claude through `claude -p` on your own subscription; only the modes you configure are offered.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/archivist-dark.png">
+  <img src="docs/media/archivist-light.png" alt="The archivist answering a question with linked sources">
+</picture>
+
+### The registers
+
+The statistics: cards, words, links, orphans, a calendar of every day you touched the vault (from its git history when it has one, else from modification times), and an inventory by drawer.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/registers-dark.png">
+  <img src="docs/media/registers-light.png" alt="The registers, Kasten's statistics page">
+</picture>
+
+Also in the header: a search over every card (<kbd>⌘</kbd> <kbd>K</kbd>), a quick capture into your capture folder, the settings page, the lamp (dark mode) and a French / English toggle.
+
+## How it stays out of your way
+
+- **Local only.** The server binds to 127.0.0.1 and refuses any request whose Host is not a loopback name, or that tries to write from another site's page (`docs/adr/0005-loopback-only.md`).
+- **The vault stays the source of truth.** Kasten keeps a SQLite index it can rebuild at any start; it writes to the vault only on an explicit action, and refuses to save over a note that changed on disk since you opened it (see [Writing to the vault](#writing-to-the-vault)).
+- **No model you did not ask for.** Without an `archivist` block the archivist only searches. With Claude, the excerpts it found are sent through your own `claude` CLI; with a local model they only go to the endpoint you configured (`docs/adr/0006-default-archivist.md`).
+- **Any vault.** No folder name, date format or language is baked in: drawers, daily notes and templates come from your config, then from Obsidian's own settings.
+
+## Getting started
+
+### Requirements
 
 - Node 26 (see `mise.toml`) and pnpm
 - An Obsidian vault on the same machine
 
-## Setup
+### Setup
 
 ```bash
 pnpm install
 pnpm dev
 ```
+
+Then open http://127.0.0.1:3000.
 
 On a first run there is no config file yet: every page shows a dialog that asks for the vault folder, the one you open in Obsidian (it holds `.obsidian/`), and cannot be closed until one is given. Kasten checks the folder, writes `~/.config/kasten/config.json` with it (creating the file and its folder), and opens the vault without a restart. The same dialog comes back when the config names no vault, or a folder that is no longer there. Everything else is set on the settings page, or by hand from `config.example.json` (see `docs/adr/0023-a-missing-vault-is-chosen-in-a-dialog-that-cannot-be-dismissed.md`). A config file that is not valid JSON is left to you: every page says which file to fix and why.
 
@@ -124,4 +224,4 @@ pnpm e2e         # end-to-end tests (Playwright): the first run, then the suite,
 
 The first run (`e2e/first-run.spec.ts`) needs a server with no config file: `playwright.first-run.config.ts` runs it on its own server, before the suite's. The e2e server listens on port 3100; `KASTEN_E2E_PORT=3101 pnpm e2e` runs the suite on another port, for instance while another checkout runs its own.
 
-CI runs the same five on every pull request. Architecture decisions live in `docs/adr/`, the project's vocabulary in `GLOSSARY.md`, the design system (tokens, primitives, dark mode) in `docs/design-system.md`. Interface text is in `src/shared/i18n/` (`fr.ts` and `en.ts`, same keys). `CLAUDE.md` sums up the rules for coding agents.
+CI runs the same five on every pull request. The README's screenshots and demo video live in `docs/media/`, taken from a fictional demo vault. Architecture decisions live in `docs/adr/`, the project's vocabulary in `GLOSSARY.md`, the design system (tokens, primitives, dark mode) in `docs/design-system.md`. Interface text is in `src/shared/i18n/` (`fr.ts` and `en.ts`, same keys). `CLAUDE.md` sums up the rules for coding agents.
