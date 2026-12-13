@@ -47,12 +47,14 @@
     }
 
     /* As in Obsidian, a task has no bullet: its box hangs where the bullet was, so its text
-       lines up with a plain item's. A loose list wraps the box in a paragraph. */
-    & li.task-list-item {
+       lines up with a plain item's. A loose list wraps the box in a paragraph. A numbered task
+       keeps its number, which the note's order may rely on. */
+    & ul > li.task-list-item {
       list-style: none;
     }
 
-    & li.task-list-item input[type='checkbox'] {
+    & ul > li.task-list-item > input[type='checkbox'],
+    & ul > li.task-list-item > p > input[type='checkbox'] {
       margin-inline: -1.4em 0.4em;
     }
 
