@@ -1,19 +1,22 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
+import type { DataviewBlocks } from './DataviewQuery';
 import { NoteBody } from './NoteBody';
 import { wikilinksToMarkdown } from './wikilink-markdown';
 
-const render = (markdown: string, strictLineBreaks = false, obsidianHref?: string) =>
+const DATAVIEW: DataviewBlocks = { text: fr.note.dataview, jsKeyword: 'dataviewjs' };
+
+const render = (markdown: string, strictLineBreaks = false, dataview: Partial<DataviewBlocks> = {}) =>
   renderToStaticMarkup(
     <NoteBody
       markdown={markdown}
       strictLineBreaks={strictLineBreaks}
       missingLinkTitle={fr.note.missingLink}
-      dataviewText={fr.note.dataview}
-      obsidianHref={obsidianHref}
+      dataview={{ ...DATAVIEW, ...dataview }}
     />,
   );
+const fence = (language: string, query: string) => ['```' + language, query, '```'].join('\n');
 
 describe('NoteBody', () => {
   it('keeps single line breaks like Obsidian, unless strict line breaks are on', () => {
@@ -66,12 +69,20 @@ describe('NoteBody', () => {
 
   it('shows a Dataview block as a card that says Obsidian computes it, with its query folded', () => {
     for (const language of ['dataview', 'dataviewjs']) {
-      const html = render(['```' + language, 'LIST FROM "Projets"', '```'].join('\n'), false, 'obsidian://open?file=x');
+      const html = render(fence(language, 'LIST FROM "Projets"'), false, { obsidianHref: 'obsidian://open?file=x' });
       expect(html).not.toContain(`language-${language}`);
       expect(html).toContain(`aria-label="${fr.note.dataview.label}"`);
       expect(html).toContain('<code>LIST FROM &quot;Projets&quot;</code>');
       expect(html).toContain('href="obsidian://open?file=x"');
     }
+  });
+
+  it("follows the vault's DataviewJS keyword, and leaves the default one as code once it is changed", () => {
+    const html = render(fence('djs', 'dv.list([1])') + '\n\n' + fence('dataviewjs', 'dv.list([2])'), false, {
+      jsKeyword: 'djs',
+    });
+    expect(html).toContain('<code>dv.list([1])</code>');
+    expect(html).toContain('<code class="language-dataviewjs">dv.list([2])\n</code>');
   });
 
   it('keeps any other code block as code', () => {
@@ -89,7 +100,7 @@ describe('NoteBody with vault images only', () => {
         markdown={markdown}
         strictLineBreaks={false}
         missingLinkTitle={fr.note.missingLink}
-        dataviewText={fr.note.dataview}
+        dataview={DATAVIEW}
         imagesFromVaultOnly
       />,
     );

@@ -97,8 +97,7 @@ export async function NotePage({ segments }: { segments: string[] }) {
               markdown={markdown}
               strictLineBreaks={settings.strictLineBreaks}
               missingLinkTitle={t.note.missingLink}
-              dataviewText={t.note.dataview}
-              obsidianHref={obsidianHref}
+              dataview={{ text: t.note.dataview, jsKeyword: settings.dataviewJsKeyword, obsidianHref }}
             />
           </EditableNote>
         </article>

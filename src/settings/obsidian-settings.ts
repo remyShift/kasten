@@ -11,6 +11,8 @@ export interface ObsidianSettings {
   newNoteFolder: string | null;
   /** Obsidian's "Strict line breaks": when off (the default), a single newline is shown as a line break. */
   strictLineBreaks: boolean;
+  /** The Dataview plugin's fence language for JavaScript queries; a ```dataview block's is fixed (ADR 0025). */
+  dataviewJsKeyword: string;
 }
 
 type Json = Record<string, unknown>;
@@ -38,6 +40,7 @@ export async function readObsidianSettings(vaultDir: string): Promise<ObsidianSe
   const templates = await readJson(join(dir, 'templates.json'));
   const app = await readJson(join(dir, 'app.json'));
   const corePlugins = await readJsonValue(join(dir, 'core-plugins.json'));
+  const dataview = await readJson(join(dir, 'plugins', 'dataview', 'data.json'));
   // Current Obsidian stores `{ "daily-notes": true }`, older versions a list of enabled plugin ids.
   const dailyEnabled = Array.isArray(corePlugins)
     ? corePlugins.includes('daily-notes')
@@ -63,6 +66,7 @@ export async function readObsidianSettings(vaultDir: string): Promise<ObsidianSe
     },
     newNoteFolder: app?.newFileLocation === 'folder' ? text(app.newFileFolderPath) : null,
     strictLineBreaks: app?.strictLineBreaks === true,
+    dataviewJsKeyword: text(dataview?.dataviewJsKeyword) ?? 'dataviewjs',
   };
 }
 

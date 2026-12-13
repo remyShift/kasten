@@ -3,17 +3,26 @@ import type { Messages } from '@/shared/i18n/fr';
 
 export type DataviewQueryText = Messages['note']['dataview'];
 
-const DATAVIEW_LANGUAGES = new Set(['language-dataview', 'language-dataviewjs']);
+/**
+ * What a note body needs to show Dataview blocks: the card's strings, the vault's DataviewJS keyword
+ * (a setting of the plugin), and the link that opens the note in Obsidian when there is a note.
+ */
+export interface DataviewBlocks {
+  text: DataviewQueryText;
+  jsKeyword: string;
+  obsidianHref?: string;
+}
 
 /**
- * The query of a ```dataview or ```dataviewjs block, from the `<pre>` react-markdown renders for it;
- * null for any other block. Kasten does not run Dataview queries (ADR 0025).
+ * The query of a ```dataview block, or of a block fenced with the vault's DataviewJS keyword, from the
+ * `<pre>` react-markdown renders for it; null for any other block. Kasten does not run them (ADR 0025).
  */
-export function dataviewQuery(pre: ExtraProps['node']): string | null {
+export function dataviewQuery(pre: ExtraProps['node'], jsKeyword: string): string | null {
   const code = pre?.children[0];
   if (code?.type !== 'element' || code.tagName !== 'code') return null;
   const classes = code.properties.className;
-  if (!Array.isArray(classes) || !classes.some((name) => DATAVIEW_LANGUAGES.has(String(name)))) return null;
+  const languages = new Set(['language-dataview', `language-${jsKeyword}`]);
+  if (!Array.isArray(classes) || !classes.some((name) => languages.has(String(name)))) return null;
   const text = code.children.map((child) => (child.type === 'text' ? child.value : '')).join('');
   return text.replace(/\n$/, '');
 }

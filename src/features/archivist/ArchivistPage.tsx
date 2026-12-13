@@ -37,6 +37,7 @@ export async function ArchivistPage({ question, historyId }: { question: string 
       entry={shown}
       history={past}
       strictLineBreaks={settings.strictLineBreaks}
+      dataviewJsKeyword={settings.dataviewJsKeyword}
     />
   );
 }

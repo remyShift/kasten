@@ -39,7 +39,7 @@ export async function ProjectBoardPage({ segment, peek }: { segment: string; pee
             messages={messages}
             board={board}
             opened={opened}
-            strictLineBreaks={index.settings.strictLineBreaks}
+            readingView={index.settings}
             closeHref={projectHref(board.name)}
           />
         )}

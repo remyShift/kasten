@@ -1,4 +1,5 @@
 import { NoteBody } from '@/features/note/NoteBody';
+import type { VaultSettings } from '@/settings/settings';
 import type { Messages } from '@/shared/i18n/fr';
 import { NotePeek } from './NotePeek';
 import type { PeekView } from './peek-data';
@@ -6,28 +7,28 @@ import type { BoardView } from './projects-data';
 import { TaskPeek } from './TaskPeek';
 
 /**
- * The task or note a project page shows in its panel (ADR 0015), its body rendered on the server;
- * closing it leads to `closeHref`, the page without the panel.
+ * The task or note a project page shows in its panel (ADR 0015), its body rendered on the server
+ * with the vault's reading settings; closing it leads to `closeHref`, the page without the panel.
  */
 export function PeekSlot({
   messages,
   board,
   opened,
-  strictLineBreaks,
+  readingView,
   closeHref,
 }: {
   messages: Messages;
   board: BoardView;
   opened: PeekView;
-  strictLineBreaks: boolean;
+  readingView: Pick<VaultSettings, 'strictLineBreaks' | 'dataviewJsKeyword'>;
   closeHref: string;
 }) {
   const rendered = opened.markdown !== null && (
     <NoteBody
       markdown={opened.markdown}
-      strictLineBreaks={strictLineBreaks}
+      strictLineBreaks={readingView.strictLineBreaks}
       missingLinkTitle={messages.note.missingLink}
-      dataviewText={messages.note.dataview}
+      dataview={{ text: messages.note.dataview, jsKeyword: readingView.dataviewJsKeyword }}
     />
   );
   // Keyed by the note alone: a reload only changes its props, so a conflict keeps what the user typed.
