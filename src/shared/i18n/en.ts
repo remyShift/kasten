@@ -404,7 +404,8 @@ export const en: Messages = {
     close: 'Close',
     editColumns: 'Columns',
     columnsDialog: 'Board columns',
-    columnsHint: 'Kept in the project card. A task whose status matches no column opens its own: nothing gets lost.',
+    columnsHint: (max: number) =>
+      `Kept in the project card. A task whose status matches no column opens its own, up to ${max} columns.`,
     columnName: (count: number) => `Column ${count}`,
     moveColumn: (name: string) => `Move ${name}`,
     moveColumnHint: 'Drag the handle, or use the up and down arrows to move the column.',
@@ -414,6 +415,12 @@ export const en: Messages = {
     removeColumn: (name: string) => `Remove ${name}`,
     addColumn: '+ column',
     columnsInvalid: 'Every column needs a name, and no name twice.',
+    columnsFull: (max: number) => `${max} columns at most: any wider and a board no longer reads at a glance.`,
+    hiddenColumns: (max: number, columns: number, tasks: number) =>
+      `A board stops at ${max} columns: ${columns} more ${columns > 1 ? 'stay' : 'stays'} in the drawer` +
+      (tasks > 0
+        ? `, with ${tasks} task${tasks > 1 ? 's' : ''}. Drop some columns from the project card, or give those tasks another status in Obsidian.`
+        : '. Drop them from the project card.'),
     columnsConflict: 'The columns changed in Obsidian meanwhile. Nothing was written: the board reloads.',
     templatesTitle: 'What a new task starts from',
     generalSlot: 'General',

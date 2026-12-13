@@ -121,6 +121,17 @@ describe('a board', () => {
     expect((await boardView(jobs.db, jobs.settings, 'Jobs'))!.columnsSetting).toEqual(['Found', 'Closed']);
   });
 
+  it('says what a board wider than ten columns leaves out', async () => {
+    const names = Array.from({ length: 11 }, (_, at) => `C${at + 1}`);
+    const vault = await indexVault({
+      'Projects/Site/Site.md': `---\ncolumns: [${names.join(', ')}]\n---\n`,
+      'Projects/Site/A.md': task('C11'),
+    });
+    const board = (await boardView(vault.db, vault.settings, 'Site'))!;
+    expect(board.columns.map((column) => column.name)).toEqual(names.slice(0, 10));
+    expect(board.hidden).toEqual({ columns: 1, tasks: 1 });
+  });
+
   it("gives each column the colour the project note picks for it, and the note's colours as written", async () => {
     const plain = await indexVault(files);
     const site = (await boardView(plain.db, plain.settings, 'Site'))!;

@@ -340,6 +340,11 @@ describe('GET /api/search', () => {
       expect((await search.GET(json('GET', `/api/search?q=${encodeURIComponent(q)}`))).status, q).toBe(200);
   });
 
+  it('refuses a query longer than the search field takes', async () => {
+    const response = await search.GET(json('GET', `/api/search?q=${'disk '.repeat(101)}`));
+    expect(response.status).toBe(400);
+  });
+
   it('answers at most 12 notes', async () => {
     for (let i = 0; i < 15; i++) writeFileSync(join(state.settings.vaultDir, 'Inbox', `Zebra ${i}.md`), 'zebra');
     await useVault(state.settings);
@@ -881,6 +886,16 @@ describe('PATCH /api/projects', () => {
     expect((await change({ columns: 'A' })).status).toBe(400);
     expect((await patch({ project: 'Nope', set: { columns: ['A'] }, expect: { columns: null } })).status).toBe(404);
     expect(existsSync(join(site(), 'Site.md'))).toBe(false);
+  });
+
+  it('refuses more than ten columns, or a name a task status could not take', async () => {
+    const change = (columns: string[]) => patch({ project: 'Site', set: { columns }, expect: { columns: null } });
+    const names = (count: number) => Array.from({ length: count }, (_, at) => `C${at + 1}`);
+    expect((await change(names(11))).status).toBe(400);
+    expect((await change(['A', 'B\u0007'])).status).toBe(400);
+    expect((await change(['A', 'B\uD800'])).status).toBe(400);
+    expect(existsSync(join(site(), 'Site.md'))).toBe(false);
+    expect((await change(names(10))).status).toBe(200);
   });
 });
 

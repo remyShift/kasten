@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { MAX_CAPTURE_LENGTH, MAX_TITLE_LENGTH } from '@/shared/limits';
 import { fileCapture } from '../capture/file-capture';
 import { vaultNotOpen } from '../vault-guard';
 
-const bodySchema = z.object({ title: z.string().max(500), body: z.string().max(200_000) });
+const bodySchema = z.object({ title: z.string().max(MAX_TITLE_LENGTH), body: z.string().max(MAX_CAPTURE_LENGTH) });
 
 export async function POST(request: Request) {
   const notOpen = vaultNotOpen();

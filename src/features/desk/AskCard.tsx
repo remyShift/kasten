@@ -1,5 +1,6 @@
 import Form from 'next/form';
 import { getMessages } from '@/shared/i18n/server';
+import { MAX_QUESTION_LENGTH } from '@/shared/limits';
 
 /** Takes the question to the archivist page, where it is asked with one click. */
 export async function AskCard() {
@@ -21,6 +22,7 @@ export async function AskCard() {
         name="q"
         className="line-input mt-3.5"
         placeholder={t.desk.askPlaceholder}
+        maxLength={MAX_QUESTION_LENGTH}
         required
         autoComplete="off"
       />

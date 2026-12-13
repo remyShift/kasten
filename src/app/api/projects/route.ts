@@ -1,20 +1,22 @@
 import { z } from 'zod';
 import { PropertyConflictError, type PropertyChanges } from '@/authoring/properties';
 import { createProject, updateProjectNote } from '@/authoring/projects';
+import { MAX_COLUMNS, MAX_NAME_LENGTH } from '@/shared/limits';
 import { projectHref } from '@/shared/routes';
 import type { PropertyValue } from '@/vault-index/frontmatter';
 import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder, listProjects, projectsFolderName } from '@/vault-index/projects';
 import { refreshAfterWrite } from '../refresh-after-write';
-import { findProject, MAX_NAME_LENGTH, projectWriteError } from './project-ref';
+import { propertyText } from '../property-text';
+import { findProject, projectWriteError } from './project-ref';
 import { vaultNotOpen } from '../vault-guard';
 
-const MAX_COLUMNS = 50;
 /** Items of `colors`: one per column, and those the board cannot read, carried over as written. */
 const MAX_COLOR_ITEMS = 200;
 
 const name = z.string().max(MAX_NAME_LENGTH);
-const columnName = z.string().trim().min(1).max(MAX_NAME_LENGTH);
+/** A column is the status of the tasks in it: it takes the same text. */
+const columnName = propertyText.pipe(z.string().trim().min(1).max(MAX_NAME_LENGTH));
 const columns = z
   .array(columnName)
   .min(1)

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { STATUS_COLORS, type StatusColor } from '@/settings/config-values';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { MAX_COLUMNS, MAX_NAME_LENGTH } from '@/shared/limits';
 import { statusColorToken } from '@/shared/ui/status-colors';
 
 /** `id` stays with the row while it moves. */
@@ -39,10 +40,31 @@ export function ColumnList({ rows, onChange }: { rows: ColumnRow[]; onChange: (r
       <p role="status" className="sr-only">
         {reorder.announcement}
       </p>
-      <button type="button" className="btn btn-sm self-start border-dashed" onClick={() => onChange(withNewRow(rows))}>
+      <AddColumn full={rows.length >= MAX_COLUMNS} onAdd={() => onChange(withNewRow(rows))} />
+    </>
+  );
+}
+
+function AddColumn({ full, onAdd }: { full: boolean; onAdd: () => void }) {
+  const copy = useMessages().projects;
+  const why = useId();
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <button
+        type="button"
+        className="btn btn-sm border-dashed"
+        disabled={full}
+        aria-describedby={full ? why : undefined}
+        onClick={onAdd}
+      >
         {copy.addColumn}
       </button>
-    </>
+      {full && (
+        <p id={why} className="text-13 text-muted">
+          {copy.columnsFull(MAX_COLUMNS)}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -65,6 +87,7 @@ function ColumnFields({
       <input
         aria-label={copy.columnName(index + 1)}
         className="field min-w-0 text-14"
+        maxLength={MAX_NAME_LENGTH}
         value={row.name}
         onChange={(event) => update(row.id, { name: event.target.value })}
       />

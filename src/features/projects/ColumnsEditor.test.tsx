@@ -219,6 +219,21 @@ describe('ColumnsEditor', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('adds columns up to ten, then says why it adds no more', async () => {
+    const { user, dialog, names } = await openEditor();
+    const add = within(dialog).getByRole('button', { name: fr.projects.addColumn });
+    for (let added = 0; added < 7; added++) await user.click(add);
+    expect(names()).toHaveLength(10);
+    expect((add as HTMLButtonElement).disabled).toBe(true);
+    expect(within(dialog).getByText(fr.projects.columnsFull(10))).toBeTruthy();
+  });
+
+  it('stops a column name at the length a save accepts', async () => {
+    const { user, dialog, names } = await openEditor();
+    await user.type(within(dialog).getByLabelText(fr.projects.columnName(1)), 'x'.repeat(205));
+    expect(names()[0]).toHaveLength(200);
+  });
+
   it('reloads the board and says why when the columns changed in Obsidian meanwhile', async () => {
     fetchMock.mockResolvedValueOnce(answer(409, { properties: { columns: ['A'] } }));
     const { user, dialog, handle, save } = await openEditor();

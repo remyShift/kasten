@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { MAX_CAPTURE_LENGTH, MAX_TITLE_LENGTH } from '@/shared/limits';
 import { filingError } from './filing';
 
 type Filing =
@@ -60,6 +61,7 @@ export function CaptureDialog({ className }: { className: string }) {
           <input
             id="capture-title"
             className="field text-22 font-bold"
+            maxLength={MAX_TITLE_LENGTH}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             autoFocus
@@ -71,6 +73,7 @@ export function CaptureDialog({ className }: { className: string }) {
             id="capture-text"
             className="field resize-y leading-normal"
             rows={8}
+            maxLength={MAX_CAPTURE_LENGTH}
             value={text}
             onChange={(e) => setText(e.target.value)}
           />

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { writeObsidianView } from '@/authoring/projects';
 import { getIndex } from '@/vault-index/index-service';
-import { findProject, MAX_NAME_LENGTH, projectWriteError } from '../project-ref';
+import { MAX_NAME_LENGTH } from '@/shared/limits';
+import { findProject, projectWriteError } from '../project-ref';
 import { vaultNotOpen } from '../../vault-guard';
 
 /** With the board's columns, never over an existing one (ADR 0013). */

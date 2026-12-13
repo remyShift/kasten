@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MAX_COLUMNS } from '@/shared/limits';
 import { vaultSegments } from '@/shared/vault-path';
 import { ARCHIVIST_MODES, TEMPLATE_MODES } from './config-values';
 
@@ -49,7 +50,7 @@ const projectsSchema = z.object({
   /** Vault folder whose subfolders are projects; found by name (projects, projets) when not set. */
   folder: z.string().min(1).optional(),
   /** Columns of every project board, unless a project note names its own. */
-  columns: z.array(z.string().trim().min(1)).min(1).optional(),
+  columns: z.array(z.string().trim().min(1)).min(1).max(MAX_COLUMNS).optional(),
   /**
    * Vault path of the general template every new task starts from (ADR 0022); when not set, the
    * note named after the task template in the vault's language at the root of the projects folder.

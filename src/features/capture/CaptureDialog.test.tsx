@@ -55,6 +55,14 @@ describe('CaptureDialog', () => {
     expect(submit.disabled).toBe(false);
   });
 
+  it('stops the title and the text at the length a capture accepts', async () => {
+    const { user, title, text } = await openDialog();
+    await user.click(title);
+    await user.paste('x'.repeat(600));
+    expect(title.value).toHaveLength(500);
+    expect(text.maxLength).toBe(200_000);
+  });
+
   it('files the title and text, links to the new note and clears the fields', async () => {
     fetchMock.mockResolvedValueOnce(answer(201, { path: 'Inbox/Idea.md', href: '/notes/Inbox/Idea' }));
     const { user, title, text, submit } = await openDialog();

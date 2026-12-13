@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { MissingVault } from '@/settings/vault-folder';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { Messages } from '@/shared/i18n/fr';
+import { MAX_FOLDER_PATH_LENGTH } from '@/shared/limits';
 
 /** Why the server did not open the folder, as `/api/vault` names it, or `network` when it did not answer. */
 type Problem =
@@ -145,6 +146,7 @@ function FolderField({
         ref={field}
         id={FIELD_ID}
         className="field font-code text-14"
+        maxLength={MAX_FOLDER_PATH_LENGTH}
         value={folder}
         onChange={(event) => onChange(event.target.value)}
         spellCheck={false}

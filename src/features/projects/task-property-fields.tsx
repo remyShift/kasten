@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { MAX_PROPERTY_TEXT_LENGTH } from '@/shared/limits';
 import { isPropertyName, PROPERTY_KINDS, type PropertyKind } from './property-types';
 import { APART, type Field } from './task-fields';
 
@@ -124,6 +125,7 @@ function PropertyInput({ id, field, onInput }: InputProps) {
       type={INPUT_TYPES[field.kind]}
       step={field.kind === 'number' ? 'any' : undefined}
       className="field text-14"
+      maxLength={MAX_PROPERTY_TEXT_LENGTH}
       value={String(field.input)}
       onChange={(event) => onInput(event.target.value)}
     />

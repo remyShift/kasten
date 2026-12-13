@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
 import type { VaultSettings } from '@/settings/settings';
+import { MAX_COLUMNS } from '@/shared/limits';
 import type { Properties } from './frontmatter';
 import { createLinkResolver, type LinkResolver } from './link-resolver';
 
@@ -38,8 +39,10 @@ export interface ProjectBoard {
   project: ProjectSummary;
   /** Column names in order: the project's, the config's or the defaults, then any status none of them names. */
   columns: string[];
-  /** The last of the board's own columns, not one a stray status opened: a task there counts as done. */
+  /** The last of the board's own columns shown, not one a stray status opened: a task there counts as done. */
   doneColumn: string;
+  /** What a board wider than `MAX_COLUMNS` leaves out (ADR 0027): its last columns, and the tasks they hold, which stay in `tasks`. */
+  hidden: { columns: number; tasks: number };
   /** The project note's properties (its `columns`, its `template`...), none without a project note. */
   properties: Properties;
   tasks: Task[];
@@ -208,10 +211,17 @@ function boardOf(
   const configured = [
     ...new Set(columnsOf(properties) ?? settings.projects.columns ?? defaultColumns(settings.locale)),
   ];
+  const all = boardColumns(configured, tasks);
+  const columns = all.slice(0, MAX_COLUMNS);
+  const own = configured.slice(0, MAX_COLUMNS);
   return {
     project: summary,
-    columns: boardColumns(configured, tasks),
-    doneColumn: configured[configured.length - 1],
+    columns,
+    doneColumn: own[own.length - 1],
+    hidden: {
+      columns: all.length - columns.length,
+      tasks: tasks.filter((task) => !columns.includes(task.status)).length,
+    },
     properties,
     tasks,
     notes,

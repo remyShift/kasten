@@ -90,6 +90,7 @@ export interface BoardView {
   templates: TemplatesView;
   /** Its Bases file (ADR 0013). */
   obsidianView: { path: string; uri: string } | null;
+  hidden: ProjectBoard['hidden'];
   /** Every task, for the timeline. */
   tasks: ProjectBoard['tasks'];
   /** Notes that are not tasks, the project note first. */
@@ -200,6 +201,7 @@ export async function boardView(
     obsidianView: existsSync(join(settings.vaultDir, viewPath))
       ? { path: viewPath, uri: obsidianOpenUri(settings.vaultDir, viewPath) }
       : null,
+    hidden: board.hidden,
     tasks,
     notes: board.notes,
   };

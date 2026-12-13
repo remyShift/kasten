@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import type { Messages } from '@/shared/i18n/fr';
+import { MAX_COLUMNS } from '@/shared/limits';
 import { projectHref, projectTimelineHref } from '@/shared/routes';
 import { ActionButton } from './ActionButton';
 import { ColumnsEditor } from './ColumnsEditor';
@@ -35,6 +36,11 @@ export function ProjectHeader({
       </div>
       <ProjectSettings messages={messages} board={board} />
       <TemplatesBlock messages={messages} board={board} />
+      {board.hidden.columns > 0 && (
+        <p role="status" className="kraft mt-3.5 px-3.5 py-2.5 text-14">
+          {copy.hiddenColumns(MAX_COLUMNS, board.hidden.columns, board.hidden.tasks)}
+        </p>
+      )}
     </header>
   );
 }

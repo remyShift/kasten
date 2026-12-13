@@ -25,6 +25,7 @@ const board = (extra: Partial<BoardView> = {}): BoardView => ({
     own: null,
   },
   obsidianView: null,
+  hidden: { columns: 0, tasks: 0 },
   tasks: [],
   notes: [],
   ...extra,
@@ -52,6 +53,15 @@ describe('ProjectHeader', () => {
     expect(screen.getByRole('button', { name: fr.projects.createObsidianView })).toBeTruthy();
     rerender(<ProjectHeader messages={fr} board={board({ obsidianView: view })} view="board" />);
     expect(screen.getByRole('link', { name: fr.projects.openObsidianView }).getAttribute('href')).toBe(view.uri);
+  });
+});
+
+describe('a board wider than ten columns', () => {
+  it('says how many columns and tasks stay out of sight, and nothing when all are shown', () => {
+    const { rerender } = render(<ProjectHeader messages={fr} board={board()} view="board" />);
+    expect(screen.queryByRole('status')).toBeNull();
+    rerender(<ProjectHeader messages={fr} board={board({ hidden: { columns: 3, tasks: 2 } })} view="board" />);
+    expect(screen.getByRole('status').textContent).toBe(fr.projects.hiddenColumns(10, 3, 2));
   });
 });
 

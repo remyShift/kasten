@@ -405,8 +405,8 @@ export const fr = {
     close: 'Fermer',
     editColumns: 'Colonnes',
     columnsDialog: 'Colonnes du tableau',
-    columnsHint:
-      'Rangées dans la fiche du projet. Une tâche dont le statut ne correspond à aucune colonne ouvre la sienne : rien ne se perd.',
+    columnsHint: (max: number) =>
+      `Rangées dans la fiche du projet. Une tâche dont le statut ne correspond à aucune colonne ouvre la sienne, jusqu’à ${max} colonnes.`,
     columnName: (count: number) => `Colonne ${count}`,
     moveColumn: (name: string) => `Déplacer ${name}`,
     moveColumnHint: 'Glisse la poignée, ou flèches haut et bas pour déplacer la colonne.',
@@ -416,6 +416,12 @@ export const fr = {
     removeColumn: (name: string) => `Retirer ${name}`,
     addColumn: '+ colonne',
     columnsInvalid: 'Chaque colonne a besoin d’un nom, et pas deux fois le même.',
+    columnsFull: (max: number) => `${max} colonnes au plus : un tableau plus large ne se lit plus d’un coup d’œil.`,
+    hiddenColumns: (max: number, columns: number, tasks: number) =>
+      `Un tableau s’arrête à ${max} colonnes : ${columns} de plus ${columns > 1 ? 'restent' : 'reste'} dans le tiroir` +
+      (tasks > 0
+        ? `, avec ${tasks} tâche${tasks > 1 ? 's' : ''}. Retire des colonnes de la fiche du projet, ou change leur statut dans Obsidian.`
+        : '. Retire-les de la fiche du projet.'),
     columnsConflict: "Les colonnes ont changé dans Obsidian entre-temps. Rien n'a été écrit : le tableau est rechargé.",
     templatesTitle: 'Modèle d’une nouvelle tâche',
     generalSlot: 'Général',
