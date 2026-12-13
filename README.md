@@ -27,7 +27,7 @@ The settings page (`/settings`, the sliders in the header) edits this file and a
 | Key | Meaning | Default |
 |---|---|---|
 | `vaultDir` | Vault folder, relative to the config file or absolute | required |
-| `owner` | Name shown on the drawer plate | empty |
+| `owner` | Name shown on the header's plate, after KASTEN | empty |
 | `locale` | Locale of the vault's file names, e.g. month names in daily note paths (`en`, `fr`); not the interface language | `en` |
 | `drawers` | `"auto"` (one per top-level folder) or a list of `{ label, folder, key }` | `"auto"` |
 | `exclude` | Glob patterns of notes to ignore | Obsidian's templates |

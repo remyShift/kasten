@@ -170,9 +170,9 @@ interface ColumnProps {
 }
 
 /** A column, kraft, or edged on top with the colour the project picks for it. */
-const PLAIN_COLUMN = 'drop-target kraft flex min-h-40 flex-col gap-2.5 rounded-t-folder px-2.5 pt-2.5 pb-3';
+const PLAIN_COLUMN = 'drop-target kraft flex min-h-40 flex-col gap-2.5 px-2.5 pt-2.5 pb-3';
 const COLOURED_COLUMN =
-  'drop-target kraft flex min-h-40 flex-col gap-2.5 rounded-t-folder border-t-8 border-t-(--status) px-2.5 pt-2.5 pb-3';
+  'drop-target kraft flex min-h-40 flex-col gap-2.5 border-t-8 border-t-(--status) px-2.5 pt-2.5 pb-3';
 
 function ColumnView({ project, name, color, onDrop, children }: ColumnProps) {
   const copy = useMessages().projects;
@@ -242,7 +242,7 @@ function CardFace({ card, href, opened }: Pick<CardProps, 'card' | 'href' | 'ope
     <article
       aria-label={card.title}
       aria-current={opened || undefined}
-      className="card flex flex-col gap-1.5 px-3 py-2.5 shadow-pile hover:shadow-lift aria-[current=true]:outline-2 aria-[current=true]:outline-accent"
+      className="card raised flex flex-col gap-1.5 px-3 py-2.5 hover:shadow-lift aria-[current=true]:outline-2 aria-[current=true]:outline-accent"
     >
       {card.parent && (
         <p className="text-12 text-muted">
@@ -269,11 +269,7 @@ function CardChips({ properties }: { properties: Properties }) {
   return (
     <ul className="flex flex-wrap gap-1">
       {chips.map(([key, value]) => (
-        <li
-          key={key}
-          title={key}
-          className="max-w-full truncate rounded-cell border border-line px-1.5 text-12 text-muted"
-        >
+        <li key={key} title={key} className="max-w-full truncate border border-line px-1.5 text-12 text-muted">
           {value}
         </li>
       ))}

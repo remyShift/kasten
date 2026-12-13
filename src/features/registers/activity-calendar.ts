@@ -87,3 +87,17 @@ export function activityCalendar(activity: Map<string, number>, today: Date, max
   closeSilence(end);
   return { weeks, activeDays, coveredDays, firstDay: iso(first), longestSilence, busiestDay };
 }
+
+/**
+ * The day whose month names each week of the calendar, or null: a week that holds the 1st of a month
+ * names that month, the first week names the month it starts in. A name is wider than a week, so the
+ * first week stays unnamed when the next one opens a month.
+ */
+export function monthLabelDays(weeks: ActivityCalendar['weeks']): (string | null)[] {
+  const opening = weeks.map((week) => week.find((day) => day?.date.endsWith('-01'))?.date ?? null);
+  return weeks.map((week, index) => {
+    if (opening[index]) return opening[index];
+    if (index > 0 || opening[1]) return null;
+    return week.find((day) => day !== null)?.date ?? null;
+  });
+}

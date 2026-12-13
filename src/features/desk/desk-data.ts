@@ -63,7 +63,6 @@ export function getDeskData(db: Database.Database, settings: VaultSettings, { to
   const stats = new Map(drawerStats(db).map((stat) => [stat.drawer, stat]));
 
   return {
-    owner: settings.owner,
     totals: {
       notes: count('SELECT COUNT(*) FROM notes'),
       links: count(

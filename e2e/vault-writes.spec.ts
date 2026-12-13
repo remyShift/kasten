@@ -579,7 +579,7 @@ test('settings saved from their page apply without a restart, never over a confi
     await owner.fill('Archives');
     await save.click();
     await expect(page.getByText('Rangé. Le tiroir en tient déjà compte.')).toBeVisible();
-    await expect(page.getByText('TIROIR 01 · ARCHIVES')).toBeVisible();
+    await expect(page.getByText('KASTEN · ARCHIVES')).toBeVisible();
     expect(JSON.parse(readFileSync(configFile, 'utf8'))).toEqual({ ...JSON.parse(original), owner: 'Archives' });
 
     // A folder pinned from the page gets its tab in the header at once.
