@@ -57,4 +57,10 @@ describe('wikilinksToMarkdown', () => {
     const md = 'inline `[[CQRS]]` here\n```\n[[CQRS]]\n```\n[[CQRS]]';
     expect(convert(md)).toBe('inline `[[CQRS]]` here\n```\n[[CQRS]]\n```\n[CQRS](</notes/Knowledge/CQRS>)');
   });
+
+  it('rewrites text inside lines, never a line break, so a checkbox keeps its line number (ADR 0024)', () => {
+    const md =
+      '- [ ] see [[CQRS|alias]] and ![[diagram.png]]\n```\n[[Ghost]]\n```\n\t- [x] [[Ghost#Head]]\r\n- [ ] `[[CQRS]]`\r[[#Top]]\n';
+    expect(convert(md).match(/\r\n|\r|\n/g)).toEqual(md.match(/\r\n|\r|\n/g));
+  });
 });

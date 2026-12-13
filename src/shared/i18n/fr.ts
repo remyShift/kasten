@@ -279,6 +279,13 @@ export const fr = {
     loadFailed: "Impossible d'ouvrir la fiche pour la modifier.",
     notText: "Cette fiche n'est pas du texte UTF-8 : la modifier ici l'abîmerait. Ouvre-la dans Obsidian.",
   },
+  checkboxes: {
+    conflict:
+      "La fiche a changé sur le disque depuis que tu l'as ouverte. Rien n'a été coché : recharge-la, puis recommence.",
+    deleted: "La fiche a été supprimée du disque. Rien n'a été coché.",
+    failed: "Impossible de cocher cette case d'ici. Rien n'a été écrit : ouvre la fiche dans Obsidian.",
+    reload: 'Recharger',
+  },
   projects: {
     title: 'Les projets',
     subtitle: 'Un dossier par projet, une fiche par tâche, une colonne par statut.',

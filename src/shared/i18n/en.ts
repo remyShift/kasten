@@ -282,6 +282,13 @@ export const en: Messages = {
     loadFailed: "Couldn't open the card for editing.",
     notText: "This card isn't UTF-8 text: editing it here would damage it. Open it in Obsidian.",
   },
+  checkboxes: {
+    conflict: 'This card changed on disk since you opened it. Nothing got ticked: reload it, then try again.',
+    deleted: 'This card was deleted from disk. Nothing got ticked.',
+    failed: "This box can't be ticked from here. Nothing was written: open the card in Obsidian.",
+    reload: 'Reload',
+  },
+
   projects: {
     title: 'The projects',
     subtitle: 'A folder per project, a card per task, a column per status.',

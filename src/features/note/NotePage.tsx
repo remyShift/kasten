@@ -14,6 +14,7 @@ import { getIndex } from '@/vault-index/index-service';
 import { findNeighbours } from './neighbours';
 import { NoteBody } from './NoteBody';
 import { noteView, type NoteView } from './note-data';
+import { TickableCheckboxes } from './TickableCheckboxes';
 import { wikilinksToMarkdown } from './wikilink-markdown';
 
 async function Neighbours({ note }: { note: NoteView }) {
@@ -92,11 +93,13 @@ export async function NotePage({ segments }: { segments: string[] }) {
             </div>
           )}
           <EditableNote path={note.path}>
-            <NoteBody
-              markdown={markdown}
-              strictLineBreaks={settings.strictLineBreaks}
-              missingLinkTitle={t.note.missingLink}
-            />
+            <TickableCheckboxes path={note.path} version={note.version}>
+              <NoteBody
+                markdown={markdown}
+                strictLineBreaks={settings.strictLineBreaks}
+                missingLinkTitle={t.note.missingLink}
+              />
+            </TickableCheckboxes>
           </EditableNote>
         </article>
 

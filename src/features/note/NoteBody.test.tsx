@@ -93,4 +93,12 @@ describe('NoteBody with vault images only', () => {
   it('leaves remote images of notes alone by default', () => {
     expect(render('![r](https://example.com/r.png)')).toContain('<img src="https://example.com/r.png"');
   });
+
+  it('names each checkbox after its item, read-only outside a note page', () => {
+    const inputs = render('- [ ] buy milk\n- [x] call Sam\n').match(/<input[^>]*>/g);
+    expect(inputs).toHaveLength(2);
+    expect(inputs?.[0]).toContain('aria-label="buy milk"');
+    expect(inputs?.[1]).toMatch(/checked=""[^>]*aria-label="call Sam"|aria-label="call Sam"[^>]*checked=""/);
+    expect(inputs?.every((input) => input.includes('disabled=""'))).toBe(true);
+  });
 });
