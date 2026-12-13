@@ -227,6 +227,7 @@ test('writes sent by another site are refused', async ({ request }) => {
     }),
     request.post('/api/projects/obsidian-view', { headers: evil, data: { project: 'Website' } }),
     request.post('/api/projects/template', { headers: evil, data: { project: 'Website' } }),
+    request.post('/api/projects/general-template', { headers: evil }),
     request.post('/api/tasks', { headers: evil, data: { project: 'Website', title: 'Planted', status: 'To do' } }),
     request.patch('/api/tasks', {
       headers: evil,
@@ -236,6 +237,7 @@ test('writes sent by another site are refused', async ({ request }) => {
   for (const response of await Promise.all(writes)) expect(response.status(), response.url()).toBe(403);
   expect(existsSync(`${VAULT}/Inbox/Planted.md`)).toBe(false);
   expect(existsSync(`${VAULT}/Projects/Planted`)).toBe(false);
+  expect(existsSync(`${VAULT}/Projects/Task template.md`)).toBe(false);
   expect(existsSync(`${VAULT}/Projects/Website/Planted.md`)).toBe(false);
   expect(readFileSync(`${VAULT}/Projects/Website/Launch.md`, 'utf8')).not.toContain('Planted');
   expect(readFileSync(`${VAULT}/Inbox/idea.md`, 'utf8')).toBe('An idea.\n');
@@ -453,8 +455,10 @@ test("a project note's content is edited in the panel, its properties left as th
 
 test('a task template is created from the board, and a task created in a column starts from it', async ({ page }) => {
   await page.goto('/projects/Job%20search');
-  await andRefresh(page, () => page.getByRole('button', { name: 'Créer un modèle' }).click());
-  await expect(page.getByText('Modèle : Task template - Job search')).toBeVisible();
+  const templates = page.getByRole('region', { name: 'Modèle d’une nouvelle tâche' });
+  await andRefresh(page, () => templates.getByRole('button', { name: 'Créer un modèle pour ce projet' }).click());
+  await expect(templates.getByRole('link', { name: 'Task template - Job search' })).toBeVisible();
+  await expect(templates).toContainText('Chaque nouvelle tâche part de ce modèle');
   expect(readFileSync(`${VAULT}/Templates/Task template - Job search.md`, 'utf8')).toBe(
     '---\nstatus:\ncreated: "{{date}}"\nstart:\ndue:\n---\n',
   );
@@ -659,4 +663,79 @@ test('a task is deleted from its panel where Obsidian sends deleted notes, never
   await expect(page.getByRole('article', { name: 'Draft the copy' })).toHaveCount(0);
   expect(existsSync(`${VAULT}/Projects/Website/Draft the copy.md`)).toBe(false);
   expect(existsSync(`${VAULT}/.trash/Draft the copy.md`)).toBe(true);
+});
+
+test('the general template is written from a board at the root of the projects folder, shown apart on the projects page, and can be the only template (ADR 0022)', async ({
+  page,
+}) => {
+  await page.goto('/projects/Garden');
+  const templates = page.getByRole('region', { name: 'Modèle d’une nouvelle tâche' });
+  await expect(templates).toContainText('Sans modèle, une nouvelle tâche n’a que son titre et son statut.');
+  await andRefresh(page, () =>
+    templates.getByRole('button', { name: 'Créer « Task template » dans Projects' }).click(),
+  );
+  await expect(templates.getByRole('link', { name: 'Task template' })).toHaveAttribute(
+    'href',
+    'obsidian://open?vault=vault&file=Projects%2FTask%20template',
+  );
+  expect(readFileSync(`${VAULT}/Projects/Task template.md`, 'utf8')).toBe(
+    '---\nstatus:\ncreated: "{{date}}"\nstart:\ndue:\n---\n',
+  );
+
+  // A task created in a coloured column starts from it, and casts its shadow in the column's colour.
+  const done = page.getByRole('region', { name: /^Done,/ });
+  await done.getByRole('button', { name: '+ tâche' }).click();
+  await done.getByLabel('Nouvelle tâche dans Done').fill('Plant tomatoes');
+  await andRefresh(page, () => done.getByLabel('Nouvelle tâche dans Done').press('Enter'));
+  const card = page.getByRole('article', { name: 'Plant tomatoes' });
+  await expect(card).toHaveAttribute('data-shadow', 'column');
+  expect(readFileSync(`${VAULT}/Projects/Garden/Tasks/Plant tomatoes.md`, 'utf8')).toMatch(
+    new RegExp(`^---\nstatus: Done\ncreated: "${DAY}"\nstart:\ndue:\nhistory:\n  - ${DAY} Done\n---\n$`),
+  );
+  const shadow = (article: import('@playwright/test').Locator) =>
+    article.evaluate((element) => getComputedStyle(element).boxShadow);
+  const coloured = await shadow(card);
+  await page.goto('/projects/Website');
+  expect(coloured).not.toBe(await shadow(page.getByRole('article').first()));
+  expect(coloured).not.toBe('none');
+
+  await page.goto('/projects');
+  const loose = page.getByRole('region', { name: 'À la racine du dossier' });
+  const note = loose.getByRole('link', { name: /Task template/ });
+  await expect(note).toContainText('Modèle général');
+  await note.click();
+  await expect(page).toHaveURL('/notes/Projects/Task%20template');
+
+  // One template for every task: the project's own, which adds a company, sits out.
+  const own = `${VAULT}/Templates/Task template - Job search.md`;
+  writeFileSync(own, readFileSync(own, 'utf8').replace('status:\n', 'status:\ncompany:\n'));
+  const configFile = resolve('.cache-e2e/config.json');
+  const original = readFileSync(configFile, 'utf8');
+  try {
+    await page.goto('/settings');
+    const mode = page.getByLabel('Modèles de tâche');
+    await expect(mode).toHaveValue('merged');
+    await mode.selectOption({ label: 'Un seul modèle pour toutes les tâches' });
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByText('Rangé. Le tiroir en tient déjà compte.')).toBeVisible();
+    expect(JSON.parse(readFileSync(configFile, 'utf8')).projects.templateMode).toBe('single');
+
+    await page.goto('/projects/Job%20search');
+    await expect(templates).toContainText('Le modèle lié par ce projet, Task template - Job search, est ignoré');
+    await expect(templates.getByRole('button')).toHaveCount(0);
+    const found = page.getByRole('region', { name: /^Found,/ });
+    await found.getByRole('button', { name: '+ tâche' }).click();
+    await found.getByLabel('Nouvelle tâche dans Found').fill('Initech - QA');
+    await andRefresh(page, () => found.getByLabel('Nouvelle tâche dans Found').press('Enter'));
+    expect(readFileSync(`${VAULT}/Projects/Job search/Tasks/Initech - QA.md`, 'utf8')).toMatch(
+      new RegExp(`^---\nstatus: Found\ncreated: "${DAY}"\nstart:\ndue:\nhistory:\n  - ${DAY} Found\n---\n$`),
+    );
+
+    await page.goto('/settings');
+    await page.getByLabel('Modèles de tâche').selectOption({ label: 'Modèle général + modèle par projet' });
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByText('Rangé. Le tiroir en tient déjà compte.')).toBeVisible();
+  } finally {
+    writeFileSync(configFile, original);
+  }
 });

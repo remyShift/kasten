@@ -90,6 +90,16 @@ describe('Board', () => {
     expect(column('To do').style.getPropertyValue('--status')).toBe('');
   });
 
+  it("casts each card's shadow in its column's colour, and the design system's own shadow without one", () => {
+    render(<Board project="Site" columns={columns()} colors={{ 'In progress': 'blue' }} />);
+    const coloured = within(column('In progress')).getByRole('article');
+    const plain = within(column('To do')).getByRole('article');
+    expect(coloured.getAttribute('data-shadow')).toBe('column');
+    expect(coloured.className).toContain('shadow-(color:--status)');
+    expect(plain.hasAttribute('data-shadow')).toBe(false);
+    expect(plain.className).not.toContain('--status');
+  });
+
   it('moves a dropped card at once, sends the status it had as written, then reloads the board', async () => {
     fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2' }));
     render(<Board project="Site" columns={columns()} />);

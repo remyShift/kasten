@@ -115,6 +115,16 @@ describe('SettingsForm', () => {
     expect(sent().config.exclude).toEqual(['Archive/**', 'Old/**']);
   });
 
+  it('picks one template for every task, or the general one completed by each project, merged by default (ADR 0022)', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: false }));
+    const { user, save, sent } = renderForm();
+    const mode = screen.getByLabelText(label('projects.templateMode'));
+    expect(mode).toHaveProperty('value', 'merged');
+    await user.selectOptions(mode, copy.templateModes.single);
+    await save();
+    expect(sent().config.projects).toEqual({ tasksFolder: 'Tâches', templateMode: 'single' });
+  });
+
   it('gives a mode chosen for the archivist the block it needs', async () => {
     fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: false }));
     const { user, save, sent } = renderForm();

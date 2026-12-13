@@ -162,6 +162,21 @@ export function listProjects(db: Database.Database, settings: VaultSettings): Pr
   return root ? summaries(db, root).map((project) => project.summary) : [];
 }
 
+/** A note at the root of the projects folder, beside the projects: never a task nor a project's. */
+export interface RootNote {
+  path: string;
+  title: string;
+}
+
+/** The notes at the root of the projects folder, by title; none without a projects folder. */
+export function rootNotes(db: Database.Database, settings: VaultSettings): RootNote[] {
+  const root = findProjectsFolder(db, settings);
+  if (!root) return [];
+  return notesUnder(db, root)
+    .filter((row) => row.folder === root)
+    .map((row) => ({ path: row.path, title: row.title }));
+}
+
 /** One project's board, or null when the folder is not a project. */
 export function projectBoard(db: Database.Database, settings: VaultSettings, folder: string): ProjectBoard | null {
   const root = findProjectsFolder(db, settings);

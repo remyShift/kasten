@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
 import { ProjectHeader } from './ProjectHeader';
@@ -17,9 +17,13 @@ const board = (extra: Partial<BoardView> = {}): BoardView => ({
   columnsSetting: ['Found'],
   columnColors: {},
   colorsSetting: null,
-  template: null,
-  sharedTemplate: null,
-  sharedTemplateSet: false,
+  templates: {
+    mode: 'merged',
+    general: null,
+    generalSet: false,
+    generalDefault: { path: 'Projects/Modèle de tâche.md', name: 'Modèle de tâche', folder: 'Projects' },
+    own: null,
+  },
   obsidianView: null,
   tasks: [],
   notes: [],
@@ -39,75 +43,99 @@ describe('ProjectHeader', () => {
     );
   });
 
-  it('offers to create a task template and the Obsidian view when the project has neither', () => {
-    render(<ProjectHeader messages={fr} board={board()} view="board" />);
-    expect(screen.getByText(fr.projects.noOwnTemplate)).toBeTruthy();
-    expect(screen.getByRole('button', { name: fr.projects.createTemplate })).toBeTruthy();
-    expect(screen.getByRole('button', { name: fr.projects.createObsidianView })).toBeTruthy();
-  });
-
-  it('says when no shared template is set, and links to the setting that picks one', () => {
-    const { rerender } = render(<ProjectHeader messages={fr} board={board()} view="board" />);
-    expect(screen.getByText(fr.projects.noSharedTemplate)).toBeTruthy();
-    expect(screen.getByRole('link', { name: fr.projects.chooseSharedTemplate }).getAttribute('href')).toBe('/settings');
-    const shared = { path: 'Templates/Shared.md', name: 'Shared', missing: false };
-    rerender(
-      <ProjectHeader messages={fr} board={board({ sharedTemplate: shared, sharedTemplateSet: true })} view="board" />,
-    );
-    expect(screen.queryByText(fr.projects.noSharedTemplate)).toBeNull();
-    expect(screen.queryByRole('link', { name: fr.projects.chooseSharedTemplate })).toBeNull();
-    // The config's template is the project's own: the board names it once, as the project's.
-    const own = { path: 'Templates/Shared.md', name: 'Shared', missing: false };
-    rerender(<ProjectHeader messages={fr} board={board({ template: own, sharedTemplateSet: true })} view="board" />);
-    expect(screen.queryByText(fr.projects.noSharedTemplate)).toBeNull();
-    expect(screen.queryByRole('link', { name: fr.projects.chooseSharedTemplate })).toBeNull();
-  });
-
-  it("names the shared template beside the project's own, and still offers to write one for a project without", () => {
-    const shared = { path: 'Templates/Shared.md', name: 'Shared', missing: false };
-    const { rerender } = render(<ProjectHeader messages={fr} board={board({ sharedTemplate: shared })} view="board" />);
-    expect(screen.getByText(fr.projects.sharedTemplate('Shared'))).toBeTruthy();
-    expect(screen.getByText(fr.projects.noOwnTemplate)).toBeTruthy();
-    expect(screen.getByRole('button', { name: fr.projects.createTemplate })).toBeTruthy();
-    const own = { path: 'Templates/Offer.md', name: 'Offer', missing: false };
-    rerender(
-      <ProjectHeader
-        messages={fr}
-        board={board({ template: own, sharedTemplate: { ...shared, missing: true } })}
-        view="board"
-      />,
-    );
-    expect(screen.getByText(fr.projects.template('Offer'))).toBeTruthy();
-    expect(screen.getByText(fr.projects.sharedTemplateMissing('Shared'))).toBeTruthy();
-    expect(screen.queryByRole('button', { name: fr.projects.createTemplate })).toBeNull();
-  });
-
-  it('names the template new tasks start from, says when it cannot be found, and opens the Obsidian view', () => {
+  it('offers to create the Obsidian view when the project has none, and opens it when it has one', () => {
     const view = {
       path: 'Projects/Job search/Job search.base',
       uri: 'obsidian://open?vault=v&file=Projects%2FJob%20search%2FJob%20search.base',
     };
-    const { rerender } = render(
-      <ProjectHeader
-        messages={fr}
-        board={board({ template: { path: 'Templates/Offer.md', name: 'Offer', missing: false }, obsidianView: view })}
-        view="board"
-      />,
-    );
-    expect(screen.getByText(fr.projects.template('Offer'))).toBeTruthy();
-    expect(screen.queryByRole('button', { name: fr.projects.createTemplate })).toBeNull();
+    const { rerender } = render(<ProjectHeader messages={fr} board={board()} view="board" />);
+    expect(screen.getByRole('button', { name: fr.projects.createObsidianView })).toBeTruthy();
+    rerender(<ProjectHeader messages={fr} board={board({ obsidianView: view })} view="board" />);
     expect(screen.getByRole('link', { name: fr.projects.openObsidianView }).getAttribute('href')).toBe(view.uri);
-    rerender(
-      <ProjectHeader
-        messages={fr}
-        board={board({ template: { path: 'Gone.md', name: 'Gone', missing: true } })}
-        view="board"
-      />,
+  });
+});
+
+const general = { path: 'Projects/Plan.md', name: 'Plan', missing: false, uri: 'obsidian://open?vault=v&file=Plan' };
+const own = { path: 'Templates/Offer.md', name: 'Offer', missing: false, uri: 'obsidian://open?vault=v&file=Offer' };
+const withTemplates = (templates: Partial<BoardView['templates']>) =>
+  board({ templates: { ...board().templates, ...templates } });
+const templatesBlock = () => screen.getByRole('region', { name: fr.projects.templatesTitle });
+
+describe('the template block of the board', () => {
+  it('says a new task starts from nothing but its status, and offers both templates, the general one by its default place', () => {
+    render(<ProjectHeader messages={fr} board={board()} view="board" />);
+    const block = templatesBlock();
+    expect(block.textContent).toContain(fr.projects.noTemplateUsed);
+    expect(
+      within(block).getByRole('button', { name: fr.projects.createGeneralTemplate('Modèle de tâche', 'Projects') }),
+    ).toBeTruthy();
+    expect(within(block).getByRole('link', { name: fr.projects.chooseGeneralTemplate }).getAttribute('href')).toBe(
+      '/settings',
     );
-    expect(screen.getByText(fr.projects.templateMissing('Gone'))).toBeTruthy();
-    expect(screen.queryByRole('button', { name: fr.projects.createTemplate })).toBeNull();
+    expect(within(block).getByRole('button', { name: fr.projects.createOwnTemplate })).toBeTruthy();
+    expect(block.textContent).toContain(fr.projects.templateModes.merged);
+    expect(within(block).getByRole('link', { name: fr.projects.changeTemplateMode }).getAttribute('href')).toBe(
+      '/settings',
+    );
   });
 
+  it('names both templates, each opening in Obsidian, and says they are merged', () => {
+    render(<ProjectHeader messages={fr} board={withTemplates({ general, generalSet: true, own })} view="board" />);
+    const block = templatesBlock();
+    expect(within(block).getByRole('link', { name: 'Plan' }).getAttribute('href')).toBe(general.uri);
+    expect(within(block).getByRole('link', { name: 'Offer' }).getAttribute('href')).toBe(own.uri);
+    expect(block.textContent).toContain(fr.projects.templatesMerged);
+    expect(within(block).queryByRole('button')).toBeNull();
+  });
+
+  it('names one template once when the project links to the general one', () => {
+    render(
+      <ProjectHeader messages={fr} board={withTemplates({ general, generalSet: true, own: general })} view="board" />,
+    );
+    const block = templatesBlock();
+    expect(within(block).getAllByRole('link', { name: 'Plan' })).toHaveLength(1);
+    expect(block.textContent).toContain(fr.projects.templateUsed);
+    expect(within(block).queryByRole('button')).toBeNull();
+  });
+
+  it('uses the general template alone in single mode, offers no template of the project, and says a linked one is left out', () => {
+    const { rerender } = render(
+      <ProjectHeader messages={fr} board={withTemplates({ mode: 'single', general, own })} view="board" />,
+    );
+    const block = templatesBlock();
+    expect(within(block).queryByRole('link', { name: 'Offer' })).toBeNull();
+    expect(block.textContent).toContain(fr.projects.ownIgnored('Offer'));
+    expect(block.textContent).toContain(fr.projects.templateUsed);
+    expect(block.textContent).toContain(fr.projects.templateModes.single);
+    rerender(<ProjectHeader messages={fr} board={withTemplates({ mode: 'single' })} view="board" />);
+    expect(within(templatesBlock()).queryByRole('button', { name: fr.projects.createOwnTemplate })).toBeNull();
+    expect(templatesBlock().textContent).not.toContain(fr.projects.ownSlot);
+  });
+
+  it('says which template cannot be found, and where to fix it', () => {
+    render(
+      <ProjectHeader
+        messages={fr}
+        board={withTemplates({
+          general: { ...general, missing: true },
+          generalSet: true,
+          own: { ...own, missing: true },
+        })}
+        view="board"
+      />,
+    );
+    const block = templatesBlock();
+    expect(block.textContent).toContain(fr.projects.templateNotFound('Plan'));
+    expect(block.textContent).toContain(fr.projects.templateNotFound('Offer'));
+    expect(within(block).getByRole('link', { name: fr.projects.fixGeneralTemplate }).getAttribute('href')).toBe(
+      '/settings',
+    );
+    expect(block.textContent).toContain(fr.projects.fixOwnTemplate);
+    expect(within(block).queryByRole('button')).toBeNull();
+  });
+});
+
+describe('ProjectHeader notes', () => {
   it("lists the project's notes, each opening in the panel of the view it is listed on, the open one marked", () => {
     const notes = [
       { path: 'Projects/Job search/Job search.md', title: 'Job search', properties: {} },
