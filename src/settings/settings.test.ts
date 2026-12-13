@@ -202,7 +202,7 @@ describe('configured folders are normalised', () => {
     expect(readFileSync(join(vaultOf(configPath), 'Inbox', 'Idea.md'), 'utf8')).toBe('from the template');
     const { db, settings, drawers } = await index(configPath);
     expect(drawerStats(db).find((s) => s.drawer === 'Notes/Code')?.notes).toBe(1);
-    const shelf = getDeskData(db, settings, { today: now, activity: new Map(), drawers }).shelves[0];
+    const shelf = getDeskData(db, settings, { today: now, creations: new Map(), drawers }).shelves[0];
     expect(shelf.items.map((i) => i.path)).toEqual(['Writing/Next/Talk.md']);
   });
 });

@@ -39,7 +39,8 @@ export async function scanVaultFiles(vaultDir: string, exclude: string[]): Promi
   await walkVault(vaultDir, exclude, async (relativePath, absolutePath) => {
     if (!relativePath.endsWith('.md')) return;
     const [raw, info] = await Promise.all([readFile(absolutePath, 'utf8'), stat(absolutePath)]);
-    files.push({ relativePath, raw, mtimeMs: info.mtimeMs });
+    // A file system that keeps no birth time reports 0: the last modification is the best guess left.
+    files.push({ relativePath, raw, mtimeMs: info.mtimeMs, birthtimeMs: info.birthtimeMs || info.mtimeMs });
   });
   return files;
 }

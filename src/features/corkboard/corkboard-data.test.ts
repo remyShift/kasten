@@ -73,9 +73,9 @@ describe('corkboardView', () => {
       loose,
       buildGraph(
         [
-          { relativePath: 'Knowledge/A.md', raw: '[[Loose]]', mtimeMs: 1 },
-          { relativePath: 'Loose.md', raw: '', mtimeMs: 1 },
-          { relativePath: 'Knowledge/B.md', raw: '[[A]]', mtimeMs: 1 },
+          { relativePath: 'Knowledge/A.md', raw: '[[Loose]]', mtimeMs: 1, birthtimeMs: 1 },
+          { relativePath: 'Loose.md', raw: '', mtimeMs: 1, birthtimeMs: 1 },
+          { relativePath: 'Knowledge/B.md', raw: '[[A]]', mtimeMs: 1, birthtimeMs: 1 },
         ],
         looseDrawers,
       ),

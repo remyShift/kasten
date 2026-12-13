@@ -160,3 +160,7 @@ A **Note** proposed by the **Archivist**, written to the **Capture folder** only
 
 **Activity**:
 How many **Notes** were touched on each day.
+
+**Creations**:
+How many **Notes** first appeared on each day: the commit that added them, else their file's birth time. The loan card stamps them by month (ADR 0026).
+_Avoid_: new notes, additions

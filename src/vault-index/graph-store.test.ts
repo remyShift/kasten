@@ -18,6 +18,7 @@ describe('the index schema', () => {
           drawer: null,
           words: 0,
           mtimeMs: 0,
+          birthtimeMs: 0,
           body: '',
           properties: { status: 'Todo' },
         },

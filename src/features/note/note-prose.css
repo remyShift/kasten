@@ -58,6 +58,14 @@
       margin-inline: -1.4em 0.4em;
     }
 
+    /* A done task is struck through and greyed, as in Obsidian; the tasks nested under it keep
+       their own state. Its text is wrapped (task-text.ts) so the line stops before them. */
+    & li.task-list-item:has(> input:checked) > .task-text,
+    & li.task-list-item > p:has(> input:checked) > .task-text {
+      color: var(--color-muted);
+      text-decoration: line-through;
+    }
+
     & :is(h1, h2, h3, h4) {
       font-family: var(--font-grotesk);
       font-weight: 700;

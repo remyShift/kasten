@@ -8,6 +8,8 @@ export interface SourceFile {
   relativePath: string;
   raw: string;
   mtimeMs: number;
+  /** When the file was created, as the file system knows it: the fallback for a note's creation day. */
+  birthtimeMs: number;
 }
 
 export interface NoteRecord {
@@ -17,6 +19,7 @@ export interface NoteRecord {
   drawer: string | null;
   words: number;
   mtimeMs: number;
+  birthtimeMs: number;
   body: string;
   properties: Properties;
 }
@@ -45,6 +48,7 @@ export function buildGraph(files: SourceFile[], drawers: Drawer[]): Graph {
       drawer: drawerOf(file.relativePath, drawers),
       words: countWords(body),
       mtimeMs: file.mtimeMs,
+      birthtimeMs: file.birthtimeMs,
       body,
       // A frontmatter that cannot be read gives no properties.
       properties: propertiesOf(frontmatter ?? {}),
