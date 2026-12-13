@@ -201,7 +201,7 @@ describe('configured folders are normalised', () => {
     const { db, settings, drawers } = await index(configPath);
     expect(drawerStats(db).find((s) => s.drawer === 'Notes/Code')?.notes).toBe(1);
     const shelf = getDeskData(db, settings, { today: now, creations: new Map(), drawers }).shelves[0];
-    expect(shelf.items.map((i) => i.path)).toEqual(['Writing/Next/Talk.md']);
+    expect(shelf?.items.map((i) => i.path)).toEqual(['Writing/Next/Talk.md']);
   });
 });
 
@@ -335,7 +335,7 @@ describe('pinned projects', () => {
 
   it('writes the folder composed (NFC), as the index writes paths', async () => {
     const config = { projects: { pinned: [{ label: 'Jobs', folder: 'Candidatures/Repérées'.normalize('NFD') }] } };
-    expect((await loadSettings(setup({ config }))).projects.pinned[0].folder).toBe(
+    expect((await loadSettings(setup({ config }))).projects.pinned[0]?.folder).toBe(
       'Candidatures/Repérées'.normalize('NFC'),
     );
   });

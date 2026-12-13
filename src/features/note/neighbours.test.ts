@@ -25,7 +25,7 @@ describe('findNeighbours', () => {
   it('searches with the title and the beginning of the body, not the whole note', async () => {
     const search = searchOver([]);
     await findNeighbours(search, note, new Set(), 3);
-    const [query] = search.search.mock.calls[0];
+    const [query] = search.search.mock.calls[0]!;
     expect(query).toMatch(/^CQRS\nSplit reads from writes\./);
     expect(query).not.toContain('The very end.');
   });

@@ -107,7 +107,7 @@ function Filter({
   label: string;
   any: string;
   options: string[];
-  value?: string | null;
+  value?: string | null | undefined;
   onChange: (value: string | null) => void;
 }) {
   const id = useId();

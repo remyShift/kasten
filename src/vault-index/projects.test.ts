@@ -105,6 +105,7 @@ describe('a project board', () => {
         path: 'Projects/Site/Plan.md',
         title: 'Plan',
         status: 'Todo',
+        rawStatus: 'Todo',
         properties: { status: 'Todo', priority: 'high', size: 3 },
         parent: null,
         subtasks: [],
@@ -149,10 +150,10 @@ describe('a project board', () => {
         projectTask,
       ]),
     );
-    expect(tasks['Write docs'].parent).toBe('Projects/Site/Ship v1.md');
-    expect(tasks['Fix CI'].parent).toBe('Projects/Site/Ship v1.md');
-    expect(tasks['Orphan'].parent).toBeNull();
-    expect(tasks['Ship v1'].subtasks).toEqual(['Projects/Site/Fix CI.md', 'Projects/Site/Write docs.md']);
+    expect(tasks['Write docs']?.parent).toBe('Projects/Site/Ship v1.md');
+    expect(tasks['Fix CI']?.parent).toBe('Projects/Site/Ship v1.md');
+    expect(tasks['Orphan']?.parent).toBeNull();
+    expect(tasks['Ship v1']?.subtasks).toEqual(['Projects/Site/Fix CI.md', 'Projects/Site/Write docs.md']);
   });
 
   it('breaks a loop of parents rather than hide the tasks in it', async () => {

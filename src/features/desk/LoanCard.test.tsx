@@ -29,9 +29,9 @@ async function stamps(months: { month: string; files: number }[]) {
     .map((td) => td.firstElementChild as HTMLElement);
   return labels.map((label, i) => ({
     label,
-    files: cells[i].textContent,
-    quiet: cells[i].dataset.quiet === 'true',
-    title: cells[i].title,
+    files: cells[i]?.textContent,
+    quiet: cells[i]?.dataset.quiet === 'true',
+    title: cells[i]?.title,
   }));
 }
 
@@ -74,7 +74,7 @@ describe('LoanCard', () => {
       { month: '2026-12', files: 100 },
     ]);
     expect(card.slice(-3).map((s) => s.quiet)).toEqual([true, false, false]);
-    expect(card[0].quiet).toBe(true);
+    expect(card[0]?.quiet).toBe(true);
   });
 
   it('says on each stamp how many notes were created in its month', async () => {
@@ -122,6 +122,6 @@ describe('LoanCard', () => {
       'Nov',
       'Dec',
     ]);
-    expect(card[11].files).toBe('1,234');
+    expect(card[11]?.files).toBe('1,234');
   });
 });

@@ -106,7 +106,7 @@ describe('the history of every task, day by day', () => {
 
   it('keeps several changes of one task on one day in their order', () => {
     const acme = task('Acme', { status: 'Applied', history: ['2026-12-09 Found', '2026-12-09 Applied'] });
-    expect(historyByDay([acme])[0].entries.map((entry) => entry.status)).toEqual(['Found', 'Applied']);
+    expect(historyByDay([acme])[0]?.entries.map((entry) => entry.status)).toEqual(['Found', 'Applied']);
   });
 });
 

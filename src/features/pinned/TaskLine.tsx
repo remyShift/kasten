@@ -183,16 +183,20 @@ function TaskCard(props: {
 function PropertyGrid({ task, properties }: { task: PinnedTask; properties: string[] }) {
   return (
     <dl className="grid grid-cols-[8rem_1fr] text-14 leading-rule">
-      {properties.map((key) => (
-        <div key={key} className="contents">
-          <dt title={key} className="truncate pr-4 text-right text-12 tracking-wide text-muted uppercase">
-            {key}
-          </dt>
-          <dd className="min-w-0 pl-4 wrap-anywhere">
-            <PropertyValueText value={task.properties[key]} />
-          </dd>
-        </div>
-      ))}
+      {properties.map((key) => {
+        const value = task.properties[key];
+        if (value === undefined) return null;
+        return (
+          <div key={key} className="contents">
+            <dt title={key} className="truncate pr-4 text-right text-12 tracking-wide text-muted uppercase">
+              {key}
+            </dt>
+            <dd className="min-w-0 pl-4 wrap-anywhere">
+              <PropertyValueText value={value} />
+            </dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }

@@ -87,7 +87,7 @@ describe('a board', () => {
       ['Done', ['Docs']],
       ['Blocked', ['Odd']],
     ]);
-    const odd = board.columns[3].cards[0];
+    const odd = board.columns[3]?.cards[0];
     expect(odd).toMatchObject({
       path: 'Projects/Site/Odd.md',
       href: '/notes/Projects/Site/Odd',
@@ -103,10 +103,10 @@ describe('a board', () => {
         .flatMap((column) => column.cards)
         .map((card) => [card.title, card]),
     );
-    expect(cards.Docs.parent).toEqual({ path: 'Projects/Site/Ship.md', title: 'Ship' });
-    expect(cards.Ship.parent).toBeNull();
-    expect(cards.Ship.subtasks).toEqual({ done: 1, total: 2 });
-    expect(cards.Docs.subtasks).toBeNull();
+    expect(cards.Docs?.parent).toEqual({ path: 'Projects/Site/Ship.md', title: 'Ship' });
+    expect(cards.Ship?.parent).toBeNull();
+    expect(cards.Ship?.subtasks).toEqual({ done: 1, total: 2 });
+    expect(cards.Docs?.subtasks).toBeNull();
   });
 
   it("gives the board's own columns and the project note's setting, apart from the columns stray statuses opened", async () => {

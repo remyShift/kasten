@@ -143,7 +143,7 @@ export function ItemTextField({
   maxLength,
 }: {
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   value: unknown;
   onChange: (value: string | undefined) => void;
   issues: string[];
@@ -185,7 +185,7 @@ function Field({
 
 interface ControlProps {
   id: string;
-  'aria-describedby'?: string;
+  'aria-describedby'?: string | undefined;
 }
 
 function Labelled({
@@ -196,7 +196,7 @@ function Labelled({
   children,
 }: {
   label: string;
-  hint?: string;
+  hint?: string | undefined;
   issues: string[];
   extra?: ReactNode;
   children: (control: ControlProps) => ReactNode;

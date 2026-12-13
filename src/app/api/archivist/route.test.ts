@@ -88,7 +88,7 @@ const post = (body: unknown, signal?: AbortSignal) =>
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: typeof body === 'string' ? body : JSON.stringify(body),
-      signal,
+      signal: signal ?? null,
     }),
   );
 
@@ -106,7 +106,7 @@ const newestSaved = () => latestAnswers(openHistory())[0]?.id ?? 0;
 function excerptsSent(): Map<string, string> {
   const prompt = requests.at(-1)!.messages.at(-1)!.content;
   const found = prompt.matchAll(/^### \[\[.+?\]\] \((.+?)\)\n\n([\s\S]*?)(?=\n\n### \[\[|\n\nQuestion: )/gm);
-  return new Map([...found].map((m) => [m[1], m[2]]));
+  return new Map([...found].map((m) => [m[1]!, m[2]!]));
 }
 
 const KNOWLEDGE = {
@@ -197,9 +197,9 @@ describe('POST /api/archivist', () => {
   it('gives each source a short snippet of its excerpt on one line', async () => {
     await vault({ 'A.md': `# A\n\nfirst line\n${'walrus '.repeat(200)}` });
     const [source] = doneOf((await ask('walrus', 'search')).events).sources;
-    expect(source.snippet.startsWith('A first line walrus')).toBe(true);
-    expect(source.snippet.length).toBeLessThanOrEqual(241);
-    expect(source.snippet.endsWith('…')).toBe(true);
+    expect(source?.snippet.startsWith('A first line walrus')).toBe(true);
+    expect(source?.snippet.length).toBeLessThanOrEqual(241);
+    expect(source?.snippet.endsWith('…')).toBe(true);
   });
 
   it('answers with no sources when nothing is found, telling the model there is no excerpt', async () => {
@@ -362,12 +362,12 @@ describe('POST /api/archivist', () => {
       await ask("Qu'est-ce que CQRS ?", 'local');
       expect(excerptsSent().get('Knowledge/CQRS.md')).toBe('CQRS splits reads from writes.');
       const [system, user] = requests.at(-1)!.messages;
-      expect(system.role).toBe('system');
-      expect(system.content).toMatch(/\[\[Title\]\]/);
-      expect(system.content).toMatch(/language of the question/);
-      expect(system.content).toMatch(/only the excerpts/);
-      expect(user.content).toContain('### [[CQRS]] (Knowledge/CQRS.md)');
-      expect(user.content.slice(user.content.indexOf("Question: Qu'est-ce que CQRS ?"))).toMatch(
+      expect(system?.role).toBe('system');
+      expect(system?.content).toMatch(/\[\[Title\]\]/);
+      expect(system?.content).toMatch(/language of the question/);
+      expect(system?.content).toMatch(/only the excerpts/);
+      expect(user?.content).toContain('### [[CQRS]] (Knowledge/CQRS.md)');
+      expect(user?.content.slice(user.content.indexOf("Question: Qu'est-ce que CQRS ?"))).toMatch(
         /^Question: .*\n.*same language as the question/,
       );
     });
@@ -379,8 +379,8 @@ describe('POST /api/archivist', () => {
       });
       await ask('zebra', 'local');
       const [long] = excerptsSent().values();
-      expect(long.length).toBeLessThanOrEqual(4001);
-      expect(long.endsWith('…')).toBe(true);
+      expect(long?.length).toBeLessThanOrEqual(4001);
+      expect(long?.endsWith('…')).toBe(true);
 
       await ask('yak', 'local');
       const excerpts = [...excerptsSent().values()];
@@ -394,7 +394,7 @@ describe('POST /api/archivist', () => {
       await ask('owls', 'local');
       const [excerpt] = excerptsSent().values();
       expect(excerpt).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
-      expect(excerpt.endsWith('😀…')).toBe(true);
+      expect(excerpt?.endsWith('😀…')).toBe(true);
     });
 
     it('skips a note deleted since indexing, and one replaced by a link out of the vault', async () => {

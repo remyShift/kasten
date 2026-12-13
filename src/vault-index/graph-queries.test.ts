@@ -62,7 +62,7 @@ describe('links between notes and search', () => {
   it('search ignores case and accents and matches prefixes', () => {
     const results = searchText(db, 'cafe', 5);
     expect(results.map((r) => r.title)).toEqual(['hot']);
-    expect(results[0].snippet).toContain(`${HIT_START}Café${HIT_END}`);
+    expect(results[0]?.snippet).toContain(`${HIT_START}Café${HIT_END}`);
   });
 
   it('search survives any user input', () => {

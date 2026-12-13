@@ -72,7 +72,7 @@ const json = (method: string, url: string, body?: unknown) =>
   new Request(`http://127.0.0.1:3000${url}`, {
     method,
     headers: { 'content-type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? null : JSON.stringify(body),
   });
 
 async function useVault(settings: VaultSettings) {

@@ -9,7 +9,7 @@ export type EditState =
       version: string;
       status: 'idle' | 'saving' | 'conflict' | 'deleted' | 'failed';
       /** What the disk holds, after a conflict. */
-      disk?: { body: string; version: string };
+      disk?: { body: string; version: string } | undefined;
     };
 
 export type EditAction =

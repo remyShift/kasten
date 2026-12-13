@@ -15,7 +15,7 @@ describe('activityCalendar', () => {
       today,
     );
     expect(cal.weeks).toHaveLength(2);
-    expect(cal.weeks[0].map((d) => d?.date ?? null)).toEqual([
+    expect(cal.weeks[0]?.map((d) => d?.date ?? null)).toEqual([
       null,
       '2026-12-01',
       '2026-12-02',
@@ -24,7 +24,7 @@ describe('activityCalendar', () => {
       '2026-12-05',
       '2026-12-06',
     ]);
-    expect(cal.weeks[1].map((d) => d?.date ?? null)).toEqual([
+    expect(cal.weeks[1]?.map((d) => d?.date ?? null)).toEqual([
       '2026-12-07',
       '2026-12-08',
       '2026-12-09',
@@ -37,7 +37,7 @@ describe('activityCalendar', () => {
 
   it('starts at the first active day: earlier days of that week are blank', () => {
     const cal = activityCalendar(days([['2026-12-03', 1]]), today);
-    expect(cal.weeks[0].map((d) => d?.date ?? null)).toEqual([
+    expect(cal.weeks[0]?.map((d) => d?.date ?? null)).toEqual([
       null,
       null,
       null,
@@ -58,7 +58,7 @@ describe('activityCalendar', () => {
       4,
     );
     expect(cal.weeks).toHaveLength(4);
-    expect(cal.weeks[0][0]?.date).toBe('2026-11-16');
+    expect(cal.weeks[0]?.[0]?.date).toBe('2026-11-16');
   });
 
   it('grades busy days into four levels and leaves silent days at zero', () => {
@@ -71,7 +71,7 @@ describe('activityCalendar', () => {
       ]),
       today,
     );
-    expect(cal.weeks[0].slice(0, 5).map((d) => d?.level)).toEqual([1, 2, 3, 4, 0]);
+    expect(cal.weeks[0]?.slice(0, 5).map((d) => d?.level)).toEqual([1, 2, 3, 4, 0]);
   });
 
   it('counts the active days out of the days covered', () => {
@@ -167,7 +167,7 @@ describe('activityCalendar', () => {
       ]),
       today,
     );
-    expect(cal.weeks[0].filter((d) => d && d.count > 0).map((d) => d?.level)).toEqual([4, 4]);
+    expect(cal.weeks[0]?.filter((d) => d && d.count > 0).map((d) => d?.level)).toEqual([4, 4]);
   });
 });
 

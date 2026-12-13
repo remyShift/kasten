@@ -31,10 +31,13 @@ const propertyValue: z.ZodType<PropertyValue> = z.lazy(() =>
  * it is created.
  */
 const settingsChanges = z
-  .object({ columns: columns.optional(), colors: z.array(propertyValue).max(MAX_COLOR_ITEMS).nullable().optional() })
+  .object({
+    columns: columns.exactOptional(),
+    colors: z.array(propertyValue).max(MAX_COLOR_ITEMS).nullable().exactOptional(),
+  })
   .strict();
 /** What the user saw, only compared: whatever the note holds, a text or a list of numbers included. */
-const expected = z.object({ columns: z.json().optional(), colors: z.json().optional() }).strict();
+const expected = z.object({ columns: z.json().exactOptional(), colors: z.json().exactOptional() }).strict();
 /** Each value set comes with the value the user saw. */
 const patchSchema = z
   .object({ project: name, set: settingsChanges, expect: expected })

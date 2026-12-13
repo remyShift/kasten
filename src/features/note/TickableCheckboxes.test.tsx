@@ -86,7 +86,7 @@ describe('TickableCheckboxes', () => {
     render(page([{ line: 1, checked: true, label: 'done' }]));
     screen.getByRole('checkbox', { name: 'done' }).focus();
     await userEvent.keyboard(' ');
-    expect(api.sent[0].tick).toEqual({ version: 'v1', line: 1, checked: false });
+    expect(api.sent[0]?.tick).toEqual({ version: 'v1', line: 1, checked: false });
   });
 
   it('sends each tick with the version the previous one returned', async () => {
@@ -124,7 +124,7 @@ describe('TickableCheckboxes', () => {
     const { rerender } = render(page([{ line: 1, checked: false, label: 'one' }]));
     rerender(page([{ line: 1, checked: false, label: 'one' }], 'from-obsidian'));
     await userEvent.click(screen.getByRole('checkbox', { name: 'one' }));
-    expect(api.sent[0].tick.version).toBe('from-obsidian');
+    expect(api.sent[0]?.tick.version).toBe('from-obsidian');
   });
 
   it('keeps its own last version when an older refresh of its own arrives late', async () => {
@@ -188,7 +188,7 @@ describe('TickableCheckboxes', () => {
     rerender(page([{ line: 1, checked: false, label: 'one' }], 'from-obsidian'));
     expect(box(screen.getByRole('checkbox', { name: 'one' })).checked).toBe(false);
     await userEvent.click(screen.getByRole('checkbox', { name: 'one' }));
-    expect(api.sent[1].tick).toEqual({ version: 'from-obsidian', line: 1, checked: true });
+    expect(api.sent[1]?.tick).toEqual({ version: 'from-obsidian', line: 1, checked: true });
   });
 
   it('takes the Version a reload brings, even one this page wrote before', async () => {
@@ -197,7 +197,7 @@ describe('TickableCheckboxes', () => {
       { line: 1, checked: false, label: 'one' },
       { line: 2, checked: false, label: 'two' },
     ];
-    const ticked = [{ ...unticked[0], checked: true }, unticked[1]];
+    const ticked = [{ ...unticked[0]!, checked: true }, unticked[1]!];
     const { rerender } = render(page(unticked, 'v1'));
     await userEvent.click(screen.getByRole('checkbox', { name: 'one' }));
     rerender(page(ticked, 'v2'));

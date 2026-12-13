@@ -76,7 +76,7 @@ function show(card: CardView = task, body: EditableBody | null = written) {
 
 function refreshedWith(properties: CardView['properties'], body: EditableBody | null = written) {
   act(() =>
-    rerender(panel({ ...task, status: String(properties.status), rawStatus: properties.status, properties }, body)),
+    rerender(panel({ ...task, status: String(properties.status), rawStatus: properties.status!, properties }, body)),
   );
 }
 
@@ -92,7 +92,7 @@ async function typeAtEnd(text: string) {
   const view = EditorView.findFromDOM(await editor())!;
   act(() => view.dispatch({ changes: { from: view.state.doc.length, insert: text }, userEvent: 'input.type' }));
 }
-const sent = () => JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+const sent = () => JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
 const PROPERTIES = /^▸?\s*PROPRIÉTÉS · \d+$/;
 
 describe('TaskPeek', () => {
@@ -162,7 +162,7 @@ describe('TaskPeek', () => {
     await user.click(within(dialog).getByRole('button', { name: fr.projects.removeProperty('priority') }));
     await user.selectOptions(within(dialog).getByLabelText(fr.projects.status), 'Done');
     await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/tasks');
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/tasks');
     expect(sent()).toEqual({
       path: 'Projects/Site/Design.md',
       set: { status: 'Done', size: 5, urgent: true, priority: null },
@@ -344,7 +344,7 @@ describe('TaskPeek', () => {
     expect(EditorView.findFromDOM(await editor())!.state.sliceDoc()).toBe('Theirs.\n');
     await typeAtEnd('Again.');
     await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
-    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).body).toEqual({
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)).body).toEqual({
       text: 'Theirs.\nAgain.',
       version: 'b2',
     });

@@ -87,7 +87,7 @@ const saveButton = () => screen.getByRole('button', { name: fr.editor.save });
 describe('EditableNote', () => {
   it('edits the note as read from disk, saves it against the version read, then shows the note again', async () => {
     const { user, puts, api } = await openEditor();
-    expect(String(api.mock.calls[0][0])).toBe('/api/notes?path=Knowledge%2FNote.md');
+    expect(String(api.mock.calls[0]?.[0])).toBe('/api/notes?path=Knowledge%2FNote.md');
     expect(await editorText()).toBe('# Note\n\nOn disk');
 
     await typeAtEnd(', typed');
@@ -106,7 +106,7 @@ describe('EditableNote', () => {
     await user.keyboard('{Enter}');
     await typeAtEnd('three');
     await user.click(saveButton());
-    expect(puts[0].body).toBe('one\r\ntwo\r\nthree');
+    expect(puts[0]?.body).toBe('one\r\ntwo\r\nthree');
   });
 
   it('saves with ⌘S or Ctrl+S', async () => {

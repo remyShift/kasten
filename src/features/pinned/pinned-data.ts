@@ -64,7 +64,7 @@ export function pickView(
   return pinned.views.find((view) => view === requested) ?? pinned.view;
 }
 
-const ALWAYS_OFFERED: PinnedView[] = ['arrivals', 'history'];
+const ALWAYS_OFFERED = ['arrivals', 'history'] as const satisfies PinnedView[];
 
 export function getPinnedData(
   db: Database.Database,
@@ -109,18 +109,18 @@ export function getPinnedData(
 }
 
 function offeredViews({ view, followUp }: Omit<PinnedViewSettings, 'colors'>) {
-  const views: PinnedView[] = Object.keys(followUp).length > 0 ? [...ALWAYS_OFFERED, 'followUps'] : ALWAYS_OFFERED;
-  return { followUp, views, view: views.includes(view) ? view : views[0] };
+  const views: PinnedView[] = Object.keys(followUp).length > 0 ? [...ALWAYS_OFFERED, 'followUps'] : [...ALWAYS_OFFERED];
+  return { followUp, views, view: views.includes(view) ? view : ALWAYS_OFFERED[0] };
 }
 
 function datedTasks(db: Database.Database, tasks: Task[]): PinnedTask[] {
   const modifiedAt = db.prepare('SELECT mtime_ms FROM notes WHERE path = ?').pluck();
-  return tasks.map(({ path, title, status, properties }) => ({
+  return tasks.map(({ path, title, status, rawStatus, properties }) => ({
     path,
     title,
     status,
     properties,
-    rawStatus: properties.status,
+    rawStatus,
     href: noteHref(path),
     modified: localDay(new Date(modifiedAt.get(path) as number)),
   }));

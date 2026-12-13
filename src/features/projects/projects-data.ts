@@ -139,7 +139,7 @@ function cardOf(
     title: task.title,
     href: noteHref(task.path),
     status: task.status,
-    rawStatus: task.properties.status,
+    rawStatus: task.rawStatus,
     properties: task.properties,
     parent: parent ? { path: parent.path, title: parent.title } : null,
     subtasks:

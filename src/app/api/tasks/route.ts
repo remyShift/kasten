@@ -152,7 +152,7 @@ function boardTask(path: string) {
   const { db, settings } = getIndex();
   const projects = findProjectsFolder(db, settings);
   if (projects === null || !isInProject(path, projects)) return null;
-  const project = path.slice(projects.length + 1).split('/')[0];
+  const [project = ''] = path.slice(projects.length + 1).split('/');
   return findProject(project)?.board.tasks.find((task) => task.path === path) ?? null;
 }
 

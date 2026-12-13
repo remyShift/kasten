@@ -35,7 +35,7 @@ describe('layoutBoard', () => {
     for (const input of [star(3), star(12, 8), star(25, 14)]) {
       const points = [...layoutBoard(input).positions.values()];
       for (let i = 0; i < points.length; i++) {
-        for (let j = i + 1; j < points.length; j++) expect(overlap(points[i], points[j])).toBeLessThan(0.1);
+        for (let j = i + 1; j < points.length; j++) expect(overlap(points[i]!, points[j]!)).toBeLessThan(0.1);
       }
     }
   });

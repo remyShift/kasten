@@ -70,7 +70,7 @@ describe('CaptureDialog', () => {
     await user.type(text, 'Some text');
     await user.click(submit);
 
-    const [url, init] = fetchMock.mock.calls[0];
+    const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('/api/capture');
     expect(JSON.parse(String(init?.body))).toEqual({ title: 'Idea', text: 'Some text' });
     expect((await screen.findByRole('status', { hidden: true })).textContent).toContain(fr.capture.filed);

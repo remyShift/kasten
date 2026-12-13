@@ -161,7 +161,7 @@ describe('ProjectHeader notes', () => {
       ['Job search', '/projects/Job%20search/timeline?peek=Projects%2FJob%20search%2FJob%20search.md'],
       ['Salary', '/projects/Job%20search/timeline?peek=Projects%2FJob%20search%2FSalary.md'],
     ]);
-    expect(links[1].getAttribute('aria-current')).toBe('true');
+    expect(links[1]?.getAttribute('aria-current')).toBe('true');
   });
 
   it('says when the project has no note besides its tasks', () => {
