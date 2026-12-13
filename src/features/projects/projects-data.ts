@@ -1,8 +1,8 @@
 import type Database from 'better-sqlite3';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { resolveTaskTemplates, type TaskTemplate } from '@/authoring/projects';
-import type { StatusColor } from '@/settings/config-values';
+import { resolveGeneralTemplate, resolveTaskTemplates, type TaskTemplate } from '@/authoring/projects';
+import type { StatusColor, TemplateMode } from '@/settings/config-values';
 import type { VaultSettings } from '@/settings/settings';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
 import { noteHref, projectHref } from '@/shared/routes';
@@ -14,6 +14,7 @@ import {
   listProjects,
   projectBoard,
   projectsFolderName,
+  rootNotes,
   type ProjectBoard,
 } from '@/vault-index/projects';
 
@@ -23,17 +24,45 @@ export interface ProjectsOverview {
   /** Where a new project goes: the projects folder, or the one its creation will make. */
   createIn: string;
   projects: { name: string; folder: string; href: string; tasks: number; done: number }[];
+  /** The notes at the root of the projects folder, beside the projects; the general template marked (ADR 0022). */
+  notes: { path: string; title: string; href: string; generalTemplate: boolean }[];
 }
 
-/** The projects of the vault, each with its count of tasks and of tasks done. */
-export function projectsOverview(db: Database.Database, settings: VaultSettings): ProjectsOverview {
+/** The projects of the vault, each with its count of tasks and of tasks done, and the notes beside them. */
+export async function projectsOverview(db: Database.Database, settings: VaultSettings): Promise<ProjectsOverview> {
   const root = findProjectsFolder(db, settings);
   const projects = listProjects(db, settings).map((project) => {
     const board = projectBoard(db, settings, project.folder);
     const done = board ? board.tasks.filter((task) => task.status === board.doneColumn).length : 0;
     return { name: project.name, folder: project.folder, href: projectHref(project.name), tasks: project.tasks, done };
   });
-  return { root, createIn: root ?? projectsFolderName(settings.locale), projects };
+  return {
+    root,
+    createIn: root ?? projectsFolderName(settings.locale),
+    projects,
+    notes: root ? await rootNotesOf(db, settings, root) : [],
+  };
+}
+
+/** The notes at the root of the projects folder, each linked to its page, the general template among them marked. */
+async function rootNotesOf(
+  db: Database.Database,
+  settings: VaultSettings,
+  root: string,
+): Promise<ProjectsOverview['notes']> {
+  const general = await resolveGeneralTemplate(settings, { root, folder: root, findNote: linkResolverOf(db, root) });
+  const generalPath = general?.content === null ? null : general?.path.normalize('NFC');
+  return rootNotes(db, settings).map((note) => ({
+    ...note,
+    href: noteHref(note.path),
+    generalTemplate: note.path.normalize('NFC') === generalPath,
+  }));
+}
+
+/** Finds a note by a link's target, as the vault's links resolve from this folder. */
+function linkResolverOf(db: Database.Database, from: string) {
+  const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
+  return (target: string) => resolve(target, from);
 }
 
 export interface CardView {
@@ -64,12 +93,8 @@ export interface BoardView {
   columnColors: Record<string, StatusColor>;
   /** The project note's `colors` as written, null when it sets none: what a change of colours expects. */
   colorsSetting: PropertyValue | null;
-  /** The project's own task template (ADR 0014), missing when the note it names cannot be read. */
-  template: TemplateView | null;
-  /** The config's template, which every project's own completes; missing when its note cannot be read. */
-  sharedTemplate: TemplateView | null;
-  /** Whether the config names a shared template, even one that is the project's own and so not named apart. */
-  sharedTemplateSet: boolean;
+  /** The templates a new task of the project starts from, and how (ADR 0014, 0022). */
+  templates: TemplatesView;
   /** The project's Obsidian view, its Bases file (ADR 0013), when it has one. */
   obsidianView: { path: string; uri: string } | null;
   /** Every task, for the timeline. */
@@ -78,18 +103,36 @@ export interface BoardView {
   notes: ProjectBoard['notes'];
 }
 
-/** A task template as the board names it. */
+/** A task template as the board names it, with a link that opens it in Obsidian. */
 export interface TemplateView {
   path: string;
   name: string;
   missing: boolean;
+  uri: string;
 }
 
-const templateView = (template: TaskTemplate | null): TemplateView | null =>
+/** What a new task of a project starts from (ADR 0014, 0022), as the board explains it. */
+export interface TemplatesView {
+  /** `merged`: the general template completed by the project's own; `single`: the general one alone. */
+  mode: TemplateMode;
+  /** The general template, missing when the note the config names cannot be read; null when there is none. */
+  general: TemplateView | null;
+  /** Whether the config names the general template; when it does not, the board may write the default note. */
+  generalSet: boolean;
+  /** Where the general template's default note goes. */
+  generalDefault: { path: string; name: string; folder: string };
+  /** The template the project note links to, missing when its note cannot be read; null when it names none. */
+  own: TemplateView | null;
+}
+
+const noteName = (path: string) => path.split('/').pop()!.replace(/\.md$/, '');
+
+const templateView = (vaultDir: string, template: TaskTemplate | null): TemplateView | null =>
   template && {
     path: template.path,
-    name: template.path.split('/').pop()!.replace(/\.md$/, ''),
+    name: noteName(template.path),
     missing: template.content === null,
+    uri: obsidianOpenUri(vaultDir, template.path),
   };
 
 /** A task as its card shows it: the reminder of its parent, how far its own sub-tasks are. */
@@ -115,25 +158,26 @@ function cardOf(
   };
 }
 
-/** The templates a new task of the project starts from (ADR 0014), as the board names them. */
+/** The templates a new task of the project starts from (ADR 0014, 0022), as the board names them. */
 async function templatesOf(
   db: Database.Database,
   settings: VaultSettings,
   { root, board }: { root: string; board: ProjectBoard },
-): Promise<Pick<BoardView, 'template' | 'sharedTemplate' | 'sharedTemplateSet'>> {
+): Promise<TemplatesView> {
   const { project } = board;
-  const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
   const templates = await resolveTaskTemplates(settings, {
     name: project.name,
     folder: project.folder,
     root,
     properties: board.properties,
-    findNote: (target: string) => resolve(target, project.folder),
+    findNote: linkResolverOf(db, project.folder),
   });
   return {
-    template: templateView(templates.own),
-    sharedTemplate: templateView(templates.projects),
-    sharedTemplateSet: settings.projects.template !== null,
+    mode: templates.mode,
+    general: templateView(settings.vaultDir, templates.general),
+    generalSet: settings.projects.template !== null,
+    generalDefault: { path: templates.generalDefault, name: noteName(templates.generalDefault), folder: root },
+    own: templateView(settings.vaultDir, templates.own),
   };
 }
 
@@ -164,7 +208,7 @@ export async function boardView(
     columnsSetting: board.properties.columns ?? null,
     columnColors: columnColorsOf(board.properties.colors),
     colorsSetting: board.properties.colors ?? null,
-    ...templates,
+    templates,
     obsidianView: existsSync(join(settings.vaultDir, viewPath))
       ? { path: viewPath, uri: obsidianOpenUri(settings.vaultDir, viewPath) }
       : null,

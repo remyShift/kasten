@@ -10,6 +10,10 @@ export const STATUS_COLORS = ['orange', 'blue', 'green', 'purple', 'grey', 'ochr
 
 export const ARCHIVIST_MODES = ['search', 'local', 'claude'] as const;
 
+/** How a new task picks its template (ADR 0022): the general one completed by its project's, or the general one alone. */
+export const TEMPLATE_MODES = ['merged', 'single'] as const;
+
 export type PinnedView = (typeof PINNED_VIEWS)[number];
 export type StatusColor = (typeof STATUS_COLORS)[number];
 export type ArchivistMode = (typeof ARCHIVIST_MODES)[number];
+export type TemplateMode = (typeof TEMPLATE_MODES)[number];

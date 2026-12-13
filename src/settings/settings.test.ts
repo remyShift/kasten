@@ -403,10 +403,20 @@ describe('projects', () => {
       folder: null,
       columns: null,
       template: null,
+      templateMode: 'merged',
       timeline: { start: 'start', end: 'due' },
       tasksFolder: 'Tasks',
       pinned: [],
     });
+  });
+
+  it('uses one template for every task when the config asks for it, and refuses a mode it does not know (ADR 0022)', async () => {
+    expect(
+      (await loadSettings(setup({ config: { projects: { templateMode: 'single' } } }))).projects.templateMode,
+    ).toBe('single');
+    await expect(loadSettings(setup({ config: { projects: { templateMode: 'both' } } }))).rejects.toThrow(
+      /templateMode/,
+    );
   });
 
   it('puts new tasks into a folder named in the language of the vault, the one the config names, or the project itself', async () => {
@@ -441,13 +451,15 @@ describe('projects', () => {
     expect((await loadSettings(setup())).templatesFolder).toBeNull();
   });
 
-  it('keeps the configured task template out of the index, like the capture template', async () => {
+  it('keeps the general task template in the index, a note of the vault like any other (ADR 0022)', async () => {
     const configPath = setup({
       config: { projects: { template: 'Models/Task' } },
       notes: { 'Models/Task.md': 'zebratemplate', 'Models/Kept.md': 'zebrakept' },
     });
     const { db, excludedNotes } = await index(configPath);
-    expect(excludedNotes).toContain('Models/Task.md');
-    expect(searchResults(db, 'zebra').map((result) => result.path)).toEqual(['Models/Kept.md']);
+    expect(excludedNotes).not.toContain('Models/Task.md');
+    expect(searchResults(db, 'zebra').map((result) => result.path)).toEqual(
+      expect.arrayContaining(['Models/Task.md', 'Models/Kept.md']),
+    );
   });
 });

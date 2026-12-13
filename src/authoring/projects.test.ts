@@ -5,9 +5,11 @@ import { tempVault } from '@/testing/temp-vault';
 import { readProperties } from '@/vault-index/frontmatter';
 import { PropertyConflictError, UnreadablePropertiesError } from './properties';
 import {
+  createGeneralTemplate,
   createProject,
   createTask,
   createTaskTemplate,
+  GeneralTemplateSetError,
   ProjectExistsError,
   resolveTaskTemplates,
   updateProjectNote,
@@ -45,6 +47,7 @@ beforeEach(() => {
       folder: null,
       columns: null,
       template: null,
+      templateMode: 'merged',
       timeline: { start: 'start', end: 'due' },
       tasksFolder: 'Tasks',
       pinned: [],
@@ -144,19 +147,50 @@ describe("a project note's settings", () => {
 const own = async (project: ProjectRef) => (await resolveTaskTemplates(settings, project)).own;
 
 describe('the task template', () => {
-  it("is the one the project note links to, and the config's shared one, never the same note twice", async () => {
+  it("is the one the project note links to, and the config's general one, which may be the same note", async () => {
     expect(await own(site({ template: '[[Models/Offer]]' }))).toEqual({
       path: 'Models/Offer.md',
       content: expect.stringContaining('status: Draft'),
     });
     settings.projects.template = 'Models/Offer';
     expect(await resolveTaskTemplates(settings, site())).toEqual({
+      mode: 'merged',
       own: null,
-      projects: { path: 'Models/Offer.md', content: expect.any(String) },
+      general: { path: 'Models/Offer.md', content: expect.any(String) },
+      generalDefault: 'Projects/Task template.md',
     });
-    expect((await resolveTaskTemplates(settings, site({ template: '[[Models/Offer]]' }))).projects).toBeNull();
+    expect(await resolveTaskTemplates(settings, site({ template: '[[Models/Offer]]' }))).toMatchObject({
+      own: { path: 'Models/Offer.md' },
+      general: { path: 'Models/Offer.md' },
+    });
     settings.projects.template = null;
-    expect(await resolveTaskTemplates(settings, site())).toEqual({ own: null, projects: null });
+    expect(await resolveTaskTemplates(settings, site())).toMatchObject({ own: null, general: null });
+  });
+
+  it('is by default the note named after the task template, in the language of the vault, at the root of the projects folder (ADR 0022)', async () => {
+    expect((await resolveTaskTemplates(settings, site())).general).toBeNull();
+    tempVault({ 'Projects/Task template.md': '---\nstatus:\nstart:\n---\n' }, vault);
+    expect((await resolveTaskTemplates(settings, site())).general).toEqual({
+      path: 'Projects/Task template.md',
+      content: expect.stringContaining('start:'),
+    });
+    settings.locale = 'fr-FR';
+    expect(await resolveTaskTemplates(settings, site())).toMatchObject({
+      general: null,
+      generalDefault: 'Projects/Modèle de tâche.md',
+    });
+    // A template the config names wins, even one that cannot be found.
+    settings.locale = 'en';
+    settings.projects.template = 'Models/Gone';
+    expect((await resolveTaskTemplates(settings, site())).general).toEqual({ path: 'Models/Gone.md', content: null });
+  });
+
+  it("still names the project's own template in single mode, which only tells a new task not to use it", async () => {
+    settings.projects.templateMode = 'single';
+    expect(await resolveTaskTemplates(settings, site({ template: '[[Models/Offer]]' }))).toMatchObject({
+      mode: 'single',
+      own: { path: 'Models/Offer.md' },
+    });
   });
 
   it("finds a link by name in Obsidian's templates folder, the projects folder or the project, or through the vault's own links", async () => {
@@ -232,6 +266,23 @@ describe('the task template', () => {
   });
 });
 
+describe('the general template', () => {
+  it('is written at its default place, named in the language of the vault, with the properties of a task template', async () => {
+    settings.locale = 'fr';
+    expect(await createGeneralTemplate(settings, 'Projects')).toBe('Projects/Modèle de tâche.md');
+    expect(read('Projects/Modèle de tâche.md')).toBe('---\nstatus:\ncreated: "{{date}}"\nstart:\ndue:\n---\n');
+  });
+
+  it('is never written over a note, nor when the config names one', async () => {
+    tempVault({ 'Projects/Task template.md': 'mine' }, vault);
+    await expect(createGeneralTemplate(settings, 'Projects')).rejects.toBeInstanceOf(NoteExistsError);
+    expect(read('Projects/Task template.md')).toBe('mine');
+    settings.projects.template = 'Models/Offer';
+    await expect(createGeneralTemplate(settings, 'Elsewhere')).rejects.toBeInstanceOf(GeneralTemplateSetError);
+    expect(existsSync(join(vault, 'Elsewhere'))).toBe(false);
+  });
+});
+
 describe('creating a task', () => {
   it('fills the template, sets the status of the column it was created in and dates it in its history', async () => {
     const path = await createTask(settings, site({ template: '[[Models/Offer]]' }), {
@@ -245,7 +296,7 @@ describe('creating a task', () => {
     );
   });
 
-  it("completes the project's template with the projects' one, the project keeping its values and body (ADR 0014)", async () => {
+  it("completes the project's template with the general one, the project keeping its values and body (ADR 0014)", async () => {
     tempVault(
       { 'Models/Base.md': '---\nstatus:\ncompany: Initech\nstart:\ndue:\ntags:\n  - task\n---\n## Notes\n' },
       vault,
@@ -261,7 +312,40 @@ describe('creating a task', () => {
     );
   });
 
-  it("refuses the projects' template when its properties cannot be read, though the project's own can", async () => {
+  it('uses a template once when the project links to the general one', async () => {
+    settings.projects.template = 'Models/Offer';
+    const path = await createTask(settings, site({ template: '[[Models/Offer]]' }), {
+      title: 'Job',
+      status: 'To do',
+      createdAt: now,
+    });
+    expect(read(path)).toBe(
+      '---\nstatus: To do\ncompany:\nreceived: "12-12-2026"\nhistory:\n  - 2026-12-12 To do\n---\n# Job\n',
+    );
+    settings.projects.templateMode = 'single';
+    expect(
+      read(
+        await createTask(settings, site({ template: '[[Models/Offer]]' }), {
+          title: 'Two',
+          status: 'To do',
+          createdAt: now,
+        }),
+      ),
+    ).toContain('company:');
+  });
+
+  it("starts from the general template alone in single mode, the project's own left out (ADR 0022)", async () => {
+    tempVault({ 'Projects/Task template.md': '---\nstatus:\nstart:\n---\n## Plan\n' }, vault);
+    settings.projects.templateMode = 'single';
+    const path = await createTask(settings, site({ template: '[[Models/Offer]]' }), {
+      title: 'Ship',
+      status: 'To do',
+      createdAt: now,
+    });
+    expect(read(path)).toBe('---\nstatus: To do\nstart:\nhistory:\n  - 2026-12-12 To do\n---\n## Plan\n');
+  });
+
+  it("refuses the general template when its properties cannot be read, though the project's own can", async () => {
     tempVault({ 'Models/Broken.md': '---\ntitle: Offer: frontend\n---\n' }, vault);
     settings.projects.template = 'Models/Broken';
     const refused = await createTask(settings, site({ template: '[[Models/Offer]]' }), {

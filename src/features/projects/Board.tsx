@@ -101,7 +101,7 @@ function useHeldMoves(columns: BoardColumn[]) {
 /**
  * A project's board: a column per status, cards moved by drag and drop, a task created in any column.
  * A card opens its task in the panel beside the board (ADR 0015); `opened` is the task shown there.
- * A column the project gives a colour is edged with it (ADR 0020).
+ * A column the project gives a colour is edged with it (ADR 0020), and its cards cast their shadow in it.
  */
 export function Board({ project, columns, colors = {}, opened = null }: BoardProps) {
   const { cards, columnOf, pending, alert, move } = useMoves(columns);
@@ -114,28 +114,26 @@ export function Board({ project, columns, colors = {}, opened = null }: BoardPro
         </p>
       )}
       <div className="grid auto-cols-[minmax(240px,1fr)] grid-flow-col items-start gap-3.5 overflow-x-auto pb-3">
-        {columns.map((column) => (
-          <ColumnView
-            key={column.name}
-            project={project}
-            name={column.name}
-            color={Object.hasOwn(colors, column.name) ? colors[column.name] : undefined}
-            onDrop={drop}
-          >
-            {cards
-              .filter((card) => columnOf(card) === column.name)
-              .map((card) => (
-                <Card
-                  key={card.path}
-                  card={card}
-                  href={`${projectHref(project)}?peek=${encodeURIComponent(card.path)}`}
-                  opened={card.path === opened}
-                  pending={pending.has(card.path)}
-                  onDrag={setDragged}
-                />
-              ))}
-          </ColumnView>
-        ))}
+        {columns.map((column) => {
+          const color = Object.hasOwn(colors, column.name) ? colors[column.name] : undefined;
+          return (
+            <ColumnView key={column.name} project={project} name={column.name} color={color} onDrop={drop}>
+              {cards
+                .filter((card) => columnOf(card) === column.name)
+                .map((card) => (
+                  <Card
+                    key={card.path}
+                    card={card}
+                    href={`${projectHref(project)}?peek=${encodeURIComponent(card.path)}`}
+                    opened={card.path === opened}
+                    pending={pending.has(card.path)}
+                    coloured={color !== undefined}
+                    onDrag={setDragged}
+                  />
+                ))}
+            </ColumnView>
+          );
+        })}
       </div>
     </>
   );
@@ -215,11 +213,13 @@ interface CardProps {
   href: string;
   opened: boolean;
   pending: boolean;
+  /** Whether its column has a colour, which the card's shadow takes (the column sets it as `--status`). */
+  coloured: boolean;
   onDrag: (path: string | null) => void;
 }
 
 /** A card to drag to another column, or to open in the panel. */
-function Card({ card, href, opened, pending, onDrag }: CardProps) {
+function Card({ card, href, opened, pending, coloured, onDrag }: CardProps) {
   return (
     <li
       draggable={!pending}
@@ -231,18 +231,28 @@ function Card({ card, href, opened, pending, onDrag }: CardProps) {
       className="cursor-grab data-pending:cursor-progress data-pending:opacity-60"
       data-pending={pending || undefined}
     >
-      <CardFace card={card} href={href} opened={opened} />
+      <CardFace card={card} href={href} opened={opened} coloured={coloured} />
     </li>
   );
 }
 
-function CardFace({ card, href, opened }: Pick<CardProps, 'card' | 'href' | 'opened'>) {
+/**
+ * A card's face. On a coloured column its shadow takes the column's colour: the shadow utilities
+ * read their colour from `--tw-shadow-color`, which `shadow-(color:--status)` points at the column's.
+ */
+const CARD_FACE =
+  'card raised flex flex-col gap-1.5 px-3 py-2.5 hover:shadow-lift aria-[current=true]:outline-2 aria-[current=true]:outline-accent';
+const COLOURED_CARD_FACE =
+  'card raised shadow-raised shadow-(color:--status) flex flex-col gap-1.5 px-3 py-2.5 hover:shadow-lift aria-[current=true]:outline-2 aria-[current=true]:outline-accent';
+
+function CardFace({ card, href, opened, coloured }: Pick<CardProps, 'card' | 'href' | 'opened' | 'coloured'>) {
   const copy = useMessages().projects;
   return (
     <article
       aria-label={card.title}
       aria-current={opened || undefined}
-      className="card raised flex flex-col gap-1.5 px-3 py-2.5 hover:shadow-lift aria-[current=true]:outline-2 aria-[current=true]:outline-accent"
+      data-shadow={coloured ? 'column' : undefined}
+      className={coloured ? COLOURED_CARD_FACE : CARD_FACE}
     >
       {card.parent && (
         <p className="text-12 text-muted">

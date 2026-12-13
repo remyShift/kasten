@@ -60,7 +60,11 @@ A **Project**'s **Tasks** in columns, one column per status; a **Task** in the l
 _Avoid_: kanban (the name of the view, not of the thing)
 
 **Task template**:
-The **Template** a new **Task** of a **Project** starts from: the one its **Project note** links to, completed by the config's, which every **Project** shares; either alone when there is only one, else none.
+The **Template** a new **Task** of a **Project** starts from: the **General template**, completed by the one its **Project note** links to unless the config wants one template for every **Task**; either alone when there is only one, else none.
+
+**General template**:
+The **Task template** every **Project** shares: the note the config names, else the note named after the task template in the vault's language at the root of the projects folder.
+_Avoid_: shared template, common template
 
 **Project notes**:
 The **Notes** of a **Project** that are not **Tasks**, its **Project note** first; they open in the **Panel** to be read and edited.

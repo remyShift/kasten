@@ -8,7 +8,7 @@ import { CabinetSection, PinnedTabsEditor } from './ListSections';
 import { JsonField, LinesField, LongTextField, SelectField, TextField, type FieldKey } from './fields';
 import { useSettingsForm, type Outcome } from './use-settings-form';
 
-type Kind = 'text' | 'folder' | 'long' | 'lines' | 'json' | 'mode' | 'activity';
+type Kind = 'text' | 'folder' | 'long' | 'lines' | 'json' | 'mode' | 'activity' | 'templateMode';
 type Section = 'projects' | 'archivist' | 'vault';
 
 /** The fields of each section, in the order the page shows them. Lists of objects come with their own editors. */
@@ -18,6 +18,7 @@ const SECTIONS: { section: Section; fields: [FieldKey, Kind][] }[] = [
     fields: [
       ['projects.folder', 'text'],
       ['projects.tasksFolder', 'folder'],
+      ['projects.templateMode', 'templateMode'],
       ['projects.template', 'text'],
       ['projects.columns', 'lines'],
       ['projects.timeline.start', 'text'],
@@ -172,6 +173,8 @@ function ConfigField({
   if (kind === 'lines') return <LinesField {...common} onChange={set} />;
   if (kind === 'json') return <JsonField {...common} onChange={set} onValidity={onJsonValidity} />;
   if (kind === 'activity') return <SelectField {...common} onChange={set} options={copy.activities} fallback="auto" />;
+  if (kind === 'templateMode')
+    return <SelectField {...common} onChange={set} options={copy.templateModes} fallback="merged" />;
   if (kind === 'mode')
     return (
       <SelectField

@@ -14,9 +14,10 @@ describe('the projects overview', () => {
       'Projects/Jobs/Jobs.md': '---\ncolumns: [Found, Closed]\n---\n',
       'Projects/Jobs/Acme.md': task('Found'),
     });
-    expect(projectsOverview(vault.db, vault.settings)).toEqual({
+    expect(await projectsOverview(vault.db, vault.settings)).toEqual({
       root: 'Projects',
       createIn: 'Projects',
+      notes: [],
       projects: [
         { name: 'Jobs', folder: 'Projects/Jobs', href: '/projects/Jobs', tasks: 1, done: 0 },
         { name: 'Site', folder: 'Projects/Site', href: '/projects/Site', tasks: 3, done: 2 },
@@ -26,7 +27,37 @@ describe('the projects overview', () => {
 
   it('has no projects folder in a vault that never had one, and says where it would go', async () => {
     const vault = await indexVault({ 'Inbox/Idea.md': 'x' }, { locale: 'fr' });
-    expect(projectsOverview(vault.db, vault.settings)).toEqual({ root: null, createIn: 'Projets', projects: [] });
+    expect(await projectsOverview(vault.db, vault.settings)).toEqual({
+      root: null,
+      createIn: 'Projets',
+      notes: [],
+      projects: [],
+    });
+  });
+
+  it('lists the notes at the root of the projects folder apart, the general template marked (ADR 0022)', async () => {
+    const files = {
+      'Projects/Site/A.md': task('To do'),
+      'Projects/Ideas.md': 'Some day.',
+      'Projects/Task template.md': '---\nstatus:\n---\n',
+    };
+    const vault = await indexVault(files);
+    expect((await projectsOverview(vault.db, vault.settings)).notes).toEqual([
+      { path: 'Projects/Ideas.md', title: 'Ideas', href: '/notes/Projects/Ideas', generalTemplate: false },
+      {
+        path: 'Projects/Task template.md',
+        title: 'Task template',
+        href: '/notes/Projects/Task%20template',
+        generalTemplate: true,
+      },
+    ]);
+    const named = await indexVault(files, { projects: { template: 'Ideas' } });
+    expect(
+      (await projectsOverview(named.db, named.settings)).notes.map((note) => [note.title, note.generalTemplate]),
+    ).toEqual([
+      ['Ideas', true],
+      ['Task template', false],
+    ]);
   });
 });
 
@@ -105,10 +136,21 @@ describe('a board', () => {
     expect(board.colorsSetting).toEqual(['Closed: green', 'Lost: pink']);
   });
 
-  it('says which task template new tasks start from, and whether the project has its Obsidian view', async () => {
+  it('says which task templates new tasks start from, and whether the project has its Obsidian view', async () => {
     const vault = await indexVault(files);
     const board = (await boardView(vault.db, vault.settings, 'Site'))!;
-    expect(board.template).toEqual({ path: 'Templates/Task.md', name: 'Task', missing: false });
+    expect(board.templates).toEqual({
+      mode: 'merged',
+      own: {
+        path: 'Templates/Task.md',
+        name: 'Task',
+        missing: false,
+        uri: expect.stringMatching(/^obsidian:\/\/open\?vault=.*&file=Templates%2FTask$/),
+      },
+      general: null,
+      generalSet: false,
+      generalDefault: { path: 'Projects/Task template.md', name: 'Task template', folder: 'Projects' },
+    });
     expect(board.obsidianView).toEqual({
       path: 'Projects/Site/Site.base',
       uri: expect.stringMatching(/^obsidian:\/\/open\?vault=.*&file=Projects%2FSite%2FSite.base$/),
@@ -118,28 +160,30 @@ describe('a board', () => {
       'Projects/App/App.md': '---\ntemplate: "[[Gone]]"\n---\n',
     });
     const app = (await boardView(bare.db, bare.settings, 'App'))!;
-    expect(app.template).toEqual({ path: 'Gone.md', name: 'Gone', missing: true });
+    expect(app.templates.own).toMatchObject({ path: 'Gone.md', name: 'Gone', missing: true });
     expect(app.obsidianView).toBeNull();
   });
 
-  it("names the shared template apart from the project's own, which a project without one may still write", async () => {
+  it("names the general template apart from the project's own, the config's or the default note, and the mode", async () => {
     const shared = { ...files, 'Templates/Shared.md': '---\nstart:\n---\n' };
-    const config = { projects: { template: 'Templates/Shared' } };
+    const config = { projects: { template: 'Templates/Shared', templateMode: 'single' } };
     const site = (await boardView(...(await indexed(shared, config)), 'Site'))!;
-    expect(site.template).toEqual({ path: 'Templates/Task.md', name: 'Task', missing: false });
-    expect(site.sharedTemplate).toEqual({ path: 'Templates/Shared.md', name: 'Shared', missing: false });
-    const bare = { 'Projects/App/A.md': task('To do'), 'Templates/Shared.md': '---\nstart:\n---\n' };
-    const app = (await boardView(...(await indexed(bare, config)), 'App'))!;
-    expect(app.template).toBeNull();
-    expect(app.sharedTemplate).toEqual({ path: 'Templates/Shared.md', name: 'Shared', missing: false });
-    expect((await boardView(...(await indexed(files)), 'Site'))!.sharedTemplate).toBeNull();
-  });
-
-  it("says whether the config sets a shared template, even when it is the project's own one", async () => {
-    const same = (await boardView(...(await indexed(files, { projects: { template: 'Templates/Task' } })), 'Site'))!;
-    expect(same.sharedTemplate).toBeNull();
-    expect(same.sharedTemplateSet).toBe(true);
-    expect((await boardView(...(await indexed(files)), 'Site'))!.sharedTemplateSet).toBe(false);
+    expect(site.templates).toMatchObject({
+      mode: 'single',
+      own: { path: 'Templates/Task.md' },
+      general: { path: 'Templates/Shared.md', name: 'Shared', missing: false },
+      generalSet: true,
+    });
+    const byDefault = { ...files, 'Projects/Task template.md': '---\nstart:\n---\n' };
+    expect((await boardView(...(await indexed(byDefault)), 'Site'))!.templates).toMatchObject({
+      general: { path: 'Projects/Task template.md', name: 'Task template', missing: false },
+      generalSet: false,
+    });
+    const gone = { projects: { template: 'Templates/Gone' } };
+    expect((await boardView(...(await indexed(files, gone)), 'Site'))!.templates.general).toMatchObject({
+      name: 'Gone',
+      missing: true,
+    });
   });
 
   it("lists the project's notes that are not tasks, the project note first", async () => {

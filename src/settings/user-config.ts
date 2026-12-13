@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { vaultSegments } from '@/shared/vault-path';
-import { ARCHIVIST_MODES } from './config-values';
+import { ARCHIVIST_MODES, TEMPLATE_MODES } from './config-values';
 
 export { ARCHIVIST_MODES };
 export type { ArchivistMode } from './config-values';
@@ -51,8 +51,13 @@ const projectsSchema = z.object({
   folder: z.string().min(1).optional(),
   /** Columns of every project board, unless a project note names its own. */
   columns: z.array(z.string().trim().min(1)).min(1).optional(),
-  /** Vault path of the template every new task starts from, unless a project note names its own. */
+  /**
+   * Vault path of the general template every new task starts from (ADR 0022); when not set, the
+   * note named after the task template in the vault's language at the root of the projects folder.
+   */
   template: z.string().min(1).optional(),
+  /** `merged`: the general template completed by the one a project note links to; `single`: the general one alone. */
+  templateMode: z.enum(TEMPLATE_MODES).default('merged'),
   /** Names of the date properties that place a task on the timeline. */
   timeline: z.object({ start: z.string().min(1).default('start'), end: z.string().min(1).default('due') }).prefault({}),
   /**
