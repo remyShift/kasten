@@ -151,7 +151,7 @@ function Calendar({ calendar, t }: { calendar: ActivityCalendar; t: Messages }) 
           ))}
         </div>
         <div
-          className="mt-1.5 grid gap-1 text-12 *:whitespace-nowrap"
+          className="mt-1.5 grid gap-1 text-12 *:whitespace-nowrap *:last:justify-self-end"
           style={{ gridTemplateColumns: columns.template }}
           aria-hidden="true"
         >
