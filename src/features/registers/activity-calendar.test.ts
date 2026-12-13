@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activityCalendar } from './activity-calendar';
+import { activityCalendar, monthLabelDays } from './activity-calendar';
 
 // Thursday 11 December 2026.
 const today = new Date(2026, 11, 11);
@@ -168,5 +168,19 @@ describe('activityCalendar', () => {
       today,
     );
     expect(cal.weeks[0].filter((d) => d && d.count > 0).map((d) => d?.level)).toEqual([4, 4]);
+  });
+});
+
+describe('monthLabelDays', () => {
+  it('names the month a week opens, and the first week after its first day', () => {
+    // Monday 2 November to Friday 11 December: the first week names November, the week of 1 December names December.
+    const cal = activityCalendar(days([['2026-11-02', 1]]), today);
+    expect(monthLabelDays(cal.weeks)).toEqual(['2026-11-02', null, null, null, '2026-12-01', null]);
+  });
+
+  it('leaves the first week unnamed when the next one opens a month, so the two names never overprint', () => {
+    // Monday 23 November: the next week holds 1 December.
+    const cal = activityCalendar(days([['2026-11-23', 1]]), today);
+    expect(monthLabelDays(cal.weeks)).toEqual([null, '2026-12-01', null]);
   });
 });

@@ -9,7 +9,7 @@ import { drawerColor } from '@/shared/ui/drawer-colors';
 import { readVaultActivity } from '@/vault-index/activity';
 import type { NoteRef } from '@/vault-index/graph-queries';
 import { getIndex } from '@/vault-index/index-service';
-import type { ActivityCalendar } from './activity-calendar';
+import { monthLabelDays, type ActivityCalendar } from './activity-calendar';
 import { getRegistersData } from './registers-data';
 
 const fromIso = (s: string) => new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)) || 1);
@@ -116,13 +116,7 @@ function Kpi({
 
 function Calendar({ calendar, t }: { calendar: ActivityCalendar; t: Messages }) {
   const { dayLabel } = formats(t);
-  const months = calendar.weeks.map((week, i) => {
-    const first = week.find((d) => d !== null);
-    const opensMonth = week.some((d) => d?.date.endsWith('-01'));
-    if (!first || (i > 0 && !opensMonth)) return '';
-    const day = week.find((d) => d?.date.endsWith('-01')) ?? first;
-    return formatDate(fromIso(day.date), 'MMM', t.locale);
-  });
+  const months = monthLabelDays(calendar.weeks).map((day) => (day ? formatDate(fromIso(day), 'MMM', t.locale) : ''));
   const columns = weekColumns(calendar.weeks.length);
   return (
     <div className="mt-3.5 overflow-x-auto pb-1">
