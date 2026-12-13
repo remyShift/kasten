@@ -199,6 +199,41 @@ test('a note with Windows line breaks keeps them, saved unchanged or edited', as
   expect(readFileSync(file, 'utf8')).toBe(`${original}Third line\r\n`);
 });
 
+test('a checkbox ticks its own line on disk, by click or keyboard, and is refused when the note changed (ADR 0024)', async ({
+  page,
+  request,
+}) => {
+  const href = await captureForEdit(request, 'Checklist');
+  const file = `${VAULT}/Inbox/Checklist.md`;
+  const original = '---\ntags: [todo]\n---\n# Todo\n- [ ] buy milk\n\t- [ ] semi-skimmed\n- [x] call Sam\n';
+  writeFileSync(file, original);
+  await page.goto(href);
+  const box = (name: string) => page.getByRole('checkbox', { name, exact: true });
+
+  await andRefresh(page, () => box('semi-skimmed').click());
+  await expect(box('semi-skimmed')).toBeChecked();
+  expect(readFileSync(file, 'utf8')).toBe(original.replace('\t- [ ]', '\t- [x]'));
+
+  await box('call Sam').focus();
+  await andRefresh(page, () => page.keyboard.press('Space'));
+  await expect(box('call Sam')).not.toBeChecked();
+  expect(readFileSync(file, 'utf8')).toBe(original.replace('\t- [ ]', '\t- [x]').replace('- [x] call', '- [ ] call'));
+
+  const theirs = `${readFileSync(file, 'utf8')}- [ ] added in Obsidian\n`;
+  writeFileSync(file, theirs);
+  await box('buy milk').click();
+  const alert = page.getByRole('alert').filter({ hasText: 'La fiche a changé sur le disque' });
+  await expect(alert).toBeVisible();
+  await expect(box('buy milk')).not.toBeChecked();
+  expect(readFileSync(file, 'utf8')).toBe(theirs);
+
+  await andRefresh(page, () => alert.getByRole('button', { name: 'Recharger' }).click());
+  await expect(box('added in Obsidian')).toBeVisible();
+  await expect(alert).toHaveCount(0);
+  await andRefresh(page, () => box('buy milk').click());
+  expect(readFileSync(file, 'utf8')).toBe(theirs.replace('- [ ] buy milk', '- [x] buy milk'));
+});
+
 test('a note that is not UTF-8 text is not opened for editing', async ({ page, request }) => {
   const href = await captureForEdit(request, 'Not UTF-8');
   const file = `${VAULT}/Inbox/Not UTF-8.md`;

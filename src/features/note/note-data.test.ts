@@ -3,6 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { contentVersion } from '@/authoring/writer';
 import { loadSettings, type VaultSettings } from '@/settings/settings';
 import { rebuildIndex } from '@/vault-index/index-service';
 import { indexVault } from '@/testing/temp-vault';
@@ -39,6 +40,14 @@ describe('noteView', () => {
       'Real.md': 'here',
     });
     expect((await noteView(vault.db, vault.settings.vaultDir, 'Inbox/idea.md'))?.unresolved).toEqual(['Ghost']);
+  });
+
+  it('gives the Version of the bytes it read, byte order mark included, for a tick to be checked against', async () => {
+    const vault = await indexVault({ 'TODO.md': '- [ ] one' });
+    writeFileSync(join(vault.vaultDir, 'TODO.md'), '\uFEFF- [ ] one\n');
+    expect((await noteView(vault.db, vault.vaultDir, 'TODO.md'))?.version).toBe(
+      contentVersion(Buffer.from('\uFEFF- [ ] one\n')),
+    );
   });
 
   it('reads tags written as one string, split on commas and spaces', async () => {
