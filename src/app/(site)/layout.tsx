@@ -1,7 +1,7 @@
 import { pinnedTabs } from '@/features/pinned/pinned-data';
 import { SiteHeader } from '@/features/shell/SiteHeader';
 import { StartupNotice } from '@/features/vault-setup/StartupNotice';
-import { vaultSetupData } from '@/features/vault-setup/vault-setup-data';
+import { startIndexIfIdle, vaultSetupData } from '@/features/vault-setup/vault-setup-data';
 import { VaultSetupDialog } from '@/features/vault-setup/VaultSetupDialog';
 import { getIndex, isIndexReady } from '@/vault-index/index-service';
 
@@ -39,6 +39,7 @@ export default async function SiteLayout({ children }: Readonly<{ children: Reac
 async function NoVault({ children }: Readonly<{ children: React.ReactNode }>) {
   const missingVault = await vaultSetupData();
   if (missingVault) return <VaultSetupDialog {...missingVault} />;
+  startIndexIfIdle();
   return (
     <>
       <StartupNotice />

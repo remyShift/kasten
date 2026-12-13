@@ -75,7 +75,12 @@ interface IndexState {
 // Next bundles instrumentation and routes separately, so module-level state would not be shared: keep it on globalThis.
 const STATE_KEY = Symbol.for('kasten.index');
 const ERROR_KEY = Symbol.for('kasten.index-error');
-const holder = globalThis as typeof globalThis & { [STATE_KEY]?: IndexState; [ERROR_KEY]?: string };
+const STARTING_KEY = Symbol.for('kasten.index-starting');
+const holder = globalThis as typeof globalThis & {
+  [STATE_KEY]?: IndexState;
+  [ERROR_KEY]?: string;
+  [STARTING_KEY]?: Promise<MissingVault | null>;
+};
 
 /** Why the index could not start, if it could not. */
 export function getStartupError(): string | null {
@@ -99,6 +104,11 @@ export function getIndex(): IndexState {
 /** Whether a vault is open and indexed. */
 export function isIndexReady(): boolean {
   return holder[STATE_KEY] !== undefined;
+}
+
+/** Whether a start is under way: the first rebuild of a vault can take a while. */
+export function isIndexStarting(): boolean {
+  return holder[STARTING_KEY] !== undefined;
 }
 
 /** Rebuilds the index now, for a page that must show a note the app has just written. */
@@ -141,7 +151,16 @@ async function rebuildNow(): Promise<void> {
  * Opens the vault the config names, indexes it and starts following it. When the config names no
  * vault folder that exists, nothing starts: this says why, and the vault dialog asks for one (ADR 0023).
  */
-export async function startIndexing(configPath = defaultConfigPath()): Promise<MissingVault | null> {
+export function startIndexing(configPath = defaultConfigPath()): Promise<MissingVault | null> {
+  // One start at a time: a second caller waits for the one under way.
+  const running = holder[STARTING_KEY];
+  if (running) return running;
+  const run = startNow(configPath).finally(() => delete holder[STARTING_KEY]);
+  holder[STARTING_KEY] = run;
+  return run;
+}
+
+async function startNow(configPath: string): Promise<MissingVault | null> {
   try {
     const missing = await findMissingVault(configPath);
     if (!missing) await start(configPath);
