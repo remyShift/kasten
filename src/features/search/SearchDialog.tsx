@@ -17,7 +17,8 @@ export function SearchDialog() {
     function onKey(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        dialog.current?.showModal();
+        // Never over another dialog, such as the vault dialog while no vault is open (ADR 0023).
+        if (!document.querySelector('dialog[open]')) dialog.current?.showModal();
       }
     }
     window.addEventListener('keydown', onKey);
@@ -29,7 +30,8 @@ export function SearchDialog() {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: controller.signal })
-        .then((r) => r.json() as Promise<SearchResult[]>)
+        // An error (503 while no vault is open) shows as no result.
+        .then((r) => (r.ok ? (r.json() as Promise<SearchResult[]>) : []))
         .then((found) => {
           setResults(found);
           setActive(0);

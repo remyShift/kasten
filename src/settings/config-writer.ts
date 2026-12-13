@@ -1,5 +1,17 @@
 import { randomBytes } from 'node:crypto';
-import { chmod, link, mkdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  link,
+  lstat,
+  mkdir,
+  readFile,
+  readlink,
+  realpath,
+  rename,
+  stat,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { contentVersion } from '@/authoring/writer';
 import { userConfigSchema } from './user-config';
@@ -22,6 +34,8 @@ const STAGING_NAME_BYTES = 4;
 const PERMISSION_BITS = 0o777;
 /** A config file the app creates is its owner's alone: it may come to name commands the app runs. */
 const NEW_CONFIG_MODE = 0o600;
+/** Links followed to find where a new config goes, as the system follows them before giving up. */
+const MAX_LINK_HOPS = 32;
 
 /** The config as written on disk, with the version to give back on save. */
 export interface EditableConfig {
@@ -128,7 +142,7 @@ export async function writeVaultDir(
  */
 async function createConfig(configPath: string, config: RawConfig): Promise<{ version: string }> {
   const next = loadableConfig(config);
-  const file = resolve(configPath);
+  const file = await creationTarget(resolve(configPath));
   await mkdir(dirname(file), { recursive: true });
   return withLock(file, async () => {
     const bytes = configBytes(next);
@@ -145,6 +159,20 @@ async function createConfig(configPath: string, config: RawConfig): Promise<{ ve
     }
     return { version: contentVersion(bytes) };
   });
+}
+
+/**
+ * Where a new config file goes: the path itself, or the file a symbolic link there points to, which a
+ * dotfiles manager may link before it exists. The link is kept, as a save keeps it.
+ */
+async function creationTarget(path: string): Promise<string> {
+  let target = path;
+  for (let hop = 0; hop < MAX_LINK_HOPS; hop++) {
+    const stats = await lstat(target).catch(() => null);
+    if (!stats?.isSymbolicLink()) return target;
+    target = resolve(dirname(target), await readlink(target));
+  }
+  return target;
 }
 
 const configBytes = (config: RawConfig) => Buffer.from(`${JSON.stringify(config, null, JSON_INDENT)}\n`, 'utf8');

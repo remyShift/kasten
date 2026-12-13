@@ -190,6 +190,17 @@ describe('naming the vault from the vault dialog (ADR 0023)', () => {
     expect(readdirSync(dirname(path))).toEqual(['config.json']);
   });
 
+  it('creates the file a symbolic link points to, as a dotfiles manager links one before it exists', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'kasten-home-'));
+    const path = join(home, 'config.json');
+    symlinkSync(join('dotfiles', 'kasten', 'config.json'), path);
+    await writeVaultDir(path, '/notes/vault', null);
+    expect(lstatSync(path).isSymbolicLink()).toBe(true);
+    expect(JSON.parse(readFileSync(join(home, 'dotfiles', 'kasten', 'config.json'), 'utf8'))).toEqual({
+      vaultDir: '/notes/vault',
+    });
+  });
+
   it('refuses to create the file when one appeared since the dialog was shown, and gives what it holds', async () => {
     const path = configFile('{ "owner": "Someone" }');
     const error = await rejection(writeVaultDir(path, '/notes/vault', null));
