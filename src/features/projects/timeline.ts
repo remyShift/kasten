@@ -20,7 +20,7 @@ export interface TimelineRow extends TimelineTask {
 }
 
 export interface TimelineView {
-  /** First and last day shown, `YYYY-MM-DD`; empty when no task has a date. */
+  /** First and last day shown, `YYYY-MM-DD`. */
   start: string;
   end: string;
   days: number;
@@ -61,23 +61,27 @@ const MARGIN_DAYS = 7;
  * typo puts decades away would make it thousands of days wide; a task past this is listed apart.
  */
 const REACH_DAYS = 365;
+/** Days a timeline without any dated task runs before and after today: enough to scroll along, as on a full one. */
+const EMPTY_BEHIND_DAYS = 30;
+const EMPTY_AHEAD_DAYS = 90;
 const SUNDAY = 0;
 const SATURDAY = 6;
 
 /**
  * The tasks of a board placed by their dates, read-only: a task with one date is a one-day bar. The
  * timeline runs from a week before the first task, or today, to a week after the last one, or today,
- * and reaches a year at most on either side of today.
+ * and reaches a year at most on either side of today. Without any dated task it still runs around
+ * today, from a month before to three months after.
  */
 export function timelineView(tasks: TimelineTask[], dates: { start: string; end: string }, today: Date): TimelineView {
   const { placed, unscheduled } = placeTasks(tasks, dates);
-  if (placed.length === 0)
-    return { start: '', end: '', days: 0, rows: [], unscheduled, farOff: [], today: null, months: [], axis: [] };
-
   const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / DAY;
   const { shown, farOff } = withinReach(placed, todayDay);
-  const first = Math.min(todayDay, ...shown.map((bar) => bar.start)) - MARGIN_DAYS;
-  const last = Math.max(todayDay, ...shown.map((bar) => bar.end)) + MARGIN_DAYS;
+  const empty = placed.length === 0;
+  const first = empty
+    ? todayDay - EMPTY_BEHIND_DAYS
+    : Math.min(todayDay, ...shown.map((bar) => bar.start)) - MARGIN_DAYS;
+  const last = empty ? todayDay + EMPTY_AHEAD_DAYS : Math.max(todayDay, ...shown.map((bar) => bar.end)) + MARGIN_DAYS;
   return {
     start: isoDay(first),
     end: isoDay(last),

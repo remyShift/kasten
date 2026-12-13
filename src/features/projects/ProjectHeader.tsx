@@ -127,15 +127,28 @@ function ProjectSettings({ messages, board }: { messages: Messages; board: Board
   );
 }
 
-/** The template new tasks start from, one that cannot be found, or a button to write one. */
+/** The project's own template and the shared one its tasks also start from (ADR 0014). */
 function TemplateSetting({ messages, board }: { messages: Messages; board: BoardView }) {
+  const copy = messages.projects;
+  const shared = board.sharedTemplate;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <OwnTemplate messages={messages} board={board} />
+      {shared?.missing && <span className="text-accent-text">{copy.sharedTemplateMissing(shared.name)}</span>}
+      {shared && !shared.missing && <span className="text-muted">{copy.sharedTemplate(shared.name)}</span>}
+    </span>
+  );
+}
+
+/** The project's own template, one that cannot be found, or a button to write one, even beside a shared one. */
+function OwnTemplate({ messages, board }: { messages: Messages; board: BoardView }) {
   const copy = messages.projects;
   const { template } = board;
   if (template?.missing) return <span className="text-accent-text">{copy.templateMissing(template.name)}</span>;
   if (template) return <span className="text-muted">{copy.template(template.name)}</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <span className="text-muted">{copy.noTemplate}</span>
+      <span className="text-muted">{board.sharedTemplate ? copy.noOwnTemplate : copy.noTemplate}</span>
       <ActionButton
         url="/api/projects/template"
         body={{ project: board.name }}

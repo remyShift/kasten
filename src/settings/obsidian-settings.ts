@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { DEFAULT_TEMPLATE_FORMATS, type TemplateFormats } from '@/authoring/templates';
+import type { TrashOption } from '@/authoring/writer';
 
 export interface ObsidianSettings {
   daily: { folder: string; format: string; template: string | null } | null;
@@ -63,4 +64,16 @@ export async function readObsidianSettings(vaultDir: string): Promise<ObsidianSe
     newNoteFolder: app?.newFileLocation === 'folder' ? text(app.newFileFolderPath) : null,
     strictLineBreaks: app?.strictLineBreaks === true,
   };
+}
+
+const TRASH_OPTIONS: readonly TrashOption[] = ['system', 'local', 'none'];
+
+/**
+ * Where Obsidian sends a deleted note: its "Deleted files" setting, read at the moment of deleting so
+ * a change made in Obsidian counts at once (ADR 0019). Obsidian writes only non-default settings, so
+ * an absent or unknown value is its default, the system trash.
+ */
+export async function readTrashOption(vaultDir: string): Promise<TrashOption> {
+  const option = (await readJson(join(vaultDir, '.obsidian', 'app.json')))?.trashOption;
+  return TRASH_OPTIONS.find((known) => known === option) ?? 'system';
 }

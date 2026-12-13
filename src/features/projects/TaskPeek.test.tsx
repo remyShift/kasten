@@ -60,6 +60,7 @@ const panel = (card: CardView, body: EditableBody | null) => (
     card={card}
     columns={['To do', 'In progress', 'Done']}
     body={body}
+    deletion={{ version: 'v1', trash: 'system' }}
     closeHref="/projects/Site"
   >
     <p>Rendered body</p>
@@ -95,6 +96,46 @@ async function typeAtEnd(text: string) {
 const sent = () => JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
 
 describe('TaskPeek', () => {
+  it('names the parent of a sub-task by an arrow and its title, spelled out for screen readers', () => {
+    const dialog = show({ ...task, parent: { path: 'Projects/Site/Ship.md', title: 'Ship' } });
+    expect(within(dialog).getByText('↳ /Ship').getAttribute('aria-hidden')).toBe('true');
+    expect(within(dialog).getByText('sous-tâche de Ship').className).toContain('sr-only');
+  });
+
+  it('folds the properties and the new property away, each opened by a + and folded again by a ✕', async () => {
+    const { user, dialog } = open();
+    const fields = () => within(dialog).getByLabelText('priority').closest('[inert]');
+    const unfold = within(dialog).getByRole('button', { name: fr.projects.showProperties });
+    expect(unfold.getAttribute('aria-expanded')).toBe('false');
+    expect(fields()).not.toBeNull();
+    await user.click(unfold);
+    const fold = within(dialog).getByRole('button', { name: fr.projects.hideProperties });
+    expect(fold.getAttribute('aria-expanded')).toBe('true');
+    expect(fields()).toBeNull();
+    await user.click(fold);
+    expect(fields()).not.toBeNull();
+    const fresh = within(dialog).getByRole('group', { name: fr.projects.newProperty });
+    expect(fresh.closest('[inert]')).not.toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.showNewProperty }));
+    expect(fresh.closest('[inert]')).toBeNull();
+    expect(within(dialog).getByRole('button', { name: fr.projects.hideNewProperty })).toBeTruthy();
+  });
+
+  it('keeps the properties open while one of them is changed, and once a property is added', async () => {
+    const { user, dialog, field } = open();
+    await user.click(within(dialog).getByRole('button', { name: fr.projects.showProperties }));
+    await user.type(field('priority'), '!');
+    expect(within(dialog).queryByRole('button', { name: fr.projects.hideProperties })).toBeNull();
+    expect(field('priority').closest('[inert]')).toBeNull();
+    cleanup();
+
+    const again = open();
+    await again.user.click(within(again.dialog).getByRole('button', { name: fr.projects.showNewProperty }));
+    const fresh = within(again.dialog).getByRole('group', { name: fr.projects.newProperty });
+    await again.user.type(within(fresh).getByLabelText(fr.projects.propertyName), 'start{Enter}');
+    expect(again.field('start').closest('[inert]')).toBeNull();
+  });
+
   it('shows each property in a field fit for its kind, the history apart', () => {
     const { dialog, field } = open();
     expect(field('priority').type).toBe('text');

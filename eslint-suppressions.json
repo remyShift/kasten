@@ -513,11 +513,6 @@
       "count": 1
     }
   },
-  "src/features/projects/projects-data.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/features/registers/RegistersPage.tsx": {
     "@typescript-eslint/no-magic-numbers": {
       "count": 15

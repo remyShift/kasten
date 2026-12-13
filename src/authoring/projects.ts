@@ -12,7 +12,8 @@ import {
   type TaskUpdate,
 } from './properties';
 import { formatDate } from '@/shared/dates';
-import { readTemplate, renderTemplate } from './templates';
+import { mergeTemplates } from './template-merge';
+import { readTemplate, renderTemplate, type TemplateContext } from './templates';
 import {
   createBase,
   createNote,
@@ -157,19 +158,36 @@ export interface TaskTemplate {
 }
 
 /**
- * The template a new task of this project starts from: the note its project note links to in a
- * `template` property, else the config's `projects.template`, else none. A link by name is looked
- * for in Obsidian's templates folder, the projects folder, the project, then among the vault's notes.
+ * The two templates a new task of this project starts from (ADR 0014): the note its project note
+ * links to in a `template` property, and the config's `projects.template`, the one every project
+ * shares; either may be none, and the same note is never both.
  */
-export async function resolveTaskTemplate(
+export async function resolveTaskTemplates(
   settings: ProjectAuthoringSettings,
   project: ProjectRef,
-): Promise<TaskTemplate | null> {
+): Promise<{ own: TaskTemplate | null; projects: TaskTemplate | null }> {
+  const own = await ownTemplate(settings, project);
+  const shared = settings.projects.template ? await findTemplate(settings, project, settings.projects.template) : null;
+  return { own, projects: shared && shared.path === own?.path ? null : shared };
+}
+
+/** The template the project note links to, missing when the link makes no sense, null when it names none. */
+async function ownTemplate(settings: ProjectAuthoringSettings, project: ProjectRef): Promise<TaskTemplate | null> {
   const setting = templateSetting(project.properties);
-  if (setting !== undefined && templateTarget(setting) === null)
-    return { path: `${String(setting)}.md`, content: null };
-  const target = (setting !== undefined ? templateTarget(setting) : null) ?? settings.projects.template;
-  if (!target) return null;
+  if (setting === undefined) return null;
+  const target = templateTarget(setting);
+  return target === null ? { path: `${String(setting)}.md`, content: null } : findTemplate(settings, project, target);
+}
+
+/**
+ * A template by its link's target: a vault path, or a name looked for in Obsidian's templates
+ * folder, the projects folder, the project, then among the vault's notes.
+ */
+async function findTemplate(
+  settings: ProjectAuthoringSettings,
+  project: ProjectRef,
+  target: string,
+): Promise<TaskTemplate> {
   const candidates = target.includes('/')
     ? [target]
     : [
@@ -232,16 +250,17 @@ export async function createTask(
   // A second note of this name in the project would make a link to either ambiguous (ADR 0017).
   const namesake = project.notes?.find((path) => sameName(withoutMd(path.split('/').pop() as string), title));
   if (namesake) throw new NoteExistsError(namesake);
-  const template = await resolveTaskTemplate(settings, project);
-  const rendered = template?.content
-    ? renderTemplate(template.content, {
-        title,
-        now: task.createdAt,
-        locale: settings.locale,
-        formats: settings.templateFormats,
-      })
-    : '';
-  if (template?.content && parseProperties(rendered) === null) throw new UnreadablePropertiesError(template.path);
+  const templates = await resolveTaskTemplates(settings, project);
+  const render = (template: TaskTemplate | null) =>
+    renderedTemplate(template, {
+      title,
+      now: task.createdAt,
+      locale: settings.locale,
+      formats: settings.templateFormats,
+    });
+  const [own, shared] = [render(templates.own), render(templates.projects)];
+  const rendered = own !== null && shared !== null ? mergeTemplates(shared, own) : (own ?? shared ?? '');
+  const template = templates.own ?? templates.projects;
 
   const status = task.status.trim();
   const parent: PropertyChanges = task.parent
@@ -256,6 +275,14 @@ export async function createTask(
   if (written?.status !== status || !Array.isArray(history) || history.at(-1) !== entry)
     throw new UnreadablePropertiesError(template?.path ?? fileName);
   return createNote(settings.vaultDir, `${tasksFolderOf(settings, project)}/${fileName}`, body);
+}
+
+/** A template filled for a new task, null when there is none to read; refused when its properties cannot be read. */
+function renderedTemplate(template: TaskTemplate | null, values: TemplateContext): string | null {
+  if (!template?.content) return null;
+  const rendered = renderTemplate(template.content, values);
+  if (parseProperties(rendered) === null) throw new UnreadablePropertiesError(template.path);
+  return rendered;
 }
 
 /** Where the project's new tasks go: its tasks folder, or the project itself when the config empties it. */

@@ -1,7 +1,7 @@
 import type Database from 'better-sqlite3';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { resolveTaskTemplate } from '@/authoring/projects';
+import { resolveTaskTemplates, type TaskTemplate } from '@/authoring/projects';
 import type { VaultSettings } from '@/settings/settings';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
 import { noteHref, projectHref } from '@/shared/routes';
@@ -58,8 +58,10 @@ export interface BoardView {
   doneColumn: string;
   /** The project note's `columns` as written, null when it sets none: what a change of columns expects. */
   columnsSetting: PropertyValue | null;
-  /** The template new tasks start from (ADR 0014), missing when the note it names cannot be read. */
-  template: { path: string; name: string; missing: boolean } | null;
+  /** The project's own task template (ADR 0014), missing when the note it names cannot be read. */
+  template: TemplateView | null;
+  /** The config's template, which every project's own completes; missing when its note cannot be read. */
+  sharedTemplate: TemplateView | null;
   /** The project's Obsidian view, its Bases file (ADR 0013), when it has one. */
   obsidianView: { path: string; uri: string } | null;
   /** Every task, for the timeline. */
@@ -67,6 +69,20 @@ export interface BoardView {
   /** The project's notes that are not tasks, its project note first, to read beside the board. */
   notes: ProjectBoard['notes'];
 }
+
+/** A task template as the board names it. */
+export interface TemplateView {
+  path: string;
+  name: string;
+  missing: boolean;
+}
+
+const templateView = (template: TaskTemplate | null): TemplateView | null =>
+  template && {
+    path: template.path,
+    name: template.path.split('/').pop()!.replace(/\.md$/, ''),
+    missing: template.content === null,
+  };
 
 /** A task as its card shows it: the reminder of its parent, how far its own sub-tasks are. */
 function cardOf(
@@ -108,7 +124,7 @@ export async function boardView(
 
   const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
   const findNote = (target: string) => resolve(target, project.folder);
-  const template = await resolveTaskTemplate(settings, {
+  const templates = await resolveTaskTemplates(settings, {
     name: project.name,
     folder: project.folder,
     root,
@@ -124,13 +140,8 @@ export async function boardView(
     ownColumns: board.columns.slice(0, board.columns.indexOf(doneColumn) + 1),
     doneColumn,
     columnsSetting: board.properties.columns ?? null,
-    template: template
-      ? {
-          path: template.path,
-          name: template.path.split('/').pop()!.replace(/\.md$/, ''),
-          missing: template.content === null,
-        }
-      : null,
+    template: templateView(templates.own),
+    sharedTemplate: templateView(templates.projects),
     obsidianView: existsSync(join(settings.vaultDir, viewPath))
       ? { path: viewPath, uri: obsidianOpenUri(settings.vaultDir, viewPath) }
       : null,

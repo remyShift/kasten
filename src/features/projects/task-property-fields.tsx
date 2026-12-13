@@ -43,15 +43,15 @@ export function StatusField({
   );
 }
 
+/** The task's other properties, each in a field fit for its kind, with a way to remove it. */
 export function PropertyFields({ fields, onChange }: { fields: Field[]; onChange: (fields: Field[]) => void }) {
   const copy = useMessages().projects;
   return (
-    <section>
-      <h3 className="eyebrow">{copy.properties}</h3>
+    <>
       {fields.length === 0 ? (
-        <p className="mt-1.5 text-13 text-muted">{copy.noProperties}</p>
+        <p className="text-13 text-muted">{copy.noProperties}</p>
       ) : (
-        <ul className="mt-1.5 flex flex-col gap-1.5">
+        <ul className="flex flex-col gap-1.5">
           {fields.map((field) => (
             <PropertyRow
               key={field.key}
@@ -64,7 +64,7 @@ export function PropertyFields({ fields, onChange }: { fields: Field[]; onChange
           ))}
         </ul>
       )}
-    </section>
+    </>
   );
 }
 
@@ -171,8 +171,9 @@ export function NewPropertyFieldset({ taken, onAdd }: { taken: string[]; onAdd: 
   const id = useId();
   const { name, setName, kind, setKind, error, add } = useNewProperty(taken, onAdd);
   return (
-    <fieldset className="kraft flex flex-wrap items-end gap-2.5 px-3 pt-1.5 pb-3">
-      <legend className="eyebrow px-1 text-kraft-ink">{copy.newProperty}</legend>
+    <fieldset className="kraft flex flex-wrap items-end gap-2.5 px-3 pt-2.5 pb-3">
+      {/* The fold above shows the same words. */}
+      <legend className="sr-only">{copy.newProperty}</legend>
       <div className="flex flex-col gap-1 text-12">
         <label htmlFor={`${id}-name`}>{copy.propertyName}</label>
         <input

@@ -16,6 +16,7 @@ const board = (extra: Partial<BoardView> = {}): BoardView => ({
   doneColumn: 'Found',
   columnsSetting: ['Found'],
   template: null,
+  sharedTemplate: null,
   obsidianView: null,
   tasks: [],
   notes: [],
@@ -40,6 +41,25 @@ describe('ProjectHeader', () => {
     expect(screen.getByText(fr.projects.noTemplate)).toBeTruthy();
     expect(screen.getByRole('button', { name: fr.projects.createTemplate })).toBeTruthy();
     expect(screen.getByRole('button', { name: fr.projects.createObsidianView })).toBeTruthy();
+  });
+
+  it("names the shared template beside the project's own, and still offers to write one for a project without", () => {
+    const shared = { path: 'Templates/Shared.md', name: 'Shared', missing: false };
+    const { rerender } = render(<ProjectHeader messages={fr} board={board({ sharedTemplate: shared })} view="board" />);
+    expect(screen.getByText(fr.projects.sharedTemplate('Shared'))).toBeTruthy();
+    expect(screen.getByText(fr.projects.noOwnTemplate)).toBeTruthy();
+    expect(screen.getByRole('button', { name: fr.projects.createTemplate })).toBeTruthy();
+    const own = { path: 'Templates/Offer.md', name: 'Offer', missing: false };
+    rerender(
+      <ProjectHeader
+        messages={fr}
+        board={board({ template: own, sharedTemplate: { ...shared, missing: true } })}
+        view="board"
+      />,
+    );
+    expect(screen.getByText(fr.projects.template('Offer'))).toBeTruthy();
+    expect(screen.getByText(fr.projects.sharedTemplateMissing('Shared'))).toBeTruthy();
+    expect(screen.queryByRole('button', { name: fr.projects.createTemplate })).toBeNull();
   });
 
   it('names the template new tasks start from, says when it cannot be found, and opens the Obsidian view', () => {

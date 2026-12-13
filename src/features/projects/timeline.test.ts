@@ -123,11 +123,14 @@ describe('the timeline', () => {
     expect(view.today).toBe(7);
   });
 
-  it('is empty when no task has a date', () => {
+  it('runs from a month before today to three months after when no task has a date, its days there to scroll', () => {
     const view = timelineView([task('None', {})], dates, today);
     expect(view.rows).toEqual([]);
-    expect(view.days).toBe(0);
-    expect(view.axis).toEqual([]);
+    expect([view.start, view.end]).toEqual(['2026-11-12', '2027-03-12']);
+    expect(view.days).toBe(121);
+    expect(view.axis).toHaveLength(121);
+    expect(view.today).toBe(30);
+    expect(view.months.map((month) => month.month)).toEqual(['2026-11', '2026-12', '2027-01', '2027-02', '2027-03']);
     expect(view.farOff).toEqual([]);
     expect(view.unscheduled).toHaveLength(1);
   });

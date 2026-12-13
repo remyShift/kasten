@@ -74,8 +74,10 @@ describe('Board', () => {
       'In progress, 1 carte',
       'Done, 0 carte',
     ]);
-    expect(within(screen.getByRole('article', { name: 'Docs' })).getByText(fr.projects.subtaskOf('Ship'))).toBeTruthy();
-    expect(within(screen.getByRole('article', { name: 'Docs' })).getByText('high')).toBeTruthy();
+    const docs = within(screen.getByRole('article', { name: 'Docs' }));
+    expect(docs.getByText('↳ /Ship').getAttribute('aria-hidden')).toBe('true');
+    expect(docs.getByText('sous-tâche de Ship').className).toContain('sr-only');
+    expect(docs.getByText('high')).toBeTruthy();
     expect(within(screen.getByRole('article', { name: 'Ship' })).getByText(fr.projects.subtasks(1, 2))).toBeTruthy();
   });
 

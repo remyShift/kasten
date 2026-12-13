@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ['better-sqlite3', 'chokidar'],
+  serverExternalPackages: ['better-sqlite3', 'chokidar', 'trash'],
   // Tailwind CSS v4 through its Turbopack loader (see docs/design-system.md).
   turbopack: {
     rules: {

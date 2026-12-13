@@ -29,6 +29,10 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   return { ...fs, readFile, default: { ...fs, readFile } };
 });
 
+// The system trash of the machine running the tests is left alone: the call is recorded instead.
+const toSystemTrash = vi.hoisted(() => vi.fn<(paths: string[], options: { glob: boolean }) => Promise<void>>());
+vi.mock('trash', () => ({ default: toSystemTrash }));
+
 // The real index over the test vault, in memory; `refreshFails` makes the next refresh fail.
 interface State extends RebuildResult {
   db: Database.Database;
@@ -673,6 +677,83 @@ describe('POST /api/tasks', () => {
     expect(readFileSync(join(vault(), 'Projects', 'Site', 'Tasks', 'X.md'), 'utf8')).toMatch(
       /^---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\n---\nContext: why: and how\n$/,
     );
+  });
+});
+
+describe('DELETE /api/tasks', () => {
+  const site = (name: string) => join(state.settings.vaultDir, 'Projects', 'Site', name);
+  const PLAN = '---\nstatus: To do\n---\nPlan.';
+  const CHILD = '---\nstatus: To do\nparent: "[[Plan]]"\n---\n';
+  beforeEach(async () => {
+    toSystemTrash.mockClear();
+    mkdirSync(join(state.settings.vaultDir, 'Projects', 'Site'), { recursive: true });
+    mkdirSync(join(state.settings.vaultDir, '.obsidian'), { recursive: true });
+    writeFileSync(site('Plan.md'), PLAN);
+    writeFileSync(site('Child.md'), CHILD);
+    writeFileSync(site('Notes.md'), 'Not a task.');
+    await useVault(state.settings);
+  });
+  const remove = (body: unknown) => tasks.DELETE(json('DELETE', '/api/tasks', body));
+  const obsidianTrash = (option: string) =>
+    writeFileSync(join(state.settings.vaultDir, '.obsidian', 'app.json'), JSON.stringify({ trashOption: option }));
+
+  it("deletes a task where Obsidian's setting says, and the board loses it at once", async () => {
+    obsidianTrash('local');
+    const response = await remove({ path: 'Projects/Site/Child.md', version: contentVersion(CHILD), trash: 'local' });
+    expect(response.status).toBe(200);
+    expect(existsSync(site('Child.md'))).toBe(false);
+    expect(readFileSync(join(state.settings.vaultDir, '.trash', 'Child.md'), 'utf8')).toBe(CHILD);
+    expect(state.db.prepare('SELECT 1 FROM notes WHERE path = ?').get('Projects/Site/Child.md')).toBeUndefined();
+  });
+
+  it('sends it to the system trash when Obsidian has no setting, its default', async () => {
+    expect(
+      (await remove({ path: 'Projects/Site/Child.md', version: contentVersion(CHILD), trash: 'system' })).status,
+    ).toBe(200);
+    expect(toSystemTrash).toHaveBeenCalledWith([expect.stringMatching(/Child\.md$/)], { glob: false });
+  });
+
+  it('refuses a task that still has sub-tasks, saying so', async () => {
+    obsidianTrash('none');
+    const response = await remove({ path: 'Projects/Site/Plan.md', version: contentVersion(PLAN), trash: 'none' });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: 'has-subtasks' });
+    expect(readFileSync(site('Plan.md'), 'utf8')).toBe(PLAN);
+  });
+
+  it('refuses a task changed since the panel read it, and leaves it there', async () => {
+    obsidianTrash('none');
+    writeFileSync(site('Child.md'), `${CHILD}Edited.`);
+    const response = await remove({ path: 'Projects/Site/Child.md', version: contentVersion(CHILD), trash: 'none' });
+    expect(response.status).toBe(409);
+    expect(existsSync(site('Child.md'))).toBe(true);
+  });
+
+  it('refuses a deletion confirmed for another trash than the one Obsidian is set to now, and leaves the task there', async () => {
+    obsidianTrash('none');
+    const response = await remove({ path: 'Projects/Site/Child.md', version: contentVersion(CHILD), trash: 'local' });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: 'trash-changed' });
+    expect(readFileSync(site('Child.md'), 'utf8')).toBe(CHILD);
+    const unknown = { path: 'Projects/Site/Child.md', version: contentVersion(CHILD), trash: 'shredder' };
+    expect((await remove(unknown)).status).toBe(400);
+  });
+
+  it('answers 400 for a note that is no task of a project or a bad request, 404 for a task gone', async () => {
+    obsidianTrash('none');
+    const version = contentVersion('Not a task.');
+    expect((await remove({ path: 'Projects/Site/Notes.md', version, trash: 'none' })).status).toBe(400);
+    expect((await remove({ path: 'Inbox/Note.md', version: contentVersion('On disk'), trash: 'none' })).status).toBe(
+      400,
+    );
+    expect((await remove({ path: 'Projects/Site/Child.md', trash: 'none' })).status).toBe(400);
+    expect((await remove({ path: 'Projects/Site/Child.md', version: 'v1', trash: 'none' })).status).toBe(400);
+    expect((await remove({ path: 'Projects/Site/Child.md', version: contentVersion(CHILD) })).status).toBe(400);
+    rmSync(site('Child.md'));
+    expect(
+      (await remove({ path: 'Projects/Site/Child.md', version: contentVersion(CHILD), trash: 'none' })).status,
+    ).toBe(404);
+    expect(existsSync(join(state.settings.vaultDir, 'Inbox', 'Note.md'))).toBe(true);
   });
 });
 

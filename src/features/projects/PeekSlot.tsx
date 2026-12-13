@@ -68,6 +68,7 @@ function TaskPanel({
       card={opened.card}
       columns={board.columns.map((column) => column.name)}
       body={opened.body}
+      deletion={opened.deletion}
       closeHref={closeHref}
     >
       {children}

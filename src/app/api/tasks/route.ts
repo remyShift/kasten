@@ -11,6 +11,8 @@ import {
   type PropertyChanges,
 } from '@/authoring/properties';
 import { createTask } from '@/authoring/projects';
+import { deleteNote, NoteConflictError } from '@/authoring/writer';
+import { readTrashOption } from '@/settings/obsidian-settings';
 import type { VaultSettings } from '@/settings/settings';
 import { noteHref } from '@/shared/routes';
 import { vaultSegments } from '@/shared/vault-path';
@@ -114,6 +116,62 @@ export async function POST(request: Request) {
   } catch (error) {
     return projectWriteError(error);
   }
+}
+
+/** The codes of a refused deletion the panel tells apart: sub-tasks left, another trash than the one confirmed. */
+const HAS_SUBTASKS = 'has-subtasks';
+const TRASH_CHANGED = 'trash-changed';
+/** The note's version as the panel read it, and the trash its confirmation named (ADR 0019). */
+const deletionSchema = z.object({
+  path: z.string().min(1).max(MAX_PATH_LENGTH),
+  version: z.string().regex(/^[0-9a-f]{64}$/),
+  trash: z.enum(['system', 'local', 'none']),
+});
+
+/**
+ * Deletes a task of a project's board where Obsidian would put it, only if it is still the note the
+ * panel read, has no sub-task left, and Obsidian still sends a deleted note where the user was told
+ * it would go (ADR 0019).
+ */
+export async function DELETE(request: Request) {
+  const parsed = deletionSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: 'invalid task deletion' }, { status: 400 });
+  const { path, version, trash } = parsed.data;
+  const task = boardTask(path);
+  if (!task) return Response.json({ error: 'not a task of a project' }, { status: 400 });
+  if (task.subtasks.length > 0) return Response.json({ error: 'has sub-tasks', code: HAS_SUBTASKS }, { status: 409 });
+  const { settings } = getIndex();
+  const trashOption = await readTrashOption(settings.vaultDir);
+  // A deletion confirmed as recoverable must never become one for good, nor the reverse.
+  if (trashOption !== trash)
+    return Response.json({ error: 'trash setting changed', code: TRASH_CHANGED }, { status: 409 });
+  try {
+    await deleteNote(settings.vaultDir, { path, version }, trashOption);
+    await refreshAfterWrite();
+    return Response.json({ deleted: path });
+  } catch (error) {
+    return deletionFailure(error);
+  }
+}
+
+/** The task of a project's board at this path, as the index holds it; null for any other note. */
+function boardTask(path: string) {
+  const { db, settings } = getIndex();
+  const projects = findProjectsFolder(db, settings);
+  if (projects === null || !isInProject(path, projects)) return null;
+  const project = path.slice(projects.length + 1).split('/')[0];
+  return findProject(project)?.board.tasks.find((task) => task.path === path) ?? null;
+}
+
+/** The answer to a refused deletion: a task changed meanwhile is a conflict, and the board reloads. */
+async function deletionFailure(error: unknown): Promise<Response> {
+  if (error instanceof NoteConflictError) {
+    await refreshAfterWrite();
+    return Response.json({ error: error.message }, { status: 409 });
+  }
+  const status = noteErrorStatus(error);
+  if (status === null) throw error;
+  return Response.json({ error: (error as Error).message }, { status });
 }
 
 /** A note inside a project, the project note included; not a loose note of the projects folder. */

@@ -14,7 +14,7 @@ export function PeekPanel({
 }: {
   panel: React.RefObject<HTMLElement | null>;
   label: string;
-  heading: { title: string; href: string; eyebrow: string | null };
+  heading: { title: string; href: string; eyebrow: React.ReactNode };
   closeHref: string;
   children: React.ReactNode;
 }) {
@@ -36,7 +36,7 @@ function PeekHeader({
   heading,
   closeHref,
 }: {
-  heading: { title: string; href: string; eyebrow: string | null };
+  heading: { title: string; href: string; eyebrow: React.ReactNode };
   closeHref: string;
 }) {
   const copy = useMessages().projects;

@@ -15,7 +15,7 @@ export function refusal(
 }
 
 /** Sends a JSON request to a projects route; null when nothing answered. */
-export function sendJson(url: string, method: 'POST' | 'PATCH', body: unknown): Promise<Response | null> {
+export function sendJson(url: string, method: 'POST' | 'PATCH' | 'DELETE', body: unknown): Promise<Response | null> {
   return fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(
     () => null,
   );

@@ -215,6 +215,36 @@ export function setProperties(raw: string, changes: PropertyChanges): string {
   return rebuild(fm, inner);
 }
 
+/**
+ * The note with a property copied from another note as written there, its continuation lines and
+ * comments included, under `name` (the source's own spelling by default): it replaces the note's own
+ * lines for that name, or goes at the end of its frontmatter. Nothing is read back and rewritten.
+ */
+export function withPropertyFrom(
+  raw: string,
+  { source, key, name = key }: { source: string; key: string; name?: string },
+): string {
+  const from = frontmatterOf(source);
+  const found = from.inner ? locate(from.inner, key) : null;
+  if (!from.inner || !found) return raw;
+  const fm = frontmatterOf(raw);
+  const block = from.inner.slice(found.start, found.stop).map((line) => ({ text: line.text, eol: fm.eol }));
+  block[0] = { ...block[0], text: renamed(block[0].text, key, name) };
+  if (fm.inner === null) return join([...asLines(['---'], fm.eol), ...block, ...asLines(['---'], fm.eol)]) + raw;
+  const inner = [...fm.inner];
+  const own = locate(inner, name);
+  if (own) inner.splice(own.start, own.stop - own.start, ...block);
+  else inner.push(...block);
+  return rebuild(fm, inner);
+}
+
+/** A property's key line under another name, its value and comment left as written. */
+function renamed(keyLine: string, key: string, name: string): string {
+  if (key === name) return keyLine;
+  const escaped = escapeRegExp(key);
+  return keyLine.replace(new RegExp(`^(?:${escaped}|"${escaped}"|'${escaped}')`), name);
+}
+
 /** The note with an item added at the end of a list property, the items already there left as written. */
 export function appendListItem(raw: string, key: string, item: PropertyValue): string {
   const fm = frontmatterOf(raw);
