@@ -2,9 +2,11 @@ import type Database from 'better-sqlite3';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolveTaskTemplates, type TaskTemplate } from '@/authoring/projects';
+import type { StatusColor } from '@/settings/config-values';
 import type { VaultSettings } from '@/settings/settings';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
 import { noteHref, projectHref } from '@/shared/routes';
+import { columnColorsOf } from '@/vault-index/column-colors';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import {
@@ -58,10 +60,16 @@ export interface BoardView {
   doneColumn: string;
   /** The project note's `columns` as written, null when it sets none: what a change of columns expects. */
   columnsSetting: PropertyValue | null;
+  /** The colour the project note picks for a column, by column (ADR 0020); a column left out stays kraft. */
+  columnColors: Record<string, StatusColor>;
+  /** The project note's `colors` as written, null when it sets none: what a change of colours expects. */
+  colorsSetting: PropertyValue | null;
   /** The project's own task template (ADR 0014), missing when the note it names cannot be read. */
   template: TemplateView | null;
   /** The config's template, which every project's own completes; missing when its note cannot be read. */
   sharedTemplate: TemplateView | null;
+  /** Whether the config names a shared template, even one that is the project's own and so not named apart. */
+  sharedTemplateSet: boolean;
   /** The project's Obsidian view, its Bases file (ADR 0013), when it has one. */
   obsidianView: { path: string; uri: string } | null;
   /** Every task, for the timeline. */
@@ -107,6 +115,28 @@ function cardOf(
   };
 }
 
+/** The templates a new task of the project starts from (ADR 0014), as the board names them. */
+async function templatesOf(
+  db: Database.Database,
+  settings: VaultSettings,
+  { root, board }: { root: string; board: ProjectBoard },
+): Promise<Pick<BoardView, 'template' | 'sharedTemplate' | 'sharedTemplateSet'>> {
+  const { project } = board;
+  const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
+  const templates = await resolveTaskTemplates(settings, {
+    name: project.name,
+    folder: project.folder,
+    root,
+    properties: board.properties,
+    findNote: (target: string) => resolve(target, project.folder),
+  });
+  return {
+    template: templateView(templates.own),
+    sharedTemplate: templateView(templates.projects),
+    sharedTemplateSet: settings.projects.template !== null,
+  };
+}
+
 /** A project's board by its name, or null when there is no such project. */
 export async function boardView(
   db: Database.Database,
@@ -122,15 +152,7 @@ export async function boardView(
   const byPath = new Map(tasks.map((task) => [task.path, task]));
   const cards = tasks.map((task) => cardOf(task, byPath, doneColumn));
 
-  const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
-  const findNote = (target: string) => resolve(target, project.folder);
-  const templates = await resolveTaskTemplates(settings, {
-    name: project.name,
-    folder: project.folder,
-    root,
-    properties: board.properties,
-    findNote,
-  });
+  const templates = await templatesOf(db, settings, { root, board });
   const viewPath = `${project.folder}/${project.name}.base`;
 
   return {
@@ -140,8 +162,9 @@ export async function boardView(
     ownColumns: board.columns.slice(0, board.columns.indexOf(doneColumn) + 1),
     doneColumn,
     columnsSetting: board.properties.columns ?? null,
-    template: templateView(templates.own),
-    sharedTemplate: templateView(templates.projects),
+    columnColors: columnColorsOf(board.properties.colors),
+    colorsSetting: board.properties.colors ?? null,
+    ...templates,
     obsidianView: existsSync(join(settings.vaultDir, viewPath))
       ? { path: viewPath, uri: obsidianOpenUri(settings.vaultDir, viewPath) }
       : null,

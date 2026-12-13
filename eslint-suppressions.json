@@ -500,7 +500,7 @@
   },
   "src/features/projects/ColumnsEditor.tsx": {
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     }
   },
   "src/features/projects/NewProjectForm.tsx": {

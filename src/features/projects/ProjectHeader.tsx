@@ -108,7 +108,13 @@ function ProjectSettings({ messages, board }: { messages: Messages; board: Board
   const copy = messages.projects;
   return (
     <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-y border-line py-2.5 text-13">
-      <ColumnsEditor project={board.name} columns={board.ownColumns} setting={board.columnsSetting} />
+      <ColumnsEditor
+        project={board.name}
+        columns={board.ownColumns}
+        setting={board.columnsSetting}
+        colors={board.columnColors}
+        colorsSetting={board.colorsSetting}
+      />
       <TemplateSetting messages={messages} board={board} />
       {board.obsidianView ? (
         <a href={board.obsidianView.uri} className="font-grotesk font-bold">
@@ -127,7 +133,10 @@ function ProjectSettings({ messages, board }: { messages: Messages; board: Board
   );
 }
 
-/** The project's own template and the shared one its tasks also start from (ADR 0014). */
+/**
+ * The project's own template and the shared one its tasks also start from (ADR 0014); when the
+ * config sets no shared one, a word and a link to the setting that picks it.
+ */
 function TemplateSetting({ messages, board }: { messages: Messages; board: BoardView }) {
   const copy = messages.projects;
   const shared = board.sharedTemplate;
@@ -136,6 +145,14 @@ function TemplateSetting({ messages, board }: { messages: Messages; board: Board
       <OwnTemplate messages={messages} board={board} />
       {shared?.missing && <span className="text-accent-text">{copy.sharedTemplateMissing(shared.name)}</span>}
       {shared && !shared.missing && <span className="text-muted">{copy.sharedTemplate(shared.name)}</span>}
+      {!board.sharedTemplateSet && (
+        <span className="text-accent-text">
+          {copy.noSharedTemplate}{' '}
+          <Link href="/settings" className="font-grotesk font-bold">
+            {copy.chooseSharedTemplate}
+          </Link>
+        </span>
+      )}
     </span>
   );
 }
@@ -148,7 +165,7 @@ function OwnTemplate({ messages, board }: { messages: Messages; board: BoardView
   if (template) return <span className="text-muted">{copy.template(template.name)}</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <span className="text-muted">{board.sharedTemplate ? copy.noOwnTemplate : copy.noTemplate}</span>
+      <span className="text-muted">{copy.noOwnTemplate}</span>
       <ActionButton
         url="/api/projects/template"
         body={{ project: board.name }}

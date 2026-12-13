@@ -5,7 +5,7 @@ import type { PinnedView } from '@/settings/user-config';
 import { decodeSegments, noteHref } from '@/shared/routes';
 import type { PropertyValue } from '@/vault-index/frontmatter';
 import { defaultColumns, folderBoard, type Task } from '@/vault-index/projects';
-import { statusColors } from './status-colors';
+import { statusColors } from '@/shared/ui/status-colors';
 import { followUpsDue, localDay, type DatedTask, type FollowUp } from './task-days';
 
 /** A project the config pins as a header tab (ADR 0012), with the address of its page. */

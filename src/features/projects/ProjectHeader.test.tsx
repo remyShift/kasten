@@ -15,8 +15,11 @@ const board = (extra: Partial<BoardView> = {}): BoardView => ({
   ownColumns: ['Found'],
   doneColumn: 'Found',
   columnsSetting: ['Found'],
+  columnColors: {},
+  colorsSetting: null,
   template: null,
   sharedTemplate: null,
+  sharedTemplateSet: false,
   obsidianView: null,
   tasks: [],
   notes: [],
@@ -38,9 +41,26 @@ describe('ProjectHeader', () => {
 
   it('offers to create a task template and the Obsidian view when the project has neither', () => {
     render(<ProjectHeader messages={fr} board={board()} view="board" />);
-    expect(screen.getByText(fr.projects.noTemplate)).toBeTruthy();
+    expect(screen.getByText(fr.projects.noOwnTemplate)).toBeTruthy();
     expect(screen.getByRole('button', { name: fr.projects.createTemplate })).toBeTruthy();
     expect(screen.getByRole('button', { name: fr.projects.createObsidianView })).toBeTruthy();
+  });
+
+  it('says when no shared template is set, and links to the setting that picks one', () => {
+    const { rerender } = render(<ProjectHeader messages={fr} board={board()} view="board" />);
+    expect(screen.getByText(fr.projects.noSharedTemplate)).toBeTruthy();
+    expect(screen.getByRole('link', { name: fr.projects.chooseSharedTemplate }).getAttribute('href')).toBe('/settings');
+    const shared = { path: 'Templates/Shared.md', name: 'Shared', missing: false };
+    rerender(
+      <ProjectHeader messages={fr} board={board({ sharedTemplate: shared, sharedTemplateSet: true })} view="board" />,
+    );
+    expect(screen.queryByText(fr.projects.noSharedTemplate)).toBeNull();
+    expect(screen.queryByRole('link', { name: fr.projects.chooseSharedTemplate })).toBeNull();
+    // The config's template is the project's own: the board names it once, as the project's.
+    const own = { path: 'Templates/Shared.md', name: 'Shared', missing: false };
+    rerender(<ProjectHeader messages={fr} board={board({ template: own, sharedTemplateSet: true })} view="board" />);
+    expect(screen.queryByText(fr.projects.noSharedTemplate)).toBeNull();
+    expect(screen.queryByRole('link', { name: fr.projects.chooseSharedTemplate })).toBeNull();
   });
 
   it("names the shared template beside the project's own, and still offers to write one for a project without", () => {

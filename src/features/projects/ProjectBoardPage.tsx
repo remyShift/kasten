@@ -30,6 +30,7 @@ export async function ProjectBoardPage({ segment, peek }: { segment: string; pee
           <Board
             project={board.name}
             columns={board.columns}
+            colors={board.columnColors}
             opened={opened?.kind === 'task' ? opened.card.path : null}
           />
         </div>

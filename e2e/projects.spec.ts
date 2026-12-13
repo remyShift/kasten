@@ -60,7 +60,7 @@ test('a task opens in a panel beside its board, with its properties, its status,
 test('leaving a panel with changes not saved asks first, and stays when the answer is no', async ({ page }) => {
   await page.goto('/projects/Website?peek=Projects%2FWebsite%2FDesign%20the%20homepage.md');
   const panel = page.getByRole('complementary', { name: 'Tâche Design the homepage' });
-  await panel.getByRole('button', { name: 'Déplier les propriétés' }).click();
+  await panel.getByRole('button', { name: /^PROPRIÉTÉS · \d+$/ }).click();
   await panel.getByLabel('priority', { exact: true }).fill('urgent');
 
   page.once('dialog', (dialog) => void dialog.dismiss());

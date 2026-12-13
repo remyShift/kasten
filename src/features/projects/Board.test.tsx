@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
+import { statusColorToken } from '@/shared/ui/status-colors';
 import { Board, type BoardColumn } from './Board';
 import type { CardView } from './projects-data';
 
@@ -79,6 +80,14 @@ describe('Board', () => {
     expect(docs.getByText('sous-tâche de Ship').className).toContain('sr-only');
     expect(docs.getByText('high')).toBeTruthy();
     expect(within(screen.getByRole('article', { name: 'Ship' })).getByText(fr.projects.subtasks(1, 2))).toBeTruthy();
+  });
+
+  it('edges a column with the colour the project picks for it, and leaves the others kraft', () => {
+    render(<Board project="Site" columns={columns()} colors={{ Done: 'green' }} />);
+    expect(column('Done').getAttribute('data-color')).toBe('green');
+    expect(column('Done').style.getPropertyValue('--status')).toBe(statusColorToken('green'));
+    expect(column('To do').hasAttribute('data-color')).toBe(false);
+    expect(column('To do').style.getPropertyValue('--status')).toBe('');
   });
 
   it('moves a dropped card at once, sends the status it had as written, then reloads the board', async () => {
