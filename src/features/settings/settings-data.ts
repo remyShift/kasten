@@ -1,6 +1,6 @@
 import { LOCKED_CONFIG_KEYS, readConfigForEdit, type RawConfig } from '@/settings/config-writer';
 import { configuredVaultDir, defaultConfigPath } from '@/settings/settings';
-import { getIndex, getStartupError } from '@/vault-index/index-service';
+import { getIndex, getStartupError, isIndexReady } from '@/vault-index/index-service';
 
 /** What the settings page shows and edits (ADR 0018). */
 export interface SettingsFormData {
@@ -28,10 +28,11 @@ export async function settingsFormData(configPath = defaultConfigPath()): Promis
 
 /**
  * Whether only a restart applies the config: it names a vault other than the one the app runs on, or
- * the app could not start at all, and the page is where that config gets fixed.
+ * no vault is open, the app having found none (ADR 0022) or failed to start, and the page is where
+ * that config gets fixed.
  */
 export function restartNeeded(config: RawConfig, configPath = defaultConfigPath()): boolean {
-  if (getStartupError() !== null) return true;
+  if (getStartupError() !== null || !isIndexReady()) return true;
   if (typeof config.vaultDir !== 'string') return false;
   return configuredVaultDir(configPath, config.vaultDir) !== getIndex().settings.vaultDir;
 }
