@@ -12,4 +12,5 @@ A board read at a glance holds a handful of columns; nothing stopped one from ho
 
 - The last column shown is the done column when the project note names more than ten: a task counts as done there, not in a column that is not drawn.
 - The Obsidian view written from a board (ADR 0013) holds its ten columns.
+- A pinned tab (ADR 0012) lists tasks rather than columns: it counts and filters every status of its tasks, past ten.
 - A config naming more than ten columns no longer loads, with the same schema error as any invalid key.

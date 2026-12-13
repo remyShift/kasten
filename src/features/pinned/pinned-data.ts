@@ -99,10 +99,10 @@ export function getPinnedData(
       noteHref: project.note ? noteHref(project.note) : null,
     },
     expectedNote,
-    columns: board.columns,
-    colors: statusColors(board.columns, colors),
+    columns: board.statuses,
+    colors: statusColors(board.statuses, colors),
     tasks,
-    counts: board.columns.map((status) => ({ status, count: tasks.filter((task) => task.status === status).length })),
+    counts: board.statuses.map((status) => ({ status, count: tasks.filter((task) => task.status === status).length })),
     followUps: followUpsDue(tasks, offered.followUp, localDay(today)),
     ...offered,
   };

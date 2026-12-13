@@ -26,6 +26,10 @@ describe('draftFrom', () => {
     expect(body).toBe('## Sources\n\n- [[A/Repository|Repository]]\n- [[B/Repository|Repository]]\n');
   });
 
+  it('cuts a long question to the length a draft title takes', () => {
+    expect(draftFrom('x'.repeat(600), 'Answer.', []).title).toHaveLength(500);
+  });
+
   it('has no sources section without sources', () => {
     expect(draftFrom('q', 'Nothing found.', []).body).toBe('Nothing found.\n');
   });

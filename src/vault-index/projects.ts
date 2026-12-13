@@ -41,6 +41,8 @@ export interface ProjectBoard {
   project: ProjectSummary;
   /** Column names in order: the project's, the config's or the defaults, then any status none of them names. */
   columns: string[];
+  /** The same before the cut at `MAX_COLUMNS` (ADR 0027): a pinned tab lists tasks, not columns, and counts them all. */
+  statuses: string[];
   /**
    * The columns the project note, the config or the defaults name, even past `MAX_COLUMNS`: those
    * a change of columns starts from, so the extra ones can be removed (ADR 0027).
@@ -225,6 +227,7 @@ function boardOf(
   return {
     project: summary,
     columns,
+    statuses: all,
     ownColumns: configured,
     // Never empty: the project note, the config and the defaults each give one column at least.
     doneColumn: configured.slice(0, MAX_COLUMNS).at(-1)!,
