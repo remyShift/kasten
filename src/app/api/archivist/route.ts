@@ -8,11 +8,14 @@ import { availableModes } from '@/archivist/modes';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { searchAnyWord } from '@/vault-index/graph-queries';
 import { getIndex } from '@/vault-index/index-service';
+import { vaultNotOpen } from '../vault-guard';
 
 const bodySchema = z.object({ question: z.string().trim().min(1).max(4000), mode: z.string() });
 
 /** Answers a question as NDJSON events (see `ArchivistEvent`); closing the request stops the model. */
 export async function POST(request: Request) {
+  const notOpen = vaultNotOpen();
+  if (notOpen) return notOpen;
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid question' }, { status: 400 });
   const { db, settings } = getIndex();

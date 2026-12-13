@@ -3,6 +3,7 @@ import { NoteConflictError, readForEdit, updateNote } from '@/authoring/writer';
 import { getIndex } from '@/vault-index/index-service';
 import { refreshAfterWrite } from '../refresh-after-write';
 import { noteErrorStatus } from './note-errors';
+import { vaultNotOpen } from '../vault-guard';
 
 const MAX_BODY = 2_000_000;
 const bodySchema = z.object({ body: z.string().max(MAX_BODY), version: z.string().regex(/^[0-9a-f]{64}$/) });
@@ -17,6 +18,8 @@ function failure(error: unknown): Response {
 
 /** A note's whole content and its Version, to edit it. */
 export async function GET(request: Request) {
+  const notOpen = vaultNotOpen();
+  if (notOpen) return notOpen;
   const { settings } = getIndex();
   try {
     return Response.json(await readForEdit(settings.vaultDir, pathOf(request)));
@@ -27,6 +30,8 @@ export async function GET(request: Request) {
 
 /** Saves an edit, only if the note is still at the Version it was read at (ADR 0007). */
 export async function PUT(request: Request) {
+  const notOpen = vaultNotOpen();
+  if (notOpen) return notOpen;
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid edit' }, { status: 400 });
   const { settings } = getIndex();

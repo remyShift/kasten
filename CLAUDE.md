@@ -35,7 +35,7 @@ CQRS with vertical slices, no tactical DDD (0004). Vault files are the write mod
 
 ## Working
 
-- TDD: the test comes first, next to the file (`*.test.ts(x)`, Vitest). E2E specs in `e2e/` run on a copy of the fixture vault that `e2e/prepare.mjs` rebuilds in `.cache-e2e/` on every run, so anything left there is wiped. Specs that write into the vault go in `vault-writes.spec.ts`, which runs after the others.
+- TDD: the test comes first, next to the file (`*.test.ts(x)`, Vitest). E2E specs in `e2e/` run on a copy of the fixture vault that `e2e/prepare.mjs` rebuilds in `.cache-e2e/` on every run, so anything left there is wiped. Specs that write into the vault go in `vault-writes.spec.ts`, which runs after the others. `first-run.spec.ts` starts from no config at all, on a server of its own (`playwright.first-run.config.ts`, `.cache-e2e-first-run/`), before the others.
 - Done means `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test` and `pnpm e2e` all pass: CI runs the same five. `pnpm format` applies Prettier.
 - `pnpm dev` reads `~/.config/kasten/config.json`, the owner's real vault. QA there is browse-only; anything that writes points `KASTEN_CONFIG` at a config targeting a copy of `test/fixtures/vault`.
 - Code, tests, ADRs and docs are in English.

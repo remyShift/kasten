@@ -6,6 +6,7 @@ import { autoDrawers, toDrawers, type Drawer } from './drawers';
 import { buildGraph } from './graph-builder';
 import { applyGraphSchema, replaceGraph } from './graph-store';
 import { cacheDir, defaultConfigPath, loadSettings, type VaultSettings } from '@/settings/settings';
+import { findMissingVault, type MissingVault } from '@/settings/vault-folder';
 import { scanAttachments, scanExcludedNotes, scanVaultFiles } from './vault-files';
 
 export function debounce(fn: () => void, ms: number): () => void {
@@ -74,18 +75,45 @@ interface IndexState {
 // Next bundles instrumentation and routes separately, so module-level state would not be shared: keep it on globalThis.
 const STATE_KEY = Symbol.for('kasten.index');
 const ERROR_KEY = Symbol.for('kasten.index-error');
-const holder = globalThis as typeof globalThis & { [STATE_KEY]?: IndexState; [ERROR_KEY]?: string };
+const STARTING_KEY = Symbol.for('kasten.index-starting');
+const holder = globalThis as typeof globalThis & {
+  [STATE_KEY]?: IndexState;
+  [ERROR_KEY]?: string;
+  [STARTING_KEY]?: Promise<MissingVault | null>;
+};
 
 /** Why the index could not start, if it could not. */
 export function getStartupError(): string | null {
   return holder[ERROR_KEY] ?? null;
 }
 
-/** The live index, available once `startIndexing` has run. */
+/** No index yet: the app started without a vault (ADR 0023), or could not start. */
+export class IndexNotReadyError extends Error {
+  constructor() {
+    super('Index not started yet');
+  }
+}
+
+/** The live index, available once `startIndexing` has opened a vault. */
 export function getIndex(): IndexState {
   const state = holder[STATE_KEY];
-  if (!state) throw new Error('Index not started yet');
+  if (!state) throw new IndexNotReadyError();
   return state;
+}
+
+/** Whether a vault is open and indexed. */
+export function isIndexReady(): boolean {
+  return holder[STATE_KEY] !== undefined;
+}
+
+/** Whether a start is under way: the first rebuild of a vault can take a while. */
+export function isIndexStarting(): boolean {
+  return holder[STARTING_KEY] !== undefined;
+}
+
+/** Settles once the start under way, if any, has finished, whether it opened a vault or not. */
+export async function startUnderWay(): Promise<void> {
+  await holder[STARTING_KEY]?.catch(() => {});
 }
 
 /** Rebuilds the index now, for a page that must show a note the app has just written. */
@@ -124,21 +152,39 @@ async function rebuildNow(): Promise<void> {
   state.excludedNotes = next.excludedNotes;
 }
 
-export async function startIndexing(): Promise<void> {
+/**
+ * Opens the vault the config names, indexes it and starts following it. When the config names no
+ * vault folder that exists, nothing starts: this says why, and the vault dialog asks for one (ADR 0023).
+ */
+export function startIndexing(configPath = defaultConfigPath()): Promise<MissingVault | null> {
+  // One start at a time: a second caller waits for the one under way.
+  const running = holder[STARTING_KEY];
+  if (running) return running;
+  const run = startNow(configPath).finally(() => delete holder[STARTING_KEY]);
+  holder[STARTING_KEY] = run;
+  return run;
+}
+
+async function startNow(configPath: string): Promise<MissingVault | null> {
   try {
-    await start();
+    const missing = await findMissingVault(configPath);
+    if (!missing) await start(configPath);
     delete holder[ERROR_KEY];
+    return missing;
   } catch (error) {
     holder[ERROR_KEY] = error instanceof Error ? error.message : String(error);
     throw error;
   }
 }
 
-async function start(): Promise<void> {
-  const settings = await loadSettings();
+async function start(configPath: string): Promise<void> {
+  const settings = await loadSettings(configPath);
   mkdirSync(cacheDir(), { recursive: true });
   const db = new Database(join(cacheDir(), 'graph.db'));
-  const { count, drawers, attachments, excludedNotes } = await rebuildIndex(db, settings);
+  const { count, drawers, attachments, excludedNotes } = await rebuildIndex(db, settings).catch((error: unknown) => {
+    db.close();
+    throw error;
+  });
   const state: IndexState = { db, settings, drawers, attachments, excludedNotes, rebuilds: Promise.resolve() };
   holder[STATE_KEY] = state;
   console.log(`[kasten] index ready: ${count} notes`);

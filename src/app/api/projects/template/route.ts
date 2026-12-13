@@ -4,9 +4,12 @@ import { createTaskTemplate } from '@/authoring/projects';
 import { getIndex } from '@/vault-index/index-service';
 import { refreshAfterWrite } from '../../refresh-after-write';
 import { findProject, MAX_NAME_LENGTH, projectWriteError } from '../project-ref';
+import { vaultNotOpen } from '../../vault-guard';
 
 /** Writes a task template for a project that has none, and links it from its project note (ADR 0014). */
 export async function POST(request: Request) {
+  const notOpen = vaultNotOpen();
+  if (notOpen) return notOpen;
   const parsed = z
     .object({ project: z.string().max(MAX_NAME_LENGTH) })
     .safeParse(await request.json().catch(() => null));

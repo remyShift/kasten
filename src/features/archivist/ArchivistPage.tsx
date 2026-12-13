@@ -13,17 +13,7 @@ export async function ArchivistPage({ question, historyId }: { question: string 
   const t = await getMessages();
   const when = (date: Date) => formatDate(date, t.dates.stamp, t.locale);
   await connection();
-  let index;
-  try {
-    index = getIndex();
-  } catch {
-    return (
-      <main className="mx-auto max-w-page px-gutter pt-7 pb-16">
-        <h1 className="my-[0.67em] font-grotesk text-[2em] font-bold">{t.setup.title}</h1>
-      </main>
-    );
-  }
-  const { db, settings } = index;
+  const { db, settings } = getIndex();
   const history = openHistory();
   const entry = historyId !== null ? readAnswer(history, historyId) : null;
   let shown: ShownAnswer | null = null;

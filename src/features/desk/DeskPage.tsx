@@ -1,10 +1,9 @@
 import { connection } from 'next/server';
-import { getMessages } from '@/shared/i18n/server';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
 import { noteHref } from '@/shared/routes';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import { readVaultActivity } from '@/vault-index/activity';
-import { getIndex, getStartupError } from '@/vault-index/index-service';
+import { getIndex } from '@/vault-index/index-service';
 import { AskCard } from './AskCard';
 import { DailyCard } from './DailyCard';
 import { getDeskData } from './desk-data';
@@ -27,26 +26,8 @@ const FULL_ROW_BELOW_WIDE = 'max-2xl:col-span-2 max-sm:col-span-1';
 const STRETCH = 'grid min-w-0 grid-cols-1';
 
 export async function DeskPage() {
-  const t = await getMessages();
   await connection();
-  let index;
-  try {
-    index = getIndex();
-  } catch {
-    return (
-      <main className="mx-auto flex max-w-page flex-col gap-7.5 px-gutter pt-7 pb-16">
-        <section className="card relative px-5.5 py-5">
-          <h1 className="my-[0.67em] font-grotesk text-[2em] font-bold">{t.setup.title}</h1>
-          <p className="my-4">{t.setup.body}</p>
-          {getStartupError() && (
-            <pre className="mt-3 font-code text-13 whitespace-pre-wrap text-stamp">{getStartupError()}</pre>
-          )}
-        </section>
-      </main>
-    );
-  }
-
-  const { db, settings, drawers } = index;
+  const { db, settings, drawers } = getIndex();
   const today = new Date();
   const data = getDeskData(db, settings, { today, activity: await readVaultActivity(db, settings), drawers });
   const drawerIds = drawers.map((d) => d.id);

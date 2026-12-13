@@ -9,8 +9,9 @@ export default defineConfig({
   // A French browser: the specs read the French interface, which a browser that prefers French gets by default.
   use: { baseURL: `http://localhost:${port}`, locale: 'fr-FR' },
   // Specs that write into the e2e vault run last, so the counts the other specs check never shift.
+  // The first run needs a server without a config: playwright.first-run.config.ts runs it.
   projects: [
-    { name: 'reads', testIgnore: /vault-writes\.spec\.ts/ },
+    { name: 'reads', testIgnore: [/vault-writes\.spec\.ts/, /first-run\.spec\.ts/] },
     { name: 'writes', testMatch: /vault-writes\.spec\.ts/, dependencies: ['reads'] },
   ],
   webServer: {

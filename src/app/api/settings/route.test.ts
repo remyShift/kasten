@@ -9,15 +9,18 @@ import { LOCKED_CONFIG_KEYS } from '@/settings/config-writer';
 let configDir: string;
 let reloadFails = false;
 let indexStarted = true;
+// Not started for want of a vault folder (ADR 0023): no index, and no startup error either.
+let vaultMissing = false;
 const reloadSettings = vi.fn(async () => {
   if (reloadFails) throw new Error('obsidian settings unreadable');
 });
 vi.mock('@/vault-index/index-service', () => ({
   getIndex: () => {
-    if (!indexStarted) throw new Error('Index not started yet');
+    if (!indexStarted || vaultMissing) throw new Error('Index not started yet');
     return { settings: { vaultDir: join(configDir, 'vault') } };
   },
-  getStartupError: () => (indexStarted ? null : 'vault folder not found'),
+  isIndexReady: () => indexStarted && !vaultMissing,
+  getStartupError: () => (indexStarted ? null : 'config file invalid'),
   reloadSettings: () => reloadSettings(),
 }));
 const route = await import('./route');
@@ -33,6 +36,7 @@ beforeEach(() => {
   reloadSettings.mockClear();
   reloadFails = false;
   indexStarted = true;
+  vaultMissing = false;
 });
 
 afterEach(() => {
@@ -71,6 +75,12 @@ describe('a config the app could not start on', () => {
     expect(response.status).toBe(200);
     expect((await response.json()).restartNeeded).toBe(true);
     expect(JSON.parse(readFileSync(configPath, 'utf8')).vaultDir).toBe('./found');
+  });
+  it('is read while the vault dialog is shown, a restart being due to apply a saved vault folder', async () => {
+    vaultMissing = true;
+    const response = await route.GET();
+    expect(response.status).toBe(200);
+    expect((await response.json()).restartNeeded).toBe(true);
   });
 });
 

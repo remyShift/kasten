@@ -1,7 +1,10 @@
 import { readVaultFile } from '@/features/note/vault-file';
 import { getIndex } from '@/vault-index/index-service';
+import { vaultNotOpen } from '../vault-guard';
 
 export async function GET(request: Request) {
+  const notOpen = vaultNotOpen();
+  if (notOpen) return notOpen;
   const path = new URL(request.url).searchParams.get('path') ?? '';
   const { settings, attachments } = getIndex();
   const file = await readVaultFile(settings.vaultDir, attachments, path);
