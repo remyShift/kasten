@@ -26,7 +26,7 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
         <Link
           href={folderHref('')}
           aria-current={folder === '' ? 'page' : undefined}
-          className="flex items-baseline gap-1.5 rounded-t-folder border border-t-5 border-b-0 border-line bg-desk px-3.5 pt-2.25 pb-1.75 font-grotesk text-14 font-bold hover:bg-card hover:no-underline aria-[current=page]:bg-card aria-[current=page]:pt-3.25"
+          className="flex items-baseline gap-1.5 border border-t-5 border-b-0 border-line bg-desk px-3.5 pt-2.25 pb-1.75 font-grotesk text-14 font-bold hover:bg-card hover:no-underline aria-[current=page]:bg-card aria-[current=page]:pt-3.25"
         >
           {t.drawer.root}
         </Link>
@@ -35,7 +35,7 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
             key={d.id}
             href={folderHref(d.folder)}
             aria-current={current?.id === d.id ? 'page' : undefined}
-            className="flex items-baseline gap-1.5 rounded-t-folder border border-t-5 border-b-0 border-line bg-desk px-3.5 pt-2.25 pb-1.75 font-grotesk text-14 font-bold hover:bg-card hover:no-underline aria-[current=page]:bg-card aria-[current=page]:pt-3.25"
+            className="flex items-baseline gap-1.5 border border-t-5 border-b-0 border-line bg-desk px-3.5 pt-2.25 pb-1.75 font-grotesk text-14 font-bold hover:bg-card hover:no-underline aria-[current=page]:bg-card aria-[current=page]:pt-3.25"
             style={{ borderTopColor: drawerColor(ids, d.id) }}
           >
             <span>{d.key}</span> <span className="font-medium">{d.label}</span>{' '}
@@ -66,7 +66,7 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
                 <li key={f.folder}>
                   <Link
                     href={folderHref(f.folder)}
-                    className="kraft flex items-baseline justify-between gap-2.5 rounded-t-folder px-3 py-2.5 font-bold hover:no-underline hover:brightness-103"
+                    className="kraft flex items-baseline justify-between gap-2.5 px-3 py-2.5 font-bold hover:no-underline hover:brightness-103"
                   >
                     <span className="font-grotesk">{f.name}</span>
                     <span className="font-typewriter text-12 font-normal text-muted">{t.drawer.notes(f.notes)}</span>

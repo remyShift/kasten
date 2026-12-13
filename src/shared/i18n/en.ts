@@ -20,7 +20,7 @@ export const en: Messages = {
     fullWeekday: 'dddd, MMMM D, YYYY',
   },
   header: {
-    drawerPlate: (owner: string) => (owner ? `DRAWER 01 · ${owner.toUpperCase()}` : 'DRAWER 01'),
+    plate: (owner: string) => (owner ? `KASTEN · ${owner.toUpperCase()}` : 'KASTEN'),
     noteCount: (n: number) => `${number(n)} ${plural(n, 'card', 'cards')}, filed.`,
     noteCountJoke: 'Well, filed-ish.',
     search: 'Find a card…',
@@ -469,7 +469,7 @@ export const en: Messages = {
         label: 'Local model options',
         hint: 'A JSON object sent with every request, e.g. { "reasoning_effort": "none" }.',
       },
-      owner: { label: 'Owner', hint: 'The name engraved on the drawer’s plate.' },
+      owner: { label: 'Owner', hint: 'The name engraved on the plate, after KASTEN.' },
       locale: { label: 'Vault language', hint: 'For dates in file names and default folders (en, fr…).' },
       captureFolder: { label: 'Captures folder', hint: 'Empty: Obsidian’s folder for new notes.' },
       captureTemplate: { label: 'Capture template', hint: 'A path in the vault. Empty: no template.' },

@@ -81,7 +81,7 @@ export async function CorkboardPage({ segments, depth }: { segments: string[]; d
                 {view.legend.map((d) => (
                   <li key={d.label ?? ''}>
                     <span
-                      className="mr-2 inline-block size-3 rounded-full align-[-1px]"
+                      className="mr-2 inline-block size-3 align-[-1px]"
                       style={{ background: d.color }}
                       aria-hidden="true"
                     />

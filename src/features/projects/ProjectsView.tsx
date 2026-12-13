@@ -45,7 +45,7 @@ function ProjectFolder({ messages, project }: { messages: Messages; project: Pro
   return (
     <Link
       href={project.href}
-      className="kraft flex flex-col gap-2 rounded-t-folder px-4 pt-3.5 pb-4 shadow-kraft hover:no-underline hover:shadow-lift"
+      className="kraft flex flex-col gap-2 px-4 pt-3.5 pb-4 shadow-kraft hover:no-underline hover:shadow-lift"
     >
       <span className="font-grotesk text-20 font-bold">{project.name}</span>
       <span className="flex items-baseline justify-between gap-3 text-13">
