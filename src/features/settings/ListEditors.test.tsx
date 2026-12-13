@@ -45,42 +45,24 @@ function renderForm(config: Record<string, unknown>) {
 }
 
 describe('the pinned tabs editor', () => {
-  it('pins a folder with its view, its follow-up days and its status colours', async () => {
+  it('pins a folder by its name and its folder, nothing else: its views are set in its project note', async () => {
     const { user, card, save, sent } = renderForm({ projects: { tasksFolder: 'Tâches' } });
     await user.click(screen.getByRole('button', { name: copy.lists['projects.pinned'].add }));
     const tab = card('projects.pinned', 0);
     await user.type(tab.getByLabelText(copy.item.label), 'Candidatures');
     await user.type(tab.getByLabelText(copy.item.folder), 'Projets/Candidatures');
-    await user.selectOptions(tab.getByLabelText(copy.item.view), fr.pinned.views.followUps);
-
-    const followUp = within(tab.getByRole('group', { name: copy.item.followUp }));
-    await user.click(followUp.getByRole('button', { name: copy.item.addStatus }));
-    await user.type(followUp.getByLabelText(copy.item.status), 'Postulé');
-    await user.type(followUp.getByLabelText(copy.item.days('Postulé')), '7');
-
-    const colors = within(tab.getByRole('group', { name: copy.item.colors }));
-    await user.click(colors.getByRole('button', { name: copy.item.addStatus }));
-    await user.type(colors.getByLabelText(copy.item.status), 'Refus');
-    await user.selectOptions(colors.getByLabelText(copy.item.color('Refus')), copy.colors.red);
-
+    expect(tab.queryAllByRole('combobox')).toEqual([]);
+    expect(tab.queryAllByRole('group')).toEqual([]);
     await save();
     expect(sent().projects).toEqual({
       tasksFolder: 'Tâches',
-      pinned: [
-        {
-          label: 'Candidatures',
-          folder: 'Projets/Candidatures',
-          view: 'followUps',
-          followUp: { Postulé: 7 },
-          colors: { Refus: 'red' },
-        },
-      ],
+      pinned: [{ label: 'Candidatures', folder: 'Projets/Candidatures' }],
     });
   });
 
   it('reorders and removes tabs, and drops the key once none is left', async () => {
     const pinned = [
-      { label: 'Jobs', folder: 'Jobs', followUp: { Applied: 7 } },
+      { label: 'Jobs', folder: 'Jobs' },
       { label: 'Reading', folder: 'Reading' },
     ];
     const { user, save, sent } = renderForm({ projects: { pinned } });
@@ -93,18 +75,19 @@ describe('the pinned tabs editor', () => {
     expect(sent().projects).toEqual({});
   });
 
-  it('keeps a status renamed in its place, and forgets one removed', async () => {
-    const pinned = [{ label: 'Jobs', folder: 'Jobs', colors: { Found: 'blue', Applied: 'orange' } }];
-    const { user, card, save, sent } = renderForm({ projects: { pinned } });
-    const colors = within(card('projects.pinned', 0).getByRole('group', { name: copy.item.colors }));
-    const [found] = colors.getAllByLabelText(copy.item.status);
-    await user.clear(found);
-    await user.type(found, 'Spotted');
-    await user.click(colors.getByRole('button', { name: copy.item.removeStatus('Applied') }));
+  it('shows in its card a key the config holds that moved to the project note (ADR 0021)', async () => {
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({ issues: [{ path: ['projects', 'pinned', 0, 'followUp'], message: 'Moved to the note' }] }),
+        { status: 422 },
+      ),
+    );
+    const pinned = [{ label: 'Jobs', folder: 'Jobs', followUp: { Applied: 7 } }];
+    const { user, card, save } = renderForm({ projects: { pinned } });
+    await user.type(screen.getByLabelText(copy.fields.owner.label), 'Me');
     await save();
-    expect((sent().projects as { pinned: unknown[] }).pinned).toEqual([
-      { label: 'Jobs', folder: 'Jobs', colors: { Spotted: 'blue' } },
-    ]);
+    expect(await card('projects.pinned', 0).findByText('Moved to the note')).toBeTruthy();
   });
 
   it('shows a refusal in the card of the tab it is about, not at the save button', async () => {

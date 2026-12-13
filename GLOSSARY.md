@@ -45,7 +45,7 @@ A subfolder of the projects folder, or a folder the config pins, shown as a **Bo
 _Avoid_: workspace, space
 
 **Pinned project**:
-A **Project** the config gives a header tab of its own, wherever its folder is in the **Vault**.
+A folder of the **Vault** the config gives a header tab of its own, by name and folder only, read as a **Project**; how the tab's views read it is set in its **Project note**.
 _Avoid_: favourite, starred project
 
 **Task**:
@@ -86,7 +86,7 @@ _Avoid_: log, changelog
 The day a **Task** arrived: the first entry of its **History**, else the day its **Note** was last modified.
 
 **Follow-up**:
-A **Task** still in a status after as many days as its **Pinned project** allows for that status.
+A **Task** still in a status after as many days as the **Project note** of its **Pinned project** allows for that status.
 _Avoid_: reminder, nudge, overdue (a **Shelf**'s word)
 
 ## Links

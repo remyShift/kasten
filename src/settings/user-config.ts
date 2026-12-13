@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { vaultSegments } from '@/shared/vault-path';
-import { ARCHIVIST_MODES, PINNED_VIEWS, STATUS_COLORS } from './config-values';
+import { ARCHIVIST_MODES } from './config-values';
 
-export { ARCHIVIST_MODES, PINNED_VIEWS, STATUS_COLORS };
-export type { ArchivistMode, PinnedView, StatusColor } from './config-values';
+export { ARCHIVIST_MODES };
+export type { ArchivistMode } from './config-values';
 
 const drawerSchema = z.object({
   label: z.string().min(1),
@@ -28,25 +28,23 @@ const mcpSearchSchema = z.object({
   limitArgument: z.string().min(1).default('limit'),
 });
 
-/** A project given a header tab of its own: any folder of the vault, read as a project (ADR 0012). */
-const pinnedSchema = z
-  .object({
-    label: z.string().trim().min(1),
-    /** A folder the index reads: not hidden, no `.` or `..` segment. */
-    folder: z.string().refine((folder) => vaultSegments(folder.trim().replace(/^\/+|\/+$/g, '')) !== null, {
-      message: 'folder names no folder the vault index reads (empty, hidden, or with a . or .. segment)',
-    }),
-    /** The view the tab opens on. */
-    view: z.enum(PINNED_VIEWS).default('arrivals'),
-    /** Days a task may stay in a status before it is due for a follow-up, by status. */
-    followUp: z.record(z.string().trim().min(1), z.number().int().positive()).default({}),
-    /** The colour of a status, by status; a status left out takes its position's colour. */
-    colors: z.record(z.string().trim().min(1), z.enum(STATUS_COLORS)).default({}),
-  })
-  .refine((pinned) => pinned.view !== 'followUps' || Object.keys(pinned.followUp).length > 0, {
-    message: 'view "followUps" needs followUp, the days before a follow-up for at least one status',
-    path: ['followUp'],
+/** What a pinned tab's project note holds now (ADR 0021): the config refuses it on a tab, never drops it unseen. */
+const movedToProjectNote = (key: string) =>
+  z.undefined({
+    error: `${key} now lives in the project note of the pinned folder (<folder>/<name>.md), see ADR 0021`,
   });
+
+/** A folder given a header tab of its own, read as a project (ADR 0012); its views are set in its project note. */
+const pinnedSchema = z.object({
+  label: z.string().trim().min(1),
+  /** A folder the index reads: not hidden, no `.` or `..` segment. */
+  folder: z.string().refine((folder) => vaultSegments(folder.trim().replace(/^\/+|\/+$/g, '')) !== null, {
+    message: 'folder names no folder the vault index reads (empty, hidden, or with a . or .. segment)',
+  }),
+  view: movedToProjectNote('view').optional(),
+  followUp: movedToProjectNote('followUp').optional(),
+  colors: movedToProjectNote('colors').optional(),
+});
 
 const projectsSchema = z.object({
   /** Vault folder whose subfolders are projects; found by name (projects, projets) when not set. */

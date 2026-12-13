@@ -459,7 +459,7 @@ test('a task template is created from the board, and a task created in a column 
     '---\nstatus:\ncreated: "{{date}}"\nstart:\ndue:\n---\n',
   );
   expect(readFileSync(`${VAULT}/Projects/Job search/Job search.md`, 'utf8')).toBe(
-    '---\ncolumns:\n  - Found\n  - Applied\n  - Followed up\n  - Interview\n  - Rejected\ntemplate: "[[Templates/Task template - Job search]]"\n---\nOffers found, applications sent, and where each one stands.\n',
+    '---\ncolumns:\n  - Found\n  - Applied\n  - Followed up\n  - Interview\n  - Rejected\nfollowUp:\n  - "Applied: 2"\ntemplate: "[[Templates/Task template - Job search]]"\n---\nOffers found, applications sent, and where each one stands.\n',
   );
 
   const found = page.getByRole('region', { name: /^Found,/ });

@@ -11,8 +11,6 @@ import {
   type ArchivistConfig,
   type ArchivistMode,
   type McpSearch,
-  type PinnedView,
-  type StatusColor,
   type Shelf,
   type UserConfig,
 } from './user-config';
@@ -55,15 +53,11 @@ export interface ProjectsSettings {
   pinned: PinnedProject[];
 }
 
+/** A folder with a tab of its own; how its views read it is set in its project note (ADR 0021). */
 export interface PinnedProject {
   label: string;
   /** Any folder of the vault, read as a project. */
   folder: string;
-  view: PinnedView;
-  /** Days a task may stay in a status before it is due for a follow-up, by status. */
-  followUp: Record<string, number>;
-  /** The colour of a status, by status (ADR 0016). */
-  colors: Record<string, StatusColor>;
 }
 
 /** A mode with no config block is not offered; `search` needs none. */
@@ -135,20 +129,11 @@ function projectsSettings(projects: UserConfig['projects'], locale: string): Pro
       : folder(projects.tasksFolder)
     ).normalize('NFC'),
     // Composed (NFC), as the index writes paths: a folder typed or pasted decomposed still matches.
-    pinned: projects.pinned.map((pinned) => ({
-      ...pinned,
-      folder: folder(pinned.folder).normalize('NFC'),
-      // Statuses composed too, the form text typed in a note takes: a status pasted decomposed in the
-      // config would otherwise never match the one its tasks write.
-      followUp: composedKeys(pinned.followUp),
-      colors: composedKeys(pinned.colors),
+    pinned: projects.pinned.map(({ label, folder: pinnedFolder }) => ({
+      label,
+      folder: folder(pinnedFolder).normalize('NFC'),
     })),
   };
-}
-
-/** A record keyed by statuses, each key composed (NFC). */
-function composedKeys<T>(record: Record<string, T>): Record<string, T> {
-  return Object.fromEntries(Object.entries(record).map(([key, value]) => [key.normalize('NFC'), value]));
 }
 
 export function defaultConfigPath(): string {

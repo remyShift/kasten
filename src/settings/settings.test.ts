@@ -291,63 +291,23 @@ describe('pinned projects', () => {
     expect((await loadSettings(setup())).projects.pinned).toEqual([]);
   });
 
-  it('reads each tab with its folder normalised, the arrivals view, no follow-up and no colour by default', async () => {
+  it('reads each tab as its label and its folder, normalised', async () => {
     const config = { projects: { pinned: [{ label: 'Job search', folder: '/Routines/Offers/' }] } };
     expect((await loadSettings(setup({ config }))).projects.pinned).toEqual([
-      { label: 'Job search', folder: 'Routines/Offers', view: 'arrivals', followUp: {}, colors: {} },
+      { label: 'Job search', folder: 'Routines/Offers' },
     ]);
   });
 
-  it('keeps the view and the days before a follow-up the config sets, statuses trimmed', async () => {
-    const config = {
-      projects: {
-        pinned: [{ label: 'Jobs', folder: 'Jobs', view: 'history', followUp: { ' Applied ': 7, 'Followed up': 10 } }],
-      },
-    };
-    expect((await loadSettings(setup({ config }))).projects.pinned[0]).toMatchObject({
-      view: 'history',
-      followUp: { Applied: 7, 'Followed up': 10 },
-    });
+  it.each([
+    ['view', 'history'],
+    ['followUp', { Applied: 7 }],
+    ['colors', { Rejected: 'red' }],
+  ])('refuses %s on a tab, which its project note holds now (ADR 0021)', async (key, value) => {
+    const config = { projects: { pinned: [{ label: 'Jobs', folder: 'Jobs', [key]: value }] } };
+    await expect(loadSettings(setup({ config }))).rejects.toThrow(new RegExp(`${key}.*project note`));
   });
 
-  it('keeps the colours the config picks by status, statuses trimmed, and refuses a colour outside the palette', async () => {
-    const tab = { label: 'Jobs', folder: 'Jobs' };
-    const config = { projects: { pinned: [{ ...tab, colors: { ' Rejected ': 'red', Interview: 'green' } }] } };
-    expect((await loadSettings(setup({ config }))).projects.pinned[0].colors).toEqual({
-      Rejected: 'red',
-      Interview: 'green',
-    });
-    await expect(
-      loadSettings(setup({ config: { projects: { pinned: [{ ...tab, colors: { Rejected: '#ff0000' } }] } } })),
-    ).rejects.toThrow(/colors/);
-  });
-
-  it('composes the statuses it names (NFC), as the notes write them', async () => {
-    const decomposed = 'E\u0301carte\u0301e';
-    const config = {
-      projects: {
-        pinned: [{ label: 'Jobs', folder: 'Jobs', followUp: { [decomposed]: 3 }, colors: { [decomposed]: 'grey' } }],
-      },
-    };
-    const [tab] = (await loadSettings(setup({ config }))).projects.pinned;
-    expect(tab.followUp).toEqual({ ['\u00c9cart\u00e9e']: 3 });
-    expect(tab.colors).toEqual({ ['\u00c9cart\u00e9e']: 'grey' });
-  });
-
-  it('refuses a follow-up that is not a whole number of days, or a follow-ups view with none configured', async () => {
-    const tab = { label: 'Jobs', folder: 'Jobs' };
-    await expect(
-      loadSettings(setup({ config: { projects: { pinned: [{ ...tab, followUp: { Applied: 0 } }] } } })),
-    ).rejects.toThrow(/followUp/);
-    await expect(
-      loadSettings(setup({ config: { projects: { pinned: [{ ...tab, followUp: { Applied: 1.5 } }] } } })),
-    ).rejects.toThrow(/followUp/);
-    await expect(
-      loadSettings(setup({ config: { projects: { pinned: [{ ...tab, view: 'followUps' }] } } })),
-    ).rejects.toThrow(/followUp/);
-    await expect(
-      loadSettings(setup({ config: { projects: { pinned: [{ ...tab, view: 'board' }] } } })),
-    ).rejects.toThrow(/view/);
+  it('refuses a tab without a folder', async () => {
     await expect(
       loadSettings(setup({ config: { projects: { pinned: [{ label: 'Jobs', folder: '/' }] } } })),
     ).rejects.toThrow(/folder/);

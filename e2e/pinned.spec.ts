@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// The e2e config pins three tabs: the fixture's job search, with a follow-up two days after "Applied",
+// The e2e config pins three tabs: the fixture's job search, whose project note sets a follow-up two days after "Applied",
 // a reading list whose folder does not exist, and a folder of notes without any task. The offers' days come from their `history`, so
 // they hold whatever day the suite runs (the year is only written once it is not the current one).
 
