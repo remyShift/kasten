@@ -4,25 +4,19 @@
 
 Kasten is a local companion to an Obsidian vault. It reads the vault, shows it as a drawer of index cards (a morning desk, folders, a corkboard of links, project boards, statistics) and answers questions about it through an archivist backed by a local model or Claude. It runs on your machine, for you alone, and only writes to the vault when you ask it to.
 
-<p align="center">
-  <a href="docs/media/demo.mp4"><img src="docs/media/demo.gif" alt="A tour of Kasten: the desk, a search for a card, the corkboard, a task dragged across a project board, a question answered by the archivist, and the lamp switched off for dark mode" width="880"></a>
-</p>
-<p align="center"><sub>45 seconds on a demo vault. <a href="docs/media/demo.mp4">Watch the full-quality video</a>.</sub></p>
+<p align="center"><a href="docs/media/demo.mp4"><strong>Watch the 52-second tour</strong></a>: the desk, a search for a card, the corkboard, a task dragged across a project board and a question answered by the archivist, on a demo vault.</p>
 
 The app knows nothing about a specific vault: everything vault-specific lives in a config file outside the repository, or is read from Obsidian's own settings.
 
 ## A tour of the cabinet
 
-Every screenshot below comes from a fictional demo vault, and follows your GitHub theme: dark mode shows the lamp switched off.
+Every screenshot below comes from a fictional demo vault.
 
 ### The desk
 
 What matters this morning: a question card for the archivist, today's daily note, the notes you touched last, the one you wrote six months ago, the most cited ones, the orphans waiting for a link, the shelves you keep an eye on (an overdue item turns red), and a loan card stamped with the notes you created each month of the last year.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/desk-dark.png">
-  <img src="docs/media/desk-light.png" alt="The desk, Kasten's home page">
-</picture>
+<img src="docs/media/desk-light.png" alt="The desk, Kasten's home page">
 
 ### Notes and the corkboard
 
@@ -31,16 +25,10 @@ A note reads like an index card, with its backlinks and outgoing links beside it
 <table>
   <tr>
     <td width="50%">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/media/note-dark.png">
-        <img src="docs/media/note-light.png" alt="A note page with its backlinks">
-      </picture>
+      <img src="docs/media/note-light.png" alt="A note page with its backlinks">
     </td>
     <td width="50%">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/media/corkboard-dark.png">
-        <img src="docs/media/corkboard-light.png" alt="The corkboard, a graph of links centred on one note">
-      </picture>
+      <img src="docs/media/corkboard-light.png" alt="The corkboard, a graph of links centred on one note">
     </td>
   </tr>
 </table>
@@ -52,44 +40,29 @@ A project is a folder, a task is a note with a `status` property: no database, n
 <table>
   <tr>
     <td width="50%">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/media/board-dark.png">
-        <img src="docs/media/board-light.png" alt="A project board with coloured columns">
-      </picture>
+      <img src="docs/media/board-light.png" alt="A project board with coloured columns">
     </td>
     <td width="50%">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="docs/media/timeline-dark.png">
-        <img src="docs/media/timeline-light.png" alt="A project timeline">
-      </picture>
+      <img src="docs/media/timeline-light.png" alt="A project timeline">
     </td>
   </tr>
 </table>
 
 Any folder can also be pinned as a header tab of its own, for a reading list, a job search or anything a routine files notes into: its tasks by arrival day, their history, and the ones due for a follow-up. See [Pinned projects](#pinned-projects).
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/pinned-dark.png">
-  <img src="docs/media/pinned-light.png" alt="A pinned reading list, books grouped by the day they arrived">
-</picture>
+<img src="docs/media/pinned-light.png" alt="A pinned reading list, books grouped by the day they arrived">
 
 ### The archivist
 
 Ask a question in plain words. The archivist searches the vault, answers with links to the notes it used, and lists its sources, cited or only consulted. It answers by search alone, with a local model (any OpenAI-compatible endpoint, such as Ollama) or with Claude through `claude -p` on your own subscription; only the modes you configure are offered.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/archivist-dark.png">
-  <img src="docs/media/archivist-light.png" alt="The archivist answering a question with linked sources">
-</picture>
+<img src="docs/media/archivist-light.png" alt="The archivist answering a question with linked sources">
 
 ### The registers
 
 The statistics: cards, words, links, orphans, a calendar of every day you touched the vault (from its git history when it has one, else from modification times), and an inventory by drawer.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/registers-dark.png">
-  <img src="docs/media/registers-light.png" alt="The registers, Kasten's statistics page">
-</picture>
+<img src="docs/media/registers-light.png" alt="The registers, Kasten's statistics page">
 
 Also in the header: a search over every card (<kbd>⌘</kbd> <kbd>K</kbd>), a quick capture into your capture folder, the settings page, the lamp (dark mode) and a French / English toggle.
 
