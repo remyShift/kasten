@@ -69,6 +69,24 @@ test('a task opens in a panel beside its board, with its properties, its status,
   await expect(page).toHaveURL('/projects/Job%20search');
 });
 
+test('a board card shows it can be dragged, and its chips are there to read, not to press', async ({ page }) => {
+  await page.goto('/projects/Job%20search');
+  const card = page.getByRole('article', { name: 'Initech - Node developer' });
+  const cursor = await card.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const under = document.elementFromPoint(box.x + box.width / 2, box.y + box.height - 4)!;
+    return getComputedStyle(under).cursor;
+  });
+  expect(cursor).toBe('grab');
+
+  const chip = (await card.getByRole('listitem').first().boundingBox())!;
+  await page.mouse.move(chip.x + chip.width / 2, chip.y + chip.height / 2);
+  await page.mouse.down();
+  await expect(card).toHaveCSS('translate', '1px 1px');
+  await page.mouse.up();
+  await expect(page).toHaveURL('/projects/Job%20search');
+});
+
 test('leaving a panel with changes not saved asks first, and stays when the answer is no', async ({ page }) => {
   await page.goto('/projects/Website?peek=Projects%2FWebsite%2FDesign%20the%20homepage.md');
   const panel = page.getByRole('complementary', { name: 'Tâche Design the homepage' });

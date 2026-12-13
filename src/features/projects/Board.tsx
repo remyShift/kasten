@@ -282,8 +282,13 @@ function CardChips({ properties }: { properties: Properties }) {
   return (
     <ul className="flex flex-wrap gap-1">
       {chips.map(([key, value]) => (
-        // Positioned, so it sits over the title stretched across the card and its key shows on hover.
-        <li key={key} title={key} className="relative max-w-full truncate border border-line px-1.5 text-12 text-muted">
+        // Positioned, so it sits over the title stretched across the card and its key shows on hover;
+        // `press-still`, as a press on it opens nothing.
+        <li
+          key={key}
+          title={key}
+          className="press-still relative max-w-full truncate border border-line px-1.5 text-12 text-muted"
+        >
           {value}
         </li>
       ))}
