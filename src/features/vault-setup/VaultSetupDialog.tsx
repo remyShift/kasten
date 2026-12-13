@@ -17,6 +17,7 @@ type Problem =
   | 'already-open'
   | 'config-changed'
   | 'invalid-config'
+  | 'index-failed'
   | 'failed'
   | 'network';
 
@@ -201,6 +202,7 @@ const PROBLEM_KEYS = {
   'already-open': 'alreadyOpen',
   'config-changed': 'configChanged',
   'invalid-config': 'invalidConfig',
+  'index-failed': 'indexFailed',
   failed: 'failed',
   network: 'network',
 } as const satisfies Record<Problem, keyof Copy['problems']>;

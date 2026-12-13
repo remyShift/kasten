@@ -1,11 +1,12 @@
 import { z } from 'zod';
-import { openVault } from '@/features/vault-setup/open-vault';
+import { IndexStartError, openVault } from '@/features/vault-setup/open-vault';
 import { ConfigConflictError, InvalidConfigError, UnreadableConfigError } from '@/settings/config-writer';
 
 /** Longer than any folder path a file system accepts. */
 const MAX_PATH_LENGTH = 4096;
 const CONFLICT = 409;
 const UNPROCESSABLE = 422;
+const SERVER_ERROR = 500;
 
 const bodySchema = z.object({
   vaultDir: z.string().max(MAX_PATH_LENGTH),
@@ -33,13 +34,18 @@ export async function POST(request: Request) {
 }
 
 function failure(error: unknown): Response {
-  if (error instanceof ConfigConflictError) return Response.json({ problem: 'config-changed' }, { status: CONFLICT });
+  // A config deleted while the dialog was shown changed too: the dialog reads it again.
+  if (error instanceof ConfigConflictError || isNotFound(error))
+    return Response.json({ problem: 'config-changed' }, { status: CONFLICT });
   if (error instanceof InvalidConfigError || error instanceof UnreadableConfigError)
     return Response.json({ problem: 'invalid-config', error: error.message }, { status: UNPROCESSABLE });
-  // The config names the vault now, but it could not be indexed: say why, as the desk would.
   console.error('[kasten] opening the vault failed', error);
+  // Only an index that failed to start comes after the config was written: the dialog says which.
+  const problem = error instanceof IndexStartError ? 'index-failed' : 'failed';
   return Response.json(
-    { problem: 'failed', error: error instanceof Error ? error.message : String(error) },
-    { status: 500 },
+    { problem, error: error instanceof Error ? error.message : String(error) },
+    { status: SERVER_ERROR },
   );
 }
+
+const isNotFound = (error: unknown) => (error as NodeJS.ErrnoException | null)?.code === 'ENOENT';

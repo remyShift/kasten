@@ -13,6 +13,13 @@ export type OpenVaultProblem = ChosenFolderProblem | MissingVaultReason | 'alrea
 
 export type OpenVaultOutcome = { opened: true } | { opened: false; problem: OpenVaultProblem };
 
+/** The config names the vault now, but the index could not start on it. */
+export class IndexStartError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : String(cause), { cause });
+  }
+}
+
 // One opening at a time: two dialogs sending at once never start two indexes.
 let opening: Promise<unknown> = Promise.resolve();
 
@@ -20,7 +27,7 @@ let opening: Promise<unknown> = Promise.resolve();
  * Opens the folder typed in the vault dialog as the vault (ADR 0022): checks it, names it in the
  * config file through the config writer, then starts the index on it, without a restart. Only while
  * no vault is open: changing it is the settings page's, and needs a restart (ADR 0018). Throws what
- * the config writer throws.
+ * the config writer throws, and an `IndexStartError` when the index fails once the config is written.
  */
 export function openVault(
   typed: string,
@@ -38,6 +45,8 @@ async function open(typed: string, version: string | null, configPath: string): 
   const problem = await chosenFolderProblem(vaultDir);
   if (problem) return { opened: false, problem };
   await writeVaultDir(configPath, vaultDir, version);
-  const missing = await startIndexing(configPath);
+  const missing = await startIndexing(configPath).catch((error: unknown) => {
+    throw new IndexStartError(error);
+  });
   return missing ? { opened: false, problem: missing.reason } : { opened: true };
 }
