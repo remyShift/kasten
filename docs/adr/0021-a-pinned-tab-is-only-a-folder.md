@@ -14,7 +14,8 @@ This is the first step towards views described by data rather than by code. Kast
 
 ## Consequences
 
-- ADR 0012's `{ label, folder, view, followUp }` and ADR 0016's `colors` in the config no longer hold: the config refuses `view`, `followUp` and `colors` on a pinned tab when it loads, with a message that names the project note, rather than dropping them unseen.
-- Any project note may carry these properties. A board reads `colors` (ADR 0020) and ignores `view` and `followUp`; a pinned tab reads all three. ADR 0020's last consequence, that a pinned project's statuses take their colours from the config, no longer holds.
+- This records the decision; the move itself is a later change. Until it lands, the config schema still accepts `view`, `followUp` and `colors` on a pinned tab, the settings page still edits them and the README still documents them.
+- Once it lands, ADR 0012's `{ label, folder, view, followUp }` and ADR 0016's `colors` in the config no longer hold: the config will refuse `view`, `followUp` and `colors` on a pinned tab when it loads, with a message that names the project note, rather than dropping them unseen.
+- Any project note may carry these properties. A board reads `colors` (ADR 0020) and ignores `view` and `followUp`; a pinned tab will read all three, and ADR 0020's last consequence, that a pinned project's statuses take their colours from the config, will no longer hold.
 - They are edited in Obsidian. A form on the pinned page can come later, through the property writer (ADR 0010).
 - A status with a colon in its name still works, since entries split at the last colon. An entry with no colon, a number of days that is not a whole number above zero, or a colour outside the palette is left out, as ADR 0020 does for `colors`: the note belongs to the user, so it is never refused the way a config is.
