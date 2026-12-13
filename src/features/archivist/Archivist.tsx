@@ -41,6 +41,7 @@ interface Props {
   entry: ShownAnswer | null;
   history: PastQuestion[];
   strictLineBreaks: boolean;
+  dataviewJsKeyword: string;
 }
 
 /** Wikilinks of the answer become links to notes: resolved by the server once done, by source title meanwhile. */
@@ -57,6 +58,7 @@ export function Archivist({
   entry,
   history: initialHistory,
   strictLineBreaks,
+  dataviewJsKeyword,
 }: Props) {
   const t = useMessages();
   const [question, setQuestion] = useState(entry?.question ?? initialQuestion ?? '');
@@ -220,6 +222,7 @@ export function Archivist({
                   markdown={answerMarkdown(answer, links, sources)}
                   strictLineBreaks={strictLineBreaks}
                   missingLinkTitle={t.note.missingLink}
+                  dataview={{ text: t.note.dataview, jsKeyword: dataviewJsKeyword }}
                   imagesFromVaultOnly
                 />
               )}

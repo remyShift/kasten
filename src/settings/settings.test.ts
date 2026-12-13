@@ -248,6 +248,14 @@ describe('reading view', () => {
     expect((await loadSettings(setup({ obsidian: { 'app.json': {} } }))).strictLineBreaks).toBe(false);
     expect((await loadSettings(setup())).strictLineBreaks).toBe(false);
   });
+
+  it("follows the Dataview plugin's DataviewJS keyword, `dataviewjs` by default (ADR 0025)", async () => {
+    const plugin = (pluginSettings: unknown) => setup({ obsidian: { 'plugins/dataview/data.json': pluginSettings } });
+    expect((await loadSettings(plugin({ dataviewJsKeyword: 'djs' }))).dataviewJsKeyword).toBe('djs');
+    expect((await loadSettings(plugin({ dataviewJsKeyword: '' }))).dataviewJsKeyword).toBe('dataviewjs');
+    expect((await loadSettings(plugin('{not json'))).dataviewJsKeyword).toBe('dataviewjs');
+    expect((await loadSettings(setup())).dataviewJsKeyword).toBe('dataviewjs');
+  });
 });
 
 describe('archivist modes', () => {

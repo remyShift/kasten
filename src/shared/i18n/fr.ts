@@ -117,6 +117,14 @@ export const fr = {
     noNeighbours: 'Aucune voisine trouvée.',
     notFound: "Cette fiche n'est pas dans le tiroir.",
     seeOnCorkboard: 'Voir sur le liège',
+    dataview: {
+      label: 'Requête Dataview',
+      stamp: 'DATAVIEW',
+      explain:
+        'Ce bloc, c’est le plugin Dataview d’Obsidian qui le calcule. Le tiroir lit tes fiches, il ne fait pas tourner leurs requêtes : le résultat se lit dans Obsidian.',
+      showQuery: 'Voir la requête',
+      openInObsidian: 'Ouvrir dans Obsidian ↗',
+    },
   },
   corkboard: {
     centre: 'ÉPINGLÉE AU CENTRE',

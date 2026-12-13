@@ -105,7 +105,8 @@ export function EditableNote({ path, children }: { path: string; children: React
 
   return (
     <div className="mt-2">
-      <div className="my-2 flex min-h-8 flex-wrap items-center gap-2.5">
+      {/* One ruled line between the buttons and the editor's focus outline, so its lines stay on the paper's. */}
+      <div className="mt-2 mb-10 flex min-h-8 flex-wrap items-center gap-2.5">
         <button
           type="button"
           className="btn btn-primary btn-sm"

@@ -122,6 +122,14 @@ export const en: Messages = {
     noNeighbours: 'No neighbors found.',
     notFound: "This card isn't in the drawer.",
     seeOnCorkboard: 'See it on the corkboard',
+    dataview: {
+      label: 'Dataview query',
+      stamp: 'DATAVIEW',
+      explain:
+        'Obsidian’s Dataview plugin works this block out. The drawer reads your cards but doesn’t run their queries: the answer lives on the Obsidian side.',
+      showQuery: 'Peek at the query',
+      openInObsidian: 'Open in Obsidian ↗',
+    },
   },
   corkboard: {
     centre: 'PINNED IN THE MIDDLE',
