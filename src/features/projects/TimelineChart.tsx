@@ -327,7 +327,7 @@ function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; opened:
       <span
         data-bar
         data-done={bar.done || undefined}
-        className="flex h-full min-w-1.5 flex-none items-center bg-accent px-2 text-on-accent shadow-pile group-hover:shadow-lift group-aria-[current=true]:outline-2 group-aria-[current=true]:outline-offset-2 group-aria-[current=true]:outline-ink data-done:bg-daily"
+        className="flex h-full min-w-1.5 flex-none items-center bg-accent px-2 text-on-accent shadow-pile group-hover:translate-px group-hover:shadow-pile-hover group-active:translate-1 group-active:shadow-none group-aria-[current=true]:outline-2 group-aria-[current=true]:outline-offset-2 group-aria-[current=true]:outline-ink data-done:bg-daily"
         style={{ width: px(barWidth) }}
       >
         {inside && (

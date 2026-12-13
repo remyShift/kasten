@@ -347,7 +347,10 @@ export function Archivist({
               <ul className="mt-2.5 *:-mt-px">
                 {history.map((h) => (
                   <li key={h.id}>
-                    <Link href={`/archivist?h=${h.id}`} className="card flex flex-col px-2.5 py-1.5 text-14">
+                    <Link
+                      href={`/archivist?h=${h.id}`}
+                      className="card flex flex-col border border-line px-2.5 py-1.5 text-14"
+                    >
                       <span>{h.question}</span>
                       <span className="text-12 text-muted">
                         {h.when} · {t.archivist.modes[h.mode] ?? h.mode}

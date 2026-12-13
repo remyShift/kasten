@@ -118,7 +118,11 @@ export function SettingsForm(props: SettingsFormProps) {
 
 /** The vault named in the config is not the one open: only a restart opens it. */
 function RestartNotice() {
-  return <p className="card border-t-6 border-t-accent px-5 py-3.5">{useMessages().settings.restartNeeded}</p>;
+  return (
+    <p className="card border border-t-6 border-line border-t-accent px-5 py-3.5">
+      {useMessages().settings.restartNeeded}
+    </p>
+  );
 }
 
 /** The foundations, folded away: the vault folder and the keys only the file changes. */

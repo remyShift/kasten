@@ -88,7 +88,7 @@ function ItemCard({
   const { item } = rows[position];
   const title = typeof item.label === 'string' && item.label ? item.label : copy[name].item(position + 1);
   return (
-    <li className="card flex flex-col gap-4 px-5 py-4">
+    <li className="card flex flex-col gap-4 border border-line px-5 py-4">
       <div className="flex items-center gap-1.5">
         <span className="eyebrow mr-auto">{title}</span>
         <MoveButtons title={title} rows={rows} position={position} onMove={onMove} />

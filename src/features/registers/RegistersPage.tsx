@@ -112,7 +112,7 @@ function Kpi({
     <div
       role="group"
       aria-labelledby={id}
-      className="card raised min-w-0 border-t-5 px-4 pt-3.5 pb-4"
+      className="card min-w-0 border-t-5 px-4 pt-3.5 pb-4"
       style={{ borderTopColor: color }}
     >
       <div id={id} className="text-12 text-muted uppercase">
@@ -282,7 +282,7 @@ export async function RegistersPage() {
 
       <Card
         title={calendar.firstDay ? t.registers.calendar(dayLabel(calendar.firstDay)) : t.registers.calendarTitle}
-        className="kraft shadow-kraft [&_h2]:text-15 [&_h2]:tracking-widest"
+        className="kraft [&_h2]:text-15 [&_h2]:tracking-widest"
       >
         {calendar.weeks.length === 0 ? (
           <p className="mt-2.5 text-muted">{t.registers.noActivity}</p>

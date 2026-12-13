@@ -40,7 +40,19 @@ test('a task opens in a panel beside its board, with its properties, its status,
   page,
 }) => {
   await page.goto('/projects/Job%20search');
-  await page.getByRole('link', { name: 'Détails de Initech - Node developer' }).click();
+  // The title stretches over its card, but a property chip stays on top of it, so its key shows on hover.
+  const chip = page.getByRole('article', { name: 'Initech - Node developer' }).getByRole('listitem').first();
+  expect(
+    await chip.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === node;
+    }),
+  ).toBe(true);
+  // Pressed on its title's top left corner, the card sinks with its title and still opens the task.
+  const title = (await page.getByRole('link', { name: 'Détails de Initech - Node developer' }).boundingBox())!;
+  await page.mouse.move(title.x + 1, title.y + 1);
+  await page.mouse.down();
+  await page.mouse.up();
   await expect(page).toHaveURL(
     '/projects/Job%20search?peek=Projects%2FJob%20search%2FInitech%20-%20Node%20developer.md',
   );
@@ -107,7 +119,12 @@ test('the timeline places dated tasks by their start and due dates, opens one in
   expect(launchBox.x + launchBox.width).toBeLessThan(design.x);
   await expect(timeline.getByRole('link', { name: /^Design the homepage/ })).toContainText('0/1');
 
-  await launch.click();
+  // Pressed on its top left corner, the bar sinks into its shadow and still opens its task.
+  await launch.scrollIntoViewIfNeeded();
+  const corner = (await launch.boundingBox())!;
+  await page.mouse.move(corner.x + 1, corner.y + 1);
+  await page.mouse.down();
+  await page.mouse.up();
   await expect(page).toHaveURL('/projects/Website/timeline?peek=Projects%2FWebsite%2FLaunch.md');
   await expect(page.getByRole('complementary', { name: 'Tâche Launch' })).toContainText(
     'Domain bought and pointed at the host.',

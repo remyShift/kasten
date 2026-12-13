@@ -237,13 +237,13 @@ function Card({ card, href, opened, pending, coloured, onDrag }: CardProps) {
 }
 
 /**
- * A card's face. On a coloured column its shadow takes the column's colour: the shadow utilities
- * read their colour from `--tw-shadow-color`, which `shadow-(color:--status)` points at the column's.
+ * A card's face. On a coloured column its shadow takes the column's colour: `pressable` draws its
+ * shadow in `--press-shadow`, which the coloured face points at the column's `--status`.
  */
 const CARD_FACE =
-  'card raised flex flex-col gap-1.5 px-3 py-2.5 hover:shadow-lift aria-[current=true]:outline-2 aria-[current=true]:outline-accent';
+  'card pressable flex flex-col gap-1.5 px-3 py-2.5 aria-[current=true]:outline-2 aria-[current=true]:outline-accent';
 const COLOURED_CARD_FACE =
-  'card raised shadow-raised shadow-(color:--status) flex flex-col gap-1.5 px-3 py-2.5 hover:shadow-lift aria-[current=true]:outline-2 aria-[current=true]:outline-accent';
+  'card pressable [--press-shadow:var(--status)] flex flex-col gap-1.5 px-3 py-2.5 aria-[current=true]:outline-2 aria-[current=true]:outline-accent';
 
 function CardFace({ card, href, opened, coloured }: Pick<CardProps, 'card' | 'href' | 'opened' | 'coloured'>) {
   const copy = useMessages().projects;
@@ -259,11 +259,14 @@ function CardFace({ card, href, opened, coloured }: Pick<CardProps, 'card' | 'hr
           <ParentLabel title={card.parent.title} />
         </p>
       )}
+      {/* Stretched over the card (`press-link`), so the whole card opens it; not draggable itself, so a
+          drag that starts on it moves the card. */}
       <Link
         href={href}
         scroll={false}
+        draggable={false}
         aria-label={copy.details(card.title)}
-        className="font-grotesk text-15 leading-snug font-bold text-ink no-underline hover:underline"
+        className="press-link font-grotesk text-15 leading-snug font-bold text-ink no-underline hover:underline"
       >
         {card.title}
       </Link>
@@ -279,7 +282,8 @@ function CardChips({ properties }: { properties: Properties }) {
   return (
     <ul className="flex flex-wrap gap-1">
       {chips.map(([key, value]) => (
-        <li key={key} title={key} className="max-w-full truncate border border-line px-1.5 text-12 text-muted">
+        // Positioned, so it sits over the title stretched across the card and its key shows on hover.
+        <li key={key} title={key} className="relative max-w-full truncate border border-line px-1.5 text-12 text-muted">
           {value}
         </li>
       ))}

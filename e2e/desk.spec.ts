@@ -25,6 +25,63 @@ test('the desk is a bento: the question sits level with the daily, the loan card
   await expectLevel([card('FICHE DE PRÊT'), card('À CLASSER')]);
 });
 
+test('the loan card fits its stamps: nothing scrolls down inside it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const scroller = page.locator('section').filter({ hasText: 'FICHE DE PRÊT' }).locator('table').locator('..');
+  const { scrollHeight, clientHeight } = await scroller.evaluate((element) => ({
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight,
+  }));
+  expect(scrollHeight).toBeLessThanOrEqual(clientHeight);
+});
+
+test('what cannot be clicked lies flat, with no border and no shadow', async ({ page }) => {
+  await page.goto('/');
+  for (const card of [
+    page.locator('form[action="/archivist"]'),
+    page.locator('section').filter({ hasText: 'FICHE DE PRÊT' }),
+    page.locator('section').filter({ hasText: 'À CLASSER' }),
+  ]) {
+    await expect(card).toHaveCSS('box-shadow', 'none');
+    await expect(card).toHaveCSS('border-left-width', '0px');
+    await expect(card).toHaveCSS('border-bottom-width', '0px');
+  }
+});
+
+test('what can be clicked sinks into its shadow when hovered, never lifts off it', async ({ page }) => {
+  await page.goto('/');
+  // The plate's text sits in the metal plate, which carries the shadow.
+  const plate = page.getByText('KASTEN · TEST').locator('..');
+  const pile = page.locator('section').filter({ hasText: 'SUR LA PILE' }).getByRole('link').first();
+  const language = page.getByRole('button', { name: 'English' });
+  for (const [target, moved] of [
+    [plate, plate],
+    [pile, pile],
+    [language, page.getByRole('group', { name: 'Langue' })],
+  ] as const) {
+    await expectSinksOnHover(page, target, moved);
+  }
+});
+
+test('a pile card pressed on its thick top edge still opens its note, though it sinks', async ({ page }) => {
+  await page.goto('/');
+  const card = page.locator('section').filter({ hasText: 'SUR LA PILE' }).getByRole('link').first();
+  const href = await card.getAttribute('href');
+  // Its top edge is a 5px coloured border: one pixel into it, above where a 2px border would start its strip.
+  // The card is tilted, so the point is found along its own axes from its centre.
+  const point = await card.evaluate((node: HTMLElement) => {
+    const box = node.getBoundingClientRect();
+    const tilt = new DOMMatrix(getComputedStyle(node).transform);
+    const towardsTop = node.offsetHeight / 2 - 1;
+    return { x: box.x + box.width / 2 - tilt.c * towardsTop, y: box.y + box.height / 2 - tilt.d * towardsTop };
+  });
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(page).toHaveURL(href!);
+});
+
 test('the lamp switches to the dark theme and remembers it', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Éteindre la lampe' }).click();
@@ -44,6 +101,21 @@ test('a button pressed on its top left corner still gets the click, though it si
   await expect(page.getByRole('dialog', { name: 'Nouvelle fiche' })).toBeVisible();
 });
 
+test('a header control pressed on its top left corner still gets the click, though it sinks into its shadow', async ({
+  page,
+}) => {
+  await page.goto('/drawer');
+  await pressCorner(page, page.getByText('KASTEN · TEST').locator('..'));
+  await expect(page).toHaveURL('/');
+
+  await pressCorner(page, page.getByRole('button', { name: /Cherche une fiche/ }));
+  await expect(page.getByRole('dialog', { name: 'Chercher une fiche' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await pressCorner(page, page.getByRole('button', { name: 'English' }));
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
 /** Hovers, presses and releases the mouse one pixel inside the element's top left corner. */
 async function pressCorner(page: Page, target: Locator) {
   const box = await target.boundingBox();
@@ -51,6 +123,26 @@ async function pressCorner(page: Page, target: Locator) {
   await page.mouse.move(box.x + 1, box.y + 1);
   await page.mouse.down();
   await page.mouse.up();
+}
+
+/** Hovering `target` moves `moved` down and right, into its shadow, and shrinks the shadow. */
+async function expectSinksOnHover(page: Page, target: Locator, moved: Locator) {
+  await page.mouse.move(0, 0);
+  const rest = await pose(moved);
+  await target.hover();
+  await expect.poll(async () => (await pose(moved)).x).toBeGreaterThan(rest.x);
+  const hovered = await pose(moved);
+  expect(hovered.y, 'moves down').toBeGreaterThan(rest.y);
+  expect(hovered.shadow, 'shrinks its shadow').toBeLessThan(rest.shadow);
+}
+
+/** Where an element stands on the page (hovering may scroll it into view), and how far its solid shadow reaches. */
+async function pose(element: Locator) {
+  return element.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    const offsets = getComputedStyle(node).boxShadow.match(/(-?\d+)px (-?\d+)px 0px(?: 0px)?(?!.*inset)/);
+    return { x: box.x + window.scrollX, y: box.y + window.scrollY, shadow: offsets ? Number(offsets[1]) : 0 };
+  });
 }
 
 /** The cards sit on one line and their bottom edges meet the same rule. */

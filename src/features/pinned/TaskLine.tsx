@@ -39,7 +39,7 @@ export function TaskLine({ task, columns, colors, today, children }: TaskLinePro
     <li
       aria-labelledby={`${detailsId}-title`}
       data-open={open || undefined}
-      className="group card flex transition-[translate,box-shadow] duration-300 ease-out data-open:-translate-y-0.5 data-open:shadow-paper motion-reduce:transition-none"
+      className="group card flex border border-line transition-[translate,box-shadow] duration-300 ease-out data-open:-translate-y-0.5 data-open:shadow-paper motion-reduce:transition-none"
       style={{ '--status': colorOf(colors, task.status) } as CSSProperties}
     >
       <span aria-hidden="true" className="w-3.5 shrink-0 bg-(--status)" />

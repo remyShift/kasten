@@ -19,8 +19,8 @@ export async function SiteHeader({
   return (
     <header className="mx-auto max-w-page px-gutter pt-4.5">
       <div className="flex flex-wrap items-center justify-between gap-3.5">
-        <Link href="/" className="flex items-center gap-4 hover:no-underline">
-          <span className="border-2 border-ink bg-linear-to-b/srgb from-metal-light to-metal px-4 py-2 text-18 font-bold tracking-plate text-metal-ink shadow-plate">
+        <Link href="/" className="group flex items-center gap-4 hover:no-underline">
+          <span className="border-2 border-ink bg-linear-to-b/srgb from-metal-light to-metal px-4 py-2 text-18 font-bold tracking-plate text-metal-ink shadow-plate group-hover:translate-px group-hover:shadow-plate-hover group-active:translate-1 group-active:shadow-plate-pressed">
             <span className="font-grotesk">{t.header.plate(owner)}</span>
           </span>
           {noteCount !== null && (
