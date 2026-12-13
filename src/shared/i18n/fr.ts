@@ -16,7 +16,7 @@ export const fr = {
     fullWeekday: 'dddd D MMMM YYYY',
   },
   header: {
-    drawerPlate: (owner: string) => (owner ? `TIROIR 01 · ${owner.toUpperCase()}` : 'TIROIR 01'),
+    plate: (owner: string) => (owner ? `KASTEN · ${owner.toUpperCase()}` : 'KASTEN'),
     noteCount: (n: number) => `${n.toLocaleString('fr-FR')} fiches, classées.`,
     noteCountJoke: 'Enfin, à peu près classées.',
     search: 'Cherche une fiche…',
@@ -494,7 +494,7 @@ export const fr = {
       },
       owner: {
         label: 'Propriétaire',
-        hint: 'Ton nom, gravé sur la plaque du tiroir en haut du site. Ex. : Camille. Vide : plaque anonyme.',
+        hint: 'Ton nom, gravé sur la plaque en haut du site, après KASTEN. Ex. : Camille. Vide : la plaque dit juste KASTEN.',
       },
       locale: {
         label: 'Langue du vault',

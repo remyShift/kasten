@@ -225,7 +225,7 @@ interface SaveBarProps {
 function SaveBar({ outcome, canSave, reload, issues, restartNeeded }: SaveBarProps) {
   const messages = useMessages();
   return (
-    <div className="card sticky bottom-4 flex flex-wrap items-center gap-3 px-4 py-3 shadow-raised">
+    <div className="card raised sticky bottom-4 flex flex-wrap items-center gap-3 px-4 py-3">
       <button type="submit" className="btn btn-primary" disabled={!canSave}>
         {outcome.state === 'saving' ? messages.editor.saving : messages.editor.save}
       </button>

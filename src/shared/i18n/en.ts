@@ -20,7 +20,7 @@ export const en: Messages = {
     fullWeekday: 'dddd, MMMM D, YYYY',
   },
   header: {
-    drawerPlate: (owner: string) => (owner ? `DRAWER 01 · ${owner.toUpperCase()}` : 'DRAWER 01'),
+    plate: (owner: string) => (owner ? `KASTEN · ${owner.toUpperCase()}` : 'KASTEN'),
     noteCount: (n: number) => `${number(n)} ${plural(n, 'card', 'cards')}, filed.`,
     noteCountJoke: 'Well, filed-ish.',
     search: 'Find a card…',
@@ -495,7 +495,7 @@ export const en: Messages = {
       },
       owner: {
         label: 'Owner',
-        hint: 'Your name, engraved on the drawer’s plate at the top of the site. E.g. Sam. Empty: an anonymous plate.',
+        hint: 'Your name, engraved on the plate at the top of the site, after KASTEN. E.g. Sam. Empty: the plate just says KASTEN.',
       },
       locale: {
         label: 'Vault language',

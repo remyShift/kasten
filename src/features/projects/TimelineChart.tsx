@@ -187,7 +187,7 @@ function EmptyNote({ hint }: { hint: string }) {
   return (
     // The pointer goes through it, so the timeline under it scrolls and drags like the rest.
     <div className="pointer-events-none absolute inset-x-0 top-14 bottom-0 flex items-center justify-center p-4">
-      <div className="card max-w-[32em] px-5 py-4 text-center shadow-pile">
+      <div className="card raised max-w-[32em] px-5 py-4 text-center">
         <p className="font-grotesk text-15 font-bold">{copy.emptyTimeline}</p>
         <p className="mt-1.5 text-13 text-muted">{hint}</p>
       </div>
@@ -277,7 +277,7 @@ function Axis({ view, width }: { view: ChartView; width: number }) {
             className="group flex flex-none items-center justify-center text-11 text-muted data-weekend:bg-paper-shade"
             style={{ width: px(width) }}
           >
-            <span className="rounded-plate px-1 group-aria-[current=date]:bg-stamp group-aria-[current=date]:font-bold group-aria-[current=date]:text-card">
+            <span className="px-1 group-aria-[current=date]:bg-stamp group-aria-[current=date]:font-bold group-aria-[current=date]:text-card">
               {day.day}
             </span>
           </li>
@@ -327,7 +327,7 @@ function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; opened:
       <span
         data-bar
         data-done={bar.done || undefined}
-        className="flex h-full min-w-1.5 flex-none items-center rounded-plate bg-accent px-2 text-on-accent shadow-pile group-hover:shadow-lift group-aria-[current=true]:outline-2 group-aria-[current=true]:outline-offset-2 group-aria-[current=true]:outline-ink data-done:bg-daily"
+        className="flex h-full min-w-1.5 flex-none items-center bg-accent px-2 text-on-accent shadow-pile group-hover:shadow-lift group-aria-[current=true]:outline-2 group-aria-[current=true]:outline-offset-2 group-aria-[current=true]:outline-ink data-done:bg-daily"
         style={{ width: px(barWidth) }}
       >
         {inside && (
@@ -348,7 +348,7 @@ function BarText({ bar }: { bar: ChartBar }) {
       <span className="truncate font-grotesk text-13 font-bold whitespace-nowrap">
         {bar.parentTitle ? `↳ ${bar.title}` : bar.title}
       </span>
-      <span className="flex-none rounded-cell border border-current px-1 text-11 whitespace-nowrap">{bar.status}</span>
+      <span className="flex-none border border-current px-1 text-11 whitespace-nowrap">{bar.status}</span>
       {bar.progress && (
         <span className="flex-none text-11 whitespace-nowrap">
           {bar.progress.done}/{bar.progress.total}

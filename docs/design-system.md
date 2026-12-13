@@ -2,6 +2,15 @@
 
 The site looks like a filing cabinet: drawers, index cards, ruled paper, kraft folders, rubber stamps, a corkboard. Styling is Tailwind CSS v4, configured in CSS only. This page is for anyone, human or agent, who styles a component.
 
+## Neo-brutalism
+
+The cabinet is drawn neo-brutalist: sharp, flat, nothing blurred.
+
+- **No radius.** Every corner is square: there is no radius token, so only Tailwind's static `rounded-none` and `rounded-full` still compile, and neither goes on a box. A round thing is a drawn object (a pin, an SVG dot), never a box.
+- **Raised or flat.** What stands off the desk (the main sheet, kraft folders, pile and board cards, popovers, dialogs, buttons, the header's controls and plate) has a 2px `ink` border and a solid violet shadow offset down and right. Everything else (plain cards in a list, fields, segmented toggles) stays flat with its thin `line` border. A box inside a raised box stays flat, unless it floats over it (the settings' sticky save bar, the timeline's empty note) or is moved by hand (a board card on its column).
+- **Solid shadows only.** A shadow is a block of `solid-shadow`, never a blur: 4px for surfaces, 6px when a surface lifts on hover, 8px for a dialog, 3px for a button.
+- **Buttons press.** A button stands on its shadow; hovered it slides 1px into it, pressed it sinks flat (`btn`, `icon-btn`). No transition: it snaps.
+
 ## Where things live
 
 | File | Holds |
@@ -17,19 +26,19 @@ Components use utilities and primitives in `className`. There are no CSS modules
 
 Tailwind's default palette, type scale, shadows, radii, tracking, leading and breakpoints are removed (`--color-*: initial` and so on): only the names below exist, so `bg-red-500` or `text-sm` do not compile to anything. Spacing keeps Tailwind's 4px scale (`p-4.5` is 18px).
 
-- **Colours**: `desk` (the page), `card`, `ink`, `muted`, `line` (borders), `rule` (ruled lines), `accent` and `on-accent` (orange and the text on it), `accent-text` (orange text, readable on paper), `stamp`, `kraft`, `kraft-ink`, `kraft-line`, `placeholder`, `backdrop`, `paper-shade`. Materials: `metal-*` (name plate, paper clip), `cork`, `cork-frame`, `cork-frame-edge`, `cork-grain`, `cork-fleck`, `string`, `pin-edge`. Drawer colours: `drawer-1` to `drawer-7`, and `daily`; `alarm`, the red of a status the config colours red. Which ones change with the lamp is set by the dark block in `globals.css` (see Dark mode), not by this list.
+- **Colours**: `desk` (the page), `card`, `ink`, `muted`, `line` (borders), `rule` (ruled lines), `accent` and `on-accent` (orange and the text on it), `accent-text` (orange text, readable on paper), `solid-shadow` (the violet of every shadow), `stamp`, `kraft`, `kraft-ink`, `kraft-line`, `placeholder`, `backdrop`, `paper-shade`. Materials: `metal-*` (name plate, paper clip), `cork`, `cork-frame`, `cork-frame-edge`, `cork-grain`, `cork-fleck`, `string`, `pin-edge`. Drawer colours: `drawer-1` to `drawer-7`, and `daily`; `alarm`, the red of a status the config colours red. Which ones change with the lamp is set by the dark block in `globals.css` (see Dark mode), not by this list.
 - **Fonts**: `font-typewriter` (body), `font-grotesk` (titles, buttons, tabs), `font-serif` (note text), `font-hand` (handwritten remarks), `font-code` (code, the editor).
 - **Type scale** in px: `text-11` to `text-48`. Sizes only; set the line height with `leading-*`: `leading-rule` (32px, one ruled line), `leading-none`, `tight`, `snug`, `cozy`, `normal`, `code`, or the spacing scale (`leading-10` is 40px).
 - **Tracking**: `tracking-tighter`, `tight`, `wide`, `wider`, `widest`, `plate`.
 - **Sizes**: `max-w-page` (1376px), `px-gutter` (32px), `min-h-control-sm|control|control-lg|control-xl` (36, 40, 42, 48px), `--spacing-rule` (32px).
-- **Radii**: `rounded-cell` (2px), `rounded-plate` (4px), `rounded-t-folder` (6px), `rounded-t-tab` (8px).
-- **Shadows** (Tailwind's default box, inset and text shadows are removed): `shadow-paper` (paper lifted off the desk), `shadow-kraft`, `shadow-pile`, `shadow-raised`, `shadow-lift` (hover), `shadow-dialog`, `shadow-plate`, `shadow-frame` (cork frame), `shadow-selected` (selected search result); `drop-shadow-pinned` (pinned cards, SVG).
+- **Radii**: none (see Neo-brutalism).
+- **Shadows** (Tailwind's default box, inset and text shadows are removed), all solid `solid-shadow` offsets: `shadow-paper` (the main sheet), `shadow-kraft` (a folder), `shadow-raised` (a raised card or popover), `shadow-pile` (a timeline bar), all 4px; `shadow-lift` (6px, a surface hovered), `shadow-dialog` (8px), `shadow-button` and `shadow-button-hover` (3px and 2px, a control at rest and hovered), `shadow-plate` (the header's plate), `shadow-frame` (cork frame); `shadow-selected` (selected search result, an orange inset edge); `drop-shadow-pinned` (pinned cards, SVG).
 - **Breakpoints** are max-width cut-offs, used as `max-*`: `max-sm` (640px and narrower), `max-md` (760), `max-lg` (900), `max-xl` (1000), `max-2xl` (1200). The site is desktop first; there is no mobile layout.
 - **Z-index**: only `z-1` (a card raised on hover). Dialogs use the browser's top layer.
 
 ## Dark mode
 
-The lamp (`src/features/shell/LampToggle.tsx`) sets `data-theme="dark"` on `<html>`, and a script in `src/app/layout.tsx` restores it before paint. Dark values override the same token names in `globals.css`, so `bg-card` is right in both themes with no `dark:` class. Today these change: `desk`, `card`, `ink`, `muted`, `line`, `rule`, `accent-text`, `stamp`, `kraft`, `kraft-ink`, `kraft-line`, `paper-shade`, `cork`, `cork-frame`; the others are the same in both themes. Give a new colour a dark value there when it should change with the lamp. The `dark:` variant exists (it follows `data-theme`) for the rare case a token cannot express.
+The lamp (`src/features/shell/LampToggle.tsx`) sets `data-theme="dark"` on `<html>`, and a script in `src/app/layout.tsx` restores it before paint. Dark values override the same token names in `globals.css`, so `bg-card` is right in both themes with no `dark:` class. Today these change: `desk`, `card`, `ink`, `muted`, `line`, `rule`, `accent-text`, `stamp`, `kraft`, `kraft-ink`, `kraft-line`, `paper-shade`, `solid-shadow`, `cork`, `cork-frame`; the others are the same in both themes. Give a new colour a dark value there when it should change with the lamp. The `dark:` variant exists (it follows `data-theme`) for the rare case a token cannot express.
 
 ## Primitives
 
@@ -38,22 +47,24 @@ Primitives sit in the components layer: any utility on the same element wins ove
 | Class | What it is | Use it for |
 | --- | --- | --- |
 | `card` | Index card: card background, line border | Any boxed card; padding and coloured top edge are yours (`border-t-6`) |
-| `kraft` | Kraft folder paper, its ink and border | Folders, the loan card, the date stamp, drafts, asides |
-| `paper` | A card lifted off the desk (`shadow-paper`, positioned) | The main sheet of a page |
+| `kraft` | Kraft folder paper, its ink, a 2px ink border | Folders, the loan card, the date stamp, drafts, asides |
+| `paper` | A card lifted off the desk (2px ink border, `shadow-paper`, positioned) | The main sheet of a page |
+| `raised` | The 2px ink border and `shadow-raised`, after `card` (`card raised`) | A card that stands off the desk: the pile, a board card, a stat card, the settings' save bar |
 | `ruled` | Ruled lines every 32px | With `paper`, or a dialog; shift the lines with `bg-position-[0_14px]` |
 | `margin-rule` | The red margin line, at `--margin-rule` (52px by default) | Ruled sheets with a margin: `[--margin-rule:44px]` |
 | `cork` | Cork board and its wooden frame | The corkboard |
 | `eyebrow` | Small muted label (13px) | The label above a card or a list |
 | `stamp` | Rubber stamp: stamp-coloured border and bold text | Counts and statuses; tilt and size are yours (`-rotate-5 text-28`) |
-| `btn`, `btn-primary`, `btn-sm`, `btn-lg` | Outline button, the orange one, sizes 36 and 42px | Every button or button-like link |
-| `icon-btn` | Square button of the header: card, line border, icon centred (42px) | The lamp, the settings link |
+| `btn`, `btn-primary`, `btn-sm`, `btn-lg` | Card button with a 2px ink border on its shadow, the orange one, sizes 36 and 42px; hover and press move it into its shadow, while a `::before` keeps its hit area where it stood (so it is positioned and its `::before` is taken) | Every button or button-like link |
+| `icon-btn` | Square button of the header: card, 2px ink border, icon centred (42px), pressed like `btn` | The lamp, the settings link |
+| `raised-control` | A header control that is not a button: card, 2px ink border, `shadow-button`, still | The search field, the language toggle |
 | `line-input` | Text written on the paper's line | The question fields |
 | `field` | Boxed form field | Titles and texts of forms |
 | `dotted-rows` | A dotted rule under each child | Stacked lists: the registers' lists, a pinned project's history (`*:last:border-b-0` drops the last rule) |
 | `status-stamp` | A stamp in its status colour (`--status`, set inline), its ink mixed toward `ink` to read in both themes | A pinned project's statuses: the counts, the status select |
-| `popover` | A card that opens under a `<summary>`, raised over the page | A list behind a button: a project's notes, the undated tasks of a timeline (`left-0 w-80`) |
+| `popover` | A card that opens under a `<summary>`, raised over the page (ink border, `shadow-raised`) | A list behind a button: a project's notes, the undated tasks of a timeline (`left-0 w-80`) |
 | `ref-link` | A note link in a stacked list, coloured left edge | Backlinks, sources, neighbours (list with `*:-mt-px`) |
-| `dialog` | Modal `<dialog>` over a dimmed desk | Search, capture; set the top margin (`mt-[12vh]`) |
+| `dialog` | Modal `<dialog>` over a dimmed desk (ink border, `shadow-dialog`) | Search, capture; set the top margin (`mt-[12vh]`) |
 | `bg-ticks` (utility) | One tick per unit in the current colour | Counts drawn as ticks |
 
 ## Rules
