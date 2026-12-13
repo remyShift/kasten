@@ -2,14 +2,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { CSSProperties } from 'react';
 import { connection } from 'next/server';
-import type { PinnedView } from '@/settings/user-config';
+import type { PinnedView } from '@/settings/config-values';
 import type { Messages } from '@/shared/i18n/fr';
 import { getMessages } from '@/shared/i18n/server';
 import { getIndex } from '@/vault-index/index-service';
 import { ArrivalsView } from './ArrivalsView';
 import { FollowUpsView } from './FollowUpsView';
 import { HistoryView } from './HistoryView';
-import { findPinnedTab, getPinnedData, pickView, pinnedViews, type PinnedData, type PinnedTab } from './pinned-data';
+import { findPinnedTab, getPinnedData, pickView, type PinnedData, type PinnedTab } from './pinned-data';
 import { localDay } from './task-days';
 
 /** What every part of the page reads: the tab, its project as of today, and the interface's words. */
@@ -37,7 +37,7 @@ export async function PinnedPage({ slug, view: requested }: { slug: string; view
   return (
     <main className="mx-auto flex max-w-page flex-col gap-6 px-gutter pt-6 pb-16 max-md:px-4">
       <PinnedHeader {...parts} />
-      <PinnedBody {...parts} view={pickView(tab, requested)} today={localDay(now)} />
+      <PinnedBody {...parts} view={pickView(parts.pinned, requested)} today={localDay(now)} />
     </main>
   );
 }
@@ -79,7 +79,7 @@ function PinnedHeader({ tab, pinned, messages }: PageParts) {
 
 /** The view asked for; what to create when the folder holds no note; a word when it holds no task. */
 function PinnedBody({ view, today, ...parts }: PageParts & { view: PinnedView; today: string }) {
-  const { tab, pinned, messages } = parts;
+  const { pinned, messages } = parts;
   if (pinned.project === null) return <Missing {...parts} />;
   if (pinned.tasks.length === 0) return <p className="card px-5 py-4">{messages.pinned.noTasks}</p>;
   return (
@@ -92,7 +92,7 @@ function PinnedBody({ view, today, ...parts }: PageParts & { view: PinnedView; t
       {view === 'followUps' && (
         <FollowUpsView
           followUps={pinned.followUps}
-          rules={tab.followUp}
+          rules={pinned.followUp}
           columns={pinned.columns}
           colors={pinned.colors}
           today={today}
@@ -106,7 +106,7 @@ function PinnedBody({ view, today, ...parts }: PageParts & { view: PinnedView; t
 function ViewLinks({ tab, pinned, messages, current }: PageParts & { current: PinnedView }) {
   return (
     <nav aria-label={messages.pinned.viewsLabel} className="flex flex-wrap gap-1.5">
-      {pinnedViews(tab).map((view) => (
+      {pinned.views.map((view) => (
         <Link
           key={view}
           href={`${tab.href}?view=${view}`}

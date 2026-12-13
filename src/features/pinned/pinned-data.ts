@@ -1,12 +1,13 @@
 import type Database from 'better-sqlite3';
 import GithubSlugger, { slug as slugOf } from 'github-slugger';
 import type { PinnedProject, VaultSettings } from '@/settings/settings';
-import type { PinnedView } from '@/settings/user-config';
+import type { PinnedView } from '@/settings/config-values';
 import { decodeSegments, noteHref } from '@/shared/routes';
 import type { PropertyValue } from '@/vault-index/frontmatter';
 import { defaultColumns, folderBoard, type Task } from '@/vault-index/projects';
 import { statusColors } from '@/shared/ui/status-colors';
 import { followUpsDue, localDay, type DatedTask, type FollowUp } from './task-days';
+import { pinnedViewSettings, type PinnedViewSettings } from './view-settings';
 
 /** A project the config pins as a header tab (ADR 0012), with the address of its page. */
 export interface PinnedTab extends PinnedProject {
@@ -33,6 +34,12 @@ export interface PinnedData {
   /** Tasks per column, empty columns included. */
   counts: { status: string; count: number }[];
   followUps: FollowUp<PinnedTask>[];
+  /** Days a task may stay in a status before it is due for a follow-up, by status (ADR 0021). */
+  followUp: Record<string, number>;
+  /** The views the tab offers: the follow-ups only once the project note sets days for a status. */
+  views: PinnedView[];
+  /** The view the tab opens on: the project note's, when the tab offers it. */
+  view: PinnedView;
 }
 
 /** The tab at this address, which the router may give encoded or not. */
@@ -54,14 +61,15 @@ export function pinnedTabs(settings: VaultSettings): PinnedTab[] {
 }
 
 /** The view an address asks for (`?view=`) when the tab offers it, else the one the tab opens on. */
-export function pickView(tab: PinnedProject, requested: string | string[] | undefined): PinnedView {
-  return pinnedViews(tab).find((view) => view === requested) ?? tab.view;
+export function pickView(
+  pinned: Pick<PinnedData, 'views' | 'view'>,
+  requested: string | string[] | undefined,
+): PinnedView {
+  return pinned.views.find((view) => view === requested) ?? pinned.view;
 }
 
-/** The views a tab offers: the follow-ups only once it sets days for a status. */
-export function pinnedViews(tab: PinnedProject): PinnedView[] {
-  return Object.keys(tab.followUp).length > 0 ? ['arrivals', 'history', 'followUps'] : ['arrivals', 'history'];
-}
+/** The views every tab offers, the first one opening when the project note names none it offers. */
+const ALWAYS_OFFERED: PinnedView[] = ['arrivals', 'history'];
 
 /** A pinned tab's project as its page shows it, on the given day. */
 export function getPinnedData(
@@ -71,16 +79,19 @@ export function getPinnedData(
 ): PinnedData {
   const expectedNote = `${tab.folder}/${tab.folder.split('/').pop()}.md`;
   const board = folderBoard(db, settings, tab.folder);
+  const { colors, ...viewSettings } = pinnedViewSettings(board?.properties);
+  const offered = offeredViews(viewSettings);
   if (!board) {
     const columns = settings.projects.columns ?? defaultColumns(settings.locale);
     return {
       project: null,
       expectedNote,
       columns,
-      colors: statusColors(columns, tab.colors),
+      colors: statusColors(columns, colors),
       tasks: [],
       counts: [],
       followUps: [],
+      ...offered,
     };
   }
 
@@ -95,11 +106,18 @@ export function getPinnedData(
     },
     expectedNote,
     columns: board.columns,
-    colors: statusColors(board.columns, tab.colors),
+    colors: statusColors(board.columns, colors),
     tasks,
     counts: board.columns.map((status) => ({ status, count: tasks.filter((task) => task.status === status).length })),
-    followUps: followUpsDue(tasks, tab.followUp, localDay(today)),
+    followUps: followUpsDue(tasks, offered.followUp, localDay(today)),
+    ...offered,
   };
+}
+
+/** The views a tab offers, the one it opens on, and the follow-up rules they read. */
+function offeredViews({ view, followUp }: Omit<PinnedViewSettings, 'colors'>) {
+  const views: PinnedView[] = Object.keys(followUp).length > 0 ? [...ALWAYS_OFFERED, 'followUps'] : ALWAYS_OFFERED;
+  return { followUp, views, view: views.includes(view) ? view : views[0] };
 }
 
 /** The board's tasks with what the views need: the day their note was modified, their raw status, their page. */

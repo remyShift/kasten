@@ -36,7 +36,7 @@ The settings page (`/settings`, the sliders in the header) edits this file and a
 | `captureTemplate` | Vault path of a template (Obsidian's `{{title}}`, `{{date}}`, `{{time}}` syntax) that captures and accepted drafts start from; the text follows it after a blank line | none |
 | `shelves` | Lists shown on the desk: `{ label, folder, dateFormat }` | none |
 | `projects` | `{ folder, columns, template, timeline, tasksFolder }`: the folder whose subfolders are projects (a task is a note inside one with a `status` property, see `docs/adr/0010-tasks-are-notes.md`); the columns of every board unless a project note lists its own in a `columns` property (which may give a column its colour in a `colors` list, each item `Status: colour` with a colour of the pinned projects' palette, see `docs/adr/0020-a-project-colours-its-columns-in-its-project-note.md`); the vault path of the template every new task starts from, completed by the one a project note links in a `template` property, whose values win (`docs/adr/0014-task-template.md`); `timeline: { start, end }`, the names of the date properties that place a task on the timeline; and `tasksFolder`, the folder of each project a task created from the board goes into, `""` for the project itself (tasks are read at any depth of the project wherever they sit, see `docs/adr/0017-tasks-folder.md`) | the shallowest folder named `projects` or `projets`; columns To do, In progress, Done in the vault's `locale`; no template; `start` and `due`; `Tasks`, or `Tâches` when `locale` is French |
-| `projects.pinned` | Projects shown as header tabs of their own, see [Pinned projects](#pinned-projects): a list of `{ label, folder, view, followUp, colors }`. `folder` is any folder of the vault, inside the projects folder or not (see `docs/adr/0012-pinned-projects.md`); `view` is the view the tab opens on, `arrivals`, `history` or `followUps` (which needs `followUp`, or the config does not load); `followUp` gives, by status, the days a task may stay in it before it is due for a follow-up, e.g. `{ "Applied": 7 }`; `colors` gives, by status, its colour among `orange`, `blue`, `green`, `purple`, `grey`, `ochre`, `teal` and `red`, e.g. `{ "Rejected": "red" }` (see `docs/adr/0016-pinned-status-colours.md`) | none; `view` defaults to `arrivals`, a status without a colour takes the colour of its position |
+| `projects.pinned` | Folders shown as header tabs of their own, see [Pinned projects](#pinned-projects): a list of `{ label, folder }`. `folder` is any folder of the vault, inside the projects folder or not (see `docs/adr/0012-pinned-projects.md`). The view a tab opens on, its follow-ups and its colours are set in the folder's project note, not here: the config refuses `view`, `followUp` and `colors` on a tab (see `docs/adr/0021-a-pinned-tab-is-only-a-folder.md`) | none |
 | `activity` | `auto`, `git` (read-only `git log`) or `mtime` | `auto` |
 | `semanticSearch` | An MCP server exposing a search tool that returns text mentioning note paths: `{ command, args, tool, queryArgument, limitArgument }` (argument names default to `query` and `limit`) | disabled |
 | `archivist` | How the archivist answers: `defaultMode` (`search`, `local` or `claude`), `local: { url, model, options }` for any OpenAI-compatible chat completions endpoint (`options` are extra request fields, e.g. `{ "reasoning_effort": "none" }` so a reasoning model served by Ollama answers without thinking first; they may change `temperature`, 0.2 by default, while `model`, `stream` and `messages` stay the app's), `claude: { model, command }` for `claude -p` on your own subscription (`command` defaults to `claude`). `instructions` is free text added to the system prompt of every mode, e.g. a tone or a form of address. A mode without its block is not offered; `search` only shows the notes found, without a model | `search` only |
@@ -51,21 +51,21 @@ On the projects pages, a change to a task is checked property by property: it is
 
 ## Pinned projects
 
-A project the config pins under `projects.pinned` gets a header tab of its own, at `/pinned/<label as a slug>`, with three views:
+A folder the config pins under `projects.pinned` gets a header tab of its own, at `/pinned/<label as a slug>`, with three views:
 
 - **By arrival day**: every task under the day it arrived, the date of the first entry of its `history`, else the day its note was last modified (marked `≈`). It filters by status and by the value of any of the tasks' own properties (all but `status`, `history` and `parent`).
 - **History**: every status change of every task, day by day, read from `history`. A status changed outside the app has no entry: it shows on the day the note was last modified, marked `≈`.
-- **Follow-ups**, offered once `followUp` is set: the tasks still in one of its statuses after that many days, counted from the last entry of their `history` when it names that status, else from the day the note was last modified (no history, or a status changed outside the app).
+- **Follow-ups**, offered once the project note sets `followUp`: the tasks still in one of its statuses after that many days, counted from the last entry of their `history` when it names that status, else from the day the note was last modified (no history, or a status changed outside the app).
 
 Each task is a card behind a tab of its status colour: a click on it pulls out its properties, typed on ruled lines, and the dates of its status changes. Each task's status can be changed from the tab, among the board's columns: the change is written to the note, dated at the end of its `history`, and refused when the status changed on disk meanwhile. A pinned folder with no note yet gives a page that says what to create.
 
-`folder` is matched as written, case included, as for shelves. A pinned project is read as any project (`docs/adr/0010-tasks-are-notes.md`): one note per task, with a `status` property naming one of the columns, which the project note `<folder>/<folder name>.md` lists in a `columns` property. Any other property is the user's own and can be filtered on. A tool that writes these notes (a script, a scheduled routine) should create each one once, with its first `history` entry, and leave it alone afterwards: from then on its status and history are the user's.
+`folder` is matched as written, case included, as for shelves. A pinned project is read as any project (`docs/adr/0010-tasks-are-notes.md`): one note per task, with a `status` property naming one of the columns, which the project note `<folder>/<folder name>.md` lists in a `columns` property. The same note sets how the tab reads the folder (`docs/adr/0021-a-pinned-tab-is-only-a-folder.md`), each property optional: `view`, the view the tab opens on (`arrivals`, the default, `history`, or `followUps` once `followUp` is set); `followUp`, a list of `Status: days` items, the days a task may stay in a status before it is due for a follow-up; `colors`, a list of `Status: colour` items, the board's column colours (`docs/adr/0020-a-project-colours-its-columns-in-its-project-note.md`), which the tab's statuses take too, a status without one taking the colour of its position. Items split at their last colon; one that does not read is left out. Any other property is the user's own and can be filtered on. A tool that writes these notes (a script, a scheduled routine) should create each one once, with its first `history` entry, and leave it alone afterwards: from then on its status and history are the user's.
 
 For example, a job search where a routine files one note per offer in `Routines/Offers/`:
 
 ```json
 "projects": {
-  "pinned": [{ "label": "Job search", "folder": "Routines/Offers", "view": "arrivals", "followUp": { "Applied": 7, "Followed up": 7 }, "colors": { "Interview": "green", "Rejected": "red" } }]
+  "pinned": [{ "label": "Job search", "folder": "Routines/Offers" }]
 }
 ```
 
@@ -79,6 +79,13 @@ columns:
   - Followed up
   - Interview
   - Rejected
+view: arrivals
+followUp:
+  - "Applied: 7"
+  - "Followed up: 7"
+colors:
+  - "Interview: green"
+  - "Rejected: red"
 ---
 ```
 

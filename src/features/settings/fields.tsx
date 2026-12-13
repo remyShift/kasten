@@ -165,43 +165,6 @@ export function ItemTextField({
   );
 }
 
-/** One value among a few for a list item; a key left out shows its default. */
-export function ItemSelectField<T extends string>({
-  label,
-  value,
-  onChange,
-  issues,
-  options,
-  fallback,
-}: {
-  label: string;
-  value: unknown;
-  onChange: (value: T) => void;
-  issues: string[];
-  options: Record<T, string>;
-  fallback: T;
-}) {
-  const current = typeof value === 'string' && value in options ? (value as T) : fallback;
-  return (
-    <Labelled label={label} issues={issues}>
-      {(control) => (
-        <select
-          {...control}
-          className="field text-14"
-          value={current}
-          onChange={(event) => onChange(event.target.value as T)}
-        >
-          {(Object.entries(options) as [T, string][]).map(([option, text]) => (
-            <option key={option} value={option}>
-              {text}
-            </option>
-          ))}
-        </select>
-      )}
-    </Labelled>
-  );
-}
-
 /** A field of the config, labelled and explained by its key. */
 function Field({
   name,

@@ -13,4 +13,4 @@ A board's columns were all kraft, so nothing told a column for work under way fr
 - A column renamed in Obsidian without its item in `colors` loses its colour, as a status renamed in the notes loses its colour in the config of a pinned project.
 - An item whose colour is not in the palette, or that does not read as `Status: colour`, is left out by the board without a word, and kept as written when the dialog saves the colours: the dialog never drops what it did not show. A `colors` that is not a list is kept as one such item once a colour is saved.
 - The colour of a status outside the board's own columns, which the dialog does not list, is kept the same way.
-- A pinned project's statuses still take their colours from the config: `colors` in its project note colours its board only.
+- A pinned project's statuses take their colours from the same `colors` list since ADR 0021, not from the config any more.

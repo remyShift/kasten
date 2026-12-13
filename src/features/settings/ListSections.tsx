@@ -1,13 +1,9 @@
 'use client';
 
-import type { CSSProperties } from 'react';
-import { statusColorToken } from '@/shared/ui/status-colors';
-import { STATUS_COLORS, type StatusColor } from '@/settings/config-values';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { issuesAt, valueAt, type ConfigIssue, type RawConfig } from './config-fields';
-import { ItemSelectField, ItemTextField } from './fields';
+import { Issues, ItemTextField } from './fields';
 import { ListEditor } from './ListEditor';
-import { RecordEditor } from './RecordEditor';
 
 interface SectionProps {
   config: RawConfig;
@@ -18,10 +14,13 @@ interface SectionProps {
 /** What a field of an item writes: its key in the item, and the value (undefined takes it out). */
 type SetField = (field: string, value: unknown) => void;
 
+/** The keys of a pinned tab its project note holds now (ADR 0021): the config refuses them. */
+const MOVED_TO_PROJECT_NOTE = ['view', 'followUp', 'colors'];
+
 /** A drawer key is one letter. */
 const KEY_LENGTH = 1;
 
-/** The projects with a tab of their own (ADR 0012), each with its view, follow-ups and colours. */
+/** The folders with a tab of their own (ADR 0012), by name and folder: their views are set in their project note (ADR 0021). */
 export function PinnedTabsEditor({ config, issues, onChange }: SectionProps) {
   return (
     <ListEditor
@@ -64,97 +63,18 @@ interface ItemFieldsProps {
   set: SetField;
 }
 
+/** A tab's name and folder, and the refusal of a key its project note took over that the file still holds. */
 function PinnedTabFields({ item, issuesOf, set }: ItemFieldsProps) {
-  const messages = useMessages();
-  const copy = messages.settings;
+  const moved = MOVED_TO_PROJECT_NOTE.flatMap(issuesOf);
   return (
     <>
       <NameAndFolder item={item} issuesOf={issuesOf} set={set} />
-      <ItemSelectField
-        label={copy.item.view}
-        value={item.view}
-        onChange={(view) => set('view', view)}
-        issues={issuesOf('view')}
-        options={messages.pinned.views}
-        fallback="arrivals"
-      />
-      <FollowUpEditor
-        record={item.followUp}
-        onChange={(record) => set('followUp', record)}
-        issues={issuesOf('followUp')}
-      />
-      <RecordEditor
-        label={copy.item.colors}
-        record={item.colors}
-        onChange={(record) => set('colors', record)}
-        issues={issuesOf('colors')}
-        blankValue={STATUS_COLORS[0]}
-        parse={(color) => color}
-        renderValue={(status, value, setValue) => <ColorSelect status={status} value={value} onChange={setValue} />}
-      />
-    </>
-  );
-}
-
-/** The days a task may stay in each status before it is due for a follow-up. */
-function FollowUpEditor({
-  record,
-  onChange,
-  issues,
-}: {
-  record: unknown;
-  onChange: (record: Record<string, unknown> | undefined) => void;
-  issues: string[];
-}) {
-  const copy = useMessages().settings.item;
-  return (
-    <RecordEditor
-      label={copy.followUp}
-      record={record}
-      onChange={onChange}
-      issues={issues}
-      blankValue=""
-      parse={days}
-      renderValue={(status, value, setValue) => (
-        <input
-          type="number"
-          min={1}
-          aria-label={copy.days(status)}
-          className="field w-24 text-14"
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-        />
+      {moved.length > 0 && (
+        <div className="col-span-full">
+          <Issues issues={moved} />
+        </div>
       )}
-    />
-  );
-}
-
-/** A status colour among the named ones, drawn in that colour (ADR 0016). */
-function ColorSelect({
-  status,
-  value,
-  onChange,
-}: {
-  status: string;
-  value: string;
-  onChange: (color: string) => void;
-}) {
-  const copy = useMessages().settings;
-  const color = (STATUS_COLORS as readonly string[]).includes(value) ? (value as StatusColor) : STATUS_COLORS[0];
-  return (
-    <select
-      aria-label={copy.item.color(status)}
-      className="field status-stamp w-auto text-14"
-      style={{ '--status': statusColorToken(color) } as CSSProperties}
-      value={color}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      {STATUS_COLORS.map((option) => (
-        <option key={option} value={option}>
-          {copy.colors[option]}
-        </option>
-      ))}
-    </select>
+    </>
   );
 }
 
@@ -250,6 +170,3 @@ function itemsOf(value: unknown): RawConfig[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is RawConfig => typeof item === 'object' && item !== null && !Array.isArray(item));
 }
-
-/** A whole number of days, or the text as typed, for the config to refuse. */
-const days = (text: string): unknown => (/^\d+$/.test(text.trim()) ? Number(text.trim()) : text);

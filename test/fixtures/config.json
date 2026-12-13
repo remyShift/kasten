@@ -6,7 +6,7 @@
   "shelves": [{ "label": "Scheduled", "folder": "Writing/Scheduled", "dateFormat": "DD-MM-YYYY" }],
   "projects": {
     "pinned": [
-      { "label": "Job search", "folder": "Projects/Job search", "followUp": { "Applied": 2 } },
+      { "label": "Job search", "folder": "Projects/Job search" },
       { "label": "Reading list", "folder": "Reading" },
       { "label": "Notes only", "folder": "Knowledge/Architecture" }
     ]

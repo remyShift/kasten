@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { indexVault } from '@/testing/temp-vault';
-import { findPinnedTab, getPinnedData, pickView, pinnedTabs, pinnedViews } from './pinned-data';
+import { findPinnedTab, getPinnedData, pickView, pinnedTabs } from './pinned-data';
 
 const offer = (status: string, history: string[] = [], extra = '') =>
   `---\nstatus: ${status}\n${extra}${history.length ? `history:\n${history.map((entry) => `  - ${entry}\n`).join('')}` : ''}---\nBody`;
@@ -61,27 +61,37 @@ describe('pinned tabs', () => {
 });
 
 describe('the views of a pinned tab', () => {
-  it('offers the follow-ups only once the tab sets days for a status', async () => {
-    const { settings } = await indexVault(
-      {},
-      pinnedConfig([
-        { label: 'A', folder: 'A' },
-        { label: 'B', folder: 'B', view: 'followUps', followUp: { Applied: 7 } },
-      ]),
+  const today = new Date(2026, 11, 12, 10);
+  const viewsOf = async (note: string) => {
+    const vault = await indexVault(
+      { 'Routines/Offers/Offers.md': note, 'Routines/Offers/Acme.md': '---\nstatus: Found\n---\n' },
+      pinnedConfig([{ label: 'Offers', folder: 'Routines/Offers' }]),
     );
-    const [plain, chasing] = pinnedTabs(settings);
-    expect(pinnedViews(plain)).toEqual(['arrivals', 'history']);
-    expect(pinnedViews(chasing)).toEqual(['arrivals', 'history', 'followUps']);
+    return getPinnedData(vault.db, vault.settings, { tab: findPinnedTab(vault.settings, 'offers')!, today });
+  };
+
+  it('offers the follow-ups only once the project note sets days for a status', async () => {
+    expect((await viewsOf('---\ncolumns:\n  - Found\n---\n')).views).toEqual(['arrivals', 'history']);
+    expect((await viewsOf('---\nfollowUp:\n  - "Found: 7"\n---\n')).views).toEqual([
+      'arrivals',
+      'history',
+      'followUps',
+    ]);
+  });
+
+  it('opens on the view the project note names, the arrivals when it names one the tab does not offer', async () => {
+    expect((await viewsOf('---\nview: history\n---\n')).view).toBe('history');
+    expect((await viewsOf('---\nview: followUps\n---\n')).view).toBe('arrivals');
+    expect((await viewsOf('---\nview: followUps\nfollowUp:\n  - "Found: 7"\n---\n')).view).toBe('followUps');
   });
 
   it("opens the view the address asks for when the tab offers it, else the tab's own", async () => {
-    const { settings } = await indexVault({}, pinnedConfig([{ label: 'A', folder: 'A', view: 'history' }]));
-    const [tab] = pinnedTabs(settings);
-    expect(pickView(tab, 'arrivals')).toBe('arrivals');
-    expect(pickView(tab, undefined)).toBe('history');
-    expect(pickView(tab, 'followUps')).toBe('history');
-    expect(pickView(tab, ['arrivals', 'history'])).toBe('history');
-    expect(pickView(tab, 'toString')).toBe('history');
+    const pinned = await viewsOf('---\nview: history\n---\n');
+    expect(pickView(pinned, 'arrivals')).toBe('arrivals');
+    expect(pickView(pinned, undefined)).toBe('history');
+    expect(pickView(pinned, 'followUps')).toBe('history');
+    expect(pickView(pinned, ['arrivals', 'history'])).toBe('history');
+    expect(pickView(pinned, 'toString')).toBe('history');
   });
 });
 
@@ -117,10 +127,14 @@ describe('a pinned project', () => {
     ]);
   });
 
-  it('colours each column as the tab picks, else by its position', async () => {
+  it('colours each column as its project note picks, else by its position', async () => {
     const vault = await indexVault(
-      OFFERS,
-      pinnedConfig([{ label: 'Offers', folder: 'Routines/Offers', colors: { Rejected: 'red', Found: 'grey' } }]),
+      {
+        ...OFFERS,
+        'Routines/Offers/Offers.md':
+          '---\ncolumns:\n  - Found\n  - Applied\n  - Rejected\ncolors:\n  - "Rejected: red"\n  - "Found: grey"\n---\n',
+      },
+      pinnedConfig([{ label: 'Offers', folder: 'Routines/Offers' }]),
     );
     const pinned = getPinnedData(vault.db, vault.settings, { tab: findPinnedTab(vault.settings, 'offers')!, today });
     expect(pinned.colors).toEqual({
@@ -130,10 +144,14 @@ describe('a pinned project', () => {
     });
   });
 
-  it('lists the follow-ups due by the rules of its tab', async () => {
+  it('lists the follow-ups due by the rules of its project note', async () => {
     const vault = await indexVault(
-      OFFERS,
-      pinnedConfig([{ label: 'Offers', folder: 'Routines/Offers', followUp: { Applied: 3 } }]),
+      {
+        ...OFFERS,
+        'Routines/Offers/Offers.md':
+          '---\ncolumns:\n  - Found\n  - Applied\n  - Rejected\nfollowUp:\n  - "Applied: 3"\n---\n',
+      },
+      pinnedConfig([{ label: 'Offers', folder: 'Routines/Offers' }]),
       {
         'Routines/Offers/Initech.md': new Date(2026, 11, 11, 12),
       },
@@ -147,7 +165,7 @@ describe('a pinned project', () => {
   it('has no project when its folder holds no note yet', async () => {
     const vault = await indexVault(
       { 'Inbox/Idea.md': 'x' },
-      pinnedConfig([{ label: 'Offers', folder: 'Routines/Offers', followUp: { Applied: 3 } }]),
+      pinnedConfig([{ label: 'Offers', folder: 'Routines/Offers' }]),
     );
     const pinned = getPinnedData(vault.db, vault.settings, { tab: findPinnedTab(vault.settings, 'offers')!, today });
     expect(pinned).toMatchObject({
@@ -156,6 +174,8 @@ describe('a pinned project', () => {
       followUps: [],
       counts: [],
       columns: ['To do', 'In progress', 'Done'],
+      view: 'arrivals',
+      views: ['arrivals', 'history'],
     });
     expect(pinned.expectedNote).toBe('Routines/Offers/Offers.md');
   });

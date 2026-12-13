@@ -536,7 +536,7 @@ export const fr = {
     lists: {
       'projects.pinned': {
         label: 'Onglets épinglés',
-        hint: 'Un dossier du vault, où qu’il soit, qui gagne son onglet dans le header. Ex. : Lectures/À lire.',
+        hint: 'Un dossier du vault, où qu’il soit, qui gagne son onglet dans le header. Ex. : Lectures/À lire. Sa vue d’ouverture, ses jours avant relance et ses couleurs se règlent dans sa fiche projet (view, followUp, colors).',
         add: '+ épingler un dossier',
         item: (position: number) => `Onglet ${position}`,
       },
@@ -559,20 +559,12 @@ export const fr = {
     item: {
       label: 'Nom affiché',
       folder: 'Dossier dans le vault',
-      view: 'Vue à l’ouverture',
-      followUp: 'Jours avant relance, par statut',
-      colors: 'Couleur de chaque statut',
       key: 'Lettre du clavier',
       dateFormat: 'Format de date en tête de nom',
       dateFormatHint:
         'Le format de la date en tête des noms de fiches, en tokens de date. Ex. : DD-MM-YYYY pour « 24-12-2026 Bilan ». Vide : pas de date suivie.',
       folderHint: 'Chemin depuis la racine du vault, majuscules comprises. Ex. : Notes/Lectures.',
       keyHint: 'Une lettre pour ouvrir ce tiroir au clavier. Ex. : l.',
-      status: 'Statut',
-      days: (status: string) => `Jours pour ${status}`,
-      color: (status: string) => `Couleur de ${status}`,
-      addStatus: '+ un statut',
-      removeStatus: (status: string) => `Oublier ${status}`,
     },
     autoDrawers: {
       label: 'Tiroirs automatiques',

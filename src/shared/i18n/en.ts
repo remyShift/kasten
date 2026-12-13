@@ -537,7 +537,7 @@ export const en: Messages = {
     lists: {
       'projects.pinned': {
         label: 'Pinned tabs',
-        hint: 'A folder of the vault, wherever it sits, that earns its own tab in the header. E.g. Reading/To read.',
+        hint: 'A folder of the vault, wherever it sits, that earns its own tab in the header. E.g. Reading/To read. Its opening view, days before a follow-up and colours are set in its project note (view, followUp, colors).',
         add: '+ pin a folder',
         item: (position: number) => `Tab ${position}`,
       },
@@ -560,20 +560,12 @@ export const en: Messages = {
     item: {
       label: 'Shown name',
       folder: 'Folder in the vault',
-      view: 'Opens on',
-      followUp: 'Days before a follow-up, by status',
-      colors: 'Colour of each status',
       key: 'Keyboard letter',
       dateFormat: 'Date format at the start of names',
       dateFormatHint:
         'The format of the date at the start of note names, in date tokens. E.g. YYYY-MM-DD for “2026-12-24 Review”. Empty: no date tracked.',
       folderHint: 'Path from the root of the vault, capitals included. E.g. Notes/Reading.',
       keyHint: 'One letter to open this drawer from the keyboard. E.g. r.',
-      status: 'Status',
-      days: (status: string) => `Days for ${status}`,
-      color: (status: string) => `Colour of ${status}`,
-      addStatus: '+ a status',
-      removeStatus: (status: string) => `Forget ${status}`,
     },
     autoDrawers: {
       label: 'Automatic drawers',
