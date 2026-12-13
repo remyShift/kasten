@@ -34,16 +34,18 @@ export function ArrivalsView({ tasks, columns, colors, today }: ArrivalsViewProp
     <div className="flex flex-col gap-6">
       <FilterBar filters={filters} columns={columns} shown={messages.pinned.shown(shown.length, tasks.length)} />
       {days.length === 0 && <p className="card px-5 py-4">{messages.pinned.noMatch}</p>}
-      {days.map((day) => (
-        <ArrivalDay
-          key={day.day}
-          label={dayLabel(day.day, today, messages)}
-          tasks={day.tasks}
-          columns={columns}
-          colors={colors}
-          today={today}
-        />
-      ))}
+      <div className="flex flex-col gap-10">
+        {days.map((day) => (
+          <ArrivalDay
+            key={day.day}
+            label={dayLabel(day.day, today, messages)}
+            tasks={day.tasks}
+            columns={columns}
+            colors={colors}
+            today={today}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -150,14 +152,14 @@ function ArrivalDay({
   const messages = useMessages();
   return (
     <section aria-label={label}>
-      <h2 className="font-grotesk text-18 font-bold first-letter:uppercase">
+      <h2 className="font-grotesk text-22 font-bold first-letter:uppercase">
         {label}
         <span className="font-typewriter text-13 font-normal text-muted">
           {' '}
           · {messages.pinned.arrivals(tasks.length)}
         </span>
       </h2>
-      <ul className="mt-2 flex flex-col gap-2">
+      <ul className="mt-3 flex flex-col gap-2">
         {tasks.map((task) => (
           <TaskLine key={task.path} task={task} columns={columns} colors={colors} today={today}>
             {!task.dated && <Undated label={messages.pinned.undatedArrival} />}
