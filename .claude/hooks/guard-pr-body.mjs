@@ -7,7 +7,7 @@
 // Exit code 2 blocks the tool call and feeds stderr back to Claude.
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 
 const BLOCKING_EXIT_CODE = 2;
 const TEMPLATE_PATH = '.github/PULL_REQUEST_TEMPLATE.md';
@@ -28,10 +28,14 @@ const SEPARATOR = /&&|\|\||[;&|()\n]/y;
 const LINE_CONTINUATION = /\\\n/g;
 
 const ENV_ASSIGNMENT = /^[A-Za-z_]\w*=/;
-const GH_REPO_FLAG = /^(-R|--repo)$/;
-const GH_REPO_FLAG_WITH_VALUE = /^--repo=/;
-const BODY_FLAG = /^(--body|-b|--body-file|-F)(?:=([\s\S]*))?$/;
-const BODY_FILE_FLAGS = new Set(['--body-file', '-F']);
+const REPO_FLAG = /^(-R|--repo)$/;
+const REPO_FLAG_WITH_VALUE = /^(-R.|--repo=)/;
+const LONG_BODY_FLAG = /^(--body|--body-file)(?:=([\s\S]*))?$/;
+// gh also takes a short flag's value attached to it: -bText, -b=Text, -Fpath.
+const SHORT_BODY_FLAG = /^-([bF])=?([\s\S]*)$/;
+const LONG_NAME_OF = { b: '--body', F: '--body-file' };
+const BODY_FILE_FLAG = '--body-file';
+const DIRECTORY_CHANGES = new Set(['cd', 'pushd']);
 const STDIN = '-';
 const PASS_A_BODY_FILE =
   'Write the body to a file with the Write tool and pass it with --body-file <path>: ' +
@@ -68,26 +72,39 @@ function guardPullRequest(pullRequest, requiredHeadings) {
 }
 
 // Returns { body } to check, { problem } to refuse, or {} when the command leaves the body alone.
-function readBody({ subcommand, args }) {
+function readBody({ subcommand, args, changesDirectory }) {
   const flag = findBodyFlag(args);
   if (!flag) return subcommand === 'create' ? { problem: `This PR has no body. ${PASS_A_BODY_FILE}` } : {};
-  if (!BODY_FILE_FLAGS.has(flag.name) || flag.value === STDIN || !flag.value) {
+  if (flag.name !== BODY_FILE_FLAG || flag.value === STDIN || !flag.value) {
     return { problem: `This PR body is passed inline. ${PASS_A_BODY_FILE}` };
   }
-  return readBodyFile(flag.value);
+  const path = expandPath(flag.value);
+  // The guard cannot follow a `cd` earlier in the command, so it would check another file than gh sends.
+  if (changesDirectory && !isAbsolute(path)) {
+    return { problem: 'This command changes directory before gh: pass the body file as an absolute path.' };
+  }
+  return readBodyFile(path);
 }
 
 function findBodyFlag(args) {
   let flag;
   args.forEach((arg, index) => {
-    const match = BODY_FLAG.exec(arg);
-    if (match) flag = { name: match[1], value: match[2] ?? args[index + 1] ?? '' };
+    const found = readBodyFlag(arg, args[index + 1]);
+    if (found) flag = found;
   });
   return flag;
 }
 
+function readBodyFlag(arg, nextArg) {
+  const long = LONG_BODY_FLAG.exec(arg);
+  if (long) return { name: long[1], value: long[2] ?? nextArg ?? '' };
+  const short = SHORT_BODY_FLAG.exec(arg);
+  if (short) return { name: LONG_NAME_OF[short[1]], value: short[2] || (nextArg ?? '') };
+  return undefined;
+}
+
 function readBodyFile(path) {
-  const file = resolve(workingDir, expandPath(path));
+  const file = resolve(workingDir, path);
   try {
     return { body: readFileSync(file, 'utf8') };
   } catch {
@@ -104,7 +121,13 @@ function expandPath(path) {
 // Splits the command into simple commands and keeps the `gh pr create` and `gh pr edit` ones.
 function findPullRequestCommands(shellCommand) {
   const withoutHeredocs = shellCommand.replace(HEREDOC, (...match) => match.at(-1).restOfLine);
-  return splitCommands(withoutHeredocs.replace(LINE_CONTINUATION, ' ')).map(parsePullRequestCommand).filter(Boolean);
+  const simpleCommands = splitCommands(withoutHeredocs.replace(LINE_CONTINUATION, ' '));
+  return simpleCommands.flatMap((words, index) => {
+    const pullRequest = parsePullRequestCommand(words);
+    if (!pullRequest) return [];
+    const changesDirectory = simpleCommands.slice(0, index).some(([program]) => DIRECTORY_CHANGES.has(program));
+    return [{ ...pullRequest, changesDirectory }];
+  });
 }
 
 function splitCommands(shellCommand) {
@@ -140,15 +163,16 @@ function unquote(word) {
 function parsePullRequestCommand(words) {
   const commandWords = words.slice(words.findIndex((word) => !ENV_ASSIGNMENT.test(word)));
   if (commandWords[0] !== 'gh') return undefined;
-  const [group, subcommand, ...args] = withoutRepoFlag(commandWords.slice(1));
+  const [group, subcommand, ...args] = withoutRepoFlags(commandWords.slice(1));
   if (group !== 'pr' || (subcommand !== 'create' && subcommand !== 'edit')) return undefined;
   return { subcommand, args };
 }
 
-function withoutRepoFlag(ghArgs) {
-  const [first, , ...afterRepoValue] = ghArgs;
-  if (GH_REPO_FLAG.test(first)) return afterRepoValue;
-  return GH_REPO_FLAG_WITH_VALUE.test(first) ? ghArgs.slice(1) : ghArgs;
+// gh takes --repo before or after `pr`: dropping it with its value wherever it stands leaves `pr <subcommand>`.
+function withoutRepoFlags(ghArgs) {
+  return ghArgs.filter(
+    (arg, index) => !REPO_FLAG.test(arg) && !REPO_FLAG_WITH_VALUE.test(arg) && !REPO_FLAG.test(ghArgs[index - 1]),
+  );
 }
 
 function block(reason) {

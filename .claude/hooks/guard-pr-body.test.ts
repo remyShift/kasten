@@ -68,8 +68,11 @@ describe('the PR body guard', () => {
     ['-F <absolute path>', `gh pr create --title t -F ${join(project, 'filled.md')}`],
     ['--body-file=<path>', 'gh pr create --title t --body-file=filled.md'],
     ['a path with a variable', 'gh pr create --title t --body-file "$PR_BODY_DIR/filled.md"'],
+    ['-F with the path attached', 'gh pr create --title t -Ffilled.md'],
     ['a global --repo flag', 'gh --repo remyShift/kasten pr create --title t --body-file filled.md'],
-    ['a command chain', `cd ${project} && gh pr edit 46 --body-file filled.md`],
+    ['a --repo flag after pr', 'gh pr --repo=remyShift/kasten create --title t --body-file filled.md'],
+    ['a command chain', 'pnpm lint && gh pr edit 46 --body-file filled.md'],
+    ['an absolute path after a cd', `cd sub && gh pr create --title t --body-file ${join(project, 'filled.md')}`],
   ])('lets a body file that fills every required heading through: %s', (_, command) => {
     expect(runCommand(command).status).toBe(ALLOWED);
   });
@@ -78,6 +81,7 @@ describe('the PR body guard', () => {
     ['--body-file <path>', 'gh pr create --title t --body-file partial.md'],
     ['gh pr edit', 'gh pr edit 46 -F partial.md'],
     ['a command chain', 'pnpm lint && gh pr create --title t --body-file partial.md'],
+    ['a -R flag after pr', 'gh pr -R remyShift/kasten create --title t --body-file partial.md'],
   ])('blocks a body file that misses a required heading: %s', (_, command) => {
     expect(runCommand(command).status).toBe(BLOCKED);
   });
@@ -91,6 +95,9 @@ describe('the PR body guard', () => {
     ['--body-file - with a heredoc', `gh pr create --title t --body-file - <<'EOF'\n${FILLED_BODY}\nEOF`],
     ['a file piped into --body-file -', 'cat filled.md | gh pr create --title t --body-file -'],
     ['gh pr edit with an inline body', "gh pr edit 46 --body 'Updated summary'"],
+    ['-b with the text attached', 'gh pr edit 46 -bNothing'],
+    ['-b= with the text attached', 'gh pr edit 46 -b=Nothing'],
+    ['a --repo flag after pr', "gh pr --repo remyShift/kasten edit 46 --body 'x'"],
   ])('blocks a body passed inline, even a filled one: %s', (_, command) => {
     expect(runCommand(command).status).toBe(BLOCKED);
   });
@@ -99,6 +106,8 @@ describe('the PR body guard', () => {
     ['--fill', 'gh pr create --fill'],
     ['no body flag', 'gh pr create --title t --base main'],
     ['a body file that cannot be read', 'gh pr create --title t --body-file missing.md'],
+    ['a relative path after a cd, even one that exists here', 'cd sub && gh pr create --title t --body-file filled.md'],
+    ['a relative path after a pushd', 'pushd sub; gh pr create --title t -F filled.md'],
   ])('blocks a pull request whose body it cannot check against the template: %s', (_, command) => {
     expect(runCommand(command).status).toBe(BLOCKED);
   });
@@ -124,6 +133,10 @@ describe('the PR body guard', () => {
 
   it('asks for a body file when the body is inline', () => {
     expect(runCommand(`gh pr create --title t ${heredocBody(FILLED_BODY)}`).stderr).toContain('--body-file <path>');
+  });
+
+  it('asks for an absolute path when the command changes directory before gh', () => {
+    expect(runCommand('cd sub && gh pr create --title t --body-file filled.md').stderr).toContain('absolute path');
   });
 
   it('reads the required headings from the template, not from a copy', () => {
