@@ -12,9 +12,9 @@ interface Hub {
 export async function HubsCard({ hubs }: { hubs: Hub[] }) {
   const t = await getMessages();
   return (
-    <section className="card relative px-5.5 py-5">
+    <section className="card relative flex flex-col px-5.5 py-5">
       <div className="eyebrow">{t.desk.mostCited}</div>
-      <ol className="mt-3 flex flex-col gap-2">
+      <ol className="mt-3 flex flex-1 flex-col justify-between gap-2">
         {hubs.map((h) => (
           <li key={h.path} className="flex items-baseline gap-2.5 border-b border-dotted border-line pb-1.75 text-15">
             <b style={{ color: h.color }}>{h.key}</b>

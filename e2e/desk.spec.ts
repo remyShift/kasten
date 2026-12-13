@@ -15,6 +15,16 @@ test('the desk shows the fixture vault', async ({ page }) => {
   await expect(page.getByText('SCHEDULED', { exact: true })).toBeVisible();
 });
 
+test('the desk is a bento: the question sits level with the daily, the loan card with the orphans to file', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const card = (label: string) => page.locator('section').filter({ hasText: label });
+  await expectLevel([page.locator('form[action="/archivist"]'), card('DAILY ·')]);
+  await expectLevel([card('FICHE DE PRÊT'), card('À CLASSER')]);
+});
+
 test('the lamp switches to the dark theme and remembers it', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Éteindre la lampe' }).click();
@@ -41,4 +51,13 @@ async function pressCorner(page: Page, target: Locator) {
   await page.mouse.move(box.x + 1, box.y + 1);
   await page.mouse.down();
   await page.mouse.up();
+}
+
+/** The cards sit on one line and their bottom edges meet the same rule. */
+async function expectLevel(cards: Locator[]) {
+  const boxes = await Promise.all(cards.map(async (card) => card.boundingBox()));
+  const tops = boxes.map((box) => Math.round(box?.y ?? -1));
+  const bottoms = boxes.map((box) => Math.round((box?.y ?? 0) + (box?.height ?? 0)));
+  expect(new Set(tops).size, `tops ${tops.join(', ')}`).toBe(1);
+  expect(new Set(bottoms).size, `bottoms ${bottoms.join(', ')}`).toBe(1);
 }

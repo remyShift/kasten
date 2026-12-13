@@ -14,6 +14,17 @@ import { OrphansCard } from './OrphansCard';
 import { PileCard } from './PileCard';
 import { ShelfCard } from './ShelfCard';
 
+/**
+ * The top of the desk, two by two: the question beside today's daily, the loan card beside the
+ * orphans to file, so each row pairs cards of about the same height. Narrower, the question and the
+ * loan card take a whole row and the daily sits beside the orphans; on a phone, one column.
+ */
+const TOP_BENTO =
+  'grid grid-flow-row-dense grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-7.5 max-2xl:grid-cols-2 max-sm:grid-cols-1';
+const FULL_ROW_BELOW_WIDE = 'max-2xl:col-span-2 max-sm:col-span-1';
+/** A one-cell grid around a card, so the card fills the height its row or line gives it. */
+const STRETCH = 'grid min-w-0 grid-cols-1';
+
 export async function DeskPage() {
   await connection();
   const { db, settings, drawers } = getIndex();
@@ -29,40 +40,48 @@ export async function DeskPage() {
 
   return (
     <main className="mx-auto flex max-w-page flex-col gap-7.5 px-gutter pt-7 pb-16">
-      <div className="grid grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] items-start gap-7.5 max-lg:grid-cols-1">
-        <AskCard />
-        <div className="flex flex-col gap-6.5">
-          <DailyCard
-            today={today}
-            daily={
-              data.daily && {
-                exists: data.daily.exists,
-                lastDate: data.daily.last?.date ?? null,
-                started: data.daily.started,
-                href: obsidianOpenUri(
-                  settings.vaultDir,
-                  data.daily.exists ? data.daily.path : (data.daily.last?.path ?? data.daily.path),
-                ),
-              }
-            }
-          />
-          <OrphansCard orphans={data.totals.orphans} captured={data.totals.capture} />
+      <div className={TOP_BENTO}>
+        <div className={`${STRETCH} ${FULL_ROW_BELOW_WIDE}`}>
+          <AskCard />
         </div>
+        <DailyCard
+          today={today}
+          daily={
+            data.daily && {
+              exists: data.daily.exists,
+              lastDate: data.daily.last?.date ?? null,
+              started: data.daily.started,
+              href: obsidianOpenUri(
+                settings.vaultDir,
+                data.daily.exists ? data.daily.path : (data.daily.last?.path ?? data.daily.path),
+              ),
+            }
+          }
+        />
+        <div className={`${STRETCH} ${FULL_ROW_BELOW_WIDE}`}>
+          <LoanCard months={data.months} today={today} />
+        </div>
+        <OrphansCard orphans={data.totals.orphans} captured={data.totals.capture} />
       </div>
 
-      <LoanCard months={data.months} today={today} />
-
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(270px,1fr))] items-start gap-7">
-        <PileCard notes={data.recent.map((n) => ({ ...n, ...note(n.path, n.drawer) }))} />
-        <HubsCard hubs={data.hubs.map((h) => ({ ...h, ...note(h.path, h.drawer) }))} />
+      {/* Wide enough that their titles hold on one line; past three to a line they wrap and stretch. */}
+      <div className="flex flex-wrap gap-7">
+        <div className={`${STRETCH} flex-[1_1_300px]`}>
+          <PileCard notes={data.recent.map((n) => ({ ...n, ...note(n.path, n.drawer) }))} />
+        </div>
+        <div className={`${STRETCH} flex-[1_1_340px]`}>
+          <HubsCard hubs={data.hubs.map((h) => ({ ...h, ...note(h.path, h.drawer) }))} />
+        </div>
         {data.shelves.map((shelf) => (
-          <ShelfCard
-            key={shelf.label}
-            label={shelf.label}
-            items={shelf.items.map((i) => ({ ...i, href: noteHref(i.path) }))}
-          />
+          <div key={shelf.label} className={`${STRETCH} flex-[1_1_340px]`}>
+            <ShelfCard label={shelf.label} items={shelf.items.map((i) => ({ ...i, href: noteHref(i.path) }))} />
+          </div>
         ))}
-        {data.onThisDay && <OnThisDayCard title={data.onThisDay.title} href={noteHref(data.onThisDay.path)} />}
+        {data.onThisDay && (
+          <div className={`${STRETCH} basis-full`}>
+            <OnThisDayCard title={data.onThisDay.title} href={noteHref(data.onThisDay.path)} />
+          </div>
+        )}
       </div>
     </main>
   );
