@@ -41,6 +41,10 @@ const PALETTE_BY_POSITION = [
 /** A day of the date stamp, inked by its level (0 to 4); its size is set where it is used. */
 const DAY =
   'block rounded-cell data-[level=0]:border data-[level=0]:border-kraft-line data-[level=1]:bg-accent/30 data-[level=2]:bg-accent/55 data-[level=3]:bg-accent/80 data-[level=4]:bg-stamp';
+/** A day of the date stamp at its smallest and at its largest, and the gap between two (`gap-1`). */
+const DAY_MIN_PX = 16;
+const DAY_MAX_PX = 40;
+const DAY_GAP_PX = 4;
 /** The ledgers: figures on the right, the row's name on the left in grotesk. */
 const LEDGER = [
   'w-full border-collapse text-15 tabular-nums',
@@ -119,37 +123,57 @@ function Calendar({ calendar, t }: { calendar: ActivityCalendar; t: Messages }) 
     const day = week.find((d) => d?.date.endsWith('-01')) ?? first;
     return formatDate(fromIso(day.date), 'MMM', t.locale);
   });
+  const columns = weekColumns(calendar.weeks.length);
   return (
     <div className="mt-3.5 overflow-x-auto pb-1">
-      <div
-        role="img"
-        aria-label={t.registers.calendarLabel(calendar.activeDays, calendar.coveredDays)}
-        className="flex w-max gap-1"
-      >
-        {calendar.weeks.map((week, i) => (
-          <div key={i} className="grid grid-rows-[repeat(7,16px)] gap-1">
-            {week.map((day, j) =>
-              day ? (
-                <span
-                  key={j}
-                  className={`${DAY} size-4`}
-                  data-level={day.level}
-                  title={t.registers.calendarDay(dayLabel(day.date), day.count)}
-                />
-              ) : (
-                <span key={j} className="block size-4" />
-              ),
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="mt-1.5 flex w-max gap-1 text-12 *:w-4 *:whitespace-nowrap" aria-hidden="true">
-        {months.map((m, i) => (
-          <span key={i}>{m}</span>
-        ))}
+      <div style={{ maxWidth: columns.maxWidth }}>
+        <div
+          role="img"
+          aria-label={t.registers.calendarLabel(calendar.activeDays, calendar.coveredDays)}
+          className="grid gap-1"
+          style={{ gridTemplateColumns: columns.template }}
+        >
+          {calendar.weeks.map((week, i) => (
+            <div key={i} className="grid grid-rows-7 gap-1">
+              {week.map((day, j) =>
+                day ? (
+                  <span
+                    key={j}
+                    className={`${DAY} aspect-square`}
+                    data-level={day.level}
+                    title={t.registers.calendarDay(dayLabel(day.date), day.count)}
+                  />
+                ) : (
+                  <span key={j} className="block aspect-square" />
+                ),
+              )}
+            </div>
+          ))}
+        </div>
+        <div
+          className="mt-1.5 grid gap-1 text-12 *:whitespace-nowrap"
+          style={{ gridTemplateColumns: columns.template }}
+          aria-hidden="true"
+        >
+          {months.map((m, i) => (
+            <span key={i}>{m}</span>
+          ))}
+        </div>
       </div>
     </div>
   );
+}
+
+/**
+ * The stamp's week columns share the card's width: a day grows from its smallest size to fill it,
+ * up to its largest, past which a short calendar leaves the rest of the card empty. Narrower than
+ * the smallest days, the calendar scrolls.
+ */
+function weekColumns(weeks: number) {
+  return {
+    template: `repeat(${weeks}, minmax(${DAY_MIN_PX}px, 1fr))`,
+    maxWidth: `${weeks * DAY_MAX_PX + (weeks - 1) * DAY_GAP_PX}px`,
+  };
 }
 
 function NoteList({ list, t }: { list: { total: number; notes: NoteRef[] }; t: Messages }) {
