@@ -131,8 +131,8 @@ const deletionSchema = z.object({
 });
 
 /**
- * Deletes where Obsidian would put the note, only if it is still the note the panel read and
- * Obsidian still sends it where the user was told (ADR 0019).
+ * Deletes where Obsidian would put the note, only if it is still the note the panel read, has no
+ * sub-task left, and Obsidian still sends it where the user was told (ADR 0019).
  */
 export async function DELETE(request: Request) {
   const notOpen = vaultNotOpen();
