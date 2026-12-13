@@ -107,7 +107,12 @@ test('the timeline places dated tasks by their start and due dates, opens one in
   expect(launchBox.x + launchBox.width).toBeLessThan(design.x);
   await expect(timeline.getByRole('link', { name: /^Design the homepage/ })).toContainText('0/1');
 
-  await launch.click();
+  // Pressed on its top left corner, the bar sinks into its shadow and still opens its task.
+  await launch.scrollIntoViewIfNeeded();
+  const corner = (await launch.boundingBox())!;
+  await page.mouse.move(corner.x + 1, corner.y + 1);
+  await page.mouse.down();
+  await page.mouse.up();
   await expect(page).toHaveURL('/projects/Website/timeline?peek=Projects%2FWebsite%2FLaunch.md');
   await expect(page.getByRole('complementary', { name: 'Tâche Launch' })).toContainText(
     'Domain bought and pointed at the host.',

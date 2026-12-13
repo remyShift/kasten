@@ -83,6 +83,21 @@ test('a button pressed on its top left corner still gets the click, though it si
   await expect(page.getByRole('dialog', { name: 'Nouvelle fiche' })).toBeVisible();
 });
 
+test('a header control pressed on its top left corner still gets the click, though it sinks into its shadow', async ({
+  page,
+}) => {
+  await page.goto('/drawer');
+  await pressCorner(page, page.getByText('KASTEN · TEST').locator('..'));
+  await expect(page).toHaveURL('/');
+
+  await pressCorner(page, page.getByRole('button', { name: /Cherche une fiche/ }));
+  await expect(page.getByRole('dialog', { name: 'Chercher une fiche' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await pressCorner(page, page.getByRole('button', { name: 'English' }));
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+});
+
 /** Hovers, presses and releases the mouse one pixel inside the element's top left corner. */
 async function pressCorner(page: Page, target: Locator) {
   const box = await target.boundingBox();

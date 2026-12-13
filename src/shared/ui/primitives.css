@@ -234,6 +234,25 @@
     box-shadow: none;
   }
 
+  /* As on a button, a strip keeps the hit area where the control stood while it sinks: on the control
+     itself, or on the button it holds, so a press on the edge still ends on that button. */
+  .raised-control,
+  .raised-control button {
+    position: relative;
+  }
+
+  .raised-control:is(button, a):hover::before,
+  .raised-control button:not([aria-pressed='true']):hover::before {
+    content: '';
+    position: absolute;
+    inset: -3px -2px -2px -3px;
+  }
+
+  .raised-control:is(button, a):active::before,
+  .raised-control button:not([aria-pressed='true']):active::before {
+    inset: -5px -2px -2px -5px;
+  }
+
   /* Text written on the paper's line: no box, an ink underline that turns orange on focus. */
   .line-input {
     width: 100%;
