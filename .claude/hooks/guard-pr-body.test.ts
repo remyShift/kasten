@@ -80,6 +80,7 @@ describe('the PR body guard', () => {
     ['a title that starts with -R', 'gh pr create --title "-Rework drawer" --body-file filled.md'],
     ['a --repo flag after the subcommand', 'gh pr create --repo remyShift/kasten --title t --body-file filled.md'],
     ['a command substitution', 'PR_URL=$(gh pr create --title t --body-file filled.md) && echo "$PR_URL"'],
+    ['the gh pr new alias', 'gh pr new --title t --body-file filled.md'],
   ])('lets a body file that fills every required heading through: %s', (_, command) => {
     expect(runCommand(command).status).toBe(ALLOWED);
   });
@@ -111,6 +112,7 @@ describe('the PR body guard', () => {
     ['a quoted command substitution', 'echo "$(gh pr edit 46 -b x)"'],
     ['a backtick substitution', 'echo `gh pr create --title t --body x`'],
     ['a substitution in double quotes with an apostrophe', 'echo "it\'s $(gh pr edit 46 -b x)"'],
+    ['the gh pr new alias', "gh pr new --title t --body 'free form'"],
   ])('blocks a body passed inline, even a filled one: %s', (_, command) => {
     expect(runCommand(command).status).toBe(BLOCKED);
   });
@@ -153,6 +155,8 @@ describe('the PR body guard', () => {
     "git commit -m 'chore: a `gh pr create` needs a body file'",
     "gh pr comment 48 --body 'Run `gh pr edit 46 --body x` to see it refused'",
     "echo '$(gh pr create --body x)'",
+    'git commit -m "docs: \\`gh pr create\\` needs a body file"',
+    'echo "\\$(gh pr create)"',
     `git commit -F - <<'EOF'\nfeat(hooks): guard PR bodies\n\ngh pr create --body 'x' is refused now.\nEOF`,
     'pnpm test',
   ])('ignores everything but a pull request created or given a new body: %s', (command) => {

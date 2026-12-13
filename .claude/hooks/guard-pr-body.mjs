@@ -27,13 +27,17 @@ const QUOTED_PART = new RegExp(`${SINGLE_QUOTED}|${DOUBLE_QUOTED}|\\\\[\\s\\S]`,
 const SEPARATOR = /&&|\|\||[;&|()\n]/y;
 // The commands a substitution runs, `$(...)` or backticks: `PR_URL=$(gh pr create ...)` runs gh too.
 const SUBSTITUTED_COMMANDS = new RegExp(String.raw`\$\(((?:[^()]|\([^()]*\))*)\)|` + '`([^`]*)`', 'g');
-// Single quotes and escapes make a substitution plain text; double quotes do not.
-const LITERAL_TEXT = new RegExp(`\\\\[\\s\\S]|${DOUBLE_QUOTED}|${SINGLE_QUOTED}`, 'g');
+// Single quotes and escapes make a substitution plain text; double quotes do not, except for the
+// escapes inside them (`\$(` and an escaped backtick).
+const ESCAPE = /\\[\s\S]/g;
+const LITERAL_TEXT = new RegExp(`${ESCAPE.source}|${DOUBLE_QUOTED}|${SINGLE_QUOTED}`, 'g');
 const BACKTICK = '`';
 const DOLLAR_PARENTHESIS = '$(';
 const LINE_CONTINUATION = /\\\n/g;
 
 const ENV_ASSIGNMENT = /^[A-Za-z_]\w*=/;
+// The gh pr subcommands that set a body, by what they do: `gh pr new` is an alias of `gh pr create`.
+const PULL_REQUEST_ACTIONS = { create: 'create', new: 'create', edit: 'edit' };
 const REPO_FLAG = /^(-R|--repo)$/;
 const REPO_FLAG_WITH_VALUE = /^(-R.|--repo=)/;
 const LONG_BODY_FLAG = /^(--body|--body-file)(?:=([\s\S]*))?$/;
@@ -193,12 +197,18 @@ function findInCommandLine(commandLine, outerCommands) {
 // Matches on a copy where literal text is blanked out, then reads the substitution from the
 // original at the same place, quotes and all.
 function substitutionsOf(commandLine) {
-  const masked = commandLine.replace(LITERAL_TEXT, (part) => (part.startsWith('"') ? part : ' '.repeat(part.length)));
+  const masked = commandLine.replace(LITERAL_TEXT, (part) =>
+    part.startsWith('"') ? part.replace(ESCAPE, blank) : blank(part),
+  );
   return [...masked.matchAll(SUBSTITUTED_COMMANDS)].map((match) => {
     const opening = match[1] === undefined ? BACKTICK : DOLLAR_PARENTHESIS;
     const start = match.index + opening.length;
     return { text: commandLine.slice(start, start + (match[1] ?? match[2]).length), offset: match.index };
   });
+}
+
+function blank(text) {
+  return ' '.repeat(text.length);
 }
 
 function splitCommands(shellCommand) {
@@ -236,8 +246,8 @@ function parsePullRequestCommand(words) {
   if (commandWords[0] !== 'gh') return undefined;
   const [group, ...afterGroup] = withoutLeadingRepoFlag(commandWords.slice(1));
   const [subcommand, ...args] = withoutLeadingRepoFlag(afterGroup);
-  if (group !== 'pr' || (subcommand !== 'create' && subcommand !== 'edit')) return undefined;
-  return { subcommand, args };
+  if (group !== 'pr' || !Object.hasOwn(PULL_REQUEST_ACTIONS, subcommand)) return undefined;
+  return { subcommand: PULL_REQUEST_ACTIONS[subcommand], args };
 }
 
 // gh takes --repo before `pr` and before the subcommand; after the subcommand, findBodyFlag skips its value.
