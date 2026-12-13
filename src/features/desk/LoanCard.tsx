@@ -1,9 +1,9 @@
 import { getMessages } from '@/shared/i18n/server';
-import { loanStamps } from './loan-card';
+import { loanStamps, type LoanStamp } from './loan-card';
 
 const TILTS = ['-4deg', '3deg', '-2deg', '5deg', '-3deg', '2deg', '-5deg', '4deg', '-1deg', '3deg', '-3deg', '1deg'];
 
-/** Stretched beside a taller card, the stamps' row takes the extra height. */
+/** The notes created each month, one stamp a month. Stretched beside a taller card, the stamps' row takes the extra height. */
 export async function LoanCard({ months, today }: { months: { month: string; files: number }[]; today: Date }) {
   const t = await getMessages();
   const stamps = loanStamps(months, t.locale, 12, today);
@@ -26,15 +26,14 @@ export async function LoanCard({ months, today }: { months: { month: string; fil
           </thead>
           <tbody>
             <tr>
-              {stamps.map((s, i) => (
-                <td key={i}>
-                  <span
-                    data-quiet={s.quiet || undefined}
-                    className="stamp px-1.75 py-px data-quiet:border-dashed data-quiet:border-kraft-line data-quiet:font-normal data-quiet:text-muted"
-                    style={{ transform: `rotate(${s.quiet ? '0deg' : TILTS[i % TILTS.length]})` }}
-                  >
-                    {s.files.toLocaleString(t.locale)}
-                  </span>
+              {stamps.map((stamp, index) => (
+                <td key={index}>
+                  <Stamp
+                    stamp={stamp}
+                    tilt={TILTS[index % TILTS.length]}
+                    locale={t.locale}
+                    title={t.desk.loanStampTitle}
+                  />
                 </td>
               ))}
             </tr>
@@ -42,5 +41,29 @@ export async function LoanCard({ months, today }: { months: { month: string; fil
         </table>
       </div>
     </section>
+  );
+}
+
+/** One month's stamp, tilted unless the month was quiet; pointed at, it says what it counts. */
+function Stamp({
+  stamp,
+  tilt,
+  locale,
+  title,
+}: {
+  stamp: LoanStamp;
+  tilt: string;
+  locale: string;
+  title: (count: number, month: string) => string;
+}) {
+  return (
+    <span
+      data-quiet={stamp.quiet || undefined}
+      title={title(stamp.files, stamp.month)}
+      className="stamp px-1.75 py-px data-quiet:border-dashed data-quiet:border-kraft-line data-quiet:font-normal data-quiet:text-muted"
+      style={{ transform: `rotate(${stamp.quiet ? '0deg' : tilt})` }}
+    >
+      {stamp.files.toLocaleString(locale)}
+    </span>
   );
 }

@@ -91,8 +91,10 @@ export const fr = {
     orphansStamp: (n: number) => `${n} ORPHELINES`,
     orphansText: (n: number) => `${n} fiches sans aucun ami. Adopte-en une ce matin, elle t'en sera reconnaissante.`,
     captured: (n: number) => `+ ${n} dans le dossier de capture`,
-    loanCard: 'FICHE DE PRÊT · 12 DERNIERS MOIS',
-    loanCaption: 'passages par mois · une fiche compte une fois par jour',
+    loanCard: 'FICHE DE PRÊT · NOTES CRÉÉES',
+    loanCaption: 'un tampon par mois, sur un an · une fiche déplacée ne compte pas deux fois',
+    loanStampTitle: (count: number, month: string) =>
+      `${count.toLocaleString('fr-FR')} ${count > 1 ? 'notes créées' : 'note créée'} en ${month}`,
     pile: 'SUR LA PILE',
     mostCited: 'LES PLUS CITÉES',
     citations: (n: number) => `${n} renvois`,

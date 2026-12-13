@@ -1,11 +1,11 @@
 import type { ExtraProps } from 'react-markdown';
 
-type Element = NonNullable<ExtraProps['node']>;
-type Content = Element['children'][number];
+export type Element = NonNullable<ExtraProps['node']>;
+export type Content = Element['children'][number];
 
-const isElement = (node: Content): node is Element => node.type === 'element';
-const isCheckbox = (element: Element) => element.tagName === 'input' && element.properties.type === 'checkbox';
-const NESTED_LIST = new Set(['ul', 'ol']);
+export const isElement = (node: Content): node is Element => node.type === 'element';
+export const isCheckbox = (element: Element) => element.tagName === 'input' && element.properties.type === 'checkbox';
+export const NESTED_LIST = new Set(['ul', 'ol']);
 
 /**
  * A rehype plugin giving each checkbox of a rendered note the body line of its list item and the
@@ -24,7 +24,7 @@ export function checkboxPlace(node: Element | undefined): { line?: number; label
   };
 }
 
-function visitElements(nodes: Content[], visit: (element: Element) => void): void {
+export function visitElements(nodes: Content[], visit: (element: Element) => void): void {
   for (const node of nodes) {
     if (!isElement(node)) continue;
     visit(node);

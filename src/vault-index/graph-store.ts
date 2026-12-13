@@ -5,7 +5,7 @@ export function applyGraphSchema(db: Database.Database): void {
   db.pragma('journal_mode = WAL');
   // The index is rebuilt whole at startup: a cache from an older version is dropped rather than migrated.
   const columns = db.prepare("SELECT name FROM pragma_table_info('notes')").pluck().all() as string[];
-  if (columns.length > 0 && !columns.includes('properties')) db.exec('DROP TABLE notes');
+  if (columns.length > 0 && !columns.includes('birthtime_ms')) db.exec('DROP TABLE notes');
   db.exec(`
     CREATE TABLE IF NOT EXISTS notes (
       path TEXT PRIMARY KEY,
@@ -14,6 +14,7 @@ export function applyGraphSchema(db: Database.Database): void {
       drawer TEXT,
       words INTEGER NOT NULL,
       mtime_ms INTEGER NOT NULL,
+      birthtime_ms INTEGER NOT NULL,
       properties TEXT NOT NULL DEFAULT '{}'
     );
     CREATE TABLE IF NOT EXISTS links (
@@ -33,14 +34,23 @@ export function applyGraphSchema(db: Database.Database): void {
 /** Replaces the whole index in one transaction: readers never see a half-built graph. */
 export function replaceGraph(db: Database.Database, graph: Graph): void {
   const insertNote = db.prepare(
-    'INSERT INTO notes (path, title, folder, drawer, words, mtime_ms, properties) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO notes (path, title, folder, drawer, words, mtime_ms, birthtime_ms, properties) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
   );
   const insertText = db.prepare('INSERT INTO notes_fts (path, title, body) VALUES (?, ?, ?)');
   const insertLink = db.prepare('INSERT INTO links (src, target, target_path, embed) VALUES (?, ?, ?, ?)');
   db.transaction(() => {
     db.exec('DELETE FROM links; DELETE FROM notes; DELETE FROM notes_fts;');
     for (const n of graph.notes) {
-      insertNote.run(n.path, n.title, n.folder, n.drawer, n.words, Math.round(n.mtimeMs), JSON.stringify(n.properties));
+      insertNote.run(
+        n.path,
+        n.title,
+        n.folder,
+        n.drawer,
+        n.words,
+        Math.round(n.mtimeMs),
+        Math.round(n.birthtimeMs),
+        JSON.stringify(n.properties),
+      );
       insertText.run(n.path, n.title, n.body);
     }
     for (const [src, links] of graph.links) {

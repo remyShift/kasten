@@ -24,7 +24,12 @@ async function stamps(months: { month: string; files: number }[]) {
   const cells = within(table)
     .getAllByRole('cell')
     .map((td) => td.firstElementChild as HTMLElement);
-  return labels.map((label, i) => ({ label, files: cells[i].textContent, quiet: cells[i].dataset.quiet === 'true' }));
+  return labels.map((label, i) => ({
+    label,
+    files: cells[i].textContent,
+    quiet: cells[i].dataset.quiet === 'true',
+    title: cells[i].title,
+  }));
 }
 
 describe('LoanCard', () => {
@@ -67,6 +72,30 @@ describe('LoanCard', () => {
     ]);
     expect(card.slice(-3).map((s) => s.quiet)).toEqual([true, false, false]);
     expect(card[0].quiet).toBe(true);
+  });
+
+  it('says on each stamp how many notes were created in its month', async () => {
+    const card = await stamps([
+      { month: '2026-11', files: 1 },
+      { month: '2026-12', files: 118 },
+    ]);
+    expect(card.slice(-3).map((stamp) => stamp.title)).toEqual([
+      '0 note créée en octobre 2026',
+      '1 note créée en novembre 2026',
+      '118 notes créées en décembre 2026',
+    ]);
+  });
+
+  it('says it in English too', async () => {
+    messages = en;
+    expect((await stamps([{ month: '2026-12', files: 1 }])).at(-1)?.title).toBe('1 note created in December 2026');
+  });
+
+  it('writes the count in the tooltip as on the stamp', async () => {
+    messages = en;
+    expect((await stamps([{ month: '2026-12', files: 2345 }])).at(-1)?.title).toBe(
+      '2,345 notes created in December 2026',
+    );
   });
 
   it('marks every month as quiet when nothing moved all year', async () => {

@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { utimesSync } from 'node:fs';
+import { mkdirSync, renameSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { VaultSettings } from '@/settings/settings';
-import { readVaultActivity } from './activity';
+import { readVaultActivity, readVaultCreations } from './activity';
 import { indexFolder, indexVault, tempVault, writeFiles, type IndexedVault } from '@/testing/temp-vault';
 
 // Month totals of this activity (summed per month, oldest first) are covered by
@@ -28,10 +28,18 @@ function gitVault() {
       git(['add', '-A']);
       git(['commit', '-qm', `on ${day}`], `${day}T12:00:00+00:00`);
     },
+    move(day: string, from: string, to: string) {
+      mkdirSync(join(dir, to, '..'), { recursive: true });
+      renameSync(join(dir, from), join(dir, to));
+      git(['add', '-A']);
+      git(['commit', '-qm', `move on ${day}`], `${day}T12:00:00+00:00`);
+    },
   };
 }
 
 const activityOf = async (vault: IndexedVault) => Object.fromEntries(await readVaultActivity(vault.db, vault.settings));
+const creationsOf = async (vault: IndexedVault) =>
+  Object.fromEntries(await readVaultCreations(vault.db, vault.settings));
 
 describe('activity read from the git history', () => {
   it('counts the notes touched per day across commits, attachments left out', async () => {
@@ -63,6 +71,45 @@ describe('activity read from the git history', () => {
     expect(await activityOf(vault)).toEqual({ '2026-12-10': 1 });
     repo.commit('2026-12-11', { 'Index.md': 'v2' });
     expect(await activityOf(vault)).toEqual({ '2026-12-10': 1, '2026-12-11': 1 });
+  });
+});
+
+describe('creations read from the git history', () => {
+  it('counts each note on the day it first appeared, not again when it is edited or moved', async () => {
+    const repo = gitVault();
+    repo.commit('2026-11-02', { 'Index.md': 'a note long enough for git to see it moved, not replaced' });
+    repo.commit('2026-12-10', { 'Index.md': 'edited, still long enough to be seen moved', 'TODO.md': 'v1' });
+    repo.move('2026-12-11', 'Index.md', 'Knowledge/Index.md');
+    repo.commit('2026-12-12', { 'Images/x.png': 'png' });
+    expect(await creationsOf(await indexFolder(repo.dir))).toEqual({ '2026-11-02': 1, '2026-12-10': 1 });
+  });
+});
+
+describe('creations with a fake git history', () => {
+  let vault: IndexedVault;
+  let vaults = 0;
+  const settings = (): VaultSettings => ({ ...vault.settings, vaultDir: `/creations-${++vaults}`, activity: 'git' });
+
+  beforeAll(async () => {
+    vault = await indexVault({ 'Morning.md': 'a', 'Evening.md': 'b' });
+    vault.db.prepare('UPDATE notes SET birthtime_ms = ?').run(new Date(2026, 3, 2, 10).getTime());
+  });
+
+  it('keeps its history apart from the activity read from the same commit', async () => {
+    const sameVault = settings();
+    const touched = { head: async () => 'aaa', log: async () => new Map([['2026-12-10', 7]]) };
+    const created = { head: async () => 'aaa', log: async () => new Map([['2026-12-10', 2]]) };
+    expect(Object.fromEntries(await readVaultActivity(vault.db, sameVault, touched))).toEqual({ '2026-12-10': 7 });
+    expect(Object.fromEntries(await readVaultCreations(vault.db, sameVault, created))).toEqual({ '2026-12-10': 2 });
+  });
+
+  it("falls back to the notes' birth times, one per note on its local day, without a usable history", async () => {
+    const noRepo = { head: () => Promise.reject(new Error('not a git repository')), log: async () => new Map() };
+    expect(Object.fromEntries(await readVaultCreations(vault.db, settings(), noRepo))).toEqual({ '2026-04-02': 2 });
+    const answering = { head: async () => 'aaa', log: async () => new Map([['2000-01-01', 1]]) };
+    expect(
+      Object.fromEntries(await readVaultCreations(vault.db, { ...settings(), activity: 'mtime' }, answering)),
+    ).toEqual({ '2026-04-02': 2 });
   });
 });
 

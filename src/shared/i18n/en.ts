@@ -95,8 +95,10 @@ export const en: Messages = {
         ? "1 card without a single friend. Adopt it this morning, it'll be grateful."
         : `${n} cards without a single friend. Adopt one this morning, it'll be grateful.`,
     captured: (n: number) => `+ ${n} in the capture folder`,
-    loanCard: 'LOAN CARD · LAST 12 MONTHS',
-    loanCaption: 'visits per month · a card counts once a day',
+    loanCard: 'LOAN CARD · NOTES CREATED',
+    loanCaption: 'one stamp a month, over a year · a card moved to another drawer is not counted twice',
+    loanStampTitle: (count: number, month: string) =>
+      `${count.toLocaleString('en-US')} ${count === 1 ? 'note' : 'notes'} created in ${month}`,
     pile: 'ON THE PILE',
     mostCited: 'MOST CITED',
     citations: (n: number) => `${n} ${plural(n, 'backlink', 'backlinks')}`,

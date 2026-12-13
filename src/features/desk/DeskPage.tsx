@@ -2,7 +2,7 @@ import { connection } from 'next/server';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
 import { noteHref } from '@/shared/routes';
 import { drawerColor } from '@/shared/ui/drawer-colors';
-import { readVaultActivity } from '@/vault-index/activity';
+import { readVaultCreations } from '@/vault-index/activity';
 import { getIndex } from '@/vault-index/index-service';
 import { AskCard } from './AskCard';
 import { DailyCard } from './DailyCard';
@@ -29,7 +29,7 @@ export async function DeskPage() {
   await connection();
   const { db, settings, drawers } = getIndex();
   const today = new Date();
-  const data = getDeskData(db, settings, { today, activity: await readVaultActivity(db, settings), drawers });
+  const data = getDeskData(db, settings, { today, creations: await readVaultCreations(db, settings), drawers });
   const drawerIds = drawers.map((d) => d.id);
   const keyOf = new Map(drawers.map((d) => [d.id, d.key]));
   const note = (path: string, drawer: string | null) => ({

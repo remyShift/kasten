@@ -136,4 +136,10 @@ describe('NoteBody with vault images only', () => {
     expect(inputs?.[1]).toMatch(/checked=""[^>]*aria-label="call Sam"|aria-label="call Sam"[^>]*checked=""/);
     expect(inputs?.every((input) => input.includes('disabled=""'))).toBe(true);
   });
+
+  it("wraps a task's own text, so a done one can be struck through without its nested tasks", () => {
+    expect(render('- [x] call Sam\n\t- [ ] ask about Friday\n')).toMatch(
+      /<span class="task-text"> call Sam\n<\/span><ul class="contains-task-list">/,
+    );
+  });
 });

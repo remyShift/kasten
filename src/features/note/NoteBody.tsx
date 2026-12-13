@@ -6,6 +6,7 @@ import { checkboxLines, checkboxPlace } from './checkbox-lines';
 import { DataviewQuery, dataviewQuery, type DataviewBlocks } from './DataviewQuery';
 import { Checkbox } from './TickableCheckboxes';
 import { noteUrlTransform } from './url-transform';
+import { taskText } from './task-text';
 import { MISSING_HREF } from './wikilink-markdown';
 
 const VAULT_FILE = /^\/api\/vault-file\?/;
@@ -34,7 +35,7 @@ export function NoteBody({
     <div className="note-prose">
       <Markdown
         remarkPlugins={strictLineBreaks ? [remarkGfm] : [remarkGfm, remarkBreaks]}
-        rehypePlugins={[rehypeSlug, checkboxLines]}
+        rehypePlugins={[rehypeSlug, checkboxLines, taskText]}
         urlTransform={noteUrlTransform}
         components={{
           input: ({ node, checked }) => <Checkbox checked={checked === true} {...checkboxPlace(node)} />,

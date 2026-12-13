@@ -8,7 +8,8 @@ import type { VaultSettings } from '@/settings/settings';
 
 export interface DeskOptions {
   today: Date;
-  activity: Map<string, number>;
+  /** The notes created per day: the loan card stamps them by month. */
+  creations: Map<string, number>;
   drawers: Drawer[];
 }
 
@@ -18,7 +19,11 @@ const sameDay = (first: Date, second: Date) =>
   first.getDate() === second.getDate();
 
 /** Everything the desk (home page) shows, computed from the index. Nothing here knows how the vault is organised. */
-export function getDeskData(db: Database.Database, settings: VaultSettings, { today, activity, drawers }: DeskOptions) {
+export function getDeskData(
+  db: Database.Database,
+  settings: VaultSettings,
+  { today, creations, drawers }: DeskOptions,
+) {
   const count = (sql: string, ...params: unknown[]) =>
     db
       .prepare(sql)
@@ -82,7 +87,7 @@ export function getDeskData(db: Database.Database, settings: VaultSettings, { to
     daily,
     onThisDay,
     shelves,
-    months: monthlyTotals(activity),
+    months: monthlyTotals(creations),
     recent: db.prepare('SELECT path, title, drawer FROM notes ORDER BY mtime_ms DESC LIMIT 4').all() as NoteRef[],
   };
 }

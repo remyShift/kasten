@@ -10,6 +10,7 @@ import {
   rename,
   stat,
   unlink,
+  utimes,
   writeFile,
 } from 'node:fs/promises';
 import { basename, dirname, join, relative, sep } from 'node:path';
@@ -290,15 +291,30 @@ export async function updateNote(
     const temp = join(dirname(file), `.kasten-${randomBytes(4).toString('hex')}.tmp`);
     try {
       await writeFile(temp, bytes, { flag: 'wx' });
-      await chmod(temp, (await stat(file)).mode & 0o777);
+      const replaced = await stat(file);
+      await chmod(temp, replaced.mode & 0o777);
       const current = await readCurrent(file, relativePath);
       if (current.version !== version) throw new NoteConflictError(relativePath, editable(current));
       await rename(temp, file);
+      await keepBirthTime(file, replaced.birthtime);
     } finally {
       await unlink(temp).catch(() => {});
     }
     return { version: contentVersion(bytes) };
   });
+}
+
+/**
+ * Gives the renamed note back the birth time of the file it replaced: without a git history, the
+ * loan card counts a note as created on its birth time (ADR 0026), and a save is not a creation.
+ * APFS moves a birth time back when a modification time before it is set, so the note is dated
+ * there first, then now. Elsewhere only the modification time moves. A failure here never fails the save.
+ */
+async function keepBirthTime(file: string, birthtime: Date): Promise<void> {
+  const now = new Date();
+  await utimes(file, now, birthtime)
+    .then(() => utimes(file, now, now))
+    .catch(() => {});
 }
 
 /** Where Obsidian sends a deleted note, as its "Deleted files" setting says (ADR 0019). */

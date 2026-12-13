@@ -2,6 +2,8 @@ import { formatDate } from '@/shared/dates';
 
 export interface LoanStamp {
   label: string;
+  /** The month in full, with its year: what the stamp says when it is pointed at. */
+  month: string;
   files: number;
   quiet: boolean;
 }
@@ -22,6 +24,7 @@ export function loanStamps(
   const busiest = Math.max(0, ...files);
   return window.map((d, i) => ({
     label: formatDate(d, 'MMM', locale),
+    month: formatDate(d, 'MMMM YYYY', locale),
     files: files[i],
     quiet: busiest === 0 || files[i] < busiest / 10,
   }));
