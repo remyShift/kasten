@@ -535,7 +535,7 @@ export const en: Messages = {
     lists: {
       'projects.pinned': {
         label: 'Pinned tabs',
-        hint: 'A folder of the vault, wherever it sits, that earns its own tab in the header. E.g. Routines/Offers.',
+        hint: 'A folder of the vault, wherever it sits, that earns its own tab in the header. E.g. Reading/To read.',
         add: '+ pin a folder',
         item: (position: number) => `Tab ${position}`,
       },

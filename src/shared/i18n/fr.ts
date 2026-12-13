@@ -494,7 +494,7 @@ export const fr = {
       },
       owner: {
         label: 'Propriétaire',
-        hint: 'Ton nom, gravé sur la plaque du tiroir en haut du site. Ex. : Rémy. Vide : plaque anonyme.',
+        hint: 'Ton nom, gravé sur la plaque du tiroir en haut du site. Ex. : Camille. Vide : plaque anonyme.',
       },
       locale: {
         label: 'Langue du vault',
@@ -534,7 +534,7 @@ export const fr = {
     lists: {
       'projects.pinned': {
         label: 'Onglets épinglés',
-        hint: 'Un dossier du vault, où qu’il soit, qui gagne son onglet dans le header. Ex. : Routines/Offres.',
+        hint: 'Un dossier du vault, où qu’il soit, qui gagne son onglet dans le header. Ex. : Lectures/À lire.',
         add: '+ épingler un dossier',
         item: (position: number) => `Onglet ${position}`,
       },
