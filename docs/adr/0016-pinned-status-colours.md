@@ -2,6 +2,8 @@
 
 A pinned project's cards and status counts are coloured by status, so a glance at a day tells what moved. A colour only helps when it means something: a refusal in red, an interview in green. The app knows no status by name (ADR 0003), so the meaning comes from the user: a pinned project may give, by status as the tasks write it, a colour picked from a named palette (`colors: { "Rejected": "red" }`). The palette names stand for the site's tokens (`orange`, `blue`, `green`, `purple`, `grey`, `ochre`, `teal`, `red`), so a picked colour follows the design system and its contrast rules. A status the config leaves out takes the colour of its position among the columns, as drawers do.
 
+ADR 0021 moves `colors` from the config to the project note, the `Status: colour` list ADR 0020 reads for the board.
+
 ## Considered Options
 
 - **Colours by position only:** rejected. The colour of a status depends on how many columns come before it, so it carries no meaning, and "Rejected" may well come out green.

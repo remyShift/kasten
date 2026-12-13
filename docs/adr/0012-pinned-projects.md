@@ -2,6 +2,8 @@
 
 Some projects are followed every day rather than once in a while: a job search a routine feeds each morning, a reading list. The config pins such a project as a header tab of its own (`projects.pinned`, a list of `{ label, folder, view, followUp }`), and a tab exists only when it is configured, as for the archivist's modes. A pinned project names a folder of the vault, inside the projects folder or anywhere else, since the tools that write notes for the user (a scheduled routine, an import) often keep their output in a folder of their own. That folder is read as a project in every way ADR 0010 describes: its tasks are the notes inside it with a `status` property, its project note is `<folder>/<name>.md`, its columns come from that note, then the config, then the defaults. Property changes are accepted for a note the index holds inside a project of the projects folder or inside a pinned folder, and nowhere else.
 
+ADR 0021 reduces a pinned tab in the config to `{ label, folder }`: the view it opens on and its follow-ups now live in the project note.
+
 A pinned project's views read the tasks, their properties, their `history` list and their note's modification time, and change a status only through the single writer: the tasks grouped by the day they arrived (the date of the first entry, else the note's modification date), the status changes of every task day by day, and the follow-ups due, the tasks still in a status the tab gives a number of days once that many days have passed since they entered it. A status changed outside the app has no entry: the views date it by the note's modification time and mark it as such.
 
 ## Considered Options

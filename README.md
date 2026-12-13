@@ -22,7 +22,7 @@ pnpm dev
 
 ## Configuration
 
-The settings page (`/settings`, the sliders in the header) edits this file and applies it without a restart, except `vaultDir`, which waits for the next start. The keys that run a command or send the vault elsewhere (`semanticSearch.command` and `args`, `archivist.claude.command`, `archivist.local.url`) are only changed by hand (see `docs/adr/0018-settings-page-writes-the-config.md`).
+The settings page (`/settings`, the sliders in the header) edits this file and applies it without a restart, except `vaultDir`, which waits for the next start. The keys that run a command, pick what it runs or send the vault elsewhere (`semanticSearch.command`, `args`, `tool`, `queryArgument` and `limitArgument`, `archivist.claude.command`, `archivist.local.url`) are only changed by hand (see `docs/adr/0018-settings-page-writes-the-config.md`).
 
 | Key | Meaning | Default |
 |---|---|---|

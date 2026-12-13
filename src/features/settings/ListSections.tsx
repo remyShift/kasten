@@ -197,6 +197,7 @@ function DrawerFields({ item, issuesOf, set }: ItemFieldsProps) {
       <NameAndFolder item={item} issuesOf={issuesOf} set={set} />
       <ItemTextField
         label={copy.key}
+        hint={copy.keyHint}
         value={item.key}
         onChange={(key) => set('key', key)}
         issues={issuesOf('key')}
@@ -235,6 +236,7 @@ function NameAndFolder({ item, issuesOf, set }: ItemFieldsProps) {
       />
       <ItemTextField
         label={copy.folder}
+        hint={copy.folderHint}
         value={item.folder}
         onChange={(folder) => set('folder', folder)}
         issues={issuesOf('folder')}

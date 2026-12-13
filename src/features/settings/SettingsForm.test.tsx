@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LOCKED_CONFIG_KEYS } from '@/settings/config-writer';
 import { fr } from '@/shared/i18n/fr';
 import { SettingsForm } from './SettingsForm';
 
@@ -35,7 +36,7 @@ function renderForm(props: Partial<Parameters<typeof SettingsForm>[0]> = {}) {
     <SettingsForm
       config={written}
       version="v1"
-      lockedKeys={['semanticSearch.command', 'semanticSearch.args', 'archivist.claude.command', 'archivist.local.url']}
+      lockedKeys={[...LOCKED_CONFIG_KEYS]}
       restartNeeded={false}
       configPath="/home/me/.config/kasten/config.json"
       {...props}
@@ -157,11 +158,31 @@ describe('SettingsForm', () => {
     expect(screen.getByRole('button', { name: fr.editor.save })).toHaveProperty('disabled', false);
   });
 
+  it('explains a field between its label and the control, which it describes', () => {
+    renderForm();
+    const control = screen.getByLabelText(label('owner'));
+    const hint = screen.getByText(copy.fields.owner.hint);
+    expect(control.getAttribute('aria-describedby')).toBe(hint.id);
+    expect(hint.compareDocumentPosition(control) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      screen.getByText(label('owner')).compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('shows the keys that run something, with no way to change them here', () => {
     renderForm();
     expect(screen.getByText(copy.lockedHint('/home/me/.config/kasten/config.json'))).toBeTruthy();
     expect(screen.getByText('"rag"')).toBeTruthy();
     expect(screen.queryByDisplayValue('rag')).toBeNull();
+  });
+
+  it('shows the search tool and its arguments read-only, since they pick what runs on each question', () => {
+    renderForm();
+    expect(screen.getByText('semanticSearch.tool')).toBeTruthy();
+    expect(screen.getByText('"search"')).toBeTruthy();
+    expect(screen.queryByDisplayValue('search')).toBeNull();
+    expect(screen.getByText('semanticSearch.queryArgument')).toBeTruthy();
+    expect(screen.getByText('semanticSearch.limitArgument')).toBeTruthy();
   });
 
   it('says a restart is due, from the page or after a save', async () => {
@@ -206,13 +227,11 @@ describe('SettingsForm', () => {
   });
 
   it('lists a refusal in the folded Advanced section at the save button too, where it shows', async () => {
-    fetchMock.mockResolvedValueOnce(
-      answer(422, { issues: [{ path: ['semanticSearch', 'tool'], message: 'Required' }] }),
-    );
+    fetchMock.mockResolvedValueOnce(answer(422, { issues: [{ path: ['vaultDir'], message: 'Too short' }] }));
     const { user, save } = renderForm();
     await user.type(screen.getByLabelText(label('owner')), '!');
     await save();
-    expect(await screen.findByText('semanticSearch.tool')).toBeTruthy();
+    expect(await screen.findByText('vaultDir')).toBeTruthy();
   });
 
   it('flags each field the config refused, and the key only the file may change', async () => {

@@ -49,13 +49,6 @@ const SECTIONS: { section: Section; fields: [FieldKey, Kind][] }[] = [
   },
 ];
 
-/** Shown only when the config declares a semantic search: without its command, a block would not load. */
-const SEMANTIC_SEARCH_FIELDS: FieldKey[] = [
-  'semanticSearch.tool',
-  'semanticSearch.queryArgument',
-  'semanticSearch.limitArgument',
-];
-
 /**
  * The fields always in view: a refusal anywhere else, the folded Advanced section included, is also
  * listed by its key at the save button.
@@ -127,7 +120,7 @@ function RestartNotice() {
   return <p className="card border-t-6 border-t-accent px-5 py-3.5">{useMessages().settings.restartNeeded}</p>;
 }
 
-/** The foundations, folded away: the vault folder, the semantic search, the keys only the file changes. */
+/** The foundations, folded away: the vault folder and the keys only the file changes. */
 function Advanced({
   config,
   renderField,
@@ -141,13 +134,13 @@ function Advanced({
 }) {
   const copy = useMessages().settings;
   return (
-    <details className="flex flex-col gap-4">
+    // The section slides open and shut by animating its content's height, which only a size of
+    // `auto` allowed to interpolate makes possible, and only in a block: as a flex item the content
+    // would jump. Without motion it just opens.
+    <details className="[interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip details-content:transition-[height,content-visibility] details-content:transition-discrete details-content:duration-300 details-content:ease-out details-content:[overflow-clip-margin:4px] open:details-content:h-auto motion-reduce:details-content:transition-none">
       <summary className="cursor-pointer font-grotesk text-24 font-bold">{copy.sections.advanced}</summary>
-      <p className="mt-2 mb-5 text-14 text-muted">{copy.advancedHint}</p>
-      <div className={GRID}>
-        {renderField('vaultDir', 'text')}
-        {config.semanticSearch !== undefined && SEMANTIC_SEARCH_FIELDS.map((name) => renderField(name, 'text'))}
-      </div>
+      <p className="mt-6 mb-5 text-14 text-muted">{copy.advancedHint}</p>
+      <div className={GRID}>{renderField('vaultDir', 'text')}</div>
       <LockedKeys config={config} keys={lockedKeys} configPath={configPath} />
     </details>
   );
@@ -198,7 +191,7 @@ function withMode(config: RawConfig, mode: ArchivistMode): RawConfig {
   return { ...archivist, [mode]: {} };
 }
 
-/** The keys that run something or send the vault elsewhere: shown, changed only in the file. */
+/** The keys that run something, pick what it runs or send the vault elsewhere: shown, changed only in the file. */
 function LockedKeys({ config, keys, configPath }: { config: RawConfig; keys: string[]; configPath: string }) {
   const copy = useMessages().settings;
   return (

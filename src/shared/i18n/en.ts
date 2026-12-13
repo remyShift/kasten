@@ -449,63 +449,105 @@ export const en: Messages = {
     },
     advancedHint: 'The cabinet’s foundations. Handle with gloves.',
     fields: {
-      'projects.folder': { label: 'Projects folder', hint: 'Empty: found by its name (Projects, Projets).' },
-      'projects.columns': { label: 'Board columns', hint: 'One per line. A project note can keep its own.' },
-      'projects.template': { label: 'Task template', hint: 'A path in the vault. Empty: no template.' },
+      'projects.folder': {
+        label: 'Projects folder',
+        hint: 'The folder whose every subfolder is a project. E.g. Work/Projects. Empty: I take the shallowest Projects or Projets folder of the vault.',
+      },
+      'projects.columns': {
+        label: 'Board columns',
+        hint: 'The columns of every board, one per line, left to right. A project note with its own columns property keeps them. Empty: To do, In progress, Done, in the vault’s language.',
+      },
+      'projects.template': {
+        label: 'Task template',
+        hint: 'The note every new task starts from, as a path in the vault. E.g. Templates/Task. A template linked from a project note tops it up and wins. Empty: no template.',
+      },
       'projects.tasksFolder': {
         label: 'Tasks folder',
-        hint: 'Empty: Tasks or Tâches, after the vault’s language. “/”: the root of the project.',
+        hint: 'The subfolder of each project where tasks created from the board land. E.g. Tasks. Empty: Tasks or Tâches, after the vault’s language. “/”: straight into the project folder.',
       },
-      'projects.timeline.start': { label: 'Start property (timeline)', hint: 'Empty: start.' },
-      'projects.timeline.end': { label: 'Due property (timeline)', hint: 'Empty: due.' },
-      'archivist.defaultMode': { label: 'Default mode', hint: 'The one answering when you don’t pick.' },
+      'projects.timeline.start': {
+        label: 'Start property (timeline)',
+        hint: 'The date property that places a task’s start on the timeline. E.g. begins. Empty: start.',
+      },
+      'projects.timeline.end': {
+        label: 'Due property (timeline)',
+        hint: 'The date property that places a task’s deadline on the timeline. E.g. deadline. Empty: due.',
+      },
+      'archivist.defaultMode': {
+        label: 'Default mode',
+        hint: 'Who answers when you ask without picking. Search only shows the notes found, with no written answer.',
+      },
       'archivist.instructions': {
         label: 'Instructions',
-        hint: 'Added to every question, whatever the mode: tone, form of address, format…',
+        hint: 'Added to every question, whatever the mode. E.g. “Keep it to three sentences, no jargon.” Empty: the archivist does it its own way.',
       },
-      'archivist.claude.model': { label: 'Claude model', hint: 'Empty: sonnet.' },
-      'archivist.local.model': { label: 'Local model name', hint: 'The name your local server expects.' },
+      'archivist.claude.model': {
+        label: 'Claude model',
+        hint: 'The model that writes the answers in Claude mode. E.g. opus. Empty: sonnet.',
+      },
+      'archivist.local.model': {
+        label: 'Local model name',
+        hint: 'The model’s name as your local server knows it. E.g. qwen3:8b for Ollama. Empty: fine for a server that serves a single model.',
+      },
       'archivist.local.options': {
         label: 'Local model options',
-        hint: 'A JSON object sent with every request, e.g. { "reasoning_effort": "none" }.',
+        hint: 'Fields added to every request to the local model, as a JSON object. E.g. { "reasoning_effort": "none" } so a thinking model answers straight away. Empty: nothing extra.',
       },
-      owner: { label: 'Owner', hint: 'The name engraved on the drawer’s plate.' },
-      locale: { label: 'Vault language', hint: 'For dates in file names and default folders (en, fr…).' },
-      captureFolder: { label: 'Captures folder', hint: 'Empty: Obsidian’s folder for new notes.' },
-      captureTemplate: { label: 'Capture template', hint: 'A path in the vault. Empty: no template.' },
-      'daily.folder': { label: 'Daily notes folder', hint: 'Empty: Obsidian’s daily notes folder.' },
+      owner: {
+        label: 'Owner',
+        hint: 'Your name, engraved on the drawer’s plate at the top of the site. E.g. Sam. Empty: an anonymous plate.',
+      },
+      locale: {
+        label: 'Vault language',
+        hint: 'The language of the vault’s file names: month names in daily note paths, default folders. Not the site’s. E.g. fr. Empty: en.',
+      },
+      captureFolder: {
+        label: 'Captures folder',
+        hint: 'Where captures and the archivist’s drafts you file land. E.g. Inbox. Empty: Obsidian’s folder for new notes.',
+      },
+      captureTemplate: {
+        label: 'Capture template',
+        hint: 'The note every capture starts from, as a path in the vault; {{title}}, {{date}} and {{time}} get filled in. E.g. Templates/Capture. Empty: a blank page.',
+      },
+      'daily.folder': {
+        label: 'Daily notes folder',
+        hint: 'Where your daily notes live. E.g. Journal. Empty: the one set in Obsidian.',
+      },
       'daily.pathFormat': {
         label: 'Daily notes format',
-        hint: 'dayjs tokens, e.g. YYYY/MMMM/DD-MM-YYYY. Empty: Obsidian’s.',
+        hint: 'A daily note’s path inside that folder, in date tokens. E.g. YYYY/MMMM/YYYY-MM-DD gives 2026/December/2026-12-13. Empty: Obsidian’s format.',
       },
-      exclude: { label: 'Exclusions', hint: 'One pattern per line, e.g. Archive/**.' },
-      activity: { label: 'Activity source', hint: 'Where the drawer reads when you worked.' },
+      exclude: {
+        label: 'Exclusions',
+        hint: 'Notes the drawer pretends not to see, one pattern per line. E.g. Archive/** hides the whole Archive folder. Empty: only templates stay out, as always.',
+      },
+      activity: {
+        label: 'Activity source',
+        hint: 'Where the drawer reads when you worked, for the date stamp and the stats. Automatic: the git history if the vault has one, else the file dates.',
+      },
       vaultDir: {
         label: 'Vault folder',
-        hint: 'Relative to the config file, or absolute. Another vault needs Kasten to restart.',
+        hint: 'Your Obsidian vault’s folder, absolute or relative to the config file. E.g. ../My vault. Another vault needs Kasten to restart.',
       },
-      'semanticSearch.tool': { label: 'Search tool', hint: 'The MCP tool that searches.' },
-      'semanticSearch.queryArgument': { label: 'Query argument', hint: 'Empty: query.' },
-      'semanticSearch.limitArgument': { label: 'Result count argument', hint: 'Empty: limit.' },
     },
     modes: { search: 'Search only', local: 'Local model', claude: 'Claude' },
     activities: { auto: 'Automatic', git: 'Git history', mtime: 'File dates' },
     lists: {
       'projects.pinned': {
         label: 'Pinned tabs',
-        hint: 'A pinned project gets its own tab in the header, from any folder of the vault.',
+        hint: 'A folder of the vault, wherever it sits, that earns its own tab in the header. E.g. Routines/Offers.',
         add: '+ pin a folder',
         item: (position: number) => `Tab ${position}`,
       },
       drawers: {
         label: 'Drawers',
-        hint: 'Each drawer holds a folder, with a letter to jump to it from the keyboard.',
+        hint: 'Each drawer holds a folder, with a letter to open it from the keyboard. E.g. Reading, folder Notes/Reading, letter r.',
         add: '+ a drawer',
         item: (position: number) => `Drawer ${position}`,
       },
       shelves: {
         label: 'Shelves',
-        hint: 'A folder to keep an eye on; with a date format, a dated card past its day is flagged.',
+        hint: 'A folder to keep an eye on from the desk. With a date format, a note whose name starts with a past date is flagged. E.g. To publish, in YYYY-MM-DD.',
         add: '+ a shelf',
         item: (position: number) => `Shelf ${position}`,
       },
@@ -521,7 +563,10 @@ export const en: Messages = {
       colors: 'Colour of each status',
       key: 'Keyboard letter',
       dateFormat: 'Date format at the start of names',
-      dateFormatHint: 'dayjs tokens, e.g. DD-MM-YYYY. Empty: no date tracked.',
+      dateFormatHint:
+        'The format of the date at the start of note names, in date tokens. E.g. YYYY-MM-DD for “2026-12-24 Review”. Empty: no date tracked.',
+      folderHint: 'Path from the root of the vault, capitals included. E.g. Notes/Reading.',
+      keyHint: 'One letter to open this drawer from the keyboard. E.g. r.',
       status: 'Status',
       days: (status: string) => `Days for ${status}`,
       color: (status: string) => `Colour of ${status}`,
@@ -530,7 +575,7 @@ export const en: Messages = {
     },
     autoDrawers: {
       label: 'Automatic drawers',
-      hint: 'One drawer per folder at the root of the vault. Untick to pick your own.',
+      hint: 'One drawer per folder at the root of the vault, letters included. Untick to pick your own, and their order.',
     },
     colors: {
       orange: 'Orange',
