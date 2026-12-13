@@ -11,7 +11,7 @@ export async function ShelfCard({ label, items }: { label: string; items: Item[]
   const t = await getMessages();
   const anyOverdue = items.some((i) => i.overdue);
   return (
-    <section className="card relative px-5.5 py-5">
+    <section className="card relative flex flex-col px-5.5 py-5">
       <div className="eyebrow">{label.toUpperCase()}</div>
       {items.length === 0 ? (
         <p className="mt-3.5 text-15 leading-normal">{t.desk.emptyShelf}</p>
@@ -26,7 +26,9 @@ export async function ShelfCard({ label, items }: { label: string; items: Item[]
           ))}
         </ul>
       )}
-      {anyOverdue && <p className="mt-2 font-hand text-23 leading-tight text-accent-text">{t.desk.overdueNote}</p>}
+      {anyOverdue && (
+        <p className="mt-auto pt-2 font-hand text-23 leading-tight text-accent-text">{t.desk.overdueNote}</p>
+      )}
     </section>
   );
 }
