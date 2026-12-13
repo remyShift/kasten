@@ -528,7 +528,7 @@ export const fr = {
       },
       'projects.columns': {
         label: 'Colonnes des boards',
-        hint: 'Les colonnes de chaque board, une par ligne, de gauche à droite. Une fiche projet avec sa propriété columns garde les siennes. Vide : À faire, En cours, Fait, dans la langue du vault.',
+        hint: 'Les colonnes de chaque board, une par ligne, de gauche à droite, dix au plus. Une fiche projet avec sa propriété columns garde les siennes. Vide : À faire, En cours, Fait, dans la langue du vault.',
       },
       'projects.template': {
         label: 'Modèle général',

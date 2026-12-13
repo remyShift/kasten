@@ -527,7 +527,7 @@ export const en: Messages = {
       },
       'projects.columns': {
         label: 'Board columns',
-        hint: 'The columns of every board, one per line, left to right. A project note with its own columns property keeps them. Empty: To do, In progress, Done, in the vault’s language.',
+        hint: 'The columns of every board, one per line, left to right, ten at most. A project note with its own columns property keeps them. Empty: To do, In progress, Done, in the vault’s language.',
       },
       'projects.template': {
         label: 'General template',
