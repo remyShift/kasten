@@ -23,7 +23,7 @@ const request = (method: string, body?: unknown) =>
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 
-describe('the routes that need the vault, while none is open (ADR 0022)', () => {
+describe('the routes that need the vault, while none is open (ADR 0023)', () => {
   it('each answer 503 and say a vault must be chosen, instead of failing on the missing index', async () => {
     const calls: [string, () => Promise<Response>][] = [
       ['search', () => routes.search.GET(request('GET'))],

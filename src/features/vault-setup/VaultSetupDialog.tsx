@@ -34,7 +34,7 @@ const HINT_ID = 'vault-dir-hint';
 const ERROR_ID = 'vault-dir-error';
 
 /**
- * The dialog every page shows while no vault is open (ADR 0022): it asks for the vault folder and
+ * The dialog every page shows while no vault is open (ADR 0023): it asks for the vault folder and
  * cannot be dismissed, neither by Escape nor by a click outside, until the server has opened one.
  */
 export function VaultSetupDialog({ reason, vaultDir, version, configPath }: MissingVault) {

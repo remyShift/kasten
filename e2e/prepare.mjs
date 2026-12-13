@@ -1,7 +1,7 @@
 // Runs before the e2e server: the tests file drafts into the vault, so they get a copy of the
 // fixture vault and a config whose archivist is the fake `claude` of test/fixtures/archivist.
 // With `first-run`, for playwright.first-run.config.ts: a copy of the fixture vault and no config
-// file at all, as on a machine where Kasten was never set up (ADR 0022).
+// file at all, as on a machine where Kasten was never set up (ADR 0023).
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

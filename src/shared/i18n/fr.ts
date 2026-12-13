@@ -40,7 +40,7 @@ export const fr = {
     body: (configPath: string) =>
       `Je n'ai pas pu ouvrir le vault. Vérifie ${configPath} (modèle : config.example.json), puis relance le site. Le détail :`,
   },
-  /** The dialog every page shows while no vault is open (ADR 0022). */
+  /** The dialog every page shows while no vault is open (ADR 0023). */
   vaultSetup: {
     label: 'PREMIÈRE OUVERTURE · LE TIROIR À REMPLIR',
     title: 'Où range-t-on tes fiches ?',

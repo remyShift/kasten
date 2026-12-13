@@ -28,7 +28,7 @@ export async function settingsFormData(configPath = defaultConfigPath()): Promis
 
 /**
  * Whether only a restart applies the config: it names a vault other than the one the app runs on, or
- * no vault is open, the app having found none (ADR 0022) or failed to start, and the page is where
+ * no vault is open, the app having found none (ADR 0023) or failed to start, and the page is where
  * that config gets fixed.
  */
 export function restartNeeded(config: RawConfig, configPath = defaultConfigPath()): boolean {

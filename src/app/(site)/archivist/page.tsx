@@ -8,7 +8,7 @@ export default async function Page({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  if (!isIndexReady()) return null; // the layout shows why in its place (ADR 0022)
+  if (!isIndexReady()) return null; // the layout shows why in its place (ADR 0023)
   const params = await searchParams;
   const h = Number(first(params.h));
   return (

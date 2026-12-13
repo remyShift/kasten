@@ -22,7 +22,7 @@ function configFile(text: string): string {
   return path;
 }
 
-describe('finding out whether the app has a vault to open (ADR 0022)', () => {
+describe('finding out whether the app has a vault to open (ADR 0023)', () => {
   it('has none when there is no config file yet', async () => {
     const configPath = join(folder(), 'kasten', 'config.json');
     expect(await findMissingVault(configPath)).toEqual({

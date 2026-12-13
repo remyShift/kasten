@@ -11,7 +11,7 @@ export async function register() {
   }
 }
 
-/** Not an error: every page asks for the vault folder (ADR 0022). */
+/** Not an error: every page asks for the vault folder (ADR 0023). */
 function reportMissingVault(missing: MissingVault | null): void {
   if (!missing) return;
   console.log(`[kasten] no vault yet (${missing.reason}): open Kasten in the browser to choose its folder`);

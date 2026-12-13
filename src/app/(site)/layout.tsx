@@ -24,7 +24,7 @@ function headerData(): HeaderData {
 /**
  * Every page, under the header. While no vault is open the pages that read it render nothing: this
  * shows the vault dialog in their place, or, when the dialog cannot fix the config, why the app could
- * not start, above the page, so the settings page still shows its form to fix it (ADR 0022).
+ * not start, above the page, so the settings page still shows its form to fix it (ADR 0023).
  */
 export default async function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { owner, noteCount, pinned } = headerData();

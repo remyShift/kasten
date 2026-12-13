@@ -6,7 +6,7 @@ import { configuredVaultDir } from './settings';
 
 /**
  * Whether the app has a vault folder to open, and whether a folder typed in the vault dialog can be
- * one (ADR 0022).
+ * one (ADR 0023).
  */
 
 /** Why a folder named as the vault cannot be opened. */

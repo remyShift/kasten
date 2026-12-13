@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 
 // One test only: once a vault is open, it stays open for the whole process, as in the app.
-describe('opening the vault from the vault dialog (ADR 0022)', () => {
+describe('opening the vault from the vault dialog (ADR 0023)', () => {
   it('refuses a folder that cannot be a vault, writes nothing, then opens a good one without a restart', async () => {
     const notAVault = mkdtempSync(join(tmpdir(), 'kasten-folder-'));
     expect(await openVault(notAVault, null, configPath)).toEqual({ opened: false, problem: 'not-a-vault' });

@@ -1,6 +1,6 @@
 import { getIndex, IndexNotReadyError } from '@/vault-index/index-service';
 
-/** What a route that needs the vault says while none is open (ADR 0022). */
+/** What a route that needs the vault says while none is open (ADR 0023). */
 export const VAULT_NOT_OPEN = 'no vault is open yet: choose its folder in the app';
 
 /**

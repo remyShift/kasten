@@ -9,7 +9,7 @@ export default async function Page({
   params: Promise<{ path: string[] }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  if (!isIndexReady()) return null; // the layout shows why in its place (ADR 0022)
+  if (!isIndexReady()) return null; // the layout shows why in its place (ADR 0023)
   const [{ path }, { depth }] = await Promise.all([params, searchParams]);
   return <CorkboardPage segments={path} depth={parseDepth(depth)} />;
 }

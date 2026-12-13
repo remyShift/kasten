@@ -38,7 +38,7 @@ describe('indexing the fixture vault', () => {
 });
 
 describe('starting the index', () => {
-  it('starts without a vault when the config names none, and says why (ADR 0022)', async () => {
+  it('starts without a vault when the config names none, and says why (ADR 0023)', async () => {
     vi.stubEnv('KASTEN_CONFIG', '/nonexistent/kasten/config.json');
     expect(await startIndexing()).toMatchObject({ reason: 'no-config', configPath: '/nonexistent/kasten/config.json' });
     expect(getStartupError()).toBeNull();

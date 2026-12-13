@@ -61,7 +61,7 @@ const description = (element: HTMLElement) =>
 
 const answer = (status: number, body: unknown) => fetchMock.mockResolvedValueOnce(Response.json(body, { status }));
 
-describe('the vault dialog (ADR 0022)', () => {
+describe('the vault dialog (ADR 0023)', () => {
   it('opens as a modal, says why and where the config goes, and describes the field with its hint', () => {
     const { dialog, field } = show();
     expect(showModal).toHaveBeenCalledTimes(1);

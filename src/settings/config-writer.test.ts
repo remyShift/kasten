@@ -179,7 +179,7 @@ describe('saving the config', () => {
   });
 });
 
-describe('naming the vault from the vault dialog (ADR 0022)', () => {
+describe('naming the vault from the vault dialog (ADR 0023)', () => {
   it('creates the config file, and the folders it sits in, holding only the vault folder and readable by its owner alone', async () => {
     const path = join(mkdtempSync(join(tmpdir(), 'kasten-config-')), 'nested', 'kasten', 'config.json');
     const saved = await writeVaultDir(path, '/notes/vault', null);

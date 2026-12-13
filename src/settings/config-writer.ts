@@ -9,7 +9,7 @@ import { userConfigSchema } from './user-config';
  * only what the settings page saves, refuses when the file changed since it was read, and replaces
  * the file whole through a temporary file. It writes the JSON as the page holds it, never the parsed
  * config, so keys the schema does not know survive and no default is written. It also names the vault
- * folder from the vault dialog, creating the file when there is none yet (ADR 0022).
+ * folder from the vault dialog, creating the file when there is none yet (ADR 0023).
  */
 
 export type RawConfig = Record<string, unknown>;
@@ -107,7 +107,7 @@ export async function updateConfig(configPath: string, config: unknown, version:
 }
 
 /**
- * Names the vault folder, from the vault dialog (ADR 0022). With no `version`, the dialog saw no file:
+ * Names the vault folder, from the vault dialog (ADR 0023). With no `version`, the dialog saw no file:
  * the file is created, with the folders it sits in. Otherwise `vaultDir` is set in the file as written,
  * on the same terms as a save from the settings page.
  */

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-// Run by playwright.first-run.config.ts: the server started without a config file (ADR 0022).
+// Run by playwright.first-run.config.ts: the server started without a config file (ADR 0023).
 const out = resolve('.cache-e2e-first-run');
 const configPath = `${out}/home/.config/kasten/config.json`;
 const vaultDir = `${out}/vault`;

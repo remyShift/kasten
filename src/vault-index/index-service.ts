@@ -82,7 +82,7 @@ export function getStartupError(): string | null {
   return holder[ERROR_KEY] ?? null;
 }
 
-/** No index yet: the app started without a vault (ADR 0022), or could not start. */
+/** No index yet: the app started without a vault (ADR 0023), or could not start. */
 export class IndexNotReadyError extends Error {
   constructor() {
     super('Index not started yet');
@@ -139,7 +139,7 @@ async function rebuildNow(): Promise<void> {
 
 /**
  * Opens the vault the config names, indexes it and starts following it. When the config names no
- * vault folder that exists, nothing starts: this says why, and the vault dialog asks for one (ADR 0022).
+ * vault folder that exists, nothing starts: this says why, and the vault dialog asks for one (ADR 0023).
  */
 export async function startIndexing(configPath = defaultConfigPath()): Promise<MissingVault | null> {
   try {

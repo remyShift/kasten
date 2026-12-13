@@ -4,7 +4,7 @@ import { getStartupError } from '@/vault-index/index-service';
 
 /**
  * What every page shows in its place when the app could not start for a reason the vault dialog
- * cannot fix, such as a config file that is not JSON (ADR 0022): the file to fix, and why.
+ * cannot fix, such as a config file that is not JSON (ADR 0023): the file to fix, and why.
  */
 export async function StartupFailure() {
   const messages = await getMessages();

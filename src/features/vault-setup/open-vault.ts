@@ -24,7 +24,7 @@ export class IndexStartError extends Error {
 let opening: Promise<unknown> = Promise.resolve();
 
 /**
- * Opens the folder typed in the vault dialog as the vault (ADR 0022): checks it, names it in the
+ * Opens the folder typed in the vault dialog as the vault (ADR 0023): checks it, names it in the
  * config file through the config writer, then starts the index on it, without a restart. Only while
  * no vault is open: changing it is the settings page's, and needs a restart (ADR 0018). Throws what
  * the config writer throws, and an `IndexStartError` when the index fails once the config is written.

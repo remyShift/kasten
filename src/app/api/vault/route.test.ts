@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
-describe('opening the vault from the dialog (ADR 0022)', () => {
+describe('opening the vault from the dialog (ADR 0023)', () => {
   it('refuses a body that is not a folder and a version', async () => {
     expect((await send({ vaultDir: '/notes' })).status).toBe(400);
   });

@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 import { resolve } from 'node:path';
 
 /**
- * The first run (ADR 0022): a server whose config file does not exist yet. Apart from the main suite,
+ * The first run (ADR 0023): a server whose config file does not exist yet. Apart from the main suite,
  * whose server starts on a vault, and run before it: two `next dev` cannot share the build folder.
  */
 const port = Number(process.env.KASTEN_E2E_PORT ?? 3100);
