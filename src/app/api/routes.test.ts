@@ -195,6 +195,46 @@ describe('PUT /api/notes', () => {
   });
 });
 
+describe('PATCH /api/notes', () => {
+  const patch = (path: string, tick: unknown) =>
+    notes.PATCH(json('PATCH', `/api/notes?path=${encodeURIComponent(path)}`, tick));
+  const LIST = '---\ntags: [todo]\n---\n- [ ] one\n\t- [ ] two\n';
+  const listFile = () => join(state.settings.vaultDir, 'Inbox', 'List.md');
+  beforeEach(() => writeFileSync(listFile(), LIST));
+
+  it('ticks the line of the body at the version read, and answers the new version', async () => {
+    const response = await patch('Inbox/List.md', { version: contentVersion(LIST), line: 2, checked: true });
+    expect(response.status).toBe(200);
+    const ticked = '---\ntags: [todo]\n---\n- [ ] one\n\t- [x] two\n';
+    expect(readFileSync(listFile(), 'utf8')).toBe(ticked);
+    expect(await response.json()).toEqual({ version: contentVersion(ticked) });
+  });
+
+  it('answers 409 and writes nothing when the note changed meanwhile', async () => {
+    writeFileSync(listFile(), `Added in Obsidian\n${LIST}`);
+    const response = await patch('Inbox/List.md', { version: contentVersion(LIST), line: 1, checked: true });
+    expect(response.status).toBe(409);
+    expect(readFileSync(listFile(), 'utf8')).toBe(`Added in Obsidian\n${LIST}`);
+  });
+
+  it('answers 422 when the line is not a box in the opposite state', async () => {
+    const version = contentVersion(LIST);
+    expect((await patch('Inbox/List.md', { version, line: 1, checked: false })).status).toBe(422);
+    expect((await patch('Inbox/List.md', { version, line: 9, checked: true })).status).toBe(422);
+    expect(readFileSync(listFile(), 'utf8')).toBe(LIST);
+  });
+
+  it('answers 404 for a deleted note and 400 for a bad request', async () => {
+    const version = contentVersion(LIST);
+    expect((await patch('Inbox/Gone.md', { version, line: 1, checked: true })).status).toBe(404);
+    expect((await patch('../escape.md', { version, line: 1, checked: true })).status).toBe(400);
+    expect((await patch('Inbox/List.md', { version, line: 0, checked: true })).status).toBe(400);
+    expect((await patch('Inbox/List.md', { version, line: 1.5, checked: true })).status).toBe(400);
+    expect((await patch('Inbox/List.md', { version, line: 1, checked: 'yes' })).status).toBe(400);
+    expect((await patch('Inbox/List.md', { version: 'not a hash', line: 1, checked: true })).status).toBe(400);
+  });
+});
+
 describe('POST /api/capture', () => {
   it('files the capture after the capture template, answers its path, and search finds it at once', async () => {
     const response = await capture.POST(

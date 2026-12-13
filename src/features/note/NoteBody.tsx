@@ -2,7 +2,9 @@ import Markdown from 'react-markdown';
 import rehypeSlug from 'rehype-slug';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
+import { checkboxLines, checkboxPlace } from './checkbox-lines';
 import { DataviewQuery, dataviewQuery, type DataviewBlocks } from './DataviewQuery';
+import { Checkbox } from './TickableCheckboxes';
 import { noteUrlTransform } from './url-transform';
 import { MISSING_HREF } from './wikilink-markdown';
 
@@ -32,9 +34,10 @@ export function NoteBody({
     <div className="note-prose">
       <Markdown
         remarkPlugins={strictLineBreaks ? [remarkGfm] : [remarkGfm, remarkBreaks]}
-        rehypePlugins={[rehypeSlug]}
+        rehypePlugins={[rehypeSlug, checkboxLines]}
         urlTransform={noteUrlTransform}
         components={{
+          input: ({ node, checked }) => <Checkbox checked={checked === true} {...checkboxPlace(node)} />,
           a({ href, children }) {
             if (href === MISSING_HREF) {
               return (

@@ -15,6 +15,7 @@ import { findNeighbours } from './neighbours';
 import { NoteBody } from './NoteBody';
 import { TagStamps } from './TagStamps';
 import { noteView, type NoteView } from './note-data';
+import { TickableCheckboxes } from './TickableCheckboxes';
 import { wikilinksToMarkdown } from './wikilink-markdown';
 
 async function Neighbours({ note }: { note: NoteView }) {
@@ -89,12 +90,14 @@ export async function NotePage({ segments }: { segments: string[] }) {
             <TagStamps tags={note.tags} color={drawer ? color : 'var(--color-stamp)'} />
           </div>
           <EditableNote path={note.path}>
-            <NoteBody
-              markdown={markdown}
-              strictLineBreaks={settings.strictLineBreaks}
-              missingLinkTitle={t.note.missingLink}
-              dataview={{ text: t.note.dataview, jsKeyword: settings.dataviewJsKeyword, obsidianHref }}
-            />
+            <TickableCheckboxes path={note.path} version={note.version}>
+              <NoteBody
+                markdown={markdown}
+                strictLineBreaks={settings.strictLineBreaks}
+                missingLinkTitle={t.note.missingLink}
+                dataview={{ text: t.note.dataview, jsKeyword: settings.dataviewJsKeyword, obsidianHref }}
+              />
+            </TickableCheckboxes>
           </EditableNote>
         </article>
 

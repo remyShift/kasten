@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3';
 import { readFile, stat } from 'node:fs/promises';
+import { contentVersion } from '@/authoring/writer';
 import { resolveVaultPath } from '@/shared/vault-path';
 import { splitNote } from '@/vault-index/frontmatter';
 import { backlinks, outgoing, type NoteRef } from '@/vault-index/graph-queries';
@@ -14,6 +15,8 @@ export interface NoteView {
   modifiedAt: Date;
   /** Markdown without the frontmatter, read from disk (the index may lag a few hundred ms behind). */
   body: string;
+  /** The note's Version as read, which a tick on the page is checked against (ADR 0024). */
+  version: string;
   backlinks: NoteRef[];
   outgoing: NoteRef[];
   unresolved: string[];
@@ -34,8 +37,8 @@ export async function noteView(db: Database.Database, vaultDir: string, path: st
   const absolute = resolveVaultPath(vaultDir, path);
   if (!absolute) return null;
 
-  const [raw, info] = await Promise.all([readFile(absolute, 'utf8'), stat(absolute)]);
-  const { frontmatter, body } = splitNote(raw);
+  const [bytes, info] = await Promise.all([readFile(absolute), stat(absolute)]);
+  const { frontmatter, body } = splitNote(bytes.toString('utf8'));
   const unresolved = db
     .prepare(
       'SELECT DISTINCT target FROM links WHERE src = ? AND target_path IS NULL AND embed = 0 ORDER BY target COLLATE NOCASE',
@@ -48,6 +51,7 @@ export async function noteView(db: Database.Database, vaultDir: string, path: st
     tags: tagsOf(frontmatter),
     modifiedAt: info.mtime,
     body,
+    version: contentVersion(bytes),
     backlinks: backlinks(db, path),
     outgoing: outgoing(db, path),
     unresolved,

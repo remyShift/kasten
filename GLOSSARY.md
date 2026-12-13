@@ -27,6 +27,10 @@ _Avoid_: queue, watchlist
 The fingerprint of a **Note**'s content as read; an edit is saved only if the **Note** still has the **Version** it was read at.
 _Avoid_: revision, etag
 
+**Checkbox**:
+A list item of a **Note** written with a box, `- [ ]` or `- [x]`, ticked or not; it lives inside its **Note** and is never a **Task**.
+_Avoid_: task, todo, checklist item
+
 **Template**:
 A **Note** whose variables (`{{title}}`, `{{date}}`, `{{time}}`) are filled in, in Obsidian's syntax, to start a new **Note**: the daily template for a **Daily note**, the capture template for a quick capture or a **Draft**, the task template for a new **Task**.
 
