@@ -46,6 +46,16 @@
       margin: 3px 3px 3px 4px;
     }
 
+    /* As in Obsidian, a task has no bullet: its box hangs where the bullet was, so its text
+       lines up with a plain item's. A loose list wraps the box in a paragraph. */
+    & li.task-list-item {
+      list-style: none;
+    }
+
+    & li.task-list-item input[type='checkbox'] {
+      margin-inline: -1.4em 0.4em;
+    }
+
     & :is(h1, h2, h3, h4) {
       font-family: var(--font-grotesk);
       font-weight: 700;
