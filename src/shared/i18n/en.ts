@@ -56,6 +56,7 @@ export const en: Messages = {
     hint: 'The full path of the folder you open in Obsidian, the one holding .obsidian. ~ stands for your home folder.',
     open: 'Open the drawer',
     opening: 'Opening the drawer…',
+    starting: "The drawer is opening: I'm filing the cards. Reload the page in a moment.",
     problems: {
       notAbsolute: 'I need the full path, starting from / (or ~).',
       notFound: 'Nothing there. Check the path, a letter may have slipped.',

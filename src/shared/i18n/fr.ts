@@ -53,6 +53,7 @@ export const fr = {
     hint: 'Le chemin complet du dossier que tu ouvres dans Obsidian, celui qui contient .obsidian. ~ vaut pour ton dossier perso.',
     open: 'Ouvrir le tiroir',
     opening: 'Ouverture du tiroir…',
+    starting: "Le tiroir s'ouvre : je range les fiches. Recharge la page dans un instant.",
     problems: {
       notAbsolute: 'Il me faut le chemin complet, qui part de / (ou de ~).',
       notFound: 'Rien à cet endroit. Vérifie le chemin, une lettre a peut-être glissé.',
