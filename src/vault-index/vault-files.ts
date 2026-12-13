@@ -33,14 +33,23 @@ async function walkVault(
   await walk(vaultDir, false);
 }
 
+/**
+ * When a note was created, as the file system can tell (ADR 0026): its birth time, unless that is
+ * later than its last modification, which happens to a copy that kept its dates (sync, `rsync -a`,
+ * an archive) on a system that gives every copy a new birth time. A file system that keeps no birth
+ * time reports 0: the last modification is then the best guess left.
+ */
+export function creationTimeMs({ birthtimeMs, mtimeMs }: { birthtimeMs: number; mtimeMs: number }): number {
+  return birthtimeMs > 0 ? Math.min(birthtimeMs, mtimeMs) : mtimeMs;
+}
+
 /** Reads every markdown note of the vault. */
 export async function scanVaultFiles(vaultDir: string, exclude: string[]): Promise<SourceFile[]> {
   const files: SourceFile[] = [];
   await walkVault(vaultDir, exclude, async (relativePath, absolutePath) => {
     if (!relativePath.endsWith('.md')) return;
     const [raw, info] = await Promise.all([readFile(absolutePath, 'utf8'), stat(absolutePath)]);
-    // A file system that keeps no birth time reports 0: the last modification is the best guess left.
-    files.push({ relativePath, raw, mtimeMs: info.mtimeMs, birthtimeMs: info.birthtimeMs || info.mtimeMs });
+    files.push({ relativePath, raw, mtimeMs: info.mtimeMs, birthtimeMs: creationTimeMs(info) });
   });
   return files;
 }

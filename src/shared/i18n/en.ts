@@ -97,7 +97,8 @@ export const en: Messages = {
     captured: (n: number) => `+ ${n} in the capture folder`,
     loanCard: 'LOAN CARD · NOTES CREATED',
     loanCaption: 'one stamp a month, over a year · a card moved to another drawer is not counted twice',
-    loanStampTitle: (count: number, month: string) => `${count} ${count === 1 ? 'note' : 'notes'} created in ${month}`,
+    loanStampTitle: (count: number, month: string) =>
+      `${count.toLocaleString('en-US')} ${count === 1 ? 'note' : 'notes'} created in ${month}`,
     pile: 'ON THE PILE',
     mostCited: 'MOST CITED',
     citations: (n: number) => `${n} ${plural(n, 'backlink', 'backlinks')}`,

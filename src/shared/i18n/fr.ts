@@ -94,7 +94,7 @@ export const fr = {
     loanCard: 'FICHE DE PRÊT · NOTES CRÉÉES',
     loanCaption: 'un tampon par mois, sur un an · une fiche déplacée ne compte pas deux fois',
     loanStampTitle: (count: number, month: string) =>
-      `${count} ${count > 1 ? 'notes créées' : 'note créée'} en ${month}`,
+      `${count.toLocaleString('fr-FR')} ${count > 1 ? 'notes créées' : 'note créée'} en ${month}`,
     pile: 'SUR LA PILE',
     mostCited: 'LES PLUS CITÉES',
     citations: (n: number) => `${n} renvois`,

@@ -91,6 +91,13 @@ describe('LoanCard', () => {
     expect((await stamps([{ month: '2026-12', files: 1 }])).at(-1)?.title).toBe('1 note created in December 2026');
   });
 
+  it('writes the count in the tooltip as on the stamp', async () => {
+    messages = en;
+    expect((await stamps([{ month: '2026-12', files: 2345 }])).at(-1)?.title).toBe(
+      '2,345 notes created in December 2026',
+    );
+  });
+
   it('marks every month as quiet when nothing moved all year', async () => {
     expect((await stamps([])).every((s) => s.quiet)).toBe(true);
   });

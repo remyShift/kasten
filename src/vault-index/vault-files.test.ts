@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { noteView } from '@/features/note/note-data';
 import { backlinks, outgoing, searchText } from './graph-queries';
+import { creationTimeMs } from './vault-files';
 import { indexFolder, indexVault, tempVault, type IndexedVault } from '@/testing/temp-vault';
 
 const isIndexed = async ({ db, vaultDir }: IndexedVault, path: string) => (await noteView(db, vaultDir, path)) !== null;
@@ -104,5 +105,19 @@ describe('Unicode file names', () => {
     expect(readdirSync(join(vault.vaultDir, 'Notes'))).toContain('Café.md'.normalize('NFD'));
     expect(outgoing(vault.db, 'Notes/Menu.md').map((n) => n.title)).toEqual(['Café'.normalize('NFC')]);
     expect(backlinks(vault.db, 'Notes/Café.md'.normalize('NFC')).map((n) => n.title)).toEqual(['Menu']);
+  });
+});
+
+describe('creationTimeMs', () => {
+  it('takes the birth time, which a later edit does not move', () => {
+    expect(creationTimeMs({ birthtimeMs: 1_000, mtimeMs: 5_000 })).toBe(1_000);
+  });
+
+  it('takes the modification time when the birth time is later: a copy that kept its dates', () => {
+    expect(creationTimeMs({ birthtimeMs: 9_000, mtimeMs: 5_000 })).toBe(5_000);
+  });
+
+  it('takes the modification time when the file system keeps no birth time', () => {
+    expect(creationTimeMs({ birthtimeMs: 0, mtimeMs: 5_000 })).toBe(5_000);
   });
 });
