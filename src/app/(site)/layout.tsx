@@ -22,20 +22,27 @@ function headerData(): HeaderData {
 }
 
 /**
- * Every page, under the header. While no vault is open the page renders nothing, and this shows in its
- * place the vault dialog, or why the app could not start when the dialog cannot fix it (ADR 0022).
+ * Every page, under the header. While no vault is open the pages that read it render nothing: this
+ * shows the vault dialog in their place, or, when the dialog cannot fix the config, why the app could
+ * not start, above the page, so the settings page still shows its form to fix it (ADR 0022).
  */
 export default async function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { owner, noteCount, pinned } = headerData();
   return (
     <>
       <SiteHeader owner={owner} noteCount={noteCount} pinned={pinned} />
-      {isIndexReady() ? children : <NoVault />}
+      {isIndexReady() ? children : <NoVault>{children}</NoVault>}
     </>
   );
 }
 
-async function NoVault() {
+async function NoVault({ children }: Readonly<{ children: React.ReactNode }>) {
   const missingVault = await vaultSetupData();
-  return missingVault ? <VaultSetupDialog {...missingVault} /> : <StartupFailure />;
+  if (missingVault) return <VaultSetupDialog {...missingVault} />;
+  return (
+    <>
+      <StartupFailure />
+      {children}
+    </>
+  );
 }
