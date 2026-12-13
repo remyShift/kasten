@@ -27,6 +27,10 @@ const QUOTED_PART = new RegExp(`${SINGLE_QUOTED}|${DOUBLE_QUOTED}|\\\\[\\s\\S]`,
 const SEPARATOR = /&&|\|\||[;&|()\n]/y;
 // The commands a substitution runs, `$(...)` or backticks: `PR_URL=$(gh pr create ...)` runs gh too.
 const SUBSTITUTED_COMMANDS = new RegExp(String.raw`\$\(((?:[^()]|\([^()]*\))*)\)|` + '`([^`]*)`', 'g');
+// Single quotes and escapes make a substitution plain text; double quotes do not.
+const LITERAL_TEXT = new RegExp(`\\\\[\\s\\S]|${DOUBLE_QUOTED}|${SINGLE_QUOTED}`, 'g');
+const BACKTICK = '`';
+const DOLLAR_PARENTHESIS = '$(';
 const LINE_CONTINUATION = /\\\n/g;
 
 const ENV_ASSIGNMENT = /^[A-Za-z_]\w*=/;
@@ -167,27 +171,43 @@ function expandPath(path) {
 // Splits the command into simple commands and keeps the `gh pr create` and `gh pr edit` ones.
 function findPullRequestCommands(shellCommand) {
   const withoutHeredocs = shellCommand.replace(HEREDOC, (...match) => match.at(-1).restOfLine);
-  return findInCommandLine(withoutHeredocs.replace(LINE_CONTINUATION, ' '));
+  return findInCommandLine(withoutHeredocs.replace(LINE_CONTINUATION, ' '), []);
 }
 
-function findInCommandLine(commandLine) {
+// A gh run by a substitution comes after the simple commands before the one that holds the
+// substitution, so they count as its earlier commands too.
+function findInCommandLine(commandLine, outerCommands) {
   const simpleCommands = splitCommands(commandLine);
-  const pullRequests = simpleCommands.flatMap((words, index) => {
+  const commandsBefore = (index) => [...outerCommands, ...simpleCommands.slice(0, index).map(({ words }) => words)];
+  const pullRequests = simpleCommands.flatMap(({ words }, index) => {
     const pullRequest = parsePullRequestCommand(words);
-    if (!pullRequest) return [];
-    return [{ ...pullRequest, earlierCommands: simpleCommands.slice(0, index) }];
+    return pullRequest ? [{ ...pullRequest, earlierCommands: commandsBefore(index) }] : [];
   });
-  const substituted = [...commandLine.matchAll(SUBSTITUTED_COMMANDS)].map((match) => match[1] ?? match[2]);
-  return [...pullRequests, ...substituted.flatMap(findInCommandLine)];
+  const substituted = substitutionsOf(commandLine).flatMap(({ text, offset }) => {
+    const holder = simpleCommands.findLastIndex(({ start }) => start <= offset);
+    return findInCommandLine(text, commandsBefore(holder));
+  });
+  return [...pullRequests, ...substituted];
+}
+
+// Matches on a copy where literal text is blanked out, then reads the substitution from the
+// original at the same place, quotes and all.
+function substitutionsOf(commandLine) {
+  const masked = commandLine.replace(LITERAL_TEXT, (part) => (part.startsWith('"') ? part : ' '.repeat(part.length)));
+  return [...masked.matchAll(SUBSTITUTED_COMMANDS)].map((match) => {
+    const opening = match[1] === undefined ? BACKTICK : DOLLAR_PARENTHESIS;
+    const start = match.index + opening.length;
+    return { text: commandLine.slice(start, start + (match[1] ?? match[2]).length), offset: match.index };
+  });
 }
 
 function splitCommands(shellCommand) {
-  const simpleCommands = [[]];
+  const simpleCommands = [{ start: 0, words: [] }];
   let position = 0;
   while (position < shellCommand.length) {
     const token = readToken(shellCommand, position);
-    if (token.word !== undefined) simpleCommands.at(-1).push(unquote(token.word));
-    if (token.separator) simpleCommands.push([]);
+    if (token.word !== undefined) simpleCommands.at(-1).words.push(unquote(token.word));
+    if (token.separator) simpleCommands.push({ start: token.end, words: [] });
     position = token.end;
   }
   return simpleCommands;

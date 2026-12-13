@@ -110,6 +110,7 @@ describe('the PR body guard', () => {
     ['a command substitution', 'PR_URL=$(gh pr create --title t --body \'free form\') && echo "$PR_URL"'],
     ['a quoted command substitution', 'echo "$(gh pr edit 46 -b x)"'],
     ['a backtick substitution', 'echo `gh pr create --title t --body x`'],
+    ['a substitution in double quotes with an apostrophe', 'echo "it\'s $(gh pr edit 46 -b x)"'],
   ])('blocks a body passed inline, even a filled one: %s', (_, command) => {
     expect(runCommand(command).status).toBe(BLOCKED);
   });
@@ -131,6 +132,15 @@ describe('the PR body guard', () => {
     ['a redirection to the body file first', "printf 'x' > filled.md; gh pr create --title t --body-file filled.md"],
     ['a tee to the body file first', 'echo x | tee filled.md && gh pr edit 46 -F filled.md'],
     ['a copy onto the body file first', 'cp partial.md filled.md && gh pr create --title t --body-file filled.md'],
+    [
+      'a copy onto the body file before a substitution',
+      'cp partial.md filled.md && PR_URL=$(gh pr create --title t --body-file filled.md)',
+    ],
+    ['a cd before a substitution', 'cd sub && PR_URL=$(gh pr create --title t --body-file filled.md)'],
+    [
+      'a heredoc written to the body file before a substitution',
+      `cat > filled.md <<'EOF'\nFree-form body.\nEOF\nPR_URL=$(gh pr create --title t --body-file filled.md)`,
+    ],
   ])('blocks a pull request whose body it cannot check against the template: %s', (_, command) => {
     expect(runCommand(command).status).toBe(BLOCKED);
   });
@@ -140,6 +150,9 @@ describe('the PR body guard', () => {
     'gh pr view 46 --json body',
     'gh pr list',
     'git commit -m "feat(hooks): guard gh pr create bodies"',
+    "git commit -m 'chore: a `gh pr create` needs a body file'",
+    "gh pr comment 48 --body 'Run `gh pr edit 46 --body x` to see it refused'",
+    "echo '$(gh pr create --body x)'",
     `git commit -F - <<'EOF'\nfeat(hooks): guard PR bodies\n\ngh pr create --body 'x' is refused now.\nEOF`,
     'pnpm test',
   ])('ignores everything but a pull request created or given a new body: %s', (command) => {
