@@ -6,7 +6,7 @@ The site looks like a filing cabinet: drawers, index cards, ruled paper, kraft f
 
 The cabinet is drawn neo-brutalist: sharp, flat, nothing blurred.
 
-- **No radius.** Every corner is square: there is no radius token, so `rounded-*` compiles to nothing. A round thing is a drawn object (a pin, an SVG dot), never a box.
+- **No radius.** Every corner is square: there is no radius token, so only Tailwind's static `rounded-none` and `rounded-full` still compile, and neither goes on a box. A round thing is a drawn object (a pin, an SVG dot), never a box.
 - **Raised or flat.** What stands off the desk (the main sheet, kraft folders, pile and board cards, popovers, dialogs, buttons, the header's controls and plate) has a 2px `ink` border and a solid violet shadow offset down and right. Everything else (plain cards in a list, fields, segmented toggles) stays flat with its thin `line` border. A box inside a raised box stays flat, unless it floats over it (the settings' sticky save bar, the timeline's empty note) or is moved by hand (a board card on its column).
 - **Solid shadows only.** A shadow is a block of `solid-shadow`, never a blur: 4px for surfaces, 6px when a surface lifts on hover, 8px for a dialog, 3px for a button.
 - **Buttons press.** A button stands on its shadow; hovered it slides 1px into it, pressed it sinks flat (`btn`, `icon-btn`). No transition: it snaps.
