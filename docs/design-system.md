@@ -7,7 +7,7 @@ The site looks like a filing cabinet: drawers, index cards, ruled paper, kraft f
 The cabinet is drawn neo-brutalist: sharp, flat, nothing blurred.
 
 - **No radius.** Every corner is square: there is no radius token, so `rounded-*` compiles to nothing. A round thing is a drawn object (a pin, an SVG dot), never a box.
-- **Raised or flat.** What stands off the desk (the main sheet, kraft folders, pile and board cards, popovers, dialogs, buttons, the header's controls and plate) has a 2px `ink` border and a solid violet shadow offset down and right. Everything else (plain cards in a list, fields, segmented toggles) stays flat with its thin `line` border. Do not raise a box inside a raised box.
+- **Raised or flat.** What stands off the desk (the main sheet, kraft folders, pile and board cards, popovers, dialogs, buttons, the header's controls and plate) has a 2px `ink` border and a solid violet shadow offset down and right. Everything else (plain cards in a list, fields, segmented toggles) stays flat with its thin `line` border. A box inside a raised box stays flat, unless it floats over it (the settings' sticky save bar, the timeline's empty note) or is moved by hand (a board card on its column).
 - **Solid shadows only.** A shadow is a block of `solid-shadow`, never a blur: 4px for surfaces, 6px when a surface lifts on hover, 8px for a dialog, 3px for a button.
 - **Buttons press.** A button stands on its shadow; hovered it slides 1px into it, pressed it sinks flat (`btn`, `icon-btn`). No transition: it snaps.
 
@@ -55,8 +55,9 @@ Primitives sit in the components layer: any utility on the same element wins ove
 | `cork` | Cork board and its wooden frame | The corkboard |
 | `eyebrow` | Small muted label (13px) | The label above a card or a list |
 | `stamp` | Rubber stamp: stamp-coloured border and bold text | Counts and statuses; tilt and size are yours (`-rotate-5 text-28`) |
-| `btn`, `btn-primary`, `btn-sm`, `btn-lg` | Card button with a 2px ink border on its shadow, the orange one, sizes 36 and 42px; hover and press move it into its shadow | Every button or button-like link |
+| `btn`, `btn-primary`, `btn-sm`, `btn-lg` | Card button with a 2px ink border on its shadow, the orange one, sizes 36 and 42px; hover and press move it into its shadow, while a `::before` keeps its hit area where it stood (so it is positioned and its `::before` is taken) | Every button or button-like link |
 | `icon-btn` | Square button of the header: card, 2px ink border, icon centred (42px), pressed like `btn` | The lamp, the settings link |
+| `raised-control` | A header control that is not a button: card, 2px ink border, `shadow-button`, still | The search field, the language toggle |
 | `line-input` | Text written on the paper's line | The question fields |
 | `field` | Boxed form field | Titles and texts of forms |
 | `dotted-rows` | A dotted rule under each child | Stacked lists: the registers' lists, a pinned project's history (`*:last:border-b-0` drops the last rule) |

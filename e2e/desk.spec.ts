@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 test('the desk shows the fixture vault', async ({ page }) => {
   await page.goto('/');
@@ -22,3 +22,23 @@ test('the lamp switches to the dark theme and remembers it', async ({ page }) =>
   await page.reload();
   await expect(page.getByRole('button', { name: 'Allumer la lampe' })).toBeVisible();
 });
+
+test('a button pressed on its top left corner still gets the click, though it sinks into its shadow', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await pressCorner(page, page.getByRole('button', { name: 'Éteindre la lampe' }));
+  await expect(page.getByRole('button', { name: 'Allumer la lampe' })).toBeVisible();
+
+  await pressCorner(page, page.getByRole('button', { name: '+ nouvelle fiche' }));
+  await expect(page.getByRole('dialog', { name: 'Nouvelle fiche' })).toBeVisible();
+});
+
+/** Hovers, presses and releases the mouse one pixel inside the element's top left corner. */
+async function pressCorner(page: Page, target: Locator) {
+  const box = await target.boundingBox();
+  if (!box) throw new Error('the target is not on screen');
+  await page.mouse.move(box.x + 1, box.y + 1);
+  await page.mouse.down();
+  await page.mouse.up();
+}

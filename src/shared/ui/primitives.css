@@ -91,6 +91,7 @@
   /* Buttons: `btn` is the outline button, `btn-primary` the orange one; `btn-sm`, `btn-lg` the sizes.
      A button stands on its shadow: hovered it slides 1px into it, pressed it sinks flat. */
   .btn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -122,6 +123,20 @@
     box-shadow: none;
   }
 
+  /* The box moves but its hit area must not: a press started on the top or left edge would end
+     off the button and its click would be lost. This strip covers where the box stood. */
+  .btn:hover:not(:disabled)::before,
+  .icon-btn:hover::before {
+    content: '';
+    position: absolute;
+    inset: -3px -2px -2px -3px;
+  }
+
+  .btn:active:not(:disabled)::before,
+  .icon-btn:active::before {
+    inset: -5px -2px -2px -5px;
+  }
+
   .btn:disabled {
     cursor: not-allowed;
     opacity: 0.5;
@@ -143,6 +158,7 @@
 
   /* A square icon button of the header (the lamp, the settings): a card with a line border, its icon centred. */
   .icon-btn {
+    position: relative;
     display: grid;
     place-items: center;
     width: var(--spacing-control-lg);
@@ -156,6 +172,14 @@
 
   .icon-btn:hover {
     text-decoration: none;
+  }
+
+  /* A raised control of the header that is not a button (the search field, the language toggle):
+     the 2px ink edge, the card, a button's shadow. It does not move. */
+  .raised-control {
+    border: 2px solid var(--color-ink);
+    background-color: var(--color-card);
+    box-shadow: var(--shadow-button);
   }
 
   /* Text written on the paper's line: no box, an ink underline that turns orange on focus. */

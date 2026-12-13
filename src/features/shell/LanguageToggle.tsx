@@ -19,11 +19,7 @@ export function LanguageToggle() {
   }
 
   return (
-    <div
-      role="group"
-      aria-label={t.header.language}
-      className="flex h-control-lg border-2 border-ink bg-card shadow-button"
-    >
+    <div role="group" aria-label={t.header.language} className="raised-control flex h-control-lg">
       {LANGUAGES.map((language) => (
         <button
           key={language}
