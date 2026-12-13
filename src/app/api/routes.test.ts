@@ -66,6 +66,7 @@ const tasks = await import('./tasks/route');
 const projects = await import('./projects/route');
 const obsidianView = await import('./projects/obsidian-view/route');
 const projectTemplate = await import('./projects/template/route');
+const generalTemplate = await import('./projects/general-template/route');
 
 const json = (method: string, url: string, body?: unknown) =>
   new Request(`http://127.0.0.1:3000${url}`, {
@@ -874,6 +875,19 @@ describe('POST /api/projects/obsidian-view and /api/projects/template', () => {
     );
     expect((await projectTemplate.POST(json('POST', '/api/projects/template', { project: 'Site' }))).status).toBe(409);
     expect((await projectTemplate.POST(json('POST', '/api/projects/template', {}))).status).toBe(400);
+  });
+
+  it('writes the general template at the root of the projects folder once, and never when the config names one (ADR 0022)', async () => {
+    const response = await generalTemplate.POST();
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ path: 'Projects/Task template.md' });
+    expect(readFileSync(join(state.settings.vaultDir, 'Projects', 'Task template.md'), 'utf8')).toContain('status:');
+    expect(state.db.prepare('SELECT path FROM notes WHERE path = ?').pluck().get('Projects/Task template.md')).toBe(
+      'Projects/Task template.md',
+    );
+    expect((await generalTemplate.POST()).status).toBe(409);
+    await useVault({ ...state.settings, projects: { ...state.settings.projects, template: 'Models/Task' } });
+    expect((await generalTemplate.POST()).status).toBe(409);
   });
 
   it('refreshes the index when the project note got a template meanwhile, so the board stops offering one', async () => {

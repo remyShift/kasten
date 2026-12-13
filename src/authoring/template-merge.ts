@@ -5,27 +5,27 @@ import { bodyOf, setProperties, withBody, withPropertyFrom } from './properties'
 const nameKey = (name: string) => name.normalize('NFC').toLowerCase();
 
 /**
- * A project's task template completed by the projects' one, both already rendered (ADR 0014): a
- * property only the projects' template has is added, empty or not; one both have keeps the
+ * A project's task template completed by the general one, both already rendered (ADR 0014): a
+ * property only the general template has is added, empty or not; one both have keeps the
  * project's value, unless that is empty; two lists are joined, each item once. The project's body
- * wins when it has one. A property taken from the projects' template is copied as written there,
+ * wins when it has one. A property taken from the general template is copied as written there,
  * nested values and comments included; only joined lists are rewritten.
  */
-export function mergeTemplates(projects: string, own: string): string {
+export function mergeTemplates(general: string, own: string): string {
   const ownNames = new Map(Object.keys(splitNote(own).frontmatter ?? {}).map((name) => [nameKey(name), name]));
   const ownValues = parseProperties(own) ?? {};
-  const sharedValues = parseProperties(projects) ?? {};
+  const sharedValues = parseProperties(general) ?? {};
   let merged = own;
-  for (const key of Object.keys(splitNote(projects).frontmatter ?? {})) {
+  for (const key of Object.keys(splitNote(general).frontmatter ?? {})) {
     const twin = ownNames.get(nameKey(key));
-    const shared = { source: projects, key, name: twin ?? key, value: sharedValues[key] };
+    const shared = { source: general, key, name: twin ?? key, value: sharedValues[key] };
     merged = completed(merged, shared, twin === undefined ? null : ownValues[twin]);
   }
-  return bodyOf(own).trim() === '' ? withBody(merged, bodyOf(projects)) : merged;
+  return bodyOf(own).trim() === '' ? withBody(merged, bodyOf(general)) : merged;
 }
 
 /**
- * The note with one property of the projects' template (`shared.source`) merged in: `mine` is the project's own value,
+ * The note with one property of the general template (`shared.source`) merged in: `mine` is the project's own value,
  * undefined when it leaves the property empty, null when it does not have it at all.
  */
 function completed(

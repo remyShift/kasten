@@ -32,6 +32,7 @@ export function testVault(): VaultSettings {
       folder: null,
       columns: null,
       template: null,
+      templateMode: 'merged',
       timeline: { start: 'start', end: 'due' },
       tasksFolder: 'Tasks',
       pinned: [],

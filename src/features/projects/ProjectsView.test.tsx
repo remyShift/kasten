@@ -10,7 +10,7 @@ afterEach(cleanup);
 
 describe('ProjectsView', () => {
   it('invites a vault without a projects folder to create its first project, naming the folder it will make', () => {
-    render(<ProjectsView messages={fr} overview={{ root: null, createIn: 'Projets', projects: [] }} />);
+    render(<ProjectsView messages={fr} overview={{ root: null, createIn: 'Projets', projects: [], notes: [] }} />);
     expect(screen.getByRole('heading', { level: 2, name: fr.projects.inviteTitle })).toBeTruthy();
     expect(screen.getByText(fr.projects.inviteBody('Projets'))).toBeTruthy();
     expect(screen.getByRole('button', { name: fr.projects.createProject })).toBeTruthy();
@@ -27,6 +27,7 @@ describe('ProjectsView', () => {
             { name: 'Jobs', folder: 'Projects/Jobs', href: '/projects/Jobs', tasks: 3, done: 0 },
             { name: 'Website', folder: 'Projects/Website', href: '/projects/Website', tasks: 3, done: 1 },
           ],
+          notes: [],
         }}
       />,
     );
@@ -38,8 +39,44 @@ describe('ProjectsView', () => {
   });
 
   it('says a projects folder is still empty, and offers to create a project in it', () => {
-    render(<ProjectsView messages={fr} overview={{ root: 'Work/Projets', createIn: 'Work/Projets', projects: [] }} />);
+    render(
+      <ProjectsView
+        messages={fr}
+        overview={{ root: 'Work/Projets', createIn: 'Work/Projets', projects: [], notes: [] }}
+      />,
+    );
     expect(screen.getByText(fr.projects.noProjects('Work/Projets'))).toBeTruthy();
     expect(screen.getByRole('button', { name: fr.projects.createProject })).toBeTruthy();
+  });
+
+  it('shows the notes at the root of the projects folder apart from the projects, each linking to its note, the general template stamped', () => {
+    render(
+      <ProjectsView
+        messages={fr}
+        overview={{
+          root: 'Projets',
+          createIn: 'Projets',
+          projects: [{ name: 'Site', folder: 'Projets/Site', href: '/projects/Site', tasks: 1, done: 0 }],
+          notes: [
+            { path: 'Projets/Idées.md', title: 'Idées', href: '/notes/Projets/Id%C3%A9es', generalTemplate: false },
+            { path: 'Projets/Plan.md', title: 'Plan', href: '/notes/Projets/Plan', generalTemplate: true },
+          ],
+        }}
+      />,
+    );
+    const loose = screen.getByRole('region', { name: fr.projects.rootNotesTitle });
+    const links = within(loose).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/notes/Projets/Id%C3%A9es',
+      '/notes/Projets/Plan',
+    ]);
+    expect(within(links[1]).getByText(fr.projects.generalTemplateStamp)).toBeTruthy();
+    expect(within(links[0]).queryByText(fr.projects.generalTemplateStamp)).toBeNull();
+    expect(within(loose).queryByRole('link', { name: /^Site/ })).toBeNull();
+  });
+
+  it('shows no such section when the projects folder holds only projects', () => {
+    render(<ProjectsView messages={fr} overview={{ root: 'Projets', createIn: 'Projets', projects: [], notes: [] }} />);
+    expect(screen.queryByRole('region', { name: fr.projects.rootNotesTitle })).toBeNull();
   });
 });

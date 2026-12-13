@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import type { Messages } from '@/shared/i18n/fr';
 import { projectHref, projectTimelineHref } from '@/shared/routes';
 import { ActionButton } from './ActionButton';
@@ -6,8 +7,8 @@ import { ColumnsEditor } from './ColumnsEditor';
 import type { BoardView } from './projects-data';
 
 /**
- * A project's name, its notes, its two views, and its settings: columns, task template, Obsidian
- * view. `opened` is the note open in the board's panel.
+ * A project's name, its notes, its two views, its settings (columns, Obsidian view), and what a
+ * new task starts from. `opened` is the note open in the board's panel.
  */
 export function ProjectHeader({
   messages,
@@ -37,6 +38,7 @@ export function ProjectHeader({
         <ViewLinks messages={messages} name={board.name} view={view} />
       </div>
       <ProjectSettings messages={messages} board={board} />
+      <TemplatesBlock messages={messages} board={board} />
     </header>
   );
 }
@@ -115,7 +117,6 @@ function ProjectSettings({ messages, board }: { messages: Messages; board: Board
         colors={board.columnColors}
         colorsSetting={board.colorsSetting}
       />
-      <TemplateSetting messages={messages} board={board} />
       {board.obsidianView ? (
         <a href={board.obsidianView.uri} className="font-grotesk font-bold">
           {copy.openObsidianView}
@@ -134,45 +135,148 @@ function ProjectSettings({ messages, board }: { messages: Messages; board: Board
 }
 
 /**
- * The project's own template and the shared one its tasks also start from (ADR 0014); when the
- * config sets no shared one, a word and a link to the setting that picks it.
+ * What a new task of the project starts from (ADR 0014, 0022), read at a glance: the general
+ * template, plus the project's own when the config merges them, each named, missing or offered,
+ * then what the board does with them and the mode the settings pick.
  */
-function TemplateSetting({ messages, board }: { messages: Messages; board: BoardView }) {
+function TemplatesBlock({ messages, board }: { messages: Messages; board: BoardView }) {
   const copy = messages.projects;
-  const shared = board.sharedTemplate;
+  const { templates } = board;
+  const own = usedOwnTemplate(templates);
+  return (
+    <section aria-labelledby={TEMPLATES_TITLE_ID} className="mt-3 flex flex-col gap-2 text-13">
+      <h2 id={TEMPLATES_TITLE_ID} className="eyebrow">
+        {copy.templatesTitle}
+      </h2>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+        <GeneralSlot messages={messages} templates={templates} />
+        {own !== undefined && (
+          <>
+            <span aria-hidden className="font-grotesk text-15 font-bold">
+              +
+            </span>
+            <OwnSlot messages={messages} board={board} own={own} />
+          </>
+        )}
+      </div>
+      <p>{templatesOutcome(copy, templates, own)}</p>
+      {templates.mode === 'single' && templates.own && templates.own.path !== templates.general?.path && (
+        <p className="text-muted">{copy.ownIgnored(templates.own.name)}</p>
+      )}
+      <p className="text-muted">
+        {copy.templateModes[templates.mode]} ·{' '}
+        <Link href="/settings" className="font-grotesk font-bold">
+          {copy.changeTemplateMode}
+        </Link>
+      </p>
+    </section>
+  );
+}
+
+type TemplatesView = BoardView['templates'];
+
+/** The block is once on a page: its title names it. */
+const TEMPLATES_TITLE_ID = 'new-task-templates';
+
+/**
+ * The project's own template as a new task uses it: undefined when it has no place (single mode,
+ * or the very note the general one is), null when the project has none yet.
+ */
+function usedOwnTemplate(templates: TemplatesView): TemplatesView['own'] | undefined {
+  if (templates.mode === 'single') return undefined;
+  if (templates.own && templates.own.path === templates.general?.path) return undefined;
+  return templates.own;
+}
+
+/** One sentence on what the board does with the templates that can be read. */
+function templatesOutcome(
+  copy: Messages['projects'],
+  templates: TemplatesView,
+  own: TemplatesView['own'] | undefined,
+): string {
+  const readable = (template: TemplatesView['own'] | undefined) => Boolean(template && !template.missing);
+  if (readable(templates.general) && readable(own)) return copy.templatesMerged;
+  return readable(templates.general) || readable(own) ? copy.templateUsed : copy.noTemplateUsed;
+}
+
+/** The general template: its name, where to fix it when it cannot be found, or how to get one. */
+function GeneralSlot({ messages, templates }: { messages: Messages; templates: TemplatesView }) {
+  const copy = messages.projects;
+  const { general } = templates;
+  return (
+    <TemplateSlot label={copy.generalSlot} template={general} messages={messages}>
+      {general?.missing && (
+        <Link href="/settings" className="font-grotesk font-bold">
+          {copy.fixGeneralTemplate}
+        </Link>
+      )}
+      {!general && !templates.generalSet && (
+        <>
+          <ActionButton
+            url="/api/projects/general-template"
+            body={{}}
+            label={copy.createGeneralTemplate(templates.generalDefault.name, templates.generalDefault.folder)}
+            conflict={copy.generalTemplateExists}
+            failed={copy.actionFailed}
+          />
+          <Link href="/settings" className="font-grotesk font-bold">
+            {copy.chooseGeneralTemplate}
+          </Link>
+        </>
+      )}
+    </TemplateSlot>
+  );
+}
+
+/** The project's own template: its name, where to fix it when it cannot be found, or a button to write one. */
+function OwnSlot({ messages, board, own }: { messages: Messages; board: BoardView; own: TemplatesView['own'] }) {
+  const copy = messages.projects;
+  return (
+    <TemplateSlot label={copy.ownSlot} template={own} messages={messages}>
+      {own?.missing && <span>{copy.fixOwnTemplate}</span>}
+      {!own && (
+        <ActionButton
+          url="/api/projects/template"
+          body={{ project: board.name }}
+          label={copy.createOwnTemplate}
+          conflict={copy.templateExists}
+          failed={copy.actionFailed}
+        />
+      )}
+    </TemplateSlot>
+  );
+}
+
+/** A labelled slot: the template's name opening it in Obsidian, the word that it is missing, or none; then its actions. */
+function TemplateSlot({
+  label,
+  template,
+  messages,
+  children,
+}: {
+  label: string;
+  template: TemplatesView['own'];
+  messages: Messages;
+  children: ReactNode;
+}) {
+  const copy = messages.projects;
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <OwnTemplate messages={messages} board={board} />
-      {shared?.missing && <span className="text-accent-text">{copy.sharedTemplateMissing(shared.name)}</span>}
-      {shared && !shared.missing && <span className="text-muted">{copy.sharedTemplate(shared.name)}</span>}
-      {!board.sharedTemplateSet && (
-        <span className="text-accent-text">
-          {copy.noSharedTemplate}{' '}
-          <Link href="/settings" className="font-grotesk font-bold">
-            {copy.chooseSharedTemplate}
-          </Link>
-        </span>
-      )}
+      <span className={template && !template.missing ? FILLED_SLOT : EMPTY_SLOT}>
+        <span className="text-muted">{label} ·</span>
+        {template && !template.missing && (
+          <a href={template.uri} className="font-grotesk font-bold">
+            {template.name}
+          </a>
+        )}
+        {template?.missing && <span className="text-accent-text">{copy.templateNotFound(template.name)}</span>}
+        {!template && <span className="text-muted">{copy.noTemplate}</span>}
+      </span>
+      {children}
     </span>
   );
 }
 
-/** The project's own template, one that cannot be found, or a button to write one, even beside a shared one. */
-function OwnTemplate({ messages, board }: { messages: Messages; board: BoardView }) {
-  const copy = messages.projects;
-  const { template } = board;
-  if (template?.missing) return <span className="text-accent-text">{copy.templateMissing(template.name)}</span>;
-  if (template) return <span className="text-muted">{copy.template(template.name)}</span>;
-  return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <span className="text-muted">{copy.noOwnTemplate}</span>
-      <ActionButton
-        url="/api/projects/template"
-        body={{ project: board.name }}
-        label={copy.createTemplate}
-        conflict={copy.templateExists}
-        failed={copy.actionFailed}
-      />
-    </span>
-  );
-}
+/** A slot that holds a template, and one that holds none or a missing one. */
+const FILLED_SLOT = 'card inline-flex items-baseline gap-1.5 px-2.5 py-1';
+const EMPTY_SLOT = 'inline-flex items-baseline gap-1.5 border border-dashed border-line px-2.5 py-1';

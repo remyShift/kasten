@@ -5,6 +5,7 @@ import { prettifyError } from 'zod';
 import type { TemplateFormats } from '@/authoring/templates';
 import type { DailySettings } from '@/vault-index/daily';
 import type { DrawerInput } from '@/vault-index/drawers';
+import type { TemplateMode } from './config-values';
 import { readObsidianSettings, type ObsidianSettings } from './obsidian-settings';
 import {
   userConfigSchema,
@@ -43,8 +44,10 @@ export interface ProjectsSettings {
   folder: string | null;
   /** Columns the config sets for every board, or null for the defaults. */
   columns: string[] | null;
-  /** Vault path of the template a new task starts from, unless its project note names one; null for none. */
+  /** Vault path or name of the general task template the config names; null for the default note (ADR 0022). */
   template: string | null;
+  /** Whether a project's own template completes the general one, or the general one is used alone (ADR 0022). */
+  templateMode: TemplateMode;
   /** Names of the date properties that place a task on the timeline. */
   timeline: { start: string; end: string };
   /** Folder of each project new tasks are written into, `''` for the project itself (ADR 0017). */
@@ -84,7 +87,6 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
   const captureTemplate = user.captureTemplate ? folder(user.captureTemplate) || null : null;
   if (captureTemplate) exclude.push(noteFile(captureTemplate));
   const projects = projectsSettings(user.projects, user.locale);
-  if (projects.template) exclude.push(noteFile(projects.template));
   return {
     vaultDir,
     owner: user.owner,
@@ -122,6 +124,7 @@ function projectsSettings(projects: UserConfig['projects'], locale: string): Pro
     folder: projects.folder ? folder(projects.folder) || null : null,
     columns: projects.columns?.map((column) => column.trim()).filter(Boolean) ?? null,
     template: projects.template ? folder(projects.template) || null : null,
+    templateMode: projects.templateMode,
     timeline: { start: projects.timeline.start.trim(), end: projects.timeline.end.trim() },
     // Composed (NFC), as the index writes paths.
     tasksFolder: (projects.tasksFolder === undefined

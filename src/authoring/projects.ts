@@ -1,3 +1,4 @@
+import type { TemplateMode } from '@/settings/config-values';
 import type { VaultSettings } from '@/settings/settings';
 import { parseProperties, type Properties, type PropertyValue } from '@/vault-index/frontmatter';
 import { defaultColumns, linkTarget } from '@/vault-index/projects';
@@ -157,18 +158,53 @@ export interface TaskTemplate {
   content: string | null;
 }
 
+/** The templates a new task of a project may start from, and how they are used (ADR 0014, 0022). */
+export interface TaskTemplates {
+  /** `merged`: the general template completed by the project's own; `single`: the general one alone. */
+  mode: TemplateMode;
+  /** The general template: the one the config names, else the default note once it exists; null for none. */
+  general: TaskTemplate | null;
+  /** The template the project note links to, even in `single` mode, where a new task leaves it out. */
+  own: TaskTemplate | null;
+  /** Where the general template is when the config names none, whether that note exists or not. */
+  generalDefault: string;
+}
+
 /**
- * The two templates a new task of this project starts from (ADR 0014): the note its project note
- * links to in a `template` property, and the config's `projects.template`, the one every project
- * shares; either may be none, and the same note is never both.
+ * The templates a new task of this project may start from: the note its project note links to in
+ * a `template` property, and the general one; either may be none, and both may be the same note.
  */
 export async function resolveTaskTemplates(
   settings: ProjectAuthoringSettings,
   project: ProjectRef,
-): Promise<{ own: TaskTemplate | null; projects: TaskTemplate | null }> {
-  const own = await ownTemplate(settings, project);
-  const shared = settings.projects.template ? await findTemplate(settings, project, settings.projects.template) : null;
-  return { own, projects: shared && shared.path === own?.path ? null : shared };
+): Promise<TaskTemplates> {
+  return {
+    mode: settings.projects.templateMode,
+    own: await ownTemplate(settings, project),
+    general: await resolveGeneralTemplate(settings, project),
+    generalDefault: generalTemplateDefault(settings, project.root),
+  };
+}
+
+/** The default note of the general template (ADR 0022): named after the task template, at the root of the projects folder. */
+export const generalTemplateDefault = (settings: Pick<ProjectAuthoringSettings, 'locale'>, root: string) =>
+  `${root}/${templateName(settings.locale)}.md`;
+
+/** The task template in the vault's language: the general template's name, the start of a project's. */
+const templateName = (locale: string) => TEMPLATE_NAMES[language(locale)] ?? TEMPLATE_NAMES.en;
+
+/** Where a template's link is looked for from: a project, or the projects folder itself. */
+type TemplatePlace = Pick<ProjectRef, 'root' | 'folder' | 'findNote'>;
+
+/** The general template: the one the config names, found as a link is; else the default note, only when it exists. */
+export async function resolveGeneralTemplate(
+  settings: ProjectAuthoringSettings,
+  place: TemplatePlace,
+): Promise<TaskTemplate | null> {
+  if (settings.projects.template) return findTemplate(settings, place, settings.projects.template);
+  const path = generalTemplateDefault(settings, place.root);
+  const content = await readTemplate(settings.vaultDir, path);
+  return content === null ? null : { path, content };
 }
 
 /** The template the project note links to, missing when the link makes no sense, null when it names none. */
@@ -185,7 +221,7 @@ async function ownTemplate(settings: ProjectAuthoringSettings, project: ProjectR
  */
 async function findTemplate(
   settings: ProjectAuthoringSettings,
-  project: ProjectRef,
+  project: TemplatePlace,
   target: string,
 ): Promise<TaskTemplate> {
   const candidates = target.includes('/')
@@ -212,10 +248,7 @@ async function findTemplate(
 export async function createTaskTemplate(settings: ProjectAuthoringSettings, project: ProjectRef): Promise<string> {
   if (templateSetting(project.properties) !== undefined)
     throw new PropertyConflictError(projectNotePath(project), project.properties);
-  const name = `${TEMPLATE_NAMES[language(settings.locale)] ?? TEMPLATE_NAMES.en} - ${project.name}`;
-  const { start, end } = settings.projects.timeline;
-  // Empty properties read as absent, so the template itself is not a task; `{{date}}` is quoted to stay text.
-  const body = ['---', 'status:', 'created: "{{date}}"', `${start}:`, `${end}:`, '---', ''].join('\n');
+  const name = `${templateName(settings.locale)} - ${project.name}`;
   const wanted = `${settings.templatesFolder ?? project.root}/${name}.md`;
   // Name first, link second, note last: a conflict on the project note leaves no stray template behind.
   const taken = await findExistingNote(settings.vaultDir, wanted);
@@ -224,7 +257,27 @@ export async function createTaskTemplate(settings: ProjectAuthoringSettings, pro
     set: { template: `[[${withoutMd(wanted)}]]` },
     expect: { template: project.properties.template ?? null },
   });
-  return createNote(settings.vaultDir, wanted, body);
+  return createNote(settings.vaultDir, wanted, templateBody(settings));
+}
+
+/** The config names the general template: the board does not write one in its place. */
+export class GeneralTemplateSetError extends Error {
+  constructor(template: string) {
+    super(`The config names the general template: ${template}`);
+  }
+}
+
+/** Writes the general template at its default place (ADR 0022), when the config names none and no note is there. */
+export async function createGeneralTemplate(settings: ProjectAuthoringSettings, root: string): Promise<string> {
+  if (settings.projects.template) throw new GeneralTemplateSetError(settings.projects.template);
+  return createNote(settings.vaultDir, generalTemplateDefault(settings, root), templateBody(settings));
+}
+
+/** A new template's properties: an empty status, a creation date and the timeline's two dates. */
+function templateBody(settings: ProjectAuthoringSettings): string {
+  const { start, end } = settings.projects.timeline;
+  // Empty properties read as absent, so the template itself is not a task; `{{date}}` is quoted to stay text.
+  return ['---', 'status:', 'created: "{{date}}"', `${start}:`, `${end}:`, '---', ''].join('\n');
 }
 
 export interface NewTask {
@@ -258,9 +311,11 @@ export async function createTask(
       locale: settings.locale,
       formats: settings.templateFormats,
     });
-  const [own, shared] = [render(templates.own), render(templates.projects)];
-  const rendered = own !== null && shared !== null ? mergeTemplates(shared, own) : (own ?? shared ?? '');
-  const template = templates.own ?? templates.projects;
+  // In single mode the project's own template is left out (ADR 0022), and the same note is never used twice.
+  const used = templates.mode === 'merged' && templates.own?.path !== templates.general?.path ? templates.own : null;
+  const [own, general] = [render(used), render(templates.general)];
+  const rendered = own !== null && general !== null ? mergeTemplates(general, own) : (own ?? general ?? '');
+  const template = used ?? templates.general;
 
   const status = task.status.trim();
   const parent: PropertyChanges = task.parent

@@ -7,6 +7,7 @@ import {
   listProjects,
   projectBoard,
   projectsFolderName,
+  rootNotes,
 } from './projects';
 
 const task = (status: string, extra = '') => `---\nstatus: ${status}\n${extra}---\nBody`;
@@ -73,6 +74,22 @@ describe('listing projects', () => {
   it('lists nothing without a projects folder', async () => {
     const vault = await indexVault({ 'Inbox/Idea.md': 'x' });
     expect(listProjects(vault.db, vault.settings)).toEqual([]);
+    expect(rootNotes(vault.db, vault.settings)).toEqual([]);
+  });
+});
+
+describe('the notes at the root of the projects folder', () => {
+  it('are the loose notes beside the projects, by title, none of the projects own', async () => {
+    const vault = await indexVault({
+      'Projects/Template.md': '---\nstatus:\n---\n',
+      'Projects/ideas.md': 'loose',
+      'Projects/Site/Plan.md': task('Todo'),
+      'Projects Archive/Old.md': 'not in the projects folder',
+    });
+    expect(rootNotes(vault.db, vault.settings)).toEqual([
+      { path: 'Projects/ideas.md', title: 'ideas' },
+      { path: 'Projects/Template.md', title: 'Template' },
+    ]);
   });
 });
 

@@ -17,4 +17,5 @@ A new task is a note in its project's folder, named by its title as a capture is
 ## Consequences
 
 - The project note gets a frontmatter the first time a setting of the project is changed from the site; a project without a project note gets one then.
-- A template linked by a project note is not left out of the index unless it sits in Obsidian's templates folder or is the config's `projects.template`: written at the root of the projects folder, it shows in the drawer like any note.
+- A template linked by a project note is not left out of the index unless it sits in Obsidian's templates folder: written at the root of the projects folder, it shows in the drawer like any note. The config's `projects.template` was left out too until ADR 0022.
+- ADR 0022 lets the config use the shared template alone, now called the general template, and gives it a default note at the root of the projects folder.
