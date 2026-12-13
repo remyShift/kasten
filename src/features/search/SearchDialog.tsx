@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { MAX_SEARCH_LENGTH } from '@/shared/limits';
 import type { SearchResult } from './search-results';
 
 export function SearchDialog() {
@@ -81,6 +82,7 @@ export function SearchDialog() {
           className="min-h-14 w-full border-0 border-b-2 border-ink bg-transparent px-5 text-20 text-ink outline-offset-[-4px]"
           aria-label={t.search.label}
           placeholder={t.search.placeholder}
+          maxLength={MAX_SEARCH_LENGTH}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={onKeyDown}

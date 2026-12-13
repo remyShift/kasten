@@ -1,4 +1,5 @@
 import type { Source } from '@/archivist/sources';
+import { MAX_TITLE_LENGTH } from '@/shared/limits';
 
 export interface Draft {
   title: string;
@@ -16,10 +17,12 @@ export function draftFrom(question: string, answer: string, sources: Source[]): 
     listed.length > 0 ? `## Sources\n\n${listed.map((s) => `- ${link(s)}`).join('\n')}` : '',
   ].filter(Boolean);
   return {
+    // `maxLength` stops typing, not a value set here: the title must still be one `/api/drafts` accepts.
     title: question
       .trim()
       .replace(/[?!.]+$/, '')
-      .trim(),
+      .trim()
+      .slice(0, MAX_TITLE_LENGTH),
     body: `${parts.join('\n\n')}\n`,
   };
 }

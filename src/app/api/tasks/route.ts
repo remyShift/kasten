@@ -19,25 +19,17 @@ import { vaultSegments } from '@/shared/vault-path';
 import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
-import { findProject, MAX_NAME_LENGTH, projectWriteError } from '../projects/project-ref';
+import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH } from '@/shared/limits';
+import { findProject, projectWriteError } from '../projects/project-ref';
+import { propertyText as text } from '../property-text';
 import { refreshAfterWrite } from '../refresh-after-write';
 import { vaultNotOpen } from '../vault-guard';
 
-const MAX_TEXT_LENGTH = 10_000;
 const MAX_LIST_ITEMS = 500;
 const MAX_CHANGED_PROPERTIES = 50;
 const MAX_BODY_LENGTH = 2_000_000;
 const BODY_READS_AS_PROPERTIES = 'body-reads-as-properties';
 
-/** Text YAML can hold as written: no control character but line breaks and tabs, no lone surrogate. */
-const text = z
-  .string()
-  .max(MAX_TEXT_LENGTH)
-  .refine(
-    (candidate) =>
-      !/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(candidate) &&
-      !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(candidate),
-  );
 const scalar = z.union([text, z.number().finite(), z.boolean()]);
 const value = z.union([scalar, z.array(scalar).max(MAX_LIST_ITEMS), z.null()]);
 /** A property name YAML reads back as written: starts with a letter or `_`, no colon, no trailing space. */
@@ -91,7 +83,6 @@ async function taskWriteFailure(error: unknown): Promise<Response> {
   return Response.json({ error: (error as Error).message }, { status });
 }
 
-const MAX_TITLE_LENGTH = 500;
 const MAX_PATH_LENGTH = 1000;
 const newTaskSchema = z.object({
   project: z.string().max(MAX_NAME_LENGTH),

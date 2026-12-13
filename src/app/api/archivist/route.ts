@@ -7,10 +7,11 @@ import { openHistory } from '@/archivist/history';
 import { availableModes } from '@/archivist/modes';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { searchAnyWord } from '@/vault-index/graph-queries';
+import { MAX_QUESTION_LENGTH } from '@/shared/limits';
 import { getIndex } from '@/vault-index/index-service';
 import { vaultNotOpen } from '../vault-guard';
 
-const bodySchema = z.object({ question: z.string().trim().min(1).max(4000), mode: z.string() });
+const bodySchema = z.object({ question: z.string().trim().min(1).max(MAX_QUESTION_LENGTH), mode: z.string() });
 
 /** NDJSON events (see `ArchivistEvent`); closing the request stops the model. */
 export async function POST(request: Request) {

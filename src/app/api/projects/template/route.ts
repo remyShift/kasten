@@ -3,7 +3,8 @@ import { PropertyConflictError } from '@/authoring/properties';
 import { createTaskTemplate } from '@/authoring/projects';
 import { getIndex } from '@/vault-index/index-service';
 import { refreshAfterWrite } from '../../refresh-after-write';
-import { findProject, MAX_NAME_LENGTH, projectWriteError } from '../project-ref';
+import { MAX_NAME_LENGTH } from '@/shared/limits';
+import { findProject, projectWriteError } from '../project-ref';
 import { vaultNotOpen } from '../../vault-guard';
 
 /** For a project that has none; links it from the project note (ADR 0014). */

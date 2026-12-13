@@ -1,15 +1,14 @@
 import { z } from 'zod';
 import { IndexStartError, openVault } from '@/features/vault-setup/open-vault';
 import { ConfigConflictError, InvalidConfigError, UnreadableConfigError } from '@/settings/config-writer';
+import { MAX_FOLDER_PATH_LENGTH } from '@/shared/limits';
 
-/** Longer than any folder path a file system accepts. */
-const MAX_PATH_LENGTH = 4096;
 const CONFLICT = 409;
 const UNPROCESSABLE = 422;
 const SERVER_ERROR = 500;
 
 const bodySchema = z.object({
-  vaultDir: z.string().max(MAX_PATH_LENGTH),
+  vaultDir: z.string().max(MAX_FOLDER_PATH_LENGTH),
   /** The config file's Version the dialog was shown with, or null when there was no file. */
   version: z
     .string()

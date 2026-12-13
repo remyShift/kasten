@@ -290,6 +290,11 @@ describe('project columns', () => {
       /columns/,
     );
   });
+
+  it('refuses more than ten columns, as a project note may not name more', async () => {
+    const columns = Array.from({ length: 11 }, (_, at) => `C${at + 1}`);
+    await expect(loadSettings(setup({ config: { projects: { columns } } }))).rejects.toThrow(/columns/);
+  });
 });
 
 describe('pinned projects', () => {

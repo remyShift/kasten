@@ -31,9 +31,6 @@
     }
   },
   "src/app/api/archivist/route.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 1
-    },
     "id-length": {
       "count": 1
     },
@@ -41,17 +38,7 @@
       "count": 1
     }
   },
-  "src/app/api/capture/route.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 2
-    }
-  },
   "src/app/api/daily/today/route.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 2
-    }
-  },
-  "src/app/api/drafts/route.ts": {
     "@typescript-eslint/no-magic-numbers": {
       "count": 2
     }

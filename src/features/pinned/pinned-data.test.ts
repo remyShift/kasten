@@ -98,6 +98,17 @@ describe('the views of a pinned tab', () => {
 describe('a pinned project', () => {
   const today = new Date(2026, 11, 12, 10);
 
+  it('counts and filters every status of its tasks, past the ten columns a board shows (ADR 0027)', async () => {
+    const statuses = Array.from({ length: 11 }, (_, at) => `S${at + 1}`);
+    const vault = await indexVault(
+      Object.fromEntries(statuses.map((status) => [`Routines/Offers/${status}.md`, offer(status)])),
+      pinnedConfig([{ label: 'Offers', folder: 'Routines/Offers' }]),
+    );
+    const pinned = getPinnedData(vault.db, vault.settings, { tab: findPinnedTab(vault.settings, 'offers')!, today });
+    expect(pinned.columns).toEqual(expect.arrayContaining(statuses));
+    expect(pinned.counts.find((count) => count.status === 'S11')?.count).toBe(1);
+  });
+
   it('reads its folder as a project, each task with the day its note was modified and its raw status', async () => {
     const vault = await indexVault(
       { ...OFFERS, 'Routines/Offers/Numbered.md': '---\nstatus: 2\n---\n' },

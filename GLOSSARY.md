@@ -60,7 +60,7 @@ _Avoid_: card (the shape a **Task** takes on the **Board**), ticket, issue, todo
 A **Task** whose `parent` property links to another **Task** of the same **Project**; it shows on the **Board** as a card of its own, in the column of its own status.
 
 **Board**:
-A **Project**'s **Tasks** in columns, one column per status; a **Task** in the last of the board's own columns is done.
+A **Project**'s **Tasks** in columns, one column per status, ten at most (ADR 0027); a **Task** in the last of the board's own columns shown is done.
 _Avoid_: kanban (the name of the view, not of the thing)
 
 **Task template**:

@@ -6,8 +6,6 @@ import { createLinkResolver } from '@/vault-index/link-resolver';
 import { findProjectsFolder, projectBoard, type ProjectBoard } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
 
-export const MAX_NAME_LENGTH = 200;
-
 export interface FoundProject {
   ref: ProjectRef;
   board: ProjectBoard;

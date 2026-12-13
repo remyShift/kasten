@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import type { Messages } from '@/shared/i18n/fr';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { MAX_TITLE_LENGTH } from '@/shared/limits';
 import { HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_CREATED, HTTP_UNPROCESSABLE, refusal, sendJson } from './responses';
 
 interface NewTask {
@@ -77,6 +78,7 @@ function TaskTitleForm({ task, fieldLabel, onClose }: { task: NewTask; fieldLabe
         id={id}
         className="field bg-card text-14"
         placeholder={fieldLabel}
+        maxLength={MAX_TITLE_LENGTH}
         value={title}
         onChange={(event) => setTitle(event.target.value)}
         autoFocus

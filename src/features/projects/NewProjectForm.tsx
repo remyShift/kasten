@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { MAX_NAME_LENGTH } from '@/shared/limits';
 import { HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_CREATED, refusal, sendJson } from './responses';
 
 type Creating = { state: 'idle' } | { state: 'sending' } | { state: 'failed'; message: string };
@@ -40,6 +41,7 @@ export function NewProjectForm() {
           aria-label={copy.projectName}
           placeholder={copy.projectName}
           className="field max-w-80 bg-card text-16"
+          maxLength={MAX_NAME_LENGTH}
           value={name}
           onChange={(event) => setName(event.target.value)}
         />

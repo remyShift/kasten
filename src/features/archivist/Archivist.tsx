@@ -6,6 +6,7 @@ import type { Source } from '@/archivist/sources';
 import { NoteBody } from '@/features/note/NoteBody';
 import { wikilinksToMarkdown } from '@/features/note/wikilink-markdown';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { MAX_CAPTURE_LENGTH, MAX_QUESTION_LENGTH, MAX_TITLE_LENGTH } from '@/shared/limits';
 import { noteHref } from '@/shared/routes';
 import { draftFrom, type Draft } from './draft';
 import { readEvents } from './events';
@@ -173,6 +174,7 @@ export function Archivist({
             <input
               id="question"
               className="line-input mt-2"
+              maxLength={MAX_QUESTION_LENGTH}
               value={question}
               placeholder={t.archivist.placeholder}
               onChange={(e) => setQuestion(e.target.value)}
@@ -275,6 +277,7 @@ export function Archivist({
               <input
                 id="draft-title"
                 className="field border-kraft-line bg-card text-18 font-bold"
+                maxLength={MAX_TITLE_LENGTH}
                 value={draft.title}
                 onChange={(e) => setDraft({ ...draft, title: e.target.value })}
               />
@@ -285,6 +288,7 @@ export function Archivist({
                 id="draft-body"
                 className="field resize-y border-kraft-line bg-card font-code text-14 leading-code"
                 rows={12}
+                maxLength={MAX_CAPTURE_LENGTH}
                 value={draft.body}
                 onChange={(e) => setDraft({ ...draft, body: e.target.value })}
               />

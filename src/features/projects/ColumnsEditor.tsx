@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import type { StatusColor } from '@/settings/config-values';
 import type { Messages } from '@/shared/i18n/fr';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { MAX_COLUMNS } from '@/shared/limits';
 import { columnColorEntries, columnColorsOf, unreadColorItems } from '@/vault-index/column-colors';
 import type { PropertyValue } from '@/vault-index/frontmatter';
 import { ColumnList, type ColumnRow } from './ColumnList';
@@ -94,6 +95,9 @@ function useSaveColumns(project: string, setting: Settings, onSaved: () => void)
     const changes = changesOf(saved, rows, setting);
     // Nothing to write: the note is left as it is, the config's columns still followed.
     if (!changes) return onSaved();
+    // A note may name more columns than a save accepts (ADR 0027): the user removes the extra ones here.
+    if (Object.hasOwn(changes.set, 'columns') && saved.length > MAX_COLUMNS)
+      return setSaving({ state: 'failed', message: copy.columnsTooMany(MAX_COLUMNS, saved.length - MAX_COLUMNS) });
     setSaving({ state: 'saving' });
     const response = await sendJson('/api/projects', 'PATCH', { project, ...changes });
     if (response?.ok) onSaved();
@@ -153,7 +157,7 @@ export function ColumnsEditor({
           }}
         >
           <h2 className="font-grotesk text-20 font-bold">{copy.columnsDialog}</h2>
-          <p className="text-13 text-muted">{copy.columnsHint}</p>
+          <p className="text-13 text-muted">{copy.columnsHint(MAX_COLUMNS)}</p>
           <ColumnList rows={rows} onChange={setRows} />
           <SaveActions saving={saving} onCancel={() => dialog.current?.close()} />
         </form>

@@ -236,6 +236,39 @@ describe('a project board', () => {
       expect(projectBoard(configured.db, configured.settings, 'Projects/App')?.columns).toEqual(['A', 'B']);
     });
 
+    it('shows ten columns at most, the last one shown counting as done, and says how much it leaves out', async () => {
+      const names = Array.from({ length: 12 }, (_, at) => `C${at + 1}`);
+      const vault = await indexVault({
+        'Projects/Site/Site.md': `---\ncolumns: [${names.join(', ')}]\n---\n`,
+        'Projects/Site/A.md': task('C1'),
+        'Projects/Site/B.md': task('C11'),
+        'Projects/Site/C.md': task('C12'),
+        'Projects/Site/D.md': task('Blocked'),
+      });
+      const board = projectBoard(vault.db, vault.settings, 'Projects/Site');
+      expect(board?.columns).toEqual(names.slice(0, 10));
+      expect(board?.doneColumn).toBe('C10');
+      expect(board?.hidden).toEqual({ columns: 3, tasks: 3 });
+      expect(board?.tasks).toHaveLength(4);
+      expect(board?.ownColumns).toEqual(names);
+    });
+
+    it('opens columns for stray statuses only up to ten', async () => {
+      const vault = await indexVault(
+        { 'Projects/Site/A.md': task('Blocked'), 'Projects/Site/B.md': task('Waiting') },
+        { projects: { columns: Array.from({ length: 9 }, (_, at) => `C${at + 1}`) } },
+      );
+      const board = projectBoard(vault.db, vault.settings, 'Projects/Site');
+      expect(board?.columns).toHaveLength(10);
+      expect(board?.columns.at(-1)).toBe('Blocked');
+      expect(board?.hidden).toEqual({ columns: 1, tasks: 1 });
+    });
+
+    it('leaves nothing out of a board that fits', async () => {
+      const vault = await indexVault({ 'Projects/Site/A.md': task('Blocked') });
+      expect(projectBoard(vault.db, vault.settings, 'Projects/Site')?.hidden).toEqual({ columns: 0, tasks: 0 });
+    });
+
     it("counts a task as done in the last of the board's own columns, not in one a stray status opened", async () => {
       const vault = await indexVault({
         'Projects/Site/A.md': task('Blocked'),
