@@ -35,6 +35,8 @@ export interface VaultSettings {
   activity: 'auto' | 'git' | 'mtime';
   semanticSearch: McpSearch | null;
   strictLineBreaks: boolean;
+  /** The fence language of the Dataview plugin's JavaScript queries (ADR 0025). */
+  dataviewJsKeyword: string;
   archivist: ArchivistSettings;
   projects: ProjectsSettings;
 }
@@ -104,6 +106,7 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     activity: user.activity,
     semanticSearch: user.semanticSearch ?? null,
     strictLineBreaks: obsidian.strictLineBreaks,
+    dataviewJsKeyword: obsidian.dataviewJsKeyword,
     archivist: {
       defaultMode: user.archivist?.defaultMode ?? 'search',
       local: user.archivist?.local ?? null,
