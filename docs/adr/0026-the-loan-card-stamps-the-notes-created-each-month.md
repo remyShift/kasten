@@ -13,4 +13,5 @@ The desk's loan card stamped each month with the vault's **Activity**: every not
 
 - A note deleted later still counts in the month it was created; a note moved and rewritten so much that git sees a new file counts again.
 - The history is read once per commit for each count, kept apart: the desk and the registers ask for different ones from the same commit.
+- Kasten's writer replaces a note by renaming a temporary file over it, which gives the note a new birth time; it then sets the old one back (APFS moves a birth time back to an earlier modification time), so a save from Kasten is not a creation. Linux cannot set a birth time, and an editor that saves the same way without restoring it makes a note new again in the fallback.
 - An index built by an older version has no birth time: it is dropped and rebuilt at startup, as for any schema change.

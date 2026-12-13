@@ -7,6 +7,7 @@ import {
   statSync,
   symlinkSync,
   unlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -84,6 +85,28 @@ describe('updateNote', () => {
     expect(error).toBeInstanceOf(NoteConflictError);
     expect(error.current).toEqual({ body: 'Changed in Obsidian', version: contentVersion('Changed in Obsidian') });
     expect(readFileSync(join(vault, 'Inbox', 'Note.md'), 'utf8')).toBe('Changed in Obsidian');
+  });
+
+  // Only a file system with settable birth times (APFS) can keep it: Linux gives a renamed file a new one.
+  it.runIf(process.platform === 'darwin')(
+    "keeps the note's birth time, so a save does not make an old note a new one (ADR 0026)",
+    async () => {
+      const note = join(vault, 'Inbox', 'Note.md');
+      const longAgo = new Date(2025, 0, 15);
+      utimesSync(note, longAgo, longAgo);
+      const born = statSync(note).birthtimeMs;
+      await updateNote(vault, 'Inbox/Note.md', 'Second', contentVersion(original));
+      expect(statSync(note).birthtimeMs).toBe(born);
+    },
+  );
+
+  it('dates the saved note now, whatever its birth time', async () => {
+    const note = join(vault, 'Inbox', 'Note.md');
+    const longAgo = new Date(2025, 0, 15);
+    utimesSync(note, longAgo, longAgo);
+    const saving = Date.now();
+    await updateNote(vault, 'Inbox/Note.md', 'Second', contentVersion(original));
+    expect(statSync(note).mtimeMs).toBeGreaterThanOrEqual(saving - 1000);
   });
 
   it('says the note was deleted rather than recreating it', async () => {
