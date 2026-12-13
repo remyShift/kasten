@@ -16,7 +16,7 @@ export const fr = {
     fullWeekday: 'dddd D MMMM YYYY',
   },
   header: {
-    drawerPlate: (owner: string) => (owner ? `TIROIR 01 · ${owner.toUpperCase()}` : 'TIROIR 01'),
+    plate: (owner: string) => (owner ? `KASTEN · ${owner.toUpperCase()}` : 'KASTEN'),
     noteCount: (n: number) => `${n.toLocaleString('fr-FR')} fiches, classées.`,
     noteCountJoke: 'Enfin, à peu près classées.',
     search: 'Cherche une fiche…',
@@ -471,7 +471,7 @@ export const fr = {
         label: 'Options du modèle local',
         hint: 'Objet JSON envoyé avec chaque requête, par exemple { "reasoning_effort": "none" }.',
       },
-      owner: { label: 'Propriétaire', hint: 'Le nom gravé sur la plaque du tiroir.' },
+      owner: { label: 'Propriétaire', hint: 'Le nom gravé sur la plaque, après KASTEN.' },
       locale: { label: 'Langue du vault', hint: 'Pour les dates des fichiers et les dossiers par défaut (fr, en…).' },
       captureFolder: { label: 'Dossier des captures', hint: 'Vide : le dossier des nouvelles notes d’Obsidian.' },
       captureTemplate: { label: 'Modèle de capture', hint: 'Chemin dans le vault. Vide : pas de modèle.' },
