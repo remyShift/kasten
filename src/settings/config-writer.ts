@@ -31,10 +31,16 @@ export interface ConfigIssue {
   message: string;
 }
 
-/** Keys that run a command or send the vault to an address: only ever changed by hand, in the file. */
+/**
+ * Keys that run a command, pick what it runs on each question, or send the vault to an address: only
+ * ever changed by hand, in the file.
+ */
 export const LOCKED_CONFIG_KEYS = [
   'semanticSearch.command',
   'semanticSearch.args',
+  'semanticSearch.tool',
+  'semanticSearch.queryArgument',
+  'semanticSearch.limitArgument',
   'archivist.claude.command',
   'archivist.local.url',
 ] as const;

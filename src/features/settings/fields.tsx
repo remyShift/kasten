@@ -22,9 +22,9 @@ interface FieldProps<T> {
 export function TextField({ name, value, onChange, issues }: FieldProps<string>) {
   return (
     <Field name={name} issues={issues}>
-      {(id) => (
+      {(control) => (
         <input
-          id={id}
+          {...control}
           className="field text-14"
           value={asText(value)}
           onChange={(event) => onChange(event.target.value || undefined)}
@@ -38,9 +38,9 @@ export function TextField({ name, value, onChange, issues }: FieldProps<string>)
 export function LongTextField({ name, value, onChange, issues }: FieldProps<string>) {
   return (
     <Field name={name} issues={issues}>
-      {(id) => (
+      {(control) => (
         <textarea
-          id={id}
+          {...control}
           rows={4}
           className="field text-14"
           value={asText(value)}
@@ -56,9 +56,9 @@ export function LinesField({ name, value, onChange, issues }: FieldProps<string[
   const [text, setText] = useState(() => (Array.isArray(value) ? value.join('\n') : ''));
   return (
     <Field name={name} issues={issues}>
-      {(id) => (
+      {(control) => (
         <textarea
-          id={id}
+          {...control}
           rows={3}
           className="field font-code text-13"
           value={text}
@@ -86,9 +86,9 @@ export function JsonField({
   const notJson = parsed.ok ? null : <p className="text-13 leading-snug text-stamp">{copy.notJson}</p>;
   return (
     <Field name={name} issues={issues} extra={notJson}>
-      {(id) => (
+      {(control) => (
         <textarea
-          id={id}
+          {...control}
           rows={3}
           className="field font-code text-13"
           value={text}
@@ -116,9 +116,9 @@ export function SelectField<T extends string>({
   const current = typeof value === 'string' && value in options ? (value as T) : fallback;
   return (
     <Field name={name} issues={issues}>
-      {(id) => (
+      {(control) => (
         <select
-          id={id}
+          {...control}
           className="field text-14"
           value={current}
           onChange={(event) => onChange(event.target.value as T)}
@@ -152,9 +152,9 @@ export function ItemTextField({
 }) {
   return (
     <Labelled label={label} hint={hint} issues={issues}>
-      {(id) => (
+      {(control) => (
         <input
-          id={id}
+          {...control}
           className="field text-14"
           value={asText(value)}
           maxLength={maxLength}
@@ -184,9 +184,9 @@ export function ItemSelectField<T extends string>({
   const current = typeof value === 'string' && value in options ? (value as T) : fallback;
   return (
     <Labelled label={label} issues={issues}>
-      {(id) => (
+      {(control) => (
         <select
-          id={id}
+          {...control}
           className="field text-14"
           value={current}
           onChange={(event) => onChange(event.target.value as T)}
@@ -212,7 +212,7 @@ function Field({
   name: FieldKey;
   issues: string[];
   extra?: ReactNode;
-  children: (id: string) => ReactNode;
+  children: (control: ControlProps) => ReactNode;
 }) {
   const { label, hint } = useMessages().settings.fields[name];
   return (
@@ -222,8 +222,14 @@ function Field({
   );
 }
 
-/** A control with its label, its hint and what was refused. */
-export function Labelled({
+/** What a control needs from its label: its id, and the hint that describes it. */
+interface ControlProps {
+  id: string;
+  'aria-describedby'?: string;
+}
+
+/** A control with its label, its hint read before it, and what was refused. */
+function Labelled({
   label,
   hint,
   issues,
@@ -234,18 +240,27 @@ export function Labelled({
   hint?: string;
   issues: string[];
   extra?: ReactNode;
-  children: (id: string) => ReactNode;
+  children: (control: ControlProps) => ReactNode;
 }) {
   const id = useId();
+  const hintId = `${id}-hint`;
+  // Label, hint and control (with what follows it) each take a row the fields side by side share,
+  // so their controls line up whatever the length of their hints.
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-grotesk text-15 font-bold">
+    <div className="row-span-3 grid grid-rows-subgrid gap-y-1.5">
+      <label htmlFor={id} className="row-start-1 font-grotesk text-15 font-bold">
         {label}
       </label>
-      {children(id)}
-      {hint && <p className="text-13 leading-snug text-muted">{hint}</p>}
-      {extra}
-      <Issues issues={issues} />
+      {hint && (
+        <p id={hintId} className="row-start-2 text-13 leading-snug text-muted">
+          {hint}
+        </p>
+      )}
+      <div className="row-start-3 flex flex-col gap-1.5">
+        {children({ id, 'aria-describedby': hint ? hintId : undefined })}
+        {extra}
+        <Issues issues={issues} />
+      </div>
     </div>
   );
 }

@@ -8,7 +8,7 @@ The config file (ADR 0003) is edited by hand and read once at startup, so changi
 - **Writing the parsed config back:** rejected. The schema drops keys it does not know and fills in defaults, so a save would lose what a newer version or the user added, and write defaults nobody chose.
 - **Moving the config into the vault, so the existing writer handles it:** rejected. It moves a file every install already has, and a vault synced or versioned would carry the commands the config runs.
 - **A restart after every save:** rejected. Settings are read per request from the index state, so swapping them is cheap; only the vault folder holds a watcher and a database.
-- **Letting the page edit the keys that run something or send the vault elsewhere** (`semanticSearch.command` and `args`, `archivist.claude.command`, `archivist.local.url`): rejected. The page would turn any script injected into the app, by a note for example, into a command run on the machine. The page shows them and says where to change them.
+- **Letting the page edit the keys that run something or send the vault elsewhere** (`semanticSearch.command` and `args`, `archivist.claude.command`, `archivist.local.url`): rejected. The page would turn any script injected into the app, by a note for example, into a command run on the machine. The page shows them and says where to change them. The search's `tool`, `queryArgument` and `limitArgument` are locked with them: the tool name picks which of the server's tools runs on every question, a reindex or a delete as well as a search, and a wrong argument name makes every search fail without a word, the archivist falling back on full-text search.
 
 ## Consequences
 

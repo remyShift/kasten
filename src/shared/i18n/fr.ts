@@ -448,66 +448,105 @@ export const fr = {
     },
     advancedHint: 'Les fondations du meuble. À manier avec des gants.',
     fields: {
-      'projects.folder': { label: 'Dossier des projets', hint: 'Vide : cherché par son nom (Projets, Projects).' },
+      'projects.folder': {
+        label: 'Dossier des projets',
+        hint: 'Le dossier dont chaque sous-dossier est un projet. Ex. : Travail/Projets. Vide : je prends le dossier Projets ou Projects le moins profond du vault.',
+      },
       'projects.columns': {
         label: 'Colonnes des boards',
-        hint: 'Une par ligne. Une fiche projet peut garder les siennes.',
+        hint: 'Les colonnes de chaque board, une par ligne, de gauche à droite. Une fiche projet avec sa propriété columns garde les siennes. Vide : À faire, En cours, Fait, dans la langue du vault.',
       },
-      'projects.template': { label: 'Modèle de tâche', hint: 'Chemin dans le vault. Vide : pas de modèle.' },
+      'projects.template': {
+        label: 'Modèle de tâche',
+        hint: 'La fiche dont part chaque nouvelle tâche, chemin dans le vault. Ex. : Modèles/Tâche. Le modèle lié dans une fiche projet la complète et l’emporte. Vide : pas de modèle.',
+      },
       'projects.tasksFolder': {
         label: 'Dossier des tâches',
-        hint: 'Vide : Tâches ou Tasks selon la langue du vault. « / » : à la racine du projet.',
+        hint: 'Le sous-dossier de chaque projet où atterrissent les tâches créées depuis le board. Ex. : Tâches. Vide : Tâches ou Tasks selon la langue du vault. « / » : à même le dossier du projet.',
       },
-      'projects.timeline.start': { label: 'Propriété de début (frise)', hint: 'Vide : start.' },
-      'projects.timeline.end': { label: 'Propriété d’échéance (frise)', hint: 'Vide : due.' },
-      'archivist.defaultMode': { label: 'Mode par défaut', hint: 'Celui qui répond quand tu ne choisis pas.' },
+      'projects.timeline.start': {
+        label: 'Propriété de début (frise)',
+        hint: 'La propriété de date qui pose le début d’une tâche sur la frise. Ex. : début. Vide : start.',
+      },
+      'projects.timeline.end': {
+        label: 'Propriété d’échéance (frise)',
+        hint: 'La propriété de date qui pose l’échéance d’une tâche sur la frise. Ex. : échéance. Vide : due.',
+      },
+      'archivist.defaultMode': {
+        label: 'Mode par défaut',
+        hint: 'Qui répond quand tu poses une question sans choisir. Recherche seule montre les fiches trouvées, sans réponse rédigée.',
+      },
       'archivist.instructions': {
         label: 'Consignes',
-        hint: 'Ajoutées à chaque question, quel que soit le mode : ton, tutoiement, format…',
+        hint: 'Ajoutées à chaque question, quel que soit le mode. Ex. : « Tutoie-moi, trois phrases max. » Vide : l’archiviste fait à sa sauce.',
       },
-      'archivist.claude.model': { label: 'Modèle Claude', hint: 'Vide : sonnet.' },
-      'archivist.local.model': { label: 'Nom du modèle local', hint: 'Le nom que ton serveur local attend.' },
+      'archivist.claude.model': {
+        label: 'Modèle Claude',
+        hint: 'Le modèle qui rédige les réponses en mode Claude. Ex. : opus. Vide : sonnet.',
+      },
+      'archivist.local.model': {
+        label: 'Nom du modèle local',
+        hint: 'Le nom du modèle tel que ton serveur local le connaît. Ex. : qwen3:8b pour Ollama. Vide : suffit à un serveur qui ne sert qu’un modèle.',
+      },
       'archivist.local.options': {
         label: 'Options du modèle local',
-        hint: 'Objet JSON envoyé avec chaque requête, par exemple { "reasoning_effort": "none" }.',
+        hint: 'Des champs ajoutés à chaque requête au modèle local, en objet JSON. Ex. : { "reasoning_effort": "none" } pour qu’un modèle qui réfléchit réponde direct. Vide : rien de plus.',
       },
-      owner: { label: 'Propriétaire', hint: 'Le nom gravé sur la plaque, après KASTEN.' },
-      locale: { label: 'Langue du vault', hint: 'Pour les dates des fichiers et les dossiers par défaut (fr, en…).' },
-      captureFolder: { label: 'Dossier des captures', hint: 'Vide : le dossier des nouvelles notes d’Obsidian.' },
-      captureTemplate: { label: 'Modèle de capture', hint: 'Chemin dans le vault. Vide : pas de modèle.' },
-      'daily.folder': { label: 'Dossier des journaliers', hint: 'Vide : celui des notes quotidiennes d’Obsidian.' },
+      owner: {
+        label: 'Propriétaire',
+        hint: 'Ton nom, gravé sur la plaque en haut du site, après KASTEN. Ex. : Camille. Vide : la plaque dit juste KASTEN.',
+      },
+      locale: {
+        label: 'Langue du vault',
+        hint: 'La langue des noms de fichiers du vault : les mois dans le chemin des journaliers, les dossiers par défaut. Pas celle du site. Ex. : fr. Vide : en.',
+      },
+      captureFolder: {
+        label: 'Dossier des captures',
+        hint: 'Où atterrissent les captures et les brouillons de l’archiviste que tu classes. Ex. : Inbox. Vide : le dossier des nouvelles notes d’Obsidian.',
+      },
+      captureTemplate: {
+        label: 'Modèle de capture',
+        hint: 'La fiche dont part chaque capture, chemin dans le vault ; {{title}}, {{date}} et {{time}} y sont remplis. Ex. : Modèles/Capture. Vide : page blanche.',
+      },
+      'daily.folder': {
+        label: 'Dossier des journaliers',
+        hint: 'Où vivent tes notes quotidiennes. Ex. : Journal. Vide : celui réglé dans Obsidian.',
+      },
       'daily.pathFormat': {
         label: 'Format des journaliers',
-        hint: 'Tokens dayjs, par exemple YYYY/MMMM/DD-MM-YYYY. Vide : celui d’Obsidian.',
+        hint: 'Le chemin d’une note quotidienne dans ce dossier, en tokens de date. Ex. : YYYY/MMMM/DD-MM-YYYY donne 2026/décembre/13-12-2026. Vide : le format d’Obsidian.',
       },
-      exclude: { label: 'Exclusions', hint: 'Un motif par ligne, par exemple Archive/**.' },
-      activity: { label: 'Source de l’activité', hint: 'Où le tiroir lit quand tu as travaillé.' },
+      exclude: {
+        label: 'Exclusions',
+        hint: 'Les fiches que le tiroir fait semblant de ne pas voir, un motif par ligne. Ex. : Archive/** cache tout le dossier Archive. Vide : seuls les modèles restent dehors, comme toujours.',
+      },
+      activity: {
+        label: 'Source de l’activité',
+        hint: 'Où le tiroir lit quand tu as travaillé, pour le tampon dateur et les stats. Automatique : l’historique git si le vault en a un, sinon les dates des fichiers.',
+      },
       vaultDir: {
         label: 'Dossier du vault',
-        hint: 'Relatif au fichier de config, ou absolu. Changer de vault demande de redémarrer Kasten.',
+        hint: 'Le dossier de ton vault Obsidian, absolu ou relatif au fichier de config. Ex. : ../Mon vault. Changer de vault demande de redémarrer Kasten.',
       },
-      'semanticSearch.tool': { label: 'Outil de recherche', hint: 'L’outil MCP qui cherche.' },
-      'semanticSearch.queryArgument': { label: 'Argument de la question', hint: 'Vide : query.' },
-      'semanticSearch.limitArgument': { label: 'Argument du nombre de résultats', hint: 'Vide : limit.' },
     },
     modes: { search: 'Recherche seule', local: 'Modèle local', claude: 'Claude' },
     activities: { auto: 'Automatique', git: 'Historique git', mtime: 'Dates des fichiers' },
     lists: {
       'projects.pinned': {
         label: 'Onglets épinglés',
-        hint: 'Un projet épinglé a son onglet dans le header, n’importe quel dossier du vault.',
+        hint: 'Un dossier du vault, où qu’il soit, qui gagne son onglet dans le header. Ex. : Lectures/À lire.',
         add: '+ épingler un dossier',
         item: (position: number) => `Onglet ${position}`,
       },
       drawers: {
         label: 'Tiroirs',
-        hint: 'Chaque tiroir range un dossier, avec une lettre pour y sauter au clavier.',
+        hint: 'Chaque tiroir range un dossier, avec une lettre pour l’ouvrir au clavier. Ex. : Lectures, dossier Notes/Lectures, lettre l.',
         add: '+ un tiroir',
         item: (position: number) => `Tiroir ${position}`,
       },
       shelves: {
         label: 'Étagères',
-        hint: 'Un dossier à garder à l’œil ; avec un format de date, une fiche datée passée est signalée.',
+        hint: 'Un dossier à garder à l’œil sur le bureau. Avec un format de date, une fiche dont le nom commence par une date passée est signalée. Ex. : À publier, en DD-MM-YYYY.',
         add: '+ une étagère',
         item: (position: number) => `Étagère ${position}`,
       },
@@ -523,7 +562,10 @@ export const fr = {
       colors: 'Couleur de chaque statut',
       key: 'Lettre du clavier',
       dateFormat: 'Format de date en tête de nom',
-      dateFormatHint: 'Tokens dayjs, par exemple DD-MM-YYYY. Vide : pas de date suivie.',
+      dateFormatHint:
+        'Le format de la date en tête des noms de fiches, en tokens de date. Ex. : DD-MM-YYYY pour « 24-12-2026 Bilan ». Vide : pas de date suivie.',
+      folderHint: 'Chemin depuis la racine du vault, majuscules comprises. Ex. : Notes/Lectures.',
+      keyHint: 'Une lettre pour ouvrir ce tiroir au clavier. Ex. : l.',
       status: 'Statut',
       days: (status: string) => `Jours pour ${status}`,
       color: (status: string) => `Couleur de ${status}`,
@@ -532,7 +574,7 @@ export const fr = {
     },
     autoDrawers: {
       label: 'Tiroirs automatiques',
-      hint: 'Un tiroir par dossier à la racine du vault. Décoche pour choisir les tiens.',
+      hint: 'Un tiroir par dossier à la racine du vault, lettres comprises. Décoche pour choisir les tiens, et leur ordre.',
     },
     colors: {
       orange: 'Orange',
