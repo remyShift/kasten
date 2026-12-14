@@ -215,7 +215,7 @@ CI runs the same five on every pull request, and installs the packed tarball on 
 
 ### Releasing
 
-A release is a pull request that raises `version` in `package.json`, then, once it is merged, a tag of that version on main: `git tag v0.2.0 && git push origin v0.2.0`. The tag publishes the package to npm with provenance and opens a GitHub release whose notes list the pull requests merged since the last one. Publishing needs an npm token with publish rights in the repository's `NPM_TOKEN` secret.
+A release is a pull request that raises `version` in `package.json`, then, once it is merged, a tag of that version on main: `git tag v0.2.0 && git push origin v0.2.0`. The tag stages the package on npm and opens a GitHub release whose notes list the pull requests merged since the last one; the version goes public once a maintainer approves it in the Staged Packages tab of npmjs.com, with 2FA. npm trusts `.github/workflows/publish.yml` to stage it (trusted publishing), so no token is stored anywhere, and the version carries its provenance.
 
 ## License
 
