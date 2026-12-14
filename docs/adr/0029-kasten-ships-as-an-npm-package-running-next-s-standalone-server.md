@@ -14,4 +14,4 @@ Kasten is opened to people who will not clone a repository: `npx @remyshift/kast
 - Turbopack loads the packages of `serverExternalPackages` (`chokidar`, `trash`, which runs a binary next to its code on macOS) through aliases named after them and a hash, symlinks into the repository's pnpm store that `npm pack` drops. The build script turns each into a module re-exporting the package npm installs; a new external package needs nothing more.
 - An install weighs about 400 MB, most of it `next` and its compiler, which the server does not run; shipping a trimmed copy of `next` would bring that down, as a later change.
 - `pnpm start` runs the same command as the package, on the last `pnpm build`.
-- `private` stays in `package.json` until publishing is set up: nothing goes to the registry by accident.
+- A CI job packs the tarball, installs it in an empty folder on Linux and macOS, and runs the first run against it; a tag `vX.Y.Z` on main publishes that version, with npm provenance (`.github/workflows/publish.yml`).
