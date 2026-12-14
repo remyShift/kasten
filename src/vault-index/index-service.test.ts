@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { openDatabase, pluck } from './sqlite';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,7 +28,7 @@ afterEach(() => {
 
 describe('indexing the fixture vault', () => {
   it('reads its notes and attachments and gives it automatic drawers', async () => {
-    const db = new Database(':memory:');
+    const db = openDatabase(':memory:');
     const { count, drawers, attachments } = await rebuildIndex(db, await loadSettings(CONFIG));
     expect(count).toBe(15);
     expect(attachments).toEqual(['Images/diagram.png', 'Images/notes.txt']);
@@ -73,7 +73,7 @@ describe('starting the index', () => {
     // Every rebuild rewrites every note once: count the rewrites of one of them.
     db.exec(`CREATE TEMP TABLE rebuilds (at INTEGER);
       CREATE TEMP TRIGGER count_rebuilds AFTER INSERT ON main.notes WHEN NEW.path = 'Anchor.md' BEGIN INSERT INTO rebuilds VALUES (1); END;`);
-    const rebuilds = () => db.prepare('SELECT COUNT(*) FROM rebuilds').pluck().get() as number;
+    const rebuilds = () => pluck(db.prepare('SELECT COUNT(*) FROM rebuilds')).get() as number;
     const found = (word: string) => searchText(db, word, 20).length;
     // Waits until no rebuild has started for longer than the watcher's debounce (500 ms).
     const settle = async () => {

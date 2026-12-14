@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import type { Database } from './sqlite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   backlinks,
@@ -16,7 +16,7 @@ import {
 import { indexVault } from '@/testing/temp-vault';
 
 const K = 'Knowledge/';
-let db: Database.Database;
+let db: Database;
 
 beforeAll(async () => {
   ({ db } = await indexVault({
@@ -73,7 +73,7 @@ describe('links between notes and search', () => {
 });
 
 describe('what counts as a link', () => {
-  let links: Database.Database;
+  let links: Database;
 
   beforeAll(async () => {
     ({ db: links } = await indexVault({
@@ -123,7 +123,7 @@ describe('questions to the archive', () => {
 
 describe('the neighbourhood of a note', () => {
   const G = 'Graph/';
-  let graph: Database.Database;
+  let graph: Database;
   const titles = (n: { nodes: { title: string }[] } | null) => n?.nodes.map((x) => x.title);
   const pairs = (n: { links: { source: string; target: string }[] } | null) =>
     n?.links

@@ -560,9 +560,6 @@
     "id-length": {
       "count": 14
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "no-restricted-syntax": {
       "count": 2
     }

@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import { pluck, type Database, selectAll, selectOne } from '@/vault-index/sqlite';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { findDailyNotes } from '@/vault-index/daily';
@@ -31,16 +31,16 @@ const ATTACHMENT =
  * Missing notes most linked to: the notes the vault keeps asking for. Embeds, links to attachments
  * and links to files the index leaves out (templates) are not notes to write.
  */
-function unresolvedTargets(db: Database.Database, existing: string[], limit: number) {
+function unresolvedTargets(db: Database, existing: string[], limit: number) {
   const toExistingFile = createLinkResolver(existing);
   const asked = (target: string) => !ATTACHMENT.test(target.trim()) && !toExistingFile(target);
-  const rows = db
-    .prepare(
+  const rows = selectAll<{ target: string; count: number }>(
+    db.prepare(
       `SELECT MIN(target) AS target, COUNT(DISTINCT src) AS count FROM links
        WHERE target_path IS NULL AND embed = 0 GROUP BY target COLLATE NOCASE
        ORDER BY count DESC, target COLLATE NOCASE`,
-    )
-    .all() as { target: string; count: number }[];
+    ),
+  );
   return rows.filter((row) => asked(row.target)).slice(0, limit);
 }
 
@@ -93,23 +93,22 @@ function records(activity: Map<string, number>, today: Date) {
 }
 
 export function getRegistersData(
-  db: Database.Database,
+  db: Database,
   settings: VaultSettings,
   { drawers, attachments, excludedNotes, activity, today, listLimit = LIST_LIMIT }: RegistersOptions,
 ) {
   const stats = new Map(drawerStats(db).map((s) => [s.drawer, s]));
   const ids = drawers.map((d) => d.id);
-  const paths = db.prepare('SELECT path FROM notes').pluck().all() as string[];
-  const totals = db.prepare('SELECT COUNT(*) AS notes, COALESCE(SUM(words), 0) AS words FROM notes').get() as {
+  const paths = pluck(db.prepare('SELECT path FROM notes')).all() as string[];
+  const totals = selectOne<{
     notes: number;
     words: number;
-  };
-  const links = db
-    .prepare(
+  }>(db.prepare('SELECT COUNT(*) AS notes, COALESCE(SUM(words), 0) AS words FROM notes')) ?? { notes: 0, words: 0 };
+  const links = pluck(
+    db.prepare(
       'SELECT COUNT(DISTINCT src || char(0) || target_path) FROM links WHERE target_path IS NOT NULL AND target_path <> src',
-    )
-    .pluck()
-    .get() as number;
+    ),
+  ).get() as number;
 
   return {
     totals: { ...totals, links },
@@ -130,7 +129,7 @@ export function getRegistersData(
     calendar: activityCalendar(activity, today),
     records: records(activity, today),
     captured: settings.captureFolder
-      ? (db.prepare('SELECT COUNT(*) FROM notes WHERE folder = ?').pluck().get(settings.captureFolder) as number)
+      ? (pluck(db.prepare('SELECT COUNT(*) FROM notes WHERE folder = ?')).get(settings.captureFolder) as number)
       : null,
   };
 }

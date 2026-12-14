@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import type { Database } from '@/vault-index/sqlite';
 import { extractWikilinks } from '@/vault-index/wikilinks';
 import type { Answerer } from './answerer';
 import type { ArchivistContext } from './context';
@@ -16,7 +16,7 @@ export interface AskDeps {
   context: (question: string) => Promise<ArchivistContext>;
   /** Null in `search` mode: the notes found are the answer. */
   answerer: Answerer | null;
-  history: Database.Database;
+  history: Database;
   resolveNote: (target: string) => string | null;
 }
 

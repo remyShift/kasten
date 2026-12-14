@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { openDatabase } from '@/vault-index/sqlite';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Drawer } from '@/vault-index/drawers';
@@ -8,7 +8,7 @@ import { rebuildIndex } from '@/vault-index/index-service';
 import { loadSettings, type VaultSettings } from '@/settings/settings';
 
 const CONFIG = fileURLToPath(new URL('../../../test/fixtures/config.json', import.meta.url));
-const db = new Database(':memory:');
+const db = openDatabase(':memory:');
 let settings: VaultSettings;
 let drawers: Drawer[];
 

@@ -187,7 +187,7 @@ What the offer says, in a few lines.
 
 ## Development
 
-Next.js 16, React 19, TypeScript, SQLite (better-sqlite3) for the index, Tailwind CSS v4 for styling.
+Next.js 16, React 19, TypeScript, SQLite (`node:sqlite`, see `docs/adr/0028-the-index-runs-on-node-s-own-sqlite.md`) for the index, Tailwind CSS v4 for styling.
 
 ```bash
 pnpm lint

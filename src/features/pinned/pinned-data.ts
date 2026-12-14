@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import { pluck, type Database } from '@/vault-index/sqlite';
 import GithubSlugger, { slug as slugOf } from 'github-slugger';
 import type { PinnedProject, VaultSettings } from '@/settings/settings';
 import type { PinnedView } from '@/settings/config-values';
@@ -67,7 +67,7 @@ export function pickView(
 const ALWAYS_OFFERED = ['arrivals', 'history'] as const satisfies PinnedView[];
 
 export function getPinnedData(
-  db: Database.Database,
+  db: Database,
   settings: VaultSettings,
   { tab, today }: { tab: PinnedTab; today: Date },
 ): PinnedData {
@@ -113,8 +113,8 @@ function offeredViews({ view, followUp }: Omit<PinnedViewSettings, 'colors'>) {
   return { followUp, views, view: views.includes(view) ? view : ALWAYS_OFFERED[0] };
 }
 
-function datedTasks(db: Database.Database, tasks: Task[]): PinnedTask[] {
-  const modifiedAt = db.prepare('SELECT mtime_ms FROM notes WHERE path = ?').pluck();
+function datedTasks(db: Database, tasks: Task[]): PinnedTask[] {
+  const modifiedAt = pluck(db.prepare('SELECT mtime_ms FROM notes WHERE path = ?'));
   return tasks.map(({ path, title, status, rawStatus, properties }) => ({
     path,
     title,

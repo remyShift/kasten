@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import { pluck, type Database, selectAll } from './sqlite';
 import type { VaultSettings } from '@/settings/settings';
 import { MAX_COLUMNS } from '@/shared/limits';
 import type { Properties, PropertyValue } from './frontmatter';
@@ -109,7 +109,7 @@ export const linkTarget = (value: unknown): string | null => {
   return target.trim() || null;
 };
 
-export function findProjectsFolder(db: Database.Database, settings: VaultSettings): string | null {
+export function findProjectsFolder(db: Database, settings: VaultSettings): string | null {
   if (settings.projects.folder) return settings.projects.folder;
   const found = allFolders(db)
     .filter(isProjectsFolder)
@@ -121,8 +121,8 @@ const isProjectsFolder = (folder: string) =>
   PROJECTS_FOLDER_NAMES.includes((folder.split('/').pop() ?? '').normalize('NFC').toLowerCase());
 const depthOf = (folder: string) => folder.split('/').length;
 
-function allFolders(db: Database.Database): string[] {
-  const noteFolders = db.prepare('SELECT DISTINCT folder FROM notes').pluck().all() as string[];
+function allFolders(db: Database): string[] {
+  const noteFolders = pluck(db.prepare('SELECT DISTINCT folder FROM notes')).all() as string[];
   return [...new Set(noteFolders.flatMap(folderAndAncestors))];
 }
 
@@ -137,17 +137,19 @@ function folderAndAncestors(folder: string): string[] {
  * The notes in a folder and below it, the folder matched as written: SQLite's LIKE ignores case, so
  * its candidates are checked again, as shelves and the write guard match folders.
  */
-function notesUnder(db: Database.Database, folder: string): NoteRow[] {
+function notesUnder(db: Database, folder: string): NoteRow[] {
   const escaped = folder.replace(/[\\%_]/g, '\\$&');
-  const candidates = db
-    .prepare(
+  const candidates = selectAll<NoteRow>(
+    db.prepare(
       "SELECT path, title, folder, properties FROM notes WHERE folder = ? OR folder LIKE ? ESCAPE '\\' ORDER BY title COLLATE NOCASE, path",
-    )
-    .all(folder, `${escaped}/%`) as NoteRow[];
+    ),
+    folder,
+    `${escaped}/%`,
+  );
   return candidates.filter((row) => row.folder === folder || row.folder.startsWith(`${folder}/`));
 }
 
-function summaries(db: Database.Database, root: string): { summary: ProjectSummary; rows: NoteRow[] }[] {
+function summaries(db: Database, root: string): { summary: ProjectSummary; rows: NoteRow[] }[] {
   const byProject = new Map<string, NoteRow[]>();
   for (const row of notesUnder(db, root)) {
     if (row.folder === root) continue;
@@ -167,7 +169,7 @@ function summaries(db: Database.Database, root: string): { summary: ProjectSumma
     });
 }
 
-export function listProjects(db: Database.Database, settings: VaultSettings): ProjectSummary[] {
+export function listProjects(db: Database, settings: VaultSettings): ProjectSummary[] {
   const root = findProjectsFolder(db, settings);
   return root ? summaries(db, root).map((project) => project.summary) : [];
 }
@@ -178,7 +180,7 @@ export interface RootNote {
   title: string;
 }
 
-export function rootNotes(db: Database.Database, settings: VaultSettings): RootNote[] {
+export function rootNotes(db: Database, settings: VaultSettings): RootNote[] {
   const root = findProjectsFolder(db, settings);
   if (!root) return [];
   return notesUnder(db, root)
@@ -186,7 +188,7 @@ export function rootNotes(db: Database.Database, settings: VaultSettings): RootN
     .map((row) => ({ path: row.path, title: row.title }));
 }
 
-export function projectBoard(db: Database.Database, settings: VaultSettings, folder: string): ProjectBoard | null {
+export function projectBoard(db: Database, settings: VaultSettings, folder: string): ProjectBoard | null {
   const root = findProjectsFolder(db, settings);
   if (!root) return null;
   const found = summaries(db, root).find((project) => project.summary.folder === folder);
@@ -198,7 +200,7 @@ export function projectBoard(db: Database.Database, settings: VaultSettings, fol
  * Any folder of the vault read as a project (ADR 0012): a pinned project may live outside the
  * projects folder. Its project note is `<folder>/<name>.md`; null when the folder holds no note.
  */
-export function folderBoard(db: Database.Database, settings: VaultSettings, folder: string): ProjectBoard | null {
+export function folderBoard(db: Database, settings: VaultSettings, folder: string): ProjectBoard | null {
   const rows = notesUnder(db, folder);
   if (rows.length === 0) return null;
   const name = folder.split('/').pop() ?? folder;
@@ -209,14 +211,14 @@ export function folderBoard(db: Database.Database, settings: VaultSettings, fold
 }
 
 function boardOf(
-  db: Database.Database,
+  db: Database,
   settings: VaultSettings,
   { summary, rows }: { summary: ProjectSummary; rows: NoteRow[] },
 ): ProjectBoard {
   const parsed: ParsedRow[] = rows.map((row) => ({ ...row, props: JSON.parse(row.properties) as Properties }));
   const tasks = tasksOf(parsed, summary.note);
   const notes = notesOf(parsed, summary.note, new Set(tasks.map((task) => task.path)));
-  attachToParents(tasks, createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]));
+  attachToParents(tasks, createLinkResolver(pluck(db.prepare('SELECT path FROM notes')).all() as string[]));
 
   const properties = parsed.find((row) => row.path === summary.note)?.props ?? {};
   // A column named twice is kept once, where it first appears: a board has one column per status.

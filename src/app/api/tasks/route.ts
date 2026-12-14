@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import type { Database } from '@/vault-index/sqlite';
 import { z } from 'zod';
 import {
   BodyConflictError,
@@ -184,6 +184,6 @@ function isInPinnedFolder(path: string, settings: VaultSettings): boolean {
  * The guards above read the path as text, while the writer follows symlinks; the index never holds
  * one, so a symlink in a project cannot lead the write elsewhere.
  */
-function isIndexed(db: Database.Database, path: string): boolean {
+function isIndexed(db: Database, path: string): boolean {
   return db.prepare('SELECT 1 FROM notes WHERE path = ?').get(path) !== undefined;
 }

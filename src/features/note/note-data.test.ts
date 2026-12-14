@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { openDatabase } from '@/vault-index/sqlite';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +10,7 @@ import { indexVault } from '@/testing/temp-vault';
 import { noteView } from './note-data';
 
 const CONFIG = fileURLToPath(new URL('../../../test/fixtures/config.json', import.meta.url));
-const db = new Database(':memory:');
+const db = openDatabase(':memory:');
 let settings: VaultSettings;
 
 beforeAll(async () => {

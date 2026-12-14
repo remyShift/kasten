@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { openDatabase, type Database, selectAll, selectOne } from '@/vault-index/sqlite';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { dataDir } from '@/settings/settings';
@@ -20,8 +20,8 @@ export type HistorySummary = Pick<HistoryEntry, 'id' | 'question' | 'mode' | 'cr
 
 export const HISTORY_LIMIT = 50;
 
-export function applyHistorySchema(db: Database.Database): void {
-  db.pragma('journal_mode = WAL');
+export function applyHistorySchema(db: Database): void {
+  db.exec('PRAGMA journal_mode = WAL');
   db.exec(`
     CREATE TABLE IF NOT EXISTS answers (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -35,23 +35,30 @@ export function applyHistorySchema(db: Database.Database): void {
   `);
 }
 
-export function saveAnswer(db: Database.Database, entry: NewAnswer, now = new Date()): number {
+export function saveAnswer(db: Database, entry: NewAnswer, now = new Date()): number {
   const result = db
     .prepare('INSERT INTO answers (question, answer, mode, sources, created_at) VALUES (?, ?, ?, ?, ?)')
     .run(entry.question, entry.answer, entry.mode, JSON.stringify(entry.sources), now.getTime());
   return Number(result.lastInsertRowid);
 }
 
-export function latestAnswers(db: Database.Database, limit = HISTORY_LIMIT): HistorySummary[] {
-  const rows = db
-    .prepare('SELECT id, question, mode, created_at FROM answers ORDER BY created_at DESC, id DESC LIMIT ?')
-    .all(limit) as { id: number; question: string; mode: string; created_at: number }[];
+export function latestAnswers(db: Database, limit = HISTORY_LIMIT): HistorySummary[] {
+  const rows = selectAll<{ id: number; question: string; mode: string; created_at: number }>(
+    db.prepare('SELECT id, question, mode, created_at FROM answers ORDER BY created_at DESC, id DESC LIMIT ?'),
+    limit,
+  );
   return rows.map((r) => ({ id: r.id, question: r.question, mode: r.mode, createdAt: new Date(r.created_at) }));
 }
 
-export function readAnswer(db: Database.Database, id: number): HistoryEntry | null {
-  const row = db.prepare('SELECT * FROM answers WHERE id = ?').get(id) as
-    { id: number; question: string; answer: string; mode: string; sources: string; created_at: number } | undefined;
+export function readAnswer(db: Database, id: number): HistoryEntry | null {
+  const row = selectOne<{
+    id: number;
+    question: string;
+    answer: string;
+    mode: string;
+    sources: string;
+    created_at: number;
+  }>(db.prepare('SELECT * FROM answers WHERE id = ?'), id);
   if (!row) return null;
   return {
     id: row.id,
@@ -65,13 +72,13 @@ export function readAnswer(db: Database.Database, id: number): HistoryEntry | nu
 
 // One connection for the whole process (Next bundles routes separately, hence globalThis).
 const HISTORY_KEY = Symbol.for('kasten.archivist-history');
-const holder = globalThis as typeof globalThis & { [HISTORY_KEY]?: Database.Database };
+const holder = globalThis as typeof globalThis & { [HISTORY_KEY]?: Database };
 
 /** The history lives in the data dir, not the cache: unlike the index, it cannot be rebuilt from the vault. */
-export function openHistory(): Database.Database {
+export function openHistory(): Database {
   if (!holder[HISTORY_KEY]) {
     mkdirSync(dataDir(), { recursive: true });
-    const db = new Database(join(dataDir(), 'archivist.db'));
+    const db = openDatabase(join(dataDir(), 'archivist.db'));
     applyHistorySchema(db);
     holder[HISTORY_KEY] = db;
   }

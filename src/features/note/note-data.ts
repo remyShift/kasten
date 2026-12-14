@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import { pluck, type Database, selectOne } from '@/vault-index/sqlite';
 import { readFile, stat } from 'node:fs/promises';
 import { contentVersion } from '@/authoring/writer';
 import { resolveVaultPath } from '@/shared/vault-path';
@@ -30,21 +30,22 @@ function tagsOf(frontmatter: Record<string, unknown> | null): string[] {
 }
 
 /** A note of the index read from disk, or null when it is not indexed or its path is not safe. */
-export async function noteView(db: Database.Database, vaultDir: string, path: string): Promise<NoteView | null> {
-  const row = db.prepare('SELECT path, title, folder, drawer, words FROM notes WHERE path = ?').get(path) as
-    { path: string; title: string; folder: string; drawer: string | null; words: number } | undefined;
+export async function noteView(db: Database, vaultDir: string, path: string): Promise<NoteView | null> {
+  const row = selectOne<{ path: string; title: string; folder: string; drawer: string | null; words: number }>(
+    db.prepare('SELECT path, title, folder, drawer, words FROM notes WHERE path = ?'),
+    path,
+  );
   if (!row) return null;
   const absolute = resolveVaultPath(vaultDir, path);
   if (!absolute) return null;
 
   const [bytes, info] = await Promise.all([readFile(absolute), stat(absolute)]);
   const { frontmatter, body } = splitNote(bytes.toString('utf8'));
-  const unresolved = db
-    .prepare(
+  const unresolved = pluck(
+    db.prepare(
       'SELECT DISTINCT target FROM links WHERE src = ? AND target_path IS NULL AND embed = 0 ORDER BY target COLLATE NOCASE',
-    )
-    .pluck()
-    .all(path) as string[];
+    ),
+  ).all(path) as string[];
 
   return {
     ...row,

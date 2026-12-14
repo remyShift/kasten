@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { openDatabase } from '@/vault-index/sqlite';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -44,7 +44,7 @@ const todaysDaily = async (configPath: string) => (await openTodaysDaily(await l
 const capture = async (configPath: string, text = 'x') =>
   captureNote(await loadSettings(configPath), { title: 'Idea', text }, now);
 const index = async (configPath: string) => {
-  const db = new Database(':memory:');
+  const db = openDatabase(':memory:');
   const settings = await loadSettings(configPath);
   return { db, settings, ...(await rebuildIndex(db, settings)) };
 };

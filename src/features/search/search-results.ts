@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import type { Database } from '@/vault-index/sqlite';
 import { noteHref } from '@/shared/routes';
 import { HIT_END, HIT_START, searchText } from '@/vault-index/graph-queries';
 
@@ -21,7 +21,7 @@ export function snippetParts(snippet: string): SnippetPart[] {
     .map((part) => (part.startsWith(HIT_START) ? { text: part.slice(1, -1), hit: true } : { text: part, hit: false }));
 }
 
-export function searchResults(db: Database.Database, query: string, limit = 12): SearchResult[] {
+export function searchResults(db: Database, query: string, limit = 12): SearchResult[] {
   return searchText(db, query, limit).map((r) => ({
     path: r.path,
     title: r.title,

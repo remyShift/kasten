@@ -1,9 +1,9 @@
-import type Database from 'better-sqlite3';
+import type { Database } from '@/vault-index/sqlite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { indexVault } from '@/testing/temp-vault';
 import { folderView } from './drawer-data';
 
-let db: Database.Database;
+let db: Database;
 
 beforeAll(async () => {
   const notes = [

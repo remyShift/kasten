@@ -4,6 +4,7 @@ import { StartupNotice } from '@/features/vault-setup/StartupNotice';
 import { startIndexIfIdle, vaultSetupData } from '@/features/vault-setup/vault-setup-data';
 import { VaultSetupDialog } from '@/features/vault-setup/VaultSetupDialog';
 import { getIndex, isIndexReady } from '@/vault-index/index-service';
+import { pluck } from '@/vault-index/sqlite';
 
 type HeaderData = { owner: string; noteCount: number | null; pinned: { href: string; label: string }[] };
 
@@ -13,7 +14,7 @@ function headerData(): HeaderData {
     const pinned = pinnedTabs(settings).map(({ href, label }) => ({ href, label }));
     return {
       owner: settings.owner,
-      noteCount: db.prepare('SELECT COUNT(*) FROM notes').pluck().get() as number,
+      noteCount: pluck(db.prepare('SELECT COUNT(*) FROM notes')).get() as number,
       pinned,
     };
   } catch {

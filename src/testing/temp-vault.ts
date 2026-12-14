@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { openDatabase, type Database } from '@/vault-index/sqlite';
 import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -33,7 +33,7 @@ export async function settingsFor(
 }
 
 export interface IndexedVault extends RebuildResult {
-  db: Database.Database;
+  db: Database;
   settings: VaultSettings;
   vaultDir: string;
   rebuild: () => Promise<RebuildResult>;
@@ -52,7 +52,7 @@ export function indexVault(
 
 export async function indexFolder(vaultDir: string, config: Record<string, unknown> = {}): Promise<IndexedVault> {
   const { settings } = await settingsFor(vaultDir, config);
-  const db = new Database(':memory:');
+  const db = openDatabase(':memory:');
   const rebuild = () => rebuildIndex(db, settings);
   return { db, settings, vaultDir, rebuild, ...(await rebuild()) };
 }

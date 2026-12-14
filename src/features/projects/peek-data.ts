@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import { pluck, type Database } from '@/vault-index/sqlite';
 import { editableBody, type EditableBody } from '@/authoring/properties';
 import { NoteEncodingError, NoteNotFoundError, readForEdit, type TrashOption } from '@/authoring/writer';
 import { wikilinksToMarkdown } from '@/features/note/wikilink-markdown';
@@ -25,7 +25,7 @@ export type PeekView =
   | ({ kind: 'note'; note: ProjectNote; projectNote: boolean } & PeekBody);
 
 interface PeekIndex {
-  db: Database.Database;
+  db: Database;
   settings: VaultSettings;
   attachments: string[];
 }
@@ -57,7 +57,7 @@ async function readNote(vaultDir: string, path: string): Promise<{ body: string;
 }
 
 function linkedMarkdown(index: PeekIndex, path: string, body: string): string {
-  const resolveNote = createLinkResolver(index.db.prepare('SELECT path FROM notes').pluck().all() as string[]);
+  const resolveNote = createLinkResolver(pluck(index.db.prepare('SELECT path FROM notes')).all() as string[]);
   const resolveAttachment = createLinkResolver(index.attachments);
   return wikilinksToMarkdown(body, {
     resolveNote: (target) => resolveNote(target, path),

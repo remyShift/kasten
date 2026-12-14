@@ -10,6 +10,7 @@ import { searchAnyWord } from '@/vault-index/graph-queries';
 import { MAX_QUESTION_LENGTH } from '@/shared/limits';
 import { getIndex } from '@/vault-index/index-service';
 import { vaultNotOpen } from '../vault-guard';
+import { pluck } from '@/vault-index/sqlite';
 
 const bodySchema = z.object({ question: z.string().trim().min(1).max(MAX_QUESTION_LENGTH), mode: z.string() });
 
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
 
   const stop = new AbortController();
   request.signal.addEventListener('abort', () => stop.abort(), { once: true });
-  const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
+  const resolve = createLinkResolver(pluck(db.prepare('SELECT path FROM notes')).all() as string[]);
   const events = ask(
     question,
     mode,
