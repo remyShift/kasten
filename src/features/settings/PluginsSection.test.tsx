@@ -86,7 +86,9 @@ describe('the plugins section', () => {
     const listed: PluginListing = { ...jobs, status: { state: 'refused', reason: 'changed' } };
     const { user, card, save, sent } = renderForm({ plugins: activated }, [listed]);
     expect(card('Job search').getByText(copy.reasons.changed)).toBeTruthy();
+    expect(card('Job search').getByText(copy.states.refused), 'not served while its files differ').toBeTruthy();
     await user.click(card('Job search').getByRole('button', { name: copy.acceptFiles }));
+    expect(card('Job search').getByText(copy.states.active)).toBeTruthy();
     await save();
     expect(sent().plugins).toEqual({ jobs: { tabLabel: 'Jobs', folder: 'Jobs', hash: HASH } });
   });

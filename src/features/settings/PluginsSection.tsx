@@ -42,9 +42,11 @@ function PluginCard(props: CardProps) {
   const activation = valueAt(config, `plugins.${plugin.id}`);
   const activated = typeof activation === 'object' && activation !== null;
   const refusal = plugin.status.state === 'refused' && plugin.status.reason !== 'changed' ? plugin.status.reason : null;
-  // As the sheet now stands: a plugin activated or deactivated here shows so before the save.
+  // As the sheet now stands: a plugin activated, deactivated or whose files were accepted here shows
+  // so before the save; one whose files differ from those activated is not served, so not active.
+  const unaccepted = activated && valueAt(config, `plugins.${plugin.id}.hash`) !== plugin.hash;
   let state: PluginState = activated ? 'active' : 'inactive';
-  if (refusal) state = 'refused';
+  if (refusal || unaccepted) state = 'refused';
   return (
     <section className="card flex flex-col gap-4 border border-line px-5 py-4" aria-label={plugin.name ?? plugin.id}>
       <PluginHeading plugin={plugin} state={state} />
