@@ -6,7 +6,7 @@ import { pluginTabData } from './plugin-tab-data';
 export async function PluginTabPage({ id }: { id: string }) {
   const [frame, copy] = await Promise.all([pluginTabData(id), getMessages()]);
   return (
-    <main className="mx-auto flex max-w-page flex-col gap-6 px-gutter pt-6 pb-16">
+    <main className="mx-auto flex max-w-page flex-col gap-6 px-gutter pt-6">
       {frame ? (
         <PluginFrame {...frame} />
       ) : (
