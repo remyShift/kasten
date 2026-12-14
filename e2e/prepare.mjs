@@ -2,7 +2,8 @@
 // fixture vault and a config whose archivist is the fake `claude` of test/fixtures/archivist.
 // With `first-run`, for playwright.first-run.config.ts: a copy of the fixture vault and no config
 // file at all, as on a machine where Kasten was never set up (ADR 0023).
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -19,5 +20,29 @@ if (!firstRun) {
     defaultMode: 'claude',
     claude: { model: 'sonnet', command: `${root}test/fixtures/archivist/fake-claude.mjs` },
   };
+  cpSync(`${root}test/fixtures/plugins`, `${out}/data/plugins`, { recursive: true });
+  config.plugins = {
+    fixture: {
+      tabLabel: 'Fixture',
+      folder: 'Projects/Job search',
+      hash: bundleHash(`${out}/data/plugins/fixture`),
+      settings: { greeting: 'hello' },
+    },
+  };
   writeFileSync(`${out}/config.json`, JSON.stringify(config, null, 2));
+}
+
+/** As `bundleHash` in src/plugins/registry.ts computes it: the fixture plugin is active only if both agree. */
+function bundleHash(folder) {
+  const files = readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => `${entry.parentPath}/${entry.name}`.slice(folder.length + 1))
+    .filter((path) => !path.split('/').some((segment) => segment.startsWith('.')))
+    .toSorted();
+  const hash = createHash('sha256');
+  for (const path of files) {
+    const content = readFileSync(`${folder}/${path}`);
+    hash.update(`${path}\0${content.length}\0`).update(content);
+  }
+  return hash.digest('hex');
 }

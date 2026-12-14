@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAX_COLUMNS } from '@/shared/limits';
+import { PLUGIN_ID } from '@/plugins/manifest';
 import { vaultSegments } from '@/shared/vault-path';
 import { ARCHIVIST_MODES, TEMPLATE_MODES } from './config-values';
 
@@ -44,6 +45,17 @@ const pinnedSchema = z.object({
   view: movedToProjectNote('view').optional(),
   followUp: movedToProjectNote('followUp').optional(),
   colors: movedToProjectNote('colors').optional(),
+});
+
+/** An activated plugin (ADR 0031), under its id; its folder is the only one it reads and writes. */
+const pluginSchema = z.object({
+  tabLabel: z.string().trim().min(1),
+  folder: z.string().refine((folder) => vaultSegments(folder.trim().replace(/^\/+|\/+$/g, '')) !== null, {
+    message: 'folder names no folder the vault index reads (empty, hidden, or with a . or .. segment)',
+  }),
+  /** The hash of the plugin's files when the user activated it: other files are not served. */
+  hash: z.string().regex(/^[0-9a-f]{64}$/),
+  settings: z.record(z.string(), z.string()).default({}),
 });
 
 const projectsSchema = z.object({
@@ -126,6 +138,7 @@ export const userConfigSchema = z.object({
   archivist: archivistSchema.optional(),
   // `prefault`: the default goes through the schema, so the timeline's own defaults fill in.
   projects: projectsSchema.prefault({}),
+  plugins: z.record(z.string().regex(PLUGIN_ID), pluginSchema).default({}),
 });
 
 export type UserConfig = z.infer<typeof userConfigSchema>;

@@ -1,0 +1,84 @@
+import { expect, test } from '@playwright/test';
+import { fr } from '../src/shared/i18n/fr';
+
+// The fixture plugin (test/fixtures/plugins/fixture) is installed and activated by e2e/prepare.mjs,
+// on the job search folder (ADR 0031).
+const frame = (page: import('@playwright/test').Page) => page.frameLocator('iframe[title="Plugin Fixture plugin"]');
+
+test('an active plugin gets a tab of its own and lists the notes of its folder', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Fixture' }).click();
+  await expect(page).toHaveURL(/\/plugins\/fixture$/);
+  await expect(frame(page).locator('#meta')).toHaveText('Fixture · Projects/Job search · fr · hello');
+  await expect(frame(page).locator('#notes')).toContainText('Acme - Frontend developer: Applied');
+  await expect(frame(page).locator('#notes')).toContainText('Initech - Node developer: Interview');
+});
+
+test("the frame cannot fetch, reads nothing outside its folder, and loads Kasten's typefaces", async ({ page }) => {
+  await page.goto('/plugins/fixture');
+  await frame(page).getByRole('button', { name: 'Try fetch' }).click();
+  await expect(frame(page).locator('#outcome')).toHaveText('fetch blocked');
+  await frame(page).getByRole('button', { name: 'Read outside' }).click();
+  await expect(frame(page).locator('#outcome')).toHaveText('readNote 404');
+  await expect(frame(page).locator('#fonts')).toHaveText(/^fonts ([1-9]\d*)\/\1$/);
+});
+
+test('a note the plugin opens opens in Kasten, a web address in a new tab', async ({ page }) => {
+  await page.context().route('https://example.com/**', (route) => route.fulfill({ body: 'job offer' }));
+  await page.goto('/plugins/fixture');
+  // Opened without an opener, so the new tab is the context's, not a popup of the page.
+  const opened = page.context().waitForEvent('page');
+  await frame(page).getByRole('button', { name: 'Open web' }).click();
+  const tab = await opened;
+  await tab.waitForLoadState();
+  expect(tab.url()).toBe('https://example.com/jobs/acme-frontend');
+  await frame(page).getByRole('button', { name: 'Open Acme - Frontend developer' }).click();
+  await expect(page).toHaveURL(/\/notes\/Projects\/Job%20search\/Acme%20-%20Frontend%20developer$/);
+});
+
+test('a plugin that leaves its page is taken down, and the page it went to gets no port', async ({ page }) => {
+  await page.goto('/plugins/fixture');
+  await expect(frame(page).locator('#notes')).toContainText('Acme');
+  await frame(page).getByRole('button', { name: 'Leave page' }).click();
+  await expect(page.getByText(fr.pluginTab.leftPage)).toBeVisible();
+  await expect(page.locator('iframe')).toHaveCount(0);
+  await page.getByRole('button', { name: fr.pluginTab.reload }).click();
+  await expect(frame(page).locator('#notes')).toContainText('Acme');
+});
+
+test("turning the lamp off mounts a new frame, whose init gives the dark theme's ink", async ({ page }) => {
+  const ink = () =>
+    frame(page)
+      .locator('body')
+      .evaluate((body) => getComputedStyle(body).color);
+  await page.goto('/plugins/fixture');
+  await expect(frame(page).locator('#notes')).toContainText('Acme');
+  expect(await ink()).toBe('rgb(29, 26, 22)');
+  await page.getByRole('button', { name: fr.header.lampOff }).click();
+  await expect.poll(ink).toBe('rgb(239, 232, 220)');
+  await expect(frame(page).locator('#notes')).toContainText('Acme');
+});
+
+test("a plugin's page opened on its own still runs in an opaque origin, away from Kasten's", async ({ page }) => {
+  await page.goto('/plugin-bundles/fixture/index.html');
+  expect(await page.evaluate(() => window.origin)).toBe('null');
+});
+
+test('the settings list each plugin with its state, and say why one cannot run', async ({ page }) => {
+  await page.goto('/settings');
+  const fixture = page.getByRole('region', { name: 'Fixture plugin' });
+  await expect(fixture).toContainText(fr.settings.plugins.states.active);
+  await expect(fixture.getByLabel('Salutation')).toHaveValue('hello');
+  await expect(page.getByRole('region', { name: 'broken' })).toContainText(
+    fr.settings.plugins.reasons['invalid-manifest'],
+  );
+});
+
+test('an unknown plugin tab says so and points to the settings', async ({ page }) => {
+  await page.goto('/plugins/nothing-here');
+  await expect(page.getByText(fr.pluginTab.notActive)).toBeVisible();
+  // A lone `%` the router has already decoded must not reach a bare decodeURIComponent.
+  await page.goto('/plugins/%25');
+  await expect(page.getByText(fr.pluginTab.notActive)).toBeVisible();
+  await expect(page.getByRole('link', { name: fr.pluginTab.toSettings })).toHaveAttribute('href', '/settings');
+});

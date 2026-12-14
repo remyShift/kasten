@@ -510,6 +510,13 @@ export const fr = {
     gone: 'Cette fiche n’est plus sur le disque.',
     failed: 'Le statut n’a pas pu être changé.',
   },
+  pluginTab: {
+    frameTitle: (name: string) => `Plugin ${name}`,
+    notActive: 'Ce plugin ne tourne pas. Les réglages disent pourquoi.',
+    toSettings: 'Voir les réglages',
+    leftPage: 'Le plugin a quitté sa page, alors je l’ai décroché. Recharge-le pour le remettre.',
+    reload: 'Recharger',
+  },
   settings: {
     title: 'Les réglages',
     subtitle: 'Ce que le tiroir sait de ton vault. Tout finit dans config.json.',
@@ -518,7 +525,34 @@ export const fr = {
       archivist: 'L’archiviste',
       vault: 'Le vault',
       cabinet: 'Le meuble',
+      plugins: 'Les plugins',
       advanced: 'Avancé',
+    },
+    plugins: {
+      none: (folder: string) =>
+        `Aucun plugin pour l’instant. Un plugin, c’est un dossier qu’on pose à la main dans ${folder}, avec son manifest.json.`,
+      trust:
+        'Un plugin lit et modifie les fiches du dossier que tu lui donnes, rien d’autre. Mais ce qu’il lit, il peut le faire sortir : n’active que du code en qui tu as confiance.',
+      version: (version: string) => `v${version}`,
+      states: { active: 'Actif', inactive: 'Inactif', refused: 'Refusé' },
+      reasons: {
+        'invalid-manifest': 'Son manifest.json manque ou ne se lit pas.',
+        'id-mismatch': 'L’id de son manifest n’est pas le nom de son dossier.',
+        'unknown-api-version': 'Il parle une version de l’API que ce Kasten ne connaît pas.',
+        changed:
+          'Ses fichiers ont changé depuis que tu l’as activé : je ne le sers plus tant que tu ne les acceptes pas.',
+        missing: 'Son dossier a disparu des plugins : je ne le sers plus. Désactive-le pour retirer son onglet.',
+        unhashable:
+          'Son dossier contient un lien symbolique ou un fichier que je ne peux pas lire : je ne peux pas figer ses fichiers.',
+      },
+      activate: 'Activer',
+      deactivate: 'Désactiver',
+      acceptFiles: 'Accepter ces fichiers',
+      tabLabel: { label: 'Nom de l’onglet', hint: 'Ce qui s’affiche dans l’en-tête.' },
+      folder: {
+        label: 'Dossier',
+        hint: 'Le seul dossier du vault que le plugin lit et modifie. Ex. : Candidatures/Offres.',
+      },
     },
     advancedHint: 'Les fondations du meuble. À manier avec des gants.',
     fields: {

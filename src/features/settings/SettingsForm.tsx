@@ -5,6 +5,8 @@ import type { ArchivistMode } from '@/settings/config-values';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { issuesAt, valueAt, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
 import { CabinetSection, PinnedTabsEditor } from './ListSections';
+import { PluginsSection } from './PluginsSection';
+import type { PluginListing } from './settings-data';
 import { JsonField, LinesField, LongTextField, SelectField, TextField, type FieldKey } from './fields';
 import { useSettingsForm, type Outcome } from './use-settings-form';
 
@@ -70,11 +72,12 @@ export interface SettingsFormProps {
   lockedKeys: string[];
   restartNeeded: boolean;
   configPath: string;
+  plugins: PluginListing[];
+  pluginsDir: string;
 }
 
 /** The config file, edited on one sheet and saved whole (ADR 0018). */
 export function SettingsForm(props: SettingsFormProps) {
-  const copy = useMessages().settings;
   const form = useSettingsForm(props);
   const edited = { config: form.edits.config, issues: form.issues, onChange: form.change };
   const field = (name: FieldKey, kind: Kind) => (
@@ -96,22 +99,45 @@ export function SettingsForm(props: SettingsFormProps) {
       }}
     >
       {form.restartNeeded && <RestartNotice />}
-      {SECTIONS.map(({ section, fields }) => (
-        <fieldset key={section} className="flex flex-col gap-4">
-          <legend className="mb-4 font-grotesk text-24 font-bold">{copy.sections[section]}</legend>
-          <div className={GRID}>{fields.map(([name, kind]) => field(name, kind))}</div>
-          {section === 'projects' && <PinnedTabsEditor key={form.edits.generation} {...edited} />}
-        </fieldset>
-      ))}
-      <CabinetSection key={form.edits.generation} {...edited} />
+      <Sections renderField={field} edited={edited} generation={form.edits.generation} plugins={props} />
       <Advanced
         config={form.edits.config}
         renderField={field}
         lockedKeys={props.lockedKeys}
         configPath={props.configPath}
       />
-      <SaveBar {...form} />
+      <SaveBar {...form} placed={props.plugins.map(({ id }) => `plugins.${id}`)} />
     </form>
+  );
+}
+
+interface SectionsProps {
+  renderField: (name: FieldKey, kind: Kind) => ReactNode;
+  edited: { config: RawConfig; issues: ConfigIssue[]; onChange: (key: string, value: unknown) => void };
+  /** Bumped when the sheet reloads, so the list editors start again from the file. */
+  generation: number;
+  plugins: Pick<SettingsFormProps, 'plugins' | 'pluginsDir'>;
+}
+
+function Sections({ renderField, edited, generation, plugins }: SectionsProps) {
+  const copy = useMessages().settings;
+  return (
+    <>
+      {SECTIONS.map(({ section, fields }) => (
+        <fieldset key={section} className="flex flex-col gap-4">
+          <legend className="mb-4 font-grotesk text-24 font-bold">{copy.sections[section]}</legend>
+          <div className={GRID}>{fields.map(([name, kind]) => renderField(name, kind))}</div>
+          {section === 'projects' && <PinnedTabsEditor key={generation} {...edited} />}
+        </fieldset>
+      ))}
+      <CabinetSection key={generation} {...edited} />
+      <PluginsSection
+        key={`plugins@${generation}`}
+        plugins={plugins.plugins}
+        pluginsDir={plugins.pluginsDir}
+        {...edited}
+      />
+    </>
   );
 }
 
@@ -222,9 +248,11 @@ interface SaveBarProps {
   reload: () => void;
   issues: ConfigIssue[];
   restartNeeded: boolean;
+  /** Keys shown in place besides the static fields: the listed plugins' cards. */
+  placed: string[];
 }
 
-function SaveBar({ outcome, canSave, reload, issues, restartNeeded }: SaveBarProps) {
+function SaveBar({ outcome, canSave, reload, issues, restartNeeded, placed }: SaveBarProps) {
   const messages = useMessages();
   return (
     <div className="card raised sticky bottom-4 flex flex-wrap items-center gap-3 px-4 py-3">
@@ -232,12 +260,12 @@ function SaveBar({ outcome, canSave, reload, issues, restartNeeded }: SaveBarPro
         {outcome.state === 'saving' ? messages.editor.saving : messages.editor.save}
       </button>
       <SaveOutcome outcome={outcome} restartNeeded={restartNeeded} reload={reload} />
-      <Unplaced issues={issues} />
+      <Unplaced issues={issues} placed={placed} />
     </div>
   );
 }
 
-function SaveOutcome({ outcome, restartNeeded, reload }: Omit<SaveBarProps, 'canSave' | 'issues'>) {
+function SaveOutcome({ outcome, restartNeeded, reload }: Omit<SaveBarProps, 'canSave' | 'issues' | 'placed'>) {
   const messages = useMessages();
   if (outcome.state === 'saved')
     return <p className="text-14">{restartNeeded ? messages.settings.savedForRestart : messages.settings.saved}</p>;
@@ -261,8 +289,9 @@ function SaveOutcome({ outcome, restartNeeded, reload }: Omit<SaveBarProps, 'can
 }
 
 /** The refusals out of view (folded away, or at a key with no field), each with its key. */
-function Unplaced({ issues }: { issues: ConfigIssue[] }) {
-  const unplaced = issues.filter((issue) => !VISIBLE_FIELDS.some((name) => issuesAt([issue], name).length > 0));
+function Unplaced({ issues, placed }: { issues: ConfigIssue[]; placed: string[] }) {
+  const visible = [...VISIBLE_FIELDS, ...placed];
+  const unplaced = issues.filter((issue) => !visible.some((name) => issuesAt([issue], name).length > 0));
   if (unplaced.length === 0) return null;
   return (
     <ul className="w-full text-13 leading-snug">

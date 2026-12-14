@@ -188,7 +188,7 @@ interface ControlProps {
   'aria-describedby'?: string | undefined;
 }
 
-function Labelled({
+export function Labelled({
   label,
   hint,
   issues,
