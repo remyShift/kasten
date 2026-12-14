@@ -1,6 +1,6 @@
 import { createServer } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PORT, isPortFree, isSupportedNode, parseArguments, serverEnvironment } from './cli.mjs';
+import { DEFAULT_PORT, exitCodeOf, isPortFree, isSupportedNode, parseArguments, serverEnvironment } from './cli.mjs';
 
 describe('parseArguments', () => {
   it('starts on the default port when given nothing', () => {
@@ -36,6 +36,7 @@ describe('serverEnvironment', () => {
     const env = serverEnvironment(
       { NODE_ENV: 'development', HOSTNAME: '0.0.0.0', PORT: '80', KASTEN_CONFIG: '/tmp/config.json' },
       4000,
+      '/home/someone',
     );
     expect(env).toEqual({
       HOSTNAME: '127.0.0.1',
@@ -43,6 +44,31 @@ describe('serverEnvironment', () => {
       NODE_ENV: 'production',
       KASTEN_CONFIG: '/tmp/config.json',
     });
+  });
+
+  it('resolves the paths it is given against the folder the command runs in, as the server moves to its own', () => {
+    const env = serverEnvironment(
+      { NODE_ENV: 'production', KASTEN_CONFIG: './config.json', KASTEN_CACHE_DIR: 'cache', KASTEN_DATA_DIR: '/data' },
+      4000,
+      '/home/someone',
+    );
+    expect(env).toMatchObject({
+      KASTEN_CONFIG: '/home/someone/config.json',
+      KASTEN_CACHE_DIR: '/home/someone/cache',
+      KASTEN_DATA_DIR: '/data',
+    });
+    expect(serverEnvironment({ NODE_ENV: 'production' }, 4000, '/home/someone')).not.toHaveProperty('KASTEN_CONFIG');
+  });
+});
+
+describe('exitCodeOf', () => {
+  it("passes the server's own exit code on", () => {
+    expect(exitCodeOf({ code: 3, signal: null }, null)).toBe(3);
+  });
+
+  it('reads a stop the command passed on as a clean exit, and any other signal as a failure', () => {
+    expect(exitCodeOf({ code: null, signal: 'SIGINT' }, 'SIGINT')).toBe(0);
+    expect(exitCodeOf({ code: null, signal: 'SIGKILL' }, null)).toBe(137);
   });
 });
 

@@ -1,4 +1,6 @@
 import { createServer } from 'node:net';
+import { constants } from 'node:os';
+import { resolve } from 'node:path';
 
 /** Clear of the 3000 that `next dev` and most local tools take first. */
 export const DEFAULT_PORT = 3141;
@@ -6,6 +8,8 @@ const MAX_PORT = 65535;
 const MIN_NODE_MAJOR = 26;
 // The site is for this machine alone (ADR 0005): no option and no environment variable moves it elsewhere.
 const LOOPBACK = '127.0.0.1';
+const PATH_VARIABLES = ['KASTEN_CONFIG', 'KASTEN_CACHE_DIR', 'KASTEN_DATA_DIR'];
+const SIGNAL_EXIT_BASE = 128;
 
 export const USAGE = `Usage: kasten [--port <number>]
 
@@ -41,9 +45,27 @@ export function parseArguments(args) {
 /**
  * @param {NodeJS.ProcessEnv} env
  * @param {number} port
+ * @param {string} cwd the folder the command runs in
  */
-export function serverEnvironment(env, port) {
-  return { ...env, HOSTNAME: LOOPBACK, PORT: String(port), NODE_ENV: 'production' };
+export function serverEnvironment(env, port, cwd) {
+  // Next's standalone server moves into its own folder before it starts, where a relative path would land.
+  const paths = PATH_VARIABLES.filter((name) => env[name] !== undefined).map((name) => [
+    name,
+    resolve(cwd, env[name] ?? ''),
+  ]);
+  return { ...env, ...Object.fromEntries(paths), HOSTNAME: LOOPBACK, PORT: String(port), NODE_ENV: 'production' };
+}
+
+/**
+ * A signal this command passed on is the user's stop; any other one ended the server, and a shell reads 128 + its
+ * number as that.
+ * @param {{ code: number | null, signal: NodeJS.Signals | null }} exit
+ * @param {NodeJS.Signals | null} passedOn
+ */
+export function exitCodeOf({ code, signal }, passedOn) {
+  if (code !== null) return code;
+  if (signal === null || signal === passedOn) return 0;
+  return SIGNAL_EXIT_BASE + constants.signals[signal];
 }
 
 /** @param {string} version as `process.versions.node` gives it */

@@ -3,7 +3,15 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { USAGE, addressOf, isPortFree, isSupportedNode, parseArguments, serverEnvironment } from './cli.mjs';
+import {
+  USAGE,
+  addressOf,
+  exitCodeOf,
+  isPortFree,
+  isSupportedNode,
+  parseArguments,
+  serverEnvironment,
+} from './cli.mjs';
 
 const PACKAGE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SERVER = join(PACKAGE_ROOT, '.next', 'standalone', 'server.js');
@@ -24,15 +32,24 @@ async function main(args) {
   if (!(await isPortFree(parsed.port)))
     return fail(`Port ${parsed.port} is taken. Start Kasten on another one: kasten --port ${parsed.port + 1}`);
   console.log(`Kasten: ${addressOf(parsed.port)} (Ctrl+C to stop)`);
-  return runServer(serverEnvironment(process.env, parsed.port));
+  return runServer(serverEnvironment(process.env, parsed.port, process.cwd()));
 }
 
 /** @param {NodeJS.ProcessEnv} env */
 function runServer(env) {
   const server = spawn(process.execPath, [SERVER], { env, stdio: 'inherit' });
+  /** @type {NodeJS.Signals | null} */
+  let passedOn = null;
   // Ctrl+C reaches both processes from the terminal; a `kill` reaches only this one, so it is passed on.
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.kill(signal));
-  return new Promise((resolve) => server.once('exit', (code) => resolve(code ?? 0)));
+  for (const signal of /** @type {const} */ (['SIGINT', 'SIGTERM'])) {
+    process.on(signal, () => {
+      passedOn = signal;
+      server.kill(signal);
+    });
+  }
+  return new Promise((resolve) =>
+    server.once('exit', (code, signal) => resolve(exitCodeOf({ code, signal }, passedOn))),
+  );
 }
 
 function packageVersion() {
