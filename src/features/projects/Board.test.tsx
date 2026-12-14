@@ -135,6 +135,22 @@ describe('Board', () => {
     });
   });
 
+  it('places a moved card where the reloaded board will, by title whatever its case', () => {
+    fetchMock.mockReturnValue(new Promise<Response>(() => {}));
+    render(
+      <Board
+        project="Site"
+        columns={[
+          { name: 'To do', cards: [card('Mid', 'To do'), card('Zeta', 'To do')] },
+          { name: 'Done', cards: [card('alpha', 'Done'), card('Omega', 'Done')] },
+        ]}
+      />,
+    );
+    drag('Zeta', 'Done');
+    drag('Mid', 'Done');
+    expect(titlesIn('Done')).toEqual(['alpha', 'Mid', 'Omega', 'Zeta']);
+  });
+
   it('puts the card back, says why and reloads when the task changed in Obsidian meanwhile', async () => {
     fetchMock.mockResolvedValueOnce(answer(409, { properties: { status: 'Blocked' } }));
     render(<Board project="Site" columns={columns()} />);

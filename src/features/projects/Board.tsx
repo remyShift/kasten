@@ -9,6 +9,7 @@ import { useMessages } from '@/shared/i18n/I18nProvider';
 import { projectHref } from '@/shared/routes';
 import { statusColorToken } from '@/shared/ui/status-colors';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
+import { byTitle } from '@/vault-index/task-order';
 import { NewTaskForm } from './NewTaskForm';
 import { ParentLabel } from './ParentLabel';
 import type { CardView } from './projects-data';
@@ -77,7 +78,9 @@ function useMoves(columns: BoardColumn[]) {
     if (response?.status === HTTP_CONFLICT || response?.status === HTTP_NOT_FOUND) router.refresh();
   }
 
-  return { cards, columnOf, pending, alert, move };
+  const cardsIn = (column: string) => cards.filter((card) => columnOf(card) === column).toSorted(byTitle);
+
+  return { cardsIn, pending, alert, move };
 }
 
 /** The moves shown and the cards held, kept across a new board only while their write is under way. */
@@ -102,7 +105,7 @@ function useHeldMoves(columns: BoardColumn[]) {
  * is edged with it, and its cards cast their shadow in it (ADR 0020).
  */
 export function Board({ project, columns, colors = {}, opened = null }: BoardProps) {
-  const { cards, columnOf, pending, alert, move } = useMoves(columns);
+  const { cardsIn, pending, alert, move } = useMoves(columns);
   const { setDragged, drop } = useDrop(move);
   return (
     <>
@@ -116,19 +119,17 @@ export function Board({ project, columns, colors = {}, opened = null }: BoardPro
           const color = Object.hasOwn(colors, column.name) ? colors[column.name] : undefined;
           return (
             <ColumnView key={column.name} project={project} name={column.name} color={color} onDrop={drop}>
-              {cards
-                .filter((card) => columnOf(card) === column.name)
-                .map((card) => (
-                  <Card
-                    key={card.path}
-                    card={card}
-                    href={`${projectHref(project)}?peek=${encodeURIComponent(card.path)}`}
-                    opened={card.path === opened}
-                    pending={pending.has(card.path)}
-                    coloured={color !== undefined}
-                    onDrag={setDragged}
-                  />
-                ))}
+              {cardsIn(column.name).map((card) => (
+                <Card
+                  key={card.path}
+                  card={card}
+                  href={`${projectHref(project)}?peek=${encodeURIComponent(card.path)}`}
+                  opened={card.path === opened}
+                  pending={pending.has(card.path)}
+                  coloured={color !== undefined}
+                  onDrag={setDragged}
+                />
+              ))}
             </ColumnView>
           );
         })}

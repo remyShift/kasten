@@ -3,6 +3,7 @@ import type { VaultSettings } from '@/settings/settings';
 import { MAX_COLUMNS } from '@/shared/limits';
 import type { Properties, PropertyValue } from './frontmatter';
 import { createLinkResolver, type LinkResolver } from './link-resolver';
+import { byTitle } from './task-order';
 
 /**
  * Projects and their tasks, read from the index (ADR 0010). A project is a subfolder of the
@@ -250,12 +251,13 @@ function notesOf(rows: ParsedRow[], projectNote: string | null, tasks: Set<strin
 }
 
 function tasksOf(rows: ParsedRow[], projectNote: string | null): Task[] {
-  return rows.flatMap((row) => {
+  const tasks = rows.flatMap((row) => {
     const status = row.path === projectNote ? null : statusOf(row.props);
     const rawStatus = row.props.status;
     if (status === null || rawStatus === undefined) return [];
     return [{ path: row.path, title: row.title, status, rawStatus, properties: row.props, parent: null, subtasks: [] }];
   });
+  return tasks.toSorted(byTitle);
 }
 
 function attachToParents(tasks: Task[], resolve: LinkResolver): void {
