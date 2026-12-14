@@ -397,7 +397,7 @@
   },
   "src/features/drawer/DrawerPage.tsx": {
     "id-length": {
-      "count": 9
+      "count": 7
     },
     "max-lines-per-function": {
       "count": 1

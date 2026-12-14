@@ -469,46 +469,9 @@ export const en: Messages = {
   },
   pinned: {
     folder: (folder: string) => `FOLDER · ${folder}`,
-    tasks: (count: number) => `${number(count)} ${plural(count, 'task', 'tasks')}`,
-    projectNote: 'Project card',
-    countsLabel: 'Tasks by status',
-    viewsLabel: 'Views',
-    views: { arrivals: 'By arrival day', history: 'History', followUps: 'Follow-ups' },
-    noTasks: 'No tasks here: no card in this folder has a status property.',
-    missingTitle: 'Nothing to follow here… yet.',
-    missing: (folder: string) =>
-      `The folder ${folder} has no card yet. Create it in the vault, then put one card per task in it, with a status property:`,
-    missingColumns: (note: string, columns: string[]) =>
-      `Columns, in order, live in ${note} as a columns property; without one: ${columns.join(', ')}.`,
-    filtersLabel: 'Filters',
-    statusFilter: 'Status',
-    allStatuses: 'All',
-    propertyFilter: 'Property',
-    noProperty: 'None',
-    valueFilter: 'Value',
-    allValues: 'All',
-    shown: (count: number, total: number) =>
-      count === total ? `${number(total)} ${plural(total, 'task', 'tasks')}` : `${number(count)} of ${number(total)}`,
-    noMatch: 'Nothing gets through these filters. Loosen up a little.',
-    arrivals: (count: number) => `${number(count)} ${plural(count, 'arrival', 'arrivals')}`,
-    undated: "dated by the card's last change: the status moved outside Kasten",
-    undatedArrival: "arrival dated by the card's last change, for want of a history",
-    field: (name: string) => `${name}:`,
-    details: (title: string) => `Details for ${title}`,
-    historyEntry: (status: string, day: string) => `${status} on ${day}`,
-    rule: (status: string, days: number) =>
-      `“${status}”: follow up after ${number(days)} ${plural(days, 'day', 'days')}`,
-    noFollowUps: 'Nobody to chase today. Enjoy it.',
-    waiting: (days: number, status: string) => `${number(days)} ${plural(days, 'day', 'days')} in “${status}”`,
-    since: (date: string) => `since ${date}`,
-    statusOf: (title: string) => `Status of ${title}`,
-    conflict: (status: string) =>
-      status
-        ? `The status changed meanwhile (in Obsidian?): it now reads “${status}”. Nothing was overwritten; pick again if you need to.`
-        : 'This card has no status any more. Nothing was overwritten.',
-    gone: 'This card is gone from the disk.',
-    failed: 'The status could not be changed.',
+    empty: (folder: string) => `The folder ${folder} holds no note yet.`,
   },
+
   pluginTab: {
     frameTitle: (name: string) => `${name} plugin`,
     notActive: 'This plugin isn’t running. The settings say why.',
@@ -644,7 +607,7 @@ export const en: Messages = {
     lists: {
       'projects.pinned': {
         label: 'Pinned tabs',
-        hint: 'A folder of the vault, wherever it sits, that earns its own tab in the header. E.g. Reading/To read. Its opening view, days before a follow-up and colours are set in its project note (view, followUp, colors).',
+        hint: 'A folder of the vault, wherever it sits, that earns its own tab in the header: a drawer of just that folder. E.g. Reading/To read. To track job applications, activate the plugin of that name on the folder instead.',
         add: '+ pin a folder',
         item: (position: number) => `Tab ${position}`,
       },

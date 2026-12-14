@@ -13,7 +13,6 @@ import {
 import { createTask } from '@/authoring/projects';
 import { deleteNote, NoteConflictError } from '@/authoring/writer';
 import { readTrashOption } from '@/settings/obsidian-settings';
-import type { VaultSettings } from '@/settings/settings';
 import { noteHref } from '@/shared/routes';
 import { vaultSegments } from '@/shared/vault-path';
 import { getIndex } from '@/vault-index/index-service';
@@ -41,7 +40,10 @@ const expected = z.record(key, z.json()).refine((seen) => Object.keys(seen).leng
 const newBody = z.object({ text: z.string().max(MAX_BODY_LENGTH), version: z.string().regex(/^[0-9a-f]{64}$/) });
 const bodySchema = z.object({ path: z.string().min(1), set: changes, expect: expected, body: newBody.optional() });
 
-/** Only if the properties the user saw are unchanged (ADR 0010); the body goes with them (ADR 0015). */
+/**
+ * Only if the properties the user saw are unchanged (ADR 0010); the body goes with them (ADR 0015). A
+ * task of the projects folder only: a pinned tab changes no note, a plugin writes through its own route (ADR 0031).
+ */
 export async function PATCH(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;
@@ -51,8 +53,7 @@ export async function PATCH(request: Request) {
   const { path, set, expect, body } = parsed.data;
   const projects = findProjectsFolder(db, settings);
   const inProject = projects !== null && isInProject(path, projects);
-  if (!inProject && !isInPinnedFolder(path, settings))
-    return Response.json({ error: 'not a note of a project' }, { status: 400 });
+  if (!inProject) return Response.json({ error: 'not a note of a project' }, { status: 400 });
   if (!isIndexed(db, path)) return Response.json({ error: 'not a note of the vault index' }, { status: 404 });
   try {
     const saved = await updateTask(settings.vaultDir, path, { set, expect: expect as PropertyChanges, body });
@@ -171,13 +172,6 @@ function isInProject(path: string, projects: string): boolean {
   const segments = vaultSegments(path);
   if (!segments || !path.startsWith(`${projects}/`)) return false;
   return path.slice(projects.length + 1).includes('/');
-}
-
-/** A pinned folder may sit anywhere in the vault (ADR 0012). */
-function isInPinnedFolder(path: string, settings: VaultSettings): boolean {
-  return (
-    vaultSegments(path) !== null && settings.projects.pinned.some((pinned) => path.startsWith(`${pinned.folder}/`))
-  );
 }
 
 /**
