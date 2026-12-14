@@ -28,8 +28,11 @@ export interface PluginEntry {
 export interface ActivePlugin {
   manifest: PluginManifest;
   settings: PluginSettings;
-  folder: string;
+  /** The plugin's files by path, the very bytes whose hash was checked: served from here, never read again. */
+  files: ReadonlyMap<string, Uint8Array>;
 }
+
+type Bundle = Map<string, Uint8Array>;
 
 const MANIFEST_FILE = 'manifest.json';
 
@@ -43,7 +46,7 @@ export type Activation = Pick<PluginSettings, 'id' | 'hash'>;
 export async function listPlugins(pluginsDir: string, configured: Activation[]): Promise<PluginEntry[]> {
   const folders = await pluginFolders(pluginsDir);
   const missing = configured.map(({ id }) => id).filter((id) => PLUGIN_ID.test(id) && !folders.includes(id));
-  const found = await Promise.all(folders.map((id) => pluginEntry(pluginsDir, id, configured)));
+  const found = await Promise.all(folders.map(async (id) => (await pluginEntry(pluginsDir, id, configured)).entry));
   const gone = missing.map((id): PluginEntry => ({
     id,
     manifest: null,
@@ -60,9 +63,9 @@ export async function loadActivePlugin(
 ): Promise<ActivePlugin | null> {
   const settings = configured.find((plugin) => plugin.id === id);
   if (!settings || !PLUGIN_ID.test(id)) return null;
-  const entry = await pluginEntry(pluginsDir, id, configured);
-  if (entry.status.state !== 'active' || !entry.manifest) return null;
-  return { manifest: entry.manifest, settings, folder: join(pluginsDir, id) };
+  const { entry, bundle } = await pluginEntry(pluginsDir, id, configured);
+  if (entry.status.state !== 'active' || !entry.manifest || !bundle) return null;
+  return { manifest: entry.manifest, settings, files: bundle };
 }
 
 /**
@@ -70,34 +73,53 @@ export async function loadActivePlugin(
  * served bundle to files outside the plugin, which the hash would not cover.
  */
 export async function bundleHash(folder: string): Promise<string | null> {
-  // A file that cannot be read, or that went away while the plugin was being copied in, refuses this
-  // plugin alone: the settings page, where it is deactivated, must still load.
-  return hashFiles(folder).catch(() => null);
+  const bundle = await readBundle(folder);
+  return bundle && hashOf(bundle);
 }
 
-async function hashFiles(folder: string): Promise<string | null> {
-  // A plugin folder that is a link would be served from wherever it points, which the user never chose.
-  if ((await lstat(folder)).isSymbolicLink()) return null;
-  const files = await filesUnder(folder, '');
-  if (files === null) return null;
+/**
+ * Every file of the plugin, read once. A file that cannot be read, or that went away while the plugin
+ * was being copied in, refuses this plugin alone: the settings page, where it is deactivated, must
+ * still load.
+ */
+async function readBundle(folder: string): Promise<Bundle | null> {
+  try {
+    // A plugin folder that is a link would be served from wherever it points, which the user never chose.
+    if ((await lstat(folder)).isSymbolicLink()) return null;
+    const paths = await filesUnder(folder, '');
+    if (paths === null) return null;
+    const contents = await Promise.all(paths.map((path) => readFile(join(folder, path))));
+    return new Map(paths.map((path, at) => [path, new Uint8Array(contents[at]!)]));
+  } catch {
+    return null;
+  }
+}
+
+function hashOf(bundle: Bundle): string {
   const hash = createHash('sha256');
-  for (const path of files.toSorted()) {
-    const content = await readFile(join(folder, path));
+  for (const path of [...bundle.keys()].toSorted()) {
+    const content = bundle.get(path)!;
     hash.update(`${path}\0${content.length}\0`).update(content);
   }
   return hash.digest('hex');
 }
 
-async function pluginEntry(pluginsDir: string, id: string, configured: Activation[]): Promise<PluginEntry> {
-  const folder = join(pluginsDir, id);
-  const [hash, text] = await Promise.all([
-    bundleHash(folder),
-    readFile(join(folder, MANIFEST_FILE), 'utf8').catch(() => ''),
-  ]);
-  const read = hash === null ? ({ ok: false, reason: 'unhashable' } as const) : readManifest(text, id);
-  if (!read.ok) return { id, manifest: null, hash, status: { state: 'refused', reason: read.reason } };
+/** The manifest comes from the same read as the hash, so it is the manifest of the files checked. */
+async function pluginEntry(
+  pluginsDir: string,
+  id: string,
+  configured: Activation[],
+): Promise<{ entry: PluginEntry; bundle: Bundle | null }> {
+  const bundle = await readBundle(join(pluginsDir, id));
+  if (!bundle)
+    return { entry: { id, manifest: null, hash: null, status: { state: 'refused', reason: 'unhashable' } }, bundle };
+  const hash = hashOf(bundle);
+  const manifestFile = bundle.get(MANIFEST_FILE);
+  const read = readManifest(manifestFile ? new TextDecoder().decode(manifestFile) : '', id);
+  if (!read.ok)
+    return { entry: { id, manifest: null, hash, status: { state: 'refused', reason: read.reason } }, bundle };
   const activated = configured.find((plugin) => plugin.id === id);
-  return { id, manifest: read.manifest, hash, status: statusOf(activated, hash) };
+  return { entry: { id, manifest: read.manifest, hash, status: statusOf(activated, hash) }, bundle };
 }
 
 function statusOf(activated: Activation | undefined, hash: string | null): PluginStatus {

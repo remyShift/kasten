@@ -156,6 +156,14 @@ describe('loadActivePlugin', () => {
     expect(loaded).toMatchObject({ manifest: { id: 'a' }, settings: { folder: 'Jobs', tabLabel: 'Jobs' } });
   });
 
+  it('gives the files it hashed, so what is served is what was checked, never a later read', async () => {
+    const dir = pluginsDir({ 'a/manifest.json': manifest('a'), 'a/index.html': '<p>activated</p>' });
+    const hash = await bundleHash(join(dir, 'a'));
+    const loaded = await loadActivePlugin(dir, [configured('a', hash!)], 'a');
+    writeFileSync(join(dir, 'a/index.html'), '<p>copied in after the check</p>');
+    expect(Buffer.from(loaded!.files.get('index.html')!).toString()).toBe('<p>activated</p>');
+  });
+
   it('gives nothing for a plugin the config does not name, or whose files changed', async () => {
     const dir = pluginsDir({ 'a/manifest.json': manifest('a') });
     mkdirSync(join(dir, 'b'));

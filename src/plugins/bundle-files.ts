@@ -1,5 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { extname } from 'node:path';
 import type { PluginSettings } from '@/settings/settings';
 import { vaultSegments } from '@/shared/vault-path';
 import { BUNDLE_ROUTE, FONTS_ROUTE } from './bundle-paths';
@@ -44,11 +43,11 @@ export async function servePluginFile({
   if (vaultSegments(relative) === null) return NOT_FOUND();
   const plugin = await loadActivePlugin(pluginsDir, configured, id);
   if (!plugin) return NOT_FOUND();
-  const file = join(plugin.folder, relative);
-  if (!(await stat(file).catch(() => null))?.isFile()) return NOT_FOUND();
-  return new Response(new Uint8Array(await readFile(file)), {
+  const content = plugin.files.get(relative);
+  if (!content) return NOT_FOUND();
+  return new Response(new Uint8Array(content), {
     headers: {
-      'Content-Type': CONTENT_TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream',
+      'Content-Type': CONTENT_TYPES[extname(relative).toLowerCase()] ?? 'application/octet-stream',
       'Content-Security-Policy': bundlePolicy(host, id),
       'X-Content-Type-Options': 'nosniff',
       // The frame's origin is opaque, so its module scripts are cross-origin to it; the files hold no secret (ADR 0031).
