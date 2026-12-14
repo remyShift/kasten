@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
+  // The npm package ships this build: a server and the files it reads, run by `bin/kasten.mjs` (see `scripts/package-build.mjs`).
+  output: 'standalone',
   serverExternalPackages: ['chokidar', 'trash'],
   // Tailwind CSS v4 through its Turbopack loader (see docs/design-system.md).
   turbopack: {
