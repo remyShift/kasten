@@ -103,8 +103,29 @@ const eslintConfig = defineConfig([
       'sonarjs/no-duplicate-string': 'off',
     },
   },
+  // A plugin reaches Kasten only through its API (ADR 0031), never through the core's modules.
+  {
+    files: ['plugins/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/*', '**/src/*', '!./**'],
+              message: 'A plugin talks to Kasten through its port only (ADR 0031).',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    'plugins/*/dist/**',
+    // The e2e copies of the vault and of the plugins, built ones included, rebuilt on every run.
+    '.cache-e2e/**',
+    '.cache-e2e-first-run/**',
     // Default ignores of eslint-config-next:
     '.next/**',
     'out/**',

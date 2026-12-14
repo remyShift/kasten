@@ -1,0 +1,24 @@
+{
+  "name": "@kasten-plugins/candidatures",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kasten plugin: a job search seen by the day each offer arrived, its status history and the follow-ups due (ADR 0031)",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "dayjs": "^1.11.23",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.3"
+  }
+}

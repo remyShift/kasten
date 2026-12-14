@@ -11,6 +11,10 @@
 !.yarn/releases
 !.yarn/versions
 
+# plugins kept in this repository (ADR 0031): their own dependencies and builds
+plugins/*/node_modules/
+plugins/*/dist/
+
 # testing
 /coverage
 
