@@ -113,6 +113,24 @@ describe('a project board', () => {
     ]);
   });
 
+  it('orders the tasks by title whatever its case, then by path, in the order a moved card takes on the board', async () => {
+    const vault = await indexVault({
+      'Projects/Site/Zeta.md': task('Todo'),
+      'Projects/Site/b/Plan.md': task('Todo'),
+      'Projects/Site/alpha.md': task('Done'),
+      'Projects/Site/a/Plan.md': task('Done'),
+      'Projects/Site/Mid.md': task('Todo'),
+    });
+    const board = projectBoard(vault.db, vault.settings, 'Projects/Site');
+    expect(board?.tasks.map((found) => found.path)).toEqual([
+      'Projects/Site/alpha.md',
+      'Projects/Site/Mid.md',
+      'Projects/Site/a/Plan.md',
+      'Projects/Site/b/Plan.md',
+      'Projects/Site/Zeta.md',
+    ]);
+  });
+
   it('lists the notes that are not tasks, the project note first, then by title at any depth', async () => {
     const vault = await indexVault({
       'Projects/Site/Site.md': '---\nstatus: Active\ncolumns: [Todo, Done]\n---\nWhat the site is for.',
