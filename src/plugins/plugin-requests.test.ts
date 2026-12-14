@@ -34,6 +34,12 @@ describe('listNotes', () => {
     expect(answer.body).toMatchObject({ statuses: ['Spotted', 'Applied'] });
   });
 
+  it('leaves out a folder whose name differs only by its case, which SQLite LIKE would match', async () => {
+    const vault = await indexVault(JOBS);
+    const answer = await answerPluginRequest(vault, 'jobs', { type: 'listNotes' });
+    expect((answer.body as { notes: unknown[] }).notes).toEqual([]);
+  });
+
   it('gives the default columns for a folder with no note yet', async () => {
     const vault = await indexVault(JOBS, { projects: { columns: ['Todo', 'Done'] } });
     const answer = await answerPluginRequest(vault, 'Empty', { type: 'listNotes' });

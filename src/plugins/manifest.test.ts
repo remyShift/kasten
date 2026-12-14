@@ -46,6 +46,13 @@ describe('readManifest', () => {
     expect(read).toEqual({ ok: false, reason: 'unknown-api-version' });
   });
 
+  it("refuses a setting named like the tab's own label or folder, which init gives under those names", () => {
+    for (const key of ['tabLabel', 'folder']) {
+      const read = readManifest(JSON.stringify({ ...valid, settings: [{ key }] }), 'job-search');
+      expect(read, key).toEqual({ ok: false, reason: 'invalid-manifest' });
+    }
+  });
+
   it('refuses a setting key that is not a plain name, as the config keeps it under that key', () => {
     for (const key of ['', 'a.b', 'with space']) {
       const read = readManifest(JSON.stringify({ ...valid, settings: [{ key }] }), 'job-search');

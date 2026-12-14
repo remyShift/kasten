@@ -16,8 +16,17 @@ const localized = z.union([
   z.record(z.string(), z.string()),
 ]);
 
+/** `init` gives the tab's own label and folder among the settings, under these names. */
+const TAB_KEYS = new Set(['tabLabel', 'folder']);
+
 const settingSchema = z
-  .object({ key: z.string().regex(SETTING_KEY), label: localized.optional() })
+  .object({
+    key: z
+      .string()
+      .regex(SETTING_KEY)
+      .refine((key) => !TAB_KEYS.has(key)),
+    label: localized.optional(),
+  })
   .transform(({ key, label }) => ({ key, label: label ?? { en: key } }));
 
 const tabSchema = z.object({

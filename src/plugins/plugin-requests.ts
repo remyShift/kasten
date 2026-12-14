@@ -73,13 +73,15 @@ export async function answerPluginRequest(index: Index, folder: string, raw: unk
 
 function listNotes({ db, settings }: Index, folder: string): { notes: PluginNote[]; statuses: string[] } {
   const escaped = folder.replace(/[\\%_]/g, '\\$&');
-  const rows = selectAll<{ path: string; title: string; properties: string; mtime_ms: number }>(
+  const candidates = selectAll<{ path: string; folder: string; title: string; properties: string; mtime_ms: number }>(
     db.prepare(
-      "SELECT path, title, properties, mtime_ms FROM notes WHERE folder = ? OR folder LIKE ? ESCAPE '\\' ORDER BY path",
+      "SELECT path, folder, title, properties, mtime_ms FROM notes WHERE folder = ? OR folder LIKE ? ESCAPE '\\' ORDER BY path",
     ),
     folder,
     `${escaped}/%`,
   );
+  // LIKE ignores ASCII case: `Jobs/%` also matches `jobs/`, a folder the plugin was never given.
+  const rows = candidates.filter((row) => row.folder === folder || row.folder.startsWith(`${folder}/`));
   const statuses =
     folderBoard(db, settings, folder)?.statuses ?? settings.projects.columns ?? defaultColumns(settings.locale);
   return {
