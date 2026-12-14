@@ -790,3 +790,19 @@ test('a plugin changes a status of its folder through the single writer, dated i
     after.replace('status: Followed up', 'status: Applied').replace(/  - \d{4}-\d{2}-\d{2} Followed up\n/, ''),
   ).toBe(before);
 });
+
+test('the job search plugin changes a status of its folder, which the pinned tab then shows (ADR 0031)', async ({
+  page,
+}) => {
+  const file = `${VAULT}/Projects/Job search/Globex - Fullstack engineer.md`;
+  await page.goto('/plugins/candidatures');
+  const plugin = page.frameLocator('iframe[title="Plugin Candidatures"]');
+  const select = plugin.getByRole('combobox', { name: 'Statut de Globex - Fullstack engineer' });
+  const next = (await select.inputValue()) === 'Interview' ? 'Rejected' : 'Interview';
+  await select.selectOption(next);
+  await expect(select).toHaveValue(next);
+  await expect.poll(() => readFileSync(file, 'utf8')).toMatch(new RegExp(`^---\\nstatus: ${next}\\n`));
+  expect(readFileSync(file, 'utf8')).toMatch(new RegExp(`  - \\d{4}-\\d{2}-\\d{2} ${next}\\n`));
+  await page.goto('/pinned/job-search');
+  await expect(page.getByRole('combobox', { name: 'Statut de Globex - Fullstack engineer' })).toHaveValue(next);
+});

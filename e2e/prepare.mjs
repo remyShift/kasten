@@ -21,12 +21,19 @@ if (!firstRun) {
     claude: { model: 'sonnet', command: `${root}test/fixtures/archivist/fake-claude.mjs` },
   };
   cpSync(`${root}test/fixtures/plugins`, `${out}/data/plugins`, { recursive: true });
+  // The job search plugin as `pnpm e2e` builds it, on the folder the pinned tab shows too, so both can be compared.
+  cpSync(`${root}plugins/candidatures/dist`, `${out}/data/plugins/candidatures`, { recursive: true });
   config.plugins = {
     fixture: {
       tabLabel: 'Fixture',
       folder: 'Projects/Job search',
       hash: bundleHash(`${out}/data/plugins/fixture`),
       settings: { greeting: 'hello' },
+    },
+    candidatures: {
+      tabLabel: 'Candidatures',
+      folder: 'Projects/Job search',
+      hash: bundleHash(`${out}/data/plugins/candidatures`),
     },
   };
   writeFileSync(`${out}/config.json`, JSON.stringify(config, null, 2));
