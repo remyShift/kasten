@@ -78,3 +78,22 @@ test("a task's note opens in Kasten, and its offer's address in a new tab", asyn
   await frame.getByRole('link', { name: 'Acme - Frontend developer' }).click();
   await expect(page).toHaveURL(/\/notes\/Projects\/Job%20search\/Acme%20-%20Frontend%20developer$/);
 });
+
+test('the plugin fills the screen under the header, with one scroll of its own, its title where the pinned tab has it', async ({
+  page,
+}) => {
+  await page.goto('/pinned/job-search');
+  const pinnedTitle = await page.locator('main h1').boundingBox();
+
+  await page.goto('/plugins/candidatures');
+  await shown(page);
+  const frame = await page.locator('iframe[title="Plugin Candidatures"]').boundingBox();
+  const viewport = page.viewportSize()!;
+  expect(frame!.y + frame!.height, 'down to the bottom of the window').toBeCloseTo(viewport.height, 0);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight), 'the page itself does not scroll').toBe(
+    viewport.height,
+  );
+  // Already in the page's coordinates: Playwright places an element of a frame in its page.
+  const pluginTitle = await plugin(page).locator('main h1').boundingBox();
+  expect(pluginTitle!.y, 'no padding added to the page’s own').toBeCloseTo(pinnedTitle!.y, 0);
+});

@@ -20,7 +20,10 @@ const VIEW_BUTTON =
 const STATUS_COUNT = 'status-stamp px-2.5 py-0.5 text-13';
 const EMPTY_STATUS_COUNT = 'status-stamp px-2.5 py-0.5 text-13 opacity-40';
 
-/** The job search page Kasten's pinned tab drew, in the plugin's frame: the view is chosen here, not in the address. */
+/**
+ * The job search page Kasten's pinned tab drew, in the plugin's frame: the view is chosen here, not in
+ * the address. No top padding: the tab's page already sets the one the pinned tab has.
+ */
 export function Page({ search, today }: { search: JobSearch; today: Date }) {
   const { kasten, messages } = usePlugin();
   const [requested, setRequested] = useState<PinnedView | null>(null);
@@ -31,7 +34,7 @@ export function Page({ search, today }: { search: JobSearch; today: Date }) {
     messages,
   };
   return (
-    <main className="mx-auto flex max-w-page flex-col gap-6 pt-6 pb-16">
+    <main className="mx-auto flex max-w-page flex-col gap-6 pb-16">
       <PageHeader {...parts} />
       <PageBody {...parts} view={pickView(search, requested)} onView={setRequested} today={localDay(today)} />
     </main>

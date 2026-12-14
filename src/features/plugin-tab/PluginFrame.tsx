@@ -46,16 +46,38 @@ const onServer = () => false;
 function Frame({ id, name, src, settings, onReload }: PluginFrameProps & { onReload: () => void }) {
   const copy = useMessages().pluginTab;
   const { left, onLoad } = usePluginPort(id, settings);
+  const { frame, height } = useHeightToWindowBottom();
   if (left) return <LeftPage onReload={onReload} />;
   return (
     <iframe
+      ref={frame}
       title={copy.frameTitle(name)}
       src={src}
       sandbox="allow-scripts"
       onLoad={onLoad}
-      className="h-[calc(100vh-11rem)] min-h-96 w-full"
+      style={height === null ? undefined : { height }}
+      className="block min-h-96 w-full"
     />
   );
+}
+
+/**
+ * The frame reaches down to the bottom of the window, so the page itself does not scroll and the
+ * plugin's own scroll is the only one: a cross-origin frame cannot tell Kasten how tall its content is.
+ */
+function useHeightToWindowBottom() {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState<number | null>(null);
+  useEffect(() => {
+    // Called on observe and whenever the window or the page above the frame changes size.
+    const observer = new ResizeObserver(() => {
+      const top = frame.current?.getBoundingClientRect().top;
+      if (top !== undefined) setHeight(Math.floor(window.innerHeight - (top + window.scrollY)));
+    });
+    observer.observe(document.documentElement);
+    return () => observer.disconnect();
+  }, []);
+  return { frame, height };
 }
 
 function LeftPage({ onReload }: { onReload: () => void }) {
