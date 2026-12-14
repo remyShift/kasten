@@ -128,7 +128,7 @@ _Avoid_: related note, similar note
 ## Plugins
 
 **Plugin**:
-A folder the user installs by hand next to Kasten's data, run in a sandboxed frame; it reads and changes only the **Notes** of the folder its settings give it (ADR 0031).
+A folder the user installs by hand in `plugins/` under Kasten's data folder, run in a sandboxed frame; it reads and changes only the **Notes** of the folder its settings give it (ADR 0031).
 _Avoid_: extension, add-on, app
 
 **Plugin tab**:
