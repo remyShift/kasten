@@ -54,6 +54,20 @@ describe('bundleHash', () => {
     expect(await bundleHash(join(dir, 'a'))).toBeNull();
   });
 
+  it('leaves out hidden files, which are never served: Finder or git may change them', async () => {
+    const dir = pluginsDir({ 'a/manifest.json': manifest('a') });
+    const before = await bundleHash(join(dir, 'a'));
+    writeFiles(dir, { 'a/.DS_Store': 'finder', 'a/.git/objects/x': 'git' });
+    expect(await bundleHash(join(dir, 'a'))).toBe(before);
+  });
+
+  it('gives no hash for a plugin folder that is itself a symbolic link', async () => {
+    const elsewhere = pluginsDir({ 'a/manifest.json': manifest('a') });
+    const dir = mkdtempSync(join(tmpdir(), 'kasten-plugins-'));
+    symlinkSync(join(elsewhere, 'a'), join(dir, 'a'));
+    expect(await bundleHash(join(dir, 'a'))).toBeNull();
+  });
+
   it('gives no hash for a folder holding a file it cannot read, rather than failing', async () => {
     const dir = pluginsDir({ 'a/manifest.json': manifest('a'), 'a/secret.js': '' });
     chmodSync(join(dir, 'a/secret.js'), 0o000);
@@ -117,6 +131,16 @@ describe('listPlugins', () => {
     symlinkSync('/etc', join(dir, 'a/outside'));
     const [plugin] = await listPlugins(dir, []);
     expect(plugin?.status).toEqual({ state: 'refused', reason: 'unhashable' });
+  });
+
+  it('lists a plugin folder installed as a symbolic link, refused, and never serves it', async () => {
+    const elsewhere = pluginsDir({ 'a/manifest.json': manifest('a') });
+    const dir = mkdtempSync(join(tmpdir(), 'kasten-plugins-'));
+    symlinkSync(join(elsewhere, 'a'), join(dir, 'a'));
+    const hash = await bundleHash(join(elsewhere, 'a'));
+    const plugins = await listPlugins(dir, [configured('a', hash!)]);
+    expect(plugins.map(({ id, status }) => [id, status])).toEqual([['a', { state: 'refused', reason: 'unhashable' }]]);
+    expect(await loadActivePlugin(dir, [configured('a', hash!)], 'a')).toBeNull();
   });
 
   it('lists nothing when the plugins folder does not exist yet', async () => {

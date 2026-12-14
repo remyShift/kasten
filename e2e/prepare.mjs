@@ -37,6 +37,7 @@ function bundleHash(folder) {
   const files = readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => `${entry.parentPath}/${entry.name}`.slice(folder.length + 1))
+    .filter((path) => !path.split('/').some((segment) => segment.startsWith('.')))
     .toSorted();
   const hash = createHash('sha256');
   for (const path of files) {

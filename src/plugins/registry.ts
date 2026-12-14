@@ -76,6 +76,8 @@ export async function bundleHash(folder: string): Promise<string | null> {
 }
 
 async function hashFiles(folder: string): Promise<string | null> {
+  // A plugin folder that is a link would be served from wherever it points, which the user never chose.
+  if ((await lstat(folder)).isSymbolicLink()) return null;
   const files = await filesUnder(folder, '');
   if (files === null) return null;
   const hash = createHash('sha256');
@@ -105,15 +107,23 @@ function statusOf(activated: Activation | undefined, hash: string | null): Plugi
 
 async function pluginFolders(pluginsDir: string): Promise<string[]> {
   const entries = await readdir(pluginsDir, { withFileTypes: true }).catch(() => []);
-  return entries
-    .filter((entry) => entry.isDirectory() && PLUGIN_ID.test(entry.name))
-    .map((entry) => entry.name)
-    .toSorted();
+  return (
+    entries
+      // A link is listed too, to be refused as unhashable rather than left out unseen.
+      .filter((entry) => (entry.isDirectory() || entry.isSymbolicLink()) && PLUGIN_ID.test(entry.name))
+      .map((entry) => entry.name)
+      .toSorted()
+  );
 }
 
 async function filesUnder(root: string, prefix: string): Promise<string[] | null> {
   const files: string[] = [];
-  for (const entry of await readdir(join(root, prefix), { withFileTypes: true })) {
+  // Hidden files are never served (a path segment may not start with a dot): Finder or git may change
+  // them without changing the plugin.
+  const entries = (await readdir(join(root, prefix), { withFileTypes: true })).filter(
+    (entry) => !entry.name.startsWith('.'),
+  );
+  for (const entry of entries) {
     const found = await filesOfEntry(root, prefix ? `${prefix}/${entry.name}` : entry.name);
     if (found === null) return null;
     files.push(...found);
