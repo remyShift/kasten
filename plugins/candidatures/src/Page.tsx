@@ -16,7 +16,7 @@ interface PageParts {
 }
 
 const VIEW_BUTTON =
-  'cursor-pointer border border-line bg-card px-3 py-2 font-grotesk text-14 font-bold aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent';
+  'cursor-pointer border border-line bg-card px-3 py-2 font-grotesk text-14 font-bold aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent';
 const STATUS_COUNT = 'status-stamp px-2.5 py-0.5 text-13';
 const EMPTY_STATUS_COUNT = 'status-stamp px-2.5 py-0.5 text-13 opacity-40';
 
@@ -115,7 +115,7 @@ function ViewButtons({
         <button
           key={view}
           type="button"
-          aria-current={view === current ? 'page' : undefined}
+          aria-pressed={view === current}
           className={VIEW_BUTTON}
           onClick={() => onView(view)}
         >

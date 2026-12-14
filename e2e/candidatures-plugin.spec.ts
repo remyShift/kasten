@@ -42,6 +42,8 @@ test('the plugin shows the history and the follow-ups the pinned tab shows', asy
   await page.goto('/plugins/candidatures');
   const frame = plugin(page).locator('main');
   await frame.getByRole('button', { name: 'Historique' }).click();
+  await expect(frame.getByRole('button', { name: 'Historique' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(frame.getByRole('button', { name: 'Par jour d’arrivée' })).toHaveAttribute('aria-pressed', 'false');
   expect(await days(frame)).toEqual(history);
   await frame.getByRole('button', { name: /À relancer/ }).click();
   expect(followUps).toContain('Acme - Frontend developer');

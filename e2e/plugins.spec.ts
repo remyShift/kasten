@@ -4,6 +4,9 @@ import { fr } from '../src/shared/i18n/fr';
 // The fixture plugin (test/fixtures/plugins/fixture) is installed and activated by e2e/prepare.mjs,
 // on the job search folder (ADR 0031).
 const frame = (page: import('@playwright/test').Page) => page.frameLocator('iframe[title="Plugin Fixture plugin"]');
+/** The fixture lists its notes once `init` gave it its port: a click before that asks nothing. */
+const connected = (page: import('@playwright/test').Page) =>
+  expect(frame(page).locator('#notes')).toContainText('Acme');
 
 test('an active plugin gets a tab of its own and lists the notes of its folder', async ({ page }) => {
   await page.goto('/');
@@ -16,6 +19,7 @@ test('an active plugin gets a tab of its own and lists the notes of its folder',
 
 test("the frame cannot fetch, reads nothing outside its folder, and loads Kasten's typefaces", async ({ page }) => {
   await page.goto('/plugins/fixture');
+  await connected(page);
   await frame(page).getByRole('button', { name: 'Try fetch' }).click();
   await expect(frame(page).locator('#outcome')).toHaveText('fetch blocked');
   await frame(page).getByRole('button', { name: 'Read outside' }).click();
@@ -26,6 +30,7 @@ test("the frame cannot fetch, reads nothing outside its folder, and loads Kasten
 test('a note the plugin opens opens in Kasten, a web address in a new tab', async ({ page }) => {
   await page.context().route('https://example.com/**', (route) => route.fulfill({ body: 'job offer' }));
   await page.goto('/plugins/fixture');
+  await connected(page);
   // Opened without an opener, so the new tab is the context's, not a popup of the page.
   const opened = page.context().waitForEvent('page');
   await frame(page).getByRole('button', { name: 'Open web' }).click();
