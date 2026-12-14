@@ -37,4 +37,18 @@ describe('useFolder', () => {
     });
     expect(statusOf(result.current.folder)).toBe('Applied');
   });
+
+  it('keeps the last folder it read when a later read fails, as the pinned tab keeps its page', async () => {
+    const { kasten, waiting } = slowKasten();
+    const { result } = renderHook(() => useFolder(kasten, { state: 'read', listing: listing('Found') }));
+    let read!: Promise<void>;
+    act(() => {
+      read = result.current.reload();
+    });
+    await act(async () => {
+      waiting[0]!({ status: 503, body: { error: 'Kasten did not answer' } });
+      await read;
+    });
+    expect(statusOf(result.current.folder)).toBe('Found');
+  });
 });

@@ -41,7 +41,8 @@ export function useFolder(kasten: Kasten, first: Folder) {
     latest.current += 1;
     const read = latest.current;
     const answer = await readFolder(kasten);
-    if (read === latest.current) setFolder(answer);
+    // A read that fails after one that worked keeps the page as it was, as the pinned tab does.
+    if (read === latest.current) setFolder((shown) => (answer.state === 'read' ? answer : shown));
   };
   return { folder, reload };
 }
