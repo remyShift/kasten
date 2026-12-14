@@ -145,9 +145,12 @@ Kasten ships no plugin yet. The job search plugin lives in this repository, in `
 
 ```bash
 pnpm --filter @kasten-plugins/candidatures build
+rm -rf ~/.local/share/kasten/plugins/candidatures
 mkdir -p ~/.local/share/kasten/plugins
 cp -R plugins/candidatures/dist ~/.local/share/kasten/plugins/candidatures
 ```
+
+The same steps update it after a new build: the old files go first, so none is left behind, and the settings page then asks you to accept the new ones.
 
 Then activate "Candidatures" on the settings page, on the folder a routine files your offers into. Its tab has three views:
 

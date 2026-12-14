@@ -607,7 +607,7 @@ export const en: Messages = {
     lists: {
       'projects.pinned': {
         label: 'Pinned tabs',
-        hint: 'A folder of the vault, wherever it sits, that earns its own tab in the header: a drawer of just that folder. E.g. Reading/To read. To track job applications, activate the plugin of that name on the folder instead.',
+        hint: 'A folder of the vault, wherever it sits, that earns its own tab in the header: a drawer of just that folder. E.g. Reading/To read. To track job applications, activate the Candidatures plugin on the folder instead (README, Plugins).',
         add: '+ pin a folder',
         item: (position: number) => `Tab ${position}`,
       },
