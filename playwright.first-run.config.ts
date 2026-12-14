@@ -9,7 +9,7 @@ const port = Number(process.env.KASTEN_E2E_PORT ?? 3100);
 const out = resolve('.cache-e2e-first-run');
 // The package job of CI runs this spec on the `kasten` command installed from the packed tarball (ADR 0029).
 const installed = process.env.KASTEN_E2E_INSTALLED;
-const server = installed ? `${installed} --port ${port}` : `pnpm next dev -H 127.0.0.1 -p ${port}`;
+const server = installed ? `"${installed}" --port ${port}` : `pnpm next dev -H 127.0.0.1 -p ${port}`;
 
 export default defineConfig({
   testDir: 'e2e',
