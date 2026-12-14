@@ -5,6 +5,19 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 // same thing (ADR 0031).
 const plugin = (page: Page) => page.frameLocator('iframe[title="Plugin Candidatures"]');
 
+/**
+ * The first opening of the plugin on a cold `next dev` compiles its tab page, its bundle route and the
+ * API route of its first request, one after the other: on a loaded CI runner that takes longer than an
+ * assertion's default wait.
+ */
+const FIRST_OPENING_MS = 30_000;
+
+/** The plugin has its port and has read its folder. */
+const shown = (page: Page) =>
+  expect(plugin(page).locator('main').getByRole('heading', { name: 'Candidatures' })).toBeVisible({
+    timeout: FIRST_OPENING_MS,
+  });
+
 /** Each day of a view: its heading and, in order, the title of each task or entry under it. */
 function days(main: Locator) {
   return main.locator('section').evaluateAll((sections) =>
@@ -26,8 +39,9 @@ test('the plugin shows the arrivals and the counts the pinned tab shows', async 
   const pinned = { days: await days(page.locator('main')), counts: await counts(page.locator('main')) };
   await page.goto('/');
   await page.getByRole('link', { name: 'Candidatures' }).click();
+  await shown(page);
   const frame = plugin(page).locator('main');
-  await expect(frame.getByRole('heading', { name: 'Candidatures' })).toBeVisible();
+  await expect(plugin(page).locator('html'), 'read aloud in the reader’s language').toHaveAttribute('lang', 'fr');
   expect(pinned.days.length).toBeGreaterThan(0);
   expect(await days(frame)).toEqual(pinned.days);
   expect(await counts(frame)).toEqual(pinned.counts);
@@ -40,6 +54,7 @@ test('the plugin shows the history and the follow-ups the pinned tab shows', asy
   const followUps = await viewText(page.locator('main'));
 
   await page.goto('/plugins/candidatures');
+  await shown(page);
   const frame = plugin(page).locator('main');
   await frame.getByRole('button', { name: 'Historique' }).click();
   await expect(frame.getByRole('button', { name: 'Historique' })).toHaveAttribute('aria-pressed', 'true');
@@ -53,6 +68,7 @@ test('the plugin shows the history and the follow-ups the pinned tab shows', asy
 test("a task's note opens in Kasten, and its offer's address in a new tab", async ({ page }) => {
   await page.context().route('https://example.com/**', (route) => route.fulfill({ body: 'job offer' }));
   await page.goto('/plugins/candidatures');
+  await shown(page);
   const frame = plugin(page);
   const opened = page.context().waitForEvent('page');
   await frame.getByRole('link', { name: 'link ↗' }).first().click();
