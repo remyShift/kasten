@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import { pluck, type Database } from './sqlite';
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -128,7 +128,7 @@ async function cachedGitDays(vaultDir: string, count: Count, git: GitReaders): P
 }
 
 export function readVaultActivity(
-  db: Database.Database,
+  db: Database,
   settings: VaultSettings,
   git: GitReaders = SYSTEM_GIT,
 ): Promise<Map<string, number>> {
@@ -136,7 +136,7 @@ export function readVaultActivity(
 }
 
 export function readVaultCreations(
-  db: Database.Database,
+  db: Database,
   settings: VaultSettings,
   git: GitReaders = SYSTEM_GIT_CREATIONS,
 ): Promise<Map<string, number>> {
@@ -144,7 +144,7 @@ export function readVaultCreations(
 }
 
 async function readVaultDays(
-  db: Database.Database,
+  db: Database,
   settings: VaultSettings,
   { count, git }: { count: Count; git: GitReaders },
 ): Promise<Map<string, number>> {
@@ -158,5 +158,5 @@ async function readVaultDays(
       // Not a usable git repository after all, or its history is too slow to read: fall back to the index's times.
     }
   }
-  return countPerLocalDay(db.prepare(`SELECT ${FALLBACK_COLUMN[count]} FROM notes`).pluck().all() as number[]);
+  return countPerLocalDay(pluck(db.prepare(`SELECT ${FALLBACK_COLUMN[count]} FROM notes`)).all() as number[]);
 }

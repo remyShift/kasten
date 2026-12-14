@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import type { Database } from '@/vault-index/sqlite';
 import { corkboardHref, noteHref } from '@/shared/routes';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import type { Drawer } from '@/vault-index/drawers';
@@ -15,11 +15,11 @@ export function parseDepth(value: string | string[] | undefined): Depth {
 }
 
 /** The note the corkboard opens on when none is asked for: the most cited one. */
-export function defaultCentre(db: Database.Database): string | null {
+export function defaultCentre(db: Database): string | null {
   return hubs(db, 1)[0]?.path ?? null;
 }
 
-export function corkboardView(db: Database.Database, drawers: Drawer[], path: string, depth: Depth) {
+export function corkboardView(db: Database, drawers: Drawer[], path: string, depth: Depth) {
   const hood = neighbourhood(db, path, depth, MAX_CARDS);
   if (!hood) return null;
   const ids = drawers.map((d) => d.id);

@@ -5,6 +5,7 @@ import { getIndex } from '@/vault-index/index-service';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { findProjectsFolder, projectBoard, type ProjectBoard } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
+import { pluck } from '@/vault-index/sqlite';
 
 export interface FoundProject {
   ref: ProjectRef;
@@ -17,7 +18,7 @@ export function findProject(name: string): FoundProject | null {
   if (!root || !name || name.includes('/') || name.startsWith('.')) return null;
   const board = projectBoard(db, settings, `${root}/${name}`);
   if (!board) return null;
-  const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
+  const resolve = createLinkResolver(pluck(db.prepare('SELECT path FROM notes')).all() as string[]);
   const findNote = (target: string) => resolve(target, board.project.folder);
   return {
     ref: {

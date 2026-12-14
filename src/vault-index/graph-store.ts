@@ -1,10 +1,10 @@
-import type Database from 'better-sqlite3';
+import { inTransaction, pluck, type Database } from './sqlite';
 import type { Graph } from './graph-builder';
 
-export function applyGraphSchema(db: Database.Database): void {
-  db.pragma('journal_mode = WAL');
+export function applyGraphSchema(db: Database): void {
+  db.exec('PRAGMA journal_mode = WAL');
   // The index is rebuilt whole at startup: a cache from an older version is dropped rather than migrated.
-  const columns = db.prepare("SELECT name FROM pragma_table_info('notes')").pluck().all() as string[];
+  const columns = pluck(db.prepare("SELECT name FROM pragma_table_info('notes')")).all() as string[];
   if (columns.length > 0 && !columns.includes('birthtime_ms')) db.exec('DROP TABLE notes');
   db.exec(`
     CREATE TABLE IF NOT EXISTS notes (
@@ -32,13 +32,13 @@ export function applyGraphSchema(db: Database.Database): void {
 }
 
 /** Replaces the whole index in one transaction: readers never see a half-built graph. */
-export function replaceGraph(db: Database.Database, graph: Graph): void {
+export function replaceGraph(db: Database, graph: Graph): void {
   const insertNote = db.prepare(
     'INSERT INTO notes (path, title, folder, drawer, words, mtime_ms, birthtime_ms, properties) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
   );
   const insertText = db.prepare('INSERT INTO notes_fts (path, title, body) VALUES (?, ?, ?)');
   const insertLink = db.prepare('INSERT INTO links (src, target, target_path, embed) VALUES (?, ?, ?, ?)');
-  db.transaction(() => {
+  inTransaction(db, () => {
     db.exec('DELETE FROM links; DELETE FROM notes; DELETE FROM notes_fts;');
     for (const n of graph.notes) {
       insertNote.run(
@@ -56,5 +56,5 @@ export function replaceGraph(db: Database.Database, graph: Graph): void {
     for (const [src, links] of graph.links) {
       for (const l of links) insertLink.run(src, l.target, l.targetPath, l.embed ? 1 : 0);
     }
-  })();
+  });
 }

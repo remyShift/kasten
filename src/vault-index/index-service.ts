@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { openDatabase, type Database } from './sqlite';
 import { watch } from 'chokidar';
 import { mkdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -48,7 +48,7 @@ export interface RebuildResult {
   excludedNotes: string[];
 }
 
-export async function rebuildIndex(db: Database.Database, settings: VaultSettings): Promise<RebuildResult> {
+export async function rebuildIndex(db: Database, settings: VaultSettings): Promise<RebuildResult> {
   applyGraphSchema(db);
   const [files, attachments, excludedNotes] = await Promise.all([
     scanVaultFiles(settings.vaultDir, settings.exclude),
@@ -62,7 +62,7 @@ export async function rebuildIndex(db: Database.Database, settings: VaultSetting
 }
 
 interface IndexState {
-  db: Database.Database;
+  db: Database;
   settings: VaultSettings;
   drawers: Drawer[];
   attachments: string[];
@@ -175,7 +175,7 @@ async function startNow(configPath: string): Promise<MissingVault | null> {
 async function start(configPath: string): Promise<void> {
   const settings = await loadSettings(configPath);
   mkdirSync(cacheDir(), { recursive: true });
-  const db = new Database(join(cacheDir(), 'graph.db'));
+  const db = openDatabase(join(cacheDir(), 'graph.db'));
   const { count, drawers, attachments, excludedNotes } = await rebuildIndex(db, settings).catch((error: unknown) => {
     db.close();
     throw error;

@@ -1,10 +1,10 @@
-import Database from 'better-sqlite3';
+import { openDatabase, pluck } from './sqlite';
 import { describe, expect, it } from 'vitest';
 import { applyGraphSchema, replaceGraph } from './graph-store';
 
 describe('the index schema', () => {
   it('drops a cache written by an older version, whose notes have no properties', () => {
-    const db = new Database(':memory:');
+    const db = openDatabase(':memory:');
     db.exec(
       'CREATE TABLE notes (path TEXT PRIMARY KEY, title TEXT NOT NULL, folder TEXT NOT NULL, drawer TEXT, words INTEGER NOT NULL, mtime_ms INTEGER NOT NULL)',
     );
@@ -25,6 +25,6 @@ describe('the index schema', () => {
       ],
       links: new Map(),
     });
-    expect(db.prepare('SELECT properties FROM notes').pluck().get()).toBe('{"status":"Todo"}');
+    expect(pluck(db.prepare('SELECT properties FROM notes')).get()).toBe('{"status":"Todo"}');
   });
 });

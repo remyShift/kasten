@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { openDatabase } from '@/vault-index/sqlite';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Drawer } from '@/vault-index/drawers';
@@ -11,7 +11,7 @@ import { corkboardView, defaultCentre, parseDepth } from './corkboard-data';
 
 const CONFIG = fileURLToPath(new URL('../../../test/fixtures/config.json', import.meta.url));
 const CQRS = 'Knowledge/Architecture/CQRS.md';
-const db = new Database(':memory:');
+const db = openDatabase(':memory:');
 let drawers: Drawer[];
 
 beforeAll(async () => {
@@ -66,7 +66,7 @@ describe('corkboardView', () => {
   });
 
   it('adds a legend entry for cards in no drawer, only when one is on the board', () => {
-    const loose = new Database(':memory:');
+    const loose = openDatabase(':memory:');
     applyGraphSchema(loose);
     const looseDrawers = toDrawers([{ label: 'Knowledge', folder: 'Knowledge' }]);
     replaceGraph(
@@ -96,7 +96,7 @@ describe('corkboardView', () => {
 describe('defaultCentre', () => {
   it('is the most cited note, or nothing in a vault without links', () => {
     expect(defaultCentre(db)).toBe(CQRS);
-    const empty = new Database(':memory:');
+    const empty = openDatabase(':memory:');
     applyGraphSchema(empty);
     expect(defaultCentre(empty)).toBeNull();
   });

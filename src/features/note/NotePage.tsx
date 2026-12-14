@@ -17,6 +17,7 @@ import { TagStamps } from './TagStamps';
 import { noteView, type NoteView } from './note-data';
 import { TickableCheckboxes } from './TickableCheckboxes';
 import { wikilinksToMarkdown } from './wikilink-markdown';
+import { pluck, selectAll } from '@/vault-index/sqlite';
 
 async function Neighbours({ note }: { note: NoteView }) {
   const t = await getMessages();
@@ -24,9 +25,10 @@ async function Neighbours({ note }: { note: NoteView }) {
   const linked = new Set([...note.backlinks, ...note.outgoing].map((n) => n.path));
   const paths = await findNeighbours(configuredSemanticSearch(settings, db), note, linked, 3);
   if (paths.length === 0) return <p className="mt-1.5 text-13">{t.note.noNeighbours}</p>;
-  const titles = db
-    .prepare(`SELECT path, title FROM notes WHERE path IN (${paths.map(() => '?').join(',')})`)
-    .all(...paths) as { path: string; title: string }[];
+  const titles = selectAll<{ path: string; title: string }>(
+    db.prepare(`SELECT path, title FROM notes WHERE path IN (${paths.map(() => '?').join(',')})`),
+    ...paths,
+  );
   const byPath = new Map(titles.map((t) => [t.path, t.title]));
   return (
     <ul className="mt-2.5 *:-mt-px">
@@ -48,7 +50,7 @@ export async function NotePage({ segments }: { segments: string[] }) {
   const note = await noteView(db, settings.vaultDir, notePathFromSegments(segments));
   if (!note) notFound();
 
-  const allPaths = db.prepare('SELECT path FROM notes').pluck().all() as string[];
+  const allPaths = pluck(db.prepare('SELECT path FROM notes')).all() as string[];
   const resolveNote = createLinkResolver(allPaths);
   const resolveAttachment = createLinkResolver(attachments);
   const markdown = wikilinksToMarkdown(note.body, {

@@ -1,9 +1,9 @@
-import Database from 'better-sqlite3';
+import { openDatabase } from '@/vault-index/sqlite';
 import { describe, expect, it } from 'vitest';
 import { applyHistorySchema, latestAnswers, readAnswer, saveAnswer } from './history';
 
 function history() {
-  const db = new Database(':memory:');
+  const db = openDatabase(':memory:');
   applyHistorySchema(db);
   return db;
 }

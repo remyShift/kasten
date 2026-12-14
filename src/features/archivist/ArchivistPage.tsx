@@ -7,6 +7,7 @@ import { getMessages } from '@/shared/i18n/server';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { getIndex } from '@/vault-index/index-service';
 import { Archivist, type PastQuestion, type ShownAnswer } from './Archivist';
+import { pluck } from '@/vault-index/sqlite';
 
 /** `q` prefills a question (never asked without the user's click); `h` rereads an answer from the history. */
 export async function ArchivistPage({ question, historyId }: { question: string | null; historyId: number | null }) {
@@ -18,7 +19,7 @@ export async function ArchivistPage({ question, historyId }: { question: string 
   const entry = historyId !== null ? readAnswer(history, historyId) : null;
   let shown: ShownAnswer | null = null;
   if (entry) {
-    const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
+    const resolve = createLinkResolver(pluck(db.prepare('SELECT path FROM notes')).all() as string[]);
     shown = { ...entry, createdAt: when(entry.createdAt), links: answerLinks(entry.answer, (t) => resolve(t)) };
   }
   const past: PastQuestion[] = latestAnswers(history).map((e) => ({

@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import { pluck, type Database } from '@/vault-index/sqlite';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolveGeneralTemplate, resolveTaskTemplates, type TaskTemplate } from '@/authoring/projects';
@@ -27,7 +27,7 @@ export interface ProjectsOverview {
   notes: { path: string; title: string; href: string; generalTemplate: boolean }[];
 }
 
-export async function projectsOverview(db: Database.Database, settings: VaultSettings): Promise<ProjectsOverview> {
+export async function projectsOverview(db: Database, settings: VaultSettings): Promise<ProjectsOverview> {
   const root = findProjectsFolder(db, settings);
   const projects = listProjects(db, settings).map((project) => {
     const board = projectBoard(db, settings, project.folder);
@@ -42,11 +42,7 @@ export async function projectsOverview(db: Database.Database, settings: VaultSet
   };
 }
 
-async function rootNotesOf(
-  db: Database.Database,
-  settings: VaultSettings,
-  root: string,
-): Promise<ProjectsOverview['notes']> {
+async function rootNotesOf(db: Database, settings: VaultSettings, root: string): Promise<ProjectsOverview['notes']> {
   const general = await resolveGeneralTemplate(settings, { root, folder: root, findNote: linkResolverOf(db, root) });
   const generalPath = general?.content === null ? null : general?.path.normalize('NFC');
   return rootNotes(db, settings).map((note) => ({
@@ -56,8 +52,8 @@ async function rootNotesOf(
   }));
 }
 
-function linkResolverOf(db: Database.Database, from: string) {
-  const resolve = createLinkResolver(db.prepare('SELECT path FROM notes').pluck().all() as string[]);
+function linkResolverOf(db: Database, from: string) {
+  const resolve = createLinkResolver(pluck(db.prepare('SELECT path FROM notes')).all() as string[]);
   return (target: string) => resolve(target, from);
 }
 
@@ -150,7 +146,7 @@ function cardOf(
 }
 
 async function templatesOf(
-  db: Database.Database,
+  db: Database,
   settings: VaultSettings,
   { root, board }: { root: string; board: ProjectBoard },
 ): Promise<TemplatesView> {
@@ -171,11 +167,7 @@ async function templatesOf(
   };
 }
 
-export async function boardView(
-  db: Database.Database,
-  settings: VaultSettings,
-  name: string,
-): Promise<BoardView | null> {
+export async function boardView(db: Database, settings: VaultSettings, name: string): Promise<BoardView | null> {
   const root = findProjectsFolder(db, settings);
   if (!root || !name || name.includes('/') || name.startsWith('.')) return null;
   const board = projectBoard(db, settings, `${root}/${name}`);

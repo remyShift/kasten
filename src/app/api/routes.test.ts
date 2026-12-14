@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { openDatabase, pluck, type Database } from '@/vault-index/sqlite';
 import {
   chmodSync,
   existsSync,
@@ -35,7 +35,7 @@ vi.mock('trash', () => ({ default: toSystemTrash }));
 
 // The real index over the test vault, in memory; `refreshFails` makes the next refresh fail.
 interface State extends RebuildResult {
-  db: Database.Database;
+  db: Database;
   settings: VaultSettings;
 }
 let state: State;
@@ -76,7 +76,7 @@ const json = (method: string, url: string, body?: unknown) =>
   });
 
 async function useVault(settings: VaultSettings) {
-  const db = new Database(':memory:');
+  const db = openDatabase(':memory:');
   state = { db, settings, ...(await rebuildIndex(db, settings)) };
 }
 
@@ -431,7 +431,7 @@ describe('PATCH /api/tasks', () => {
       /^---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\nBody$/,
     );
     expect(
-      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Plan.md'),
+      pluck(state.db.prepare('SELECT properties FROM notes WHERE path = ?')).get('Projects/Site/Plan.md'),
     ).toContain('"status":"Done"');
   });
 
@@ -452,7 +452,7 @@ describe('PATCH /api/tasks', () => {
       (await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } })).status,
     ).toBe(409);
     expect(
-      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Plan.md'),
+      pluck(state.db.prepare('SELECT properties FROM notes WHERE path = ?')).get('Projects/Site/Plan.md'),
     ).toContain('"status":"Doing"');
   });
 
@@ -670,7 +670,7 @@ describe('POST /api/tasks', () => {
       /^---\nstatus: Done\nhistory:\n {2}- \d{4}-\d{2}-\d{2} Done\n---\n$/,
     );
     expect(
-      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Tasks/Ship it.md'),
+      pluck(state.db.prepare('SELECT properties FROM notes WHERE path = ?')).get('Projects/Site/Tasks/Ship it.md'),
     ).toContain('"status":"Done"');
   });
 
@@ -811,7 +811,7 @@ describe('POST /api/projects', () => {
     expect(await response.json()).toEqual({ name: 'Garden', folder: 'Projects/Garden', href: '/projects/Garden' });
     expect(existsSync(join(state.settings.vaultDir, 'Projects', 'Garden', 'Garden.md'))).toBe(true);
     expect(existsSync(join(state.settings.vaultDir, 'Projects', 'Garden', 'Garden.base'))).toBe(true);
-    expect(state.db.prepare('SELECT COUNT(*) FROM notes WHERE path = ?').pluck().get('Projects/Garden/Garden.md')).toBe(
+    expect(pluck(state.db.prepare('SELECT COUNT(*) FROM notes WHERE path = ?')).get('Projects/Garden/Garden.md')).toBe(
       1,
     );
   });
@@ -847,7 +847,7 @@ describe('PATCH /api/projects', () => {
     ).toBe(200);
     expect(readFileSync(join(site(), 'Site.md'), 'utf8')).toBe('---\ncolumns:\n  - Backlog\n  - Done\n---\n');
     expect(
-      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Site.md'),
+      pluck(state.db.prepare('SELECT properties FROM notes WHERE path = ?')).get('Projects/Site/Site.md'),
     ).toContain('Backlog');
   });
 
@@ -857,7 +857,7 @@ describe('PATCH /api/projects', () => {
     expect(response.status).toBe(409);
     expect(await response.json()).toEqual({ properties: { columns: ['A'] } });
     expect(
-      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Site.md'),
+      pluck(state.db.prepare('SELECT properties FROM notes WHERE path = ?')).get('Projects/Site/Site.md'),
     ).toContain('"columns":["A"]');
   });
 
@@ -936,7 +936,7 @@ describe('POST /api/projects/obsidian-view and /api/projects/template', () => {
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ path: 'Projects/Task template.md' });
     expect(readFileSync(join(state.settings.vaultDir, 'Projects', 'Task template.md'), 'utf8')).toContain('status:');
-    expect(state.db.prepare('SELECT path FROM notes WHERE path = ?').pluck().get('Projects/Task template.md')).toBe(
+    expect(pluck(state.db.prepare('SELECT path FROM notes WHERE path = ?')).get('Projects/Task template.md')).toBe(
       'Projects/Task template.md',
     );
     expect((await generalTemplate.POST()).status).toBe(409);
@@ -948,7 +948,7 @@ describe('POST /api/projects/obsidian-view and /api/projects/template', () => {
     writeFileSync(join(site(), 'Site.md'), '---\ntemplate: "[[Mine]]"\n---\n');
     expect((await projectTemplate.POST(json('POST', '/api/projects/template', { project: 'Site' }))).status).toBe(409);
     expect(
-      state.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Projects/Site/Site.md'),
+      pluck(state.db.prepare('SELECT properties FROM notes WHERE path = ?')).get('Projects/Site/Site.md'),
     ).toContain('[[Mine]]');
     expect(existsSync(join(state.settings.vaultDir, 'Templates', 'Task template - Site.md'))).toBe(false);
   });

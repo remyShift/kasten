@@ -1,4 +1,4 @@
-import Database from 'better-sqlite3';
+import { openDatabase, type Database } from '@/vault-index/sqlite';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { createServer, type ServerResponse } from 'node:http';
 import { tmpdir } from 'node:os';
@@ -19,7 +19,7 @@ const FAKE_MCP = fileURLToPath(new URL('../../../../test/fixtures/mcp/fake-searc
 // The history lives in the data dir: point it at a fresh folder before the route opens it.
 process.env.KASTEN_DATA_DIR = mkdtempSync(join(tmpdir(), 'kasten-archivist-data-'));
 
-let index: { db: Database.Database; settings: VaultSettings };
+let index: { db: Database; settings: VaultSettings };
 vi.mock('@/vault-index/index-service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/vault-index/index-service')>()),
   getIndex: () => index,
@@ -71,7 +71,7 @@ async function vault(files: Record<string, string>): Promise<VaultSettings> {
     claude: { model: 'haiku', command: FAKE_CLAUDE },
     instructions: '',
   };
-  const db = new Database(':memory:');
+  const db = openDatabase(':memory:');
   await rebuildIndex(db, settings);
   index = { db, settings };
   return settings;

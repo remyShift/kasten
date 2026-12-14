@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { noteView, type NoteView } from '@/features/note/note-data';
 import { drawerStats, searchText } from './graph-queries';
 import { indexVault, type IndexedVault } from '@/testing/temp-vault';
+import { pluck } from './sqlite';
 
 let vault: IndexedVault;
 const view = async (path: string) => (await noteView(vault.db, vault.vaultDir, path)) as NoteView;
@@ -49,7 +50,7 @@ describe('indexing a note whose frontmatter is not valid YAML', () => {
     expect(broken.count).toBe(2);
     expect(searchText(broken.db, 'friday', 5).map((found) => found.title)).toEqual(['Offer']);
     expect(searchText(broken.db, 'frontend', 5)).toEqual([]);
-    expect(broken.db.prepare('SELECT properties FROM notes WHERE path = ?').pluck().get('Jobs/Offer.md')).toBe('{}');
+    expect(pluck(broken.db.prepare('SELECT properties FROM notes WHERE path = ?')).get('Jobs/Offer.md')).toBe('{}');
     expect(await noteView(broken.db, broken.vaultDir, 'Jobs/Offer.md')).toMatchObject({
       words: 3,
       tags: [],

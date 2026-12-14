@@ -1,4 +1,4 @@
-import type Database from 'better-sqlite3';
+import { pluck, type Database, selectAll, selectOne } from '@/vault-index/sqlite';
 import { monthlyTotals } from '@/vault-index/activity';
 import { dailyNotePath, findDailyNotes, findTodaysDaily, hasDailyNamedNote } from '@/vault-index/daily';
 import { parseLeadingDate } from '@/shared/dates';
@@ -19,17 +19,9 @@ const sameDay = (first: Date, second: Date) =>
   first.getDate() === second.getDate();
 
 /** Nothing here knows how the vault is organised. */
-export function getDeskData(
-  db: Database.Database,
-  settings: VaultSettings,
-  { today, creations, drawers }: DeskOptions,
-) {
-  const count = (sql: string, ...params: unknown[]) =>
-    db
-      .prepare(sql)
-      .pluck()
-      .get(...params) as number;
-  const paths = db.prepare('SELECT path FROM notes').pluck().all() as string[];
+export function getDeskData(db: Database, settings: VaultSettings, { today, creations, drawers }: DeskOptions) {
+  const count = (sql: string, ...params: (string | number)[]) => pluck(db.prepare(sql)).get(...params) as number;
+  const paths = pluck(db.prepare('SELECT path FROM notes')).all() as string[];
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const sixMonthsAgo = new Date(today.getFullYear(), today.getMonth() - 6, today.getDate());
 
@@ -49,17 +41,17 @@ export function getDeskData(
     const last = dailies.find((dailyNote) => dailyNote.date <= today) ?? null;
     daily = { path, exists, last, started: exists || last !== null || hasDailyNamedNote(paths, settings.daily, today) };
     const past = dailies.find((dailyNote) => sameDay(dailyNote.date, sixMonthsAgo));
-    if (past) onThisDay = db.prepare('SELECT path, title, drawer FROM notes WHERE path = ?').get(past.path) as NoteRef;
+    if (past)
+      onThisDay =
+        selectOne<NoteRef>(db.prepare('SELECT path, title, drawer FROM notes WHERE path = ?'), past.path) ?? null;
   }
 
   const shelves = settings.shelves.map((shelf) => ({
     label: shelf.label,
-    items: (
-      db.prepare('SELECT path, title FROM notes WHERE folder = ? ORDER BY title').all(shelf.folder) as {
-        path: string;
-        title: string;
-      }[]
-    ).map((note) => {
+    items: selectAll<{
+      path: string;
+      title: string;
+    }>(db.prepare('SELECT path, title FROM notes WHERE folder = ? ORDER BY title'), shelf.folder).map((note) => {
       const due = shelf.dateFormat ? parseLeadingDate(note.title, shelf.dateFormat, settings.locale) : null;
       return { ...note, overdue: due !== null && due.getTime() < startOfToday.getTime() };
     }),
@@ -88,7 +80,7 @@ export function getDeskData(
     onThisDay,
     shelves,
     months: monthlyTotals(creations),
-    recent: db.prepare('SELECT path, title, drawer FROM notes ORDER BY mtime_ms DESC LIMIT 4').all() as NoteRef[],
+    recent: selectAll<NoteRef>(db.prepare('SELECT path, title, drawer FROM notes ORDER BY mtime_ms DESC LIMIT 4')),
   };
 }
 
