@@ -7,6 +7,7 @@ import { z } from 'zod';
  */
 
 const SERVER_REQUESTS = new Set(['listNotes', 'readNote', 'setProperties']);
+const SERVICE_UNAVAILABLE = 503;
 
 const messageSchema = z.looseObject({ id: z.number().int(), type: z.string() });
 
@@ -29,10 +30,19 @@ export async function answerFrameMessage(message: unknown, deps: BridgeDeps): Pr
   const parsed = messageSchema.safeParse(message);
   if (!parsed.success) return null;
   const { id, ...request } = parsed.data;
-  if (SERVER_REQUESTS.has(request.type)) return { id, ...(await deps.request(request)) };
+  if (SERVER_REQUESTS.has(request.type)) return relay(id, request, deps);
   if (request.type === 'openNote') return openNote(id, request.path, deps);
   if (request.type === 'openLink') return openLink(id, request.url, deps);
   return refused(id, `unknown request ${request.type}`);
+}
+
+/** A server that does not answer (stopped, restarting) still gets the plugin an answer, never a wait. */
+async function relay(id: number, request: unknown, deps: BridgeDeps): Promise<BridgeReply> {
+  try {
+    return { id, ...(await deps.request(request)) };
+  } catch {
+    return { id, status: SERVICE_UNAVAILABLE, body: { error: 'Kasten did not answer' } };
+  }
 }
 
 function openNote(id: number, path: unknown, deps: BridgeDeps): BridgeReply {

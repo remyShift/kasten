@@ -25,6 +25,18 @@ describe('answerFrameMessage', () => {
     },
   );
 
+  it('answers a request the server never got, so the plugin can say so instead of waiting', async () => {
+    const bridge = deps();
+    bridge.request = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    expect(await answerFrameMessage({ id: 4, type: 'listNotes' }, bridge)).toEqual({
+      id: 4,
+      status: 503,
+      body: { error: expect.any(String) },
+    });
+  });
+
   it("opens a note in Kasten's own router", async () => {
     const bridge = deps();
     const reply = await answerFrameMessage({ id: 1, type: 'openNote', path: 'Jobs/Acme.md' }, bridge);
