@@ -61,6 +61,7 @@ describe('jobSearchOf', () => {
     expect(search.project).toBeNull();
     expect(search.expectedNote).toBe('Hunt/Offers/Offers.md');
     expect(search.columns).toEqual(['To do', 'Done']);
+    expect(search.counts, 'no count stamps, as on the pinned tab').toEqual([]);
     expect(search.views).toEqual(['arrivals', 'history']);
   });
 });

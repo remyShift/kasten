@@ -46,10 +46,15 @@ export function jobSearchOf(listing: Listing, folder: string, today: Date): JobS
     columns,
     tasks,
     colors: statusColors(columns, colors),
-    counts: columns.map((status) => ({ status, count: tasks.filter((task) => task.status === status).length })),
+    // A folder with no note yet shows no count, as the pinned tab does.
+    counts: listing.notes.length > 0 ? countsByStatus(columns, tasks) : [],
     followUps: followUpsDue(tasks, offered.followUp, localDay(today)),
     ...offered,
   };
+}
+
+function countsByStatus(columns: string[], tasks: JobTask[]): JobSearch['counts'] {
+  return columns.map((status) => ({ status, count: tasks.filter((task) => task.status === status).length }));
 }
 
 export function pickView(search: Pick<JobSearch, 'views' | 'view'>, requested: string | null): PinnedView {

@@ -59,5 +59,13 @@ describe('StatusSelect in the plugin', () => {
     const down = renderSelect({ status: 503, body: { error: 'Kasten did not answer' } });
     await down.user.selectOptions(down.select, 'Interview');
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', fr.pinned.failed);
+    cleanup();
+    const rewritten = renderSelect({ status: 409, body: { error: 'the note kept changing' } });
+    await rewritten.user.selectOptions(rewritten.select, 'Interview');
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', fr.pinned.failed);
+    expect(rewritten.select, 'a conflict without the properties found wrote nothing').toHaveProperty(
+      'value',
+      'Applied',
+    );
   });
 });

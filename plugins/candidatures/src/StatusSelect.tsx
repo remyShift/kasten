@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from 'react';
 import { colorOf } from './colors';
 import { useMessages, usePlugin } from './context';
 import type { Messages } from './i18n/fr';
-import type { Kasten } from './kasten';
+import type { Answer, Kasten } from './kasten';
 import type { Properties, PropertyValue } from './vault-types';
 
 type Problem = { kind: 'conflict'; status: string } | { kind: 'gone' } | { kind: 'failed' };
@@ -89,13 +89,13 @@ function useStatusChange({ path, status, rawStatus }: TaskStatus) {
     const response = await sendChange(kasten, { path, status: next, expected: previous.raw });
     setSaving(false);
     if (response.status === HTTP_OK) return reload();
-    if (response.status !== HTTP_CONFLICT) {
+    const properties = conflictProperties(response);
+    if (!properties) {
       setKnown(previous);
       return setProblem(response.status === HTTP_NOT_FOUND ? { kind: 'gone' } : { kind: 'failed' });
     }
     // No refresh: the answer already says what the disk holds, and a refresh could move the task
     // (out of the follow-ups, to another day) and its notice with it, as if the change had worked.
-    const { properties } = response.body as { properties: Properties };
     setKnown({ raw: properties.status ?? null, shown: statusText(properties.status) });
     setProblem({ kind: 'conflict', status: statusText(properties.status) });
   }
@@ -109,6 +109,16 @@ function sendChange(
   { path, status, expected }: { path: string; status: string; expected: PropertyValue | null },
 ) {
   return kasten.request({ type: 'setProperties', path, set: { status }, expect: { status: expected } });
+}
+
+/**
+ * The properties the note holds now, from a 409 that carries them. A note rewritten again during the
+ * write also answers 409, with no properties: nothing was written, and it reads as a failure.
+ */
+function conflictProperties(response: Answer): Properties | null {
+  if (response.status !== HTTP_CONFLICT) return null;
+  const body = response.body as { properties?: unknown } | null;
+  return typeof body?.properties === 'object' && body.properties !== null ? (body.properties as Properties) : null;
 }
 
 function problemText(problem: Problem, messages: Messages): string {
