@@ -1,7 +1,28 @@
 {
-  "name": "kasten",
+  "name": "@remyshift/kasten",
   "version": "0.1.0",
   "private": true,
+  "description": "Your Obsidian vault, filed like an old library card catalogue: a local site that reads the vault and answers questions about it.",
+  "keywords": [
+    "obsidian",
+    "vault",
+    "notes",
+    "zettelkasten",
+    "local-first"
+  ],
+  "license": "MIT",
+  "author": "remyShift (https://github.com/remyShift)",
+  "homepage": "https://github.com/remyShift/kasten#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/remyShift/kasten.git"
+  },
+  "bugs": {
+    "url": "https://github.com/remyShift/kasten/issues"
+  },
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
