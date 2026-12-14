@@ -93,6 +93,15 @@ describe('listPlugins', () => {
     expect(await listPlugins(dir, [])).toEqual([]);
   });
 
+  it('lists a plugin the config activates whose folder is gone, refused, so it can be deactivated', async () => {
+    const dir = pluginsDir({ 'a/manifest.json': manifest('a') });
+    const plugins = await listPlugins(dir, [configured('gone', '0'.repeat(64))]);
+    expect(plugins.map(({ id, status }) => [id, status])).toEqual([
+      ['a', { state: 'inactive' }],
+      ['gone', { state: 'refused', reason: 'missing' }],
+    ]);
+  });
+
   it('lists nothing when the plugins folder does not exist yet', async () => {
     expect(await listPlugins(join(tmpdir(), 'kasten-no-such-folder', 'plugins'), [])).toEqual([]);
   });

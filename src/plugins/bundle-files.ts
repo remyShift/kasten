@@ -72,5 +72,8 @@ function bundlePolicy(host: string, id: string): string {
     `img-src ${own}`,
     `font-src http://${host}${FONTS_ROUTE}`,
     "frame-ancestors 'self'",
+    // The iframe's attribute only holds inside Kasten's tab: opened on its own (a link, `openLink` to its
+    // own address), the bundle would run with Kasten's origin and reach every route.
+    'sandbox allow-scripts',
   ].join('; ');
 }

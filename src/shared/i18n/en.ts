@@ -539,6 +539,7 @@ export const en: Messages = {
         'id-mismatch': 'The id in its manifest is not the name of its folder.',
         'unknown-api-version': 'It speaks a version of the API this Kasten does not know.',
         changed: 'Its files changed since you activated it: I stop serving it until you accept them.',
+        missing: 'Its folder is gone from the plugins: I no longer serve it. Deactivate it to remove its tab.',
       },
       activate: 'Activate',
       deactivate: 'Deactivate',

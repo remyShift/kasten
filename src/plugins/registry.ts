@@ -9,7 +9,8 @@ import { PLUGIN_ID, readManifest, type ManifestRefusal, type PluginManifest } fr
  * plugin runs only while its files are those whose hash the user activated.
  */
 
-export type PluginRefusal = ManifestRefusal | 'changed';
+/** `missing`: the config activates a plugin whose folder is gone. */
+export type PluginRefusal = ManifestRefusal | 'changed' | 'missing';
 
 export type PluginStatus = { state: 'active' } | { state: 'inactive' } | { state: 'refused'; reason: PluginRefusal };
 
@@ -35,9 +36,18 @@ export const pluginsDir = () => join(dataDir(), 'plugins');
 /** The id and hash the config holds for each activated plugin. */
 export type Activation = Pick<PluginSettings, 'id' | 'hash'>;
 
+/** The plugin folders, and the plugins the config activates without one, so each can be deactivated. */
 export async function listPlugins(pluginsDir: string, configured: Activation[]): Promise<PluginEntry[]> {
-  const ids = await pluginFolders(pluginsDir);
-  return Promise.all(ids.map((id) => pluginEntry(pluginsDir, id, configured)));
+  const folders = await pluginFolders(pluginsDir);
+  const missing = configured.map(({ id }) => id).filter((id) => PLUGIN_ID.test(id) && !folders.includes(id));
+  const found = await Promise.all(folders.map((id) => pluginEntry(pluginsDir, id, configured)));
+  const gone = missing.map((id): PluginEntry => ({
+    id,
+    manifest: null,
+    hash: null,
+    status: { state: 'refused', reason: 'missing' },
+  }));
+  return [...found, ...gone].toSorted((left, right) => left.id.localeCompare(right.id));
 }
 
 export async function loadActivePlugin(

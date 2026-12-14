@@ -2,7 +2,7 @@
 
 import { useLanguage, useMessages } from '@/shared/i18n/I18nProvider';
 import { issuesAt, valueAt, type ConfigIssue, type RawConfig } from './config-fields';
-import { Labelled } from './fields';
+import { Issues, Labelled } from './fields';
 import type { PluginListing } from './settings-data';
 
 interface PluginsSectionProps {
@@ -49,11 +49,37 @@ function PluginCard(props: CardProps) {
     <section className="card flex flex-col gap-4 border border-line px-5 py-4" aria-label={plugin.name ?? plugin.id}>
       <PluginHeading plugin={plugin} state={state} />
       {refusal ? (
-        <p className="text-14 text-stamp">{reasons[refusal]}</p>
+        <RefusedPlugin {...props} reason={reasons[refusal]} activated={activated} />
       ) : (
         <PluginControls {...props} activated={activated} />
       )}
     </section>
+  );
+}
+
+/**
+ * A plugin that cannot run still has its tab while the config activates it: its card says why, shows
+ * the issues of its entry, and deactivates it.
+ */
+function RefusedPlugin({
+  plugin,
+  issues,
+  onChange,
+  reason,
+  activated,
+}: CardProps & { reason: string; activated: boolean }) {
+  const copy = useMessages().settings.plugins;
+  const key = `plugins.${plugin.id}`;
+  return (
+    <>
+      <p className="text-14 text-stamp">{reason}</p>
+      <Issues issues={issuesAt(issues, key)} />
+      {activated && (
+        <button type="button" className="btn btn-sm self-start" onClick={() => onChange(key, undefined)}>
+          {copy.deactivate}
+        </button>
+      )}
+    </>
   );
 }
 
@@ -123,11 +149,21 @@ function ActivatedFields({ plugin, config, issues, onChange }: CardProps) {
           text(`settings.${setting.key}`, setting.label[language] ?? setting.label.en ?? setting.key),
         )}
       </div>
+      <Issues issues={issuesOffFields(issues, key, plugin)} />
       <button type="button" className="btn btn-sm self-start" onClick={() => onChange(key, undefined)}>
         {copy.deactivate}
       </button>
     </>
   );
+}
+
+/** What the card's fields do not show: the entry itself, its hash, a setting the manifest no longer declares. */
+function issuesOffFields(issues: ConfigIssue[], key: string, plugin: PluginListing): string[] {
+  const fields = ['tabLabel', 'folder', ...plugin.declared.map((setting) => `settings.${setting.key}`)];
+  return issues
+    .filter((issue) => issuesAt([issue], key).length > 0)
+    .filter((issue) => !fields.some((field) => issuesAt([issue], `${key}.${field}`).length > 0))
+    .map((issue) => issue.message);
 }
 
 const asText = (value: unknown) => (typeof value === 'string' ? value : '');

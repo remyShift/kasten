@@ -41,7 +41,7 @@ describe('servePluginFile', () => {
     expect(await response.text()).toBe('console.log(1)');
   });
 
-  it("lets the frame load nothing but the plugin's own scripts and styles, and Kasten's typefaces", async () => {
+  it("lets the frame load nothing but the plugin's own scripts and styles and Kasten's typefaces, in an opaque origin however it is opened", async () => {
     const { dir, configured } = await installed();
     const response = await servePluginFile({
       pluginsDir: dir,
@@ -52,7 +52,7 @@ describe('servePluginFile', () => {
     });
     const own = `http://${HOST}${BUNDLE_ROUTE}/jobs/`;
     expect(response.headers.get('content-security-policy')).toBe(
-      `default-src 'none'; script-src ${own}; style-src ${own}; img-src ${own}; font-src http://${HOST}/_next/static/media/; frame-ancestors 'self'`,
+      `default-src 'none'; script-src ${own}; style-src ${own}; img-src ${own}; font-src http://${HOST}/_next/static/media/; frame-ancestors 'self'; sandbox allow-scripts`,
     );
   });
 

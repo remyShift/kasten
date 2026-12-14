@@ -541,6 +541,7 @@ export const fr = {
         'unknown-api-version': 'Il parle une version de l’API que ce Kasten ne connaît pas.',
         changed:
           'Ses fichiers ont changé depuis que tu l’as activé : je ne le sers plus tant que tu ne les acceptes pas.',
+        missing: 'Son dossier a disparu des plugins : je ne le sers plus. Désactive-le pour retirer son onglet.',
       },
       activate: 'Activer',
       deactivate: 'Désactiver',

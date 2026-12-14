@@ -61,7 +61,6 @@ const VISIBLE_FIELDS: string[] = [
   'projects.pinned',
   'drawers',
   'shelves',
-  'plugins',
 ];
 
 const MODE_FALLBACK: ArchivistMode = 'search';
@@ -107,7 +106,7 @@ export function SettingsForm(props: SettingsFormProps) {
         lockedKeys={props.lockedKeys}
         configPath={props.configPath}
       />
-      <SaveBar {...form} />
+      <SaveBar {...form} placed={props.plugins.map(({ id }) => `plugins.${id}`)} />
     </form>
   );
 }
@@ -249,9 +248,11 @@ interface SaveBarProps {
   reload: () => void;
   issues: ConfigIssue[];
   restartNeeded: boolean;
+  /** Keys shown in place besides the static fields: the listed plugins' cards. */
+  placed: string[];
 }
 
-function SaveBar({ outcome, canSave, reload, issues, restartNeeded }: SaveBarProps) {
+function SaveBar({ outcome, canSave, reload, issues, restartNeeded, placed }: SaveBarProps) {
   const messages = useMessages();
   return (
     <div className="card raised sticky bottom-4 flex flex-wrap items-center gap-3 px-4 py-3">
@@ -259,12 +260,12 @@ function SaveBar({ outcome, canSave, reload, issues, restartNeeded }: SaveBarPro
         {outcome.state === 'saving' ? messages.editor.saving : messages.editor.save}
       </button>
       <SaveOutcome outcome={outcome} restartNeeded={restartNeeded} reload={reload} />
-      <Unplaced issues={issues} />
+      <Unplaced issues={issues} placed={placed} />
     </div>
   );
 }
 
-function SaveOutcome({ outcome, restartNeeded, reload }: Omit<SaveBarProps, 'canSave' | 'issues'>) {
+function SaveOutcome({ outcome, restartNeeded, reload }: Omit<SaveBarProps, 'canSave' | 'issues' | 'placed'>) {
   const messages = useMessages();
   if (outcome.state === 'saved')
     return <p className="text-14">{restartNeeded ? messages.settings.savedForRestart : messages.settings.saved}</p>;
@@ -288,8 +289,9 @@ function SaveOutcome({ outcome, restartNeeded, reload }: Omit<SaveBarProps, 'can
 }
 
 /** The refusals out of view (folded away, or at a key with no field), each with its key. */
-function Unplaced({ issues }: { issues: ConfigIssue[] }) {
-  const unplaced = issues.filter((issue) => !VISIBLE_FIELDS.some((name) => issuesAt([issue], name).length > 0));
+function Unplaced({ issues, placed }: { issues: ConfigIssue[]; placed: string[] }) {
+  const visible = [...VISIBLE_FIELDS, ...placed];
+  const unplaced = issues.filter((issue) => !visible.some((name) => issuesAt([issue], name).length > 0));
   if (unplaced.length === 0) return null;
   return (
     <ul className="w-full text-13 leading-snug">

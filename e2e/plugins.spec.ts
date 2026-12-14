@@ -59,6 +59,11 @@ test("turning the lamp off mounts a new frame, whose init gives the dark theme's
   await expect(frame(page).locator('#notes')).toContainText('Acme');
 });
 
+test("a plugin's page opened on its own still runs in an opaque origin, away from Kasten's", async ({ page }) => {
+  await page.goto('/plugin-bundles/fixture/index.html');
+  expect(await page.evaluate(() => window.origin)).toBe('null');
+});
+
 test('the settings list each plugin with its state, and say why one cannot run', async ({ page }) => {
   await page.goto('/settings');
   const fixture = page.getByRole('region', { name: 'Fixture plugin' });

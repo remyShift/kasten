@@ -91,6 +91,58 @@ describe('the plugins section', () => {
     expect(sent().plugins).toEqual({ jobs: { tabLabel: 'Jobs', folder: 'Jobs', hash: HASH } });
   });
 
+  it('deactivates a refused plugin the config still activates, which would otherwise keep its tab', async () => {
+    const activated = { jobs: { tabLabel: 'Jobs', folder: 'Jobs', hash: HASH } };
+    const listed: PluginListing = { ...jobs, status: { state: 'refused', reason: 'unknown-api-version' } };
+    const { user, card, save, sent } = renderForm({ plugins: activated }, [listed]);
+    expect(card('Job search').getByText(copy.reasons['unknown-api-version'])).toBeTruthy();
+    await user.click(card('Job search').getByRole('button', { name: copy.deactivate }));
+    await save();
+    expect(sent().plugins).toEqual({});
+  });
+
+  it('shows a plugin whose folder is gone, with the issues of its config, and deactivates it', async () => {
+    const activated = { gone: { tabLabel: ' ', folder: 'Jobs', hash: HASH } };
+    const listed: PluginListing = {
+      id: 'gone',
+      name: null,
+      version: null,
+      hash: null,
+      status: { state: 'refused', reason: 'missing' },
+      declared: [],
+    };
+    const { user, card, save, sent } = renderForm({ plugins: activated }, [listed]);
+    expect(card('gone').getByText(copy.reasons.missing)).toBeTruthy();
+    const refused = { issues: [{ path: ['plugins', 'gone', 'tabLabel'], message: 'Too small: expected a label' }] };
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: 'invalid', ...refused }), {
+        status: 422,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    await user.type(screen.getByLabelText(fr.settings.fields.owner.label), 'Rémy');
+    await save();
+    expect(await card('gone').findByText('Too small: expected a label')).toBeTruthy();
+    await user.click(card('gone').getByRole('button', { name: copy.deactivate }));
+    await save();
+    expect(sent().plugins).toEqual({});
+  });
+
+  it('lists at the save button an issue under a plugin no card shows', async () => {
+    const { user, save } = renderForm({ plugins: { 'Not An Id': {} } }, []);
+    const refused = { issues: [{ path: ['plugins', 'Not An Id'], message: 'Invalid key in record' }] };
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: 'invalid', ...refused }), {
+        status: 422,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+    await user.type(screen.getByLabelText(fr.settings.fields.owner.label), 'Rémy');
+    await save();
+    expect(await screen.findByText('plugins.Not An Id')).toBeTruthy();
+    expect(screen.getByText('Invalid key in record')).toBeTruthy();
+  });
+
   it('shows why a plugin cannot run, with nothing to activate', () => {
     const { card } = renderForm({}, [{ ...jobs, status: { state: 'refused', reason: 'unknown-api-version' } }]);
     expect(card('Job search').getByText(copy.reasons['unknown-api-version'])).toBeTruthy();
