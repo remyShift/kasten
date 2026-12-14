@@ -4,6 +4,8 @@ Some projects are followed every day rather than once in a while: a job search a
 
 ADR 0021 reduces a pinned tab in the config to `{ label, folder }`: the view it opens on and its follow-ups now live in the project note.
 
+ADR 0031 turns a pinned tab into a drawer of its folder: the views below moved into the job search plugin (`plugins/candidatures/`), and property changes are accepted for the projects folder only, since a pinned tab changes no note and a plugin writes through its own route.
+
 A pinned project's views read the tasks, their properties, their `history` list and their note's modification time, and change a status only through the single writer: the tasks grouped by the day they arrived (the date of the first entry, else the note's modification date), the status changes of every task day by day, and the follow-ups due, the tasks still in a status the tab gives a number of days once that many days have passed since they entered it. A status changed outside the app has no entry: the views date it by the note's modification time and mark it as such.
 
 ## Considered Options

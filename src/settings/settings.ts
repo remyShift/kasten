@@ -68,7 +68,7 @@ export interface ProjectsSettings {
   pinned: PinnedProject[];
 }
 
-/** A folder with a tab of its own; how its views read it is set in its project note (ADR 0021). */
+/** A folder with a tab of its own, shown as a drawer of that folder (ADR 0031). */
 export interface PinnedProject {
   label: string;
   folder: string;

@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { getMessages } from '@/shared/i18n/server';
-import { folderFromSegments, folderHref, noteHref } from '@/shared/routes';
+import { folderFromSegments, folderHref } from '@/shared/routes';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import { drawerStats } from '@/vault-index/graph-queries';
 import { getIndex } from '@/vault-index/index-service';
 import { folderView } from './drawer-data';
+import { FolderContents } from './FolderContents';
 
 export async function DrawerPage({ segments }: { segments: string[] | undefined }) {
   const t = await getMessages();
@@ -57,47 +58,7 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
         </nav>
       )}
 
-      <div className="mt-5.5 grid grid-cols-[minmax(240px,320px)_minmax(0,1fr)] items-start gap-8 *:only:col-span-full max-md:grid-cols-1">
-        {view.subfolders.length > 0 && (
-          <section>
-            <h2 className="eyebrow">{t.drawer.subfolders}</h2>
-            <ul className="mt-2.5 flex flex-col gap-1.5">
-              {view.subfolders.map((f) => (
-                <li key={f.folder}>
-                  <Link
-                    href={folderHref(f.folder)}
-                    className="kraft pressable pressable-dense flex items-baseline justify-between gap-2.5 px-3 py-2.5 font-bold"
-                  >
-                    <span className="font-grotesk">{f.name}</span>
-                    <span className="font-typewriter text-12 font-normal text-muted">{t.drawer.notes(f.notes)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        <section>
-          <h2 className="eyebrow">{t.drawer.notes(view.notes.length).toUpperCase()}</h2>
-          {view.notes.length === 0 ? (
-            <p className="my-3.5 text-14 text-muted">{t.drawer.empty}</p>
-          ) : (
-            <ul className="mt-2.5 columns-[280px] gap-x-4 *:-mt-px *:break-inside-avoid">
-              {view.notes.map((n) => (
-                <li key={n.path}>
-                  <Link
-                    href={noteHref(n.path)}
-                    className="card pressable pressable-dense block min-h-8.5 border border-l-4 border-line px-3 py-1.75 text-14 [--edge-left:4px]"
-                    style={{ borderLeftColor: drawerColor(ids, n.drawer) }}
-                  >
-                    {n.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+      <FolderContents view={view} folderHrefOf={folderHref} drawerIds={ids} copy={t.drawer} />
     </main>
   );
 }

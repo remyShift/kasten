@@ -36,7 +36,7 @@ const movedToProjectNote = (key: string) =>
     error: `${key} now lives in the project note of the pinned folder (<folder>/<name>.md), see ADR 0021`,
   });
 
-/** A folder given a header tab of its own, read as a project (ADR 0012); its views are set in its project note. */
+/** A folder given a header tab of its own, a drawer of that folder (ADR 0012, 0031). */
 const pinnedSchema = z.object({
   label: z.string().trim().min(1),
   folder: z.string().refine((folder) => vaultSegments(folder.trim().replace(/^\/+|\/+$/g, '')) !== null, {

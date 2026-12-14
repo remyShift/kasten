@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // The job search plugin (plugins/candidatures), built by `pnpm e2e` and activated by e2e/prepare.mjs on the
-// folder the pinned tab "Job search" shows: until the pinned tab's views leave the core, both must show the
-// same thing (ADR 0031).
+// fixture's job search folder (ADR 0031). Day labels carry a year only outside the current one, and a
+// follow-up's days depend on today: they are matched, not spelled out.
 const plugin = (page: Page) => page.frameLocator('iframe[title="Plugin Candidatures"]');
 
 /**
@@ -34,35 +34,49 @@ const viewText = async (main: Locator) => (await main.locator('nav + div').inner
 const counts = (main: Locator) =>
   main.getByRole('list', { name: 'Tâches par statut' }).getByRole('listitem').allTextContents();
 
-test('the plugin shows the arrivals and the counts the pinned tab shows', async ({ page }) => {
-  await page.goto('/pinned/job-search');
-  const pinned = { days: await days(page.locator('main')), counts: await counts(page.locator('main')) };
+test('the plugin shows the offers of its folder by the day they arrived, and counts them by status', async ({
+  page,
+}) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Candidatures' }).click();
   await shown(page);
   const frame = plugin(page).locator('main');
   await expect(plugin(page).locator('html'), 'read aloud in the reader’s language').toHaveAttribute('lang', 'fr');
-  expect(pinned.days.length).toBeGreaterThan(0);
-  expect(await days(frame)).toEqual(pinned.days);
-  expect(await counts(frame)).toEqual(pinned.counts);
+  const arrivals = await days(frame);
+  expect(arrivals.map(({ day }) => day)).toEqual([
+    expect.stringMatching(/^jeudi 10 décembre( 2026)? · 1 arrivée$/),
+    expect.stringMatching(/^mardi 8 décembre( 2026)? · 1 arrivée$/),
+    expect.stringMatching(/^mardi 1 décembre( 2026)? · 1 arrivée$/),
+  ]);
+  expect(arrivals.map(({ lines }) => lines[0])).toEqual([
+    expect.stringContaining('Globex - Fullstack engineer'),
+    expect.stringContaining('Acme - Frontend developer'),
+    expect.stringContaining('Initech - Node developer'),
+  ]);
+  expect(await counts(frame)).toEqual(['Found : 1', 'Applied : 1', 'Followed up : 0', 'Interview : 1', 'Rejected : 0']);
 });
 
-test('the plugin shows the history and the follow-ups the pinned tab shows', async ({ page }) => {
-  await page.goto('/pinned/job-search?view=history');
-  const history = await days(page.locator('main'));
-  await page.goto('/pinned/job-search?view=followUps');
-  const followUps = await viewText(page.locator('main'));
-
+test('the plugin shows every status change day by day, and the offers due for a follow-up', async ({ page }) => {
   await page.goto('/plugins/candidatures');
   await shown(page);
   const frame = plugin(page).locator('main');
   await frame.getByRole('button', { name: 'Historique' }).click();
   await expect(frame.getByRole('button', { name: 'Historique' })).toHaveAttribute('aria-pressed', 'true');
   await expect(frame.getByRole('button', { name: 'Par jour d’arrivée' })).toHaveAttribute('aria-pressed', 'false');
-  expect(await days(frame)).toEqual(history);
+  expect((await days(frame)).map(({ lines }) => lines)).toEqual([
+    ['Interview : Initech - Node developer'],
+    ['Found : Globex - Fullstack engineer'],
+    ['Applied : Acme - Frontend developer', 'Followed up : Initech - Node developer'],
+    ['Found : Acme - Frontend developer'],
+    ['Applied : Initech - Node developer'],
+    ['Found : Initech - Node developer'],
+  ]);
   await frame.getByRole('button', { name: /À relancer/ }).click();
+  const followUps = await viewText(frame);
+  expect(followUps).toContain('« Applied » : relance au bout de 2 jours');
   expect(followUps).toContain('Acme - Frontend developer');
-  expect(await viewText(frame)).toBe(followUps);
+  expect(followUps).toMatch(/\d+ jours en « Applied » · depuis le mercredi 9 décembre/);
+  expect(followUps).not.toContain('Initech');
 });
 
 test("a task's note opens in Kasten, and its offer's address in a new tab", async ({ page }) => {

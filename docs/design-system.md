@@ -32,7 +32,7 @@ Tailwind's default palette, type scale, shadows, radii, tracking, leading and br
 - **Tracking**: `tracking-tighter`, `tight`, `wide`, `wider`, `widest`, `plate`.
 - **Sizes**: `max-w-page` (1376px), `px-gutter` (32px), `min-h-control-sm|control|control-lg|control-xl` (36, 40, 42, 48px), `--spacing-rule` (32px).
 - **Radii**: none (see Neo-brutalism).
-- **Shadows** (Tailwind's default box, inset and text shadows are removed), all solid `solid-shadow` offsets: `shadow-paper` (an index card pulled out of a pinned list), `shadow-raised` (what floats: a popover, the save bar), `shadow-pile` and `shadow-pile-hover` (a timeline bar, 4px and 3px), `shadow-dialog` (8px), `shadow-button` and `shadow-button-hover` (3px and 2px, a control at rest and hovered), `shadow-plate`, `shadow-plate-hover` and `shadow-plate-pressed` (the header's plate at rest, hovered and pressed), `shadow-frame` (cork frame); `shadow-selected` (selected search result, an orange inset edge); `drop-shadow-pinned` (pinned cards, SVG).
+- **Shadows** (Tailwind's default box, inset and text shadows are removed), all solid `solid-shadow` offsets: `shadow-raised` (what floats: a popover, the save bar), `shadow-pile` and `shadow-pile-hover` (a timeline bar, 4px and 3px), `shadow-dialog` (8px), `shadow-button` and `shadow-button-hover` (3px and 2px, a control at rest and hovered), `shadow-plate`, `shadow-plate-hover` and `shadow-plate-pressed` (the header's plate at rest, hovered and pressed), `shadow-frame` (cork frame); `shadow-selected` (selected search result, an orange inset edge); `drop-shadow-pinned` (pinned cards, SVG).
 - **Breakpoints** are max-width cut-offs, used as `max-*`: `max-sm` (640px and narrower), `max-md` (760), `max-lg` (900), `max-xl` (1000), `max-2xl` (1200). The site is desktop first; there is no mobile layout.
 - **Z-index**: only `z-1` (a card raised on hover). Dialogs use the browser's top layer.
 
@@ -61,9 +61,9 @@ Primitives sit in the components layer: any utility on the same element wins ove
 | `raised-control` | A header control that is not a plain button: card, 2px ink border, `shadow-button`; it presses when it is clicked itself, or when a button it holds that is not `aria-pressed` is | The search field, the language toggle |
 | `line-input` | Text written on the paper's line | The question fields |
 | `field` | Boxed form field | Titles and texts of forms |
-| `dotted-rows` | A dotted rule under each child | Stacked lists: the registers' lists, a pinned project's history (`*:last:border-b-0` drops the last rule) |
+| `dotted-rows` | A dotted rule under each child | Stacked lists: the registers' lists, a project's header lists (`*:last:border-b-0` drops the last rule) |
 | `drop-target` | A dashed accent outline while a drag hovers it, once the element has `data-over` | The board's columns a card is dropped on, the rows of the columns dialog |
-| `status-stamp` | A stamp in its status colour (`--status`, set inline), its ink mixed toward `ink` to read in both themes | A pinned project's statuses: the counts, the status select |
+| `status-stamp` | A stamp in its status colour (`--status`, set inline), its ink mixed toward `ink` to read in both themes | A status or a tag in its colour: a board's column colours, a note's tags |
 | `popover` | A card that opens under a `<summary>`, raised over the page (ink border, `shadow-raised`) | A list behind a button: a project's notes, the undated tasks of a timeline (`left-0 w-80`) |
 | `ref-link` | A note link in a stacked list, coloured left edge | Backlinks, sources, neighbours (list with `*:-mt-px`) |
 | `dialog` | Modal `<dialog>` over a dimmed desk (ink border, `shadow-dialog`) | Search, capture; set the top margin (`mt-[12vh]`) |
