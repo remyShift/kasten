@@ -20,6 +20,12 @@ export type HistorySummary = Pick<HistoryEntry, 'id' | 'question' | 'mode' | 'cr
 
 export const HISTORY_LIMIT = 50;
 
+/**
+ * Raised with every change to the history's tables, which a later version migrates from (ADR 0030): unlike the
+ * index, the history cannot be rebuilt from the vault. A history written before this number had the version 1 tables.
+ */
+export const HISTORY_SCHEMA_VERSION = 1;
+
 export function applyHistorySchema(db: Database): void {
   db.exec('PRAGMA journal_mode = WAL');
   db.exec(`
@@ -33,6 +39,7 @@ export function applyHistorySchema(db: Database): void {
     );
     CREATE INDEX IF NOT EXISTS idx_answers_created ON answers(created_at);
   `);
+  db.exec(`PRAGMA user_version = ${HISTORY_SCHEMA_VERSION}`);
 }
 
 export function saveAnswer(db: Database, entry: NewAnswer, now = new Date()): number {

@@ -384,6 +384,17 @@ describe('a broken config', () => {
   });
 });
 
+describe('a config written by another version (ADR 0030)', () => {
+  it('loads with the keys this version does not know left alone, at the top and inside a block', async () => {
+    const configPath = setup({
+      config: { locale: 'en', reminders: { every: 'day' }, projects: { columns: ['Todo', 'Done'], swimlanes: true } },
+    });
+    const settings = await loadSettings(configPath);
+    expect(settings.projects.columns).toEqual(['Todo', 'Done']);
+    expect(settings).not.toHaveProperty('reminders');
+  });
+});
+
 describe('archivist options', () => {
   const dir = mkdtempSync(join(tmpdir(), 'kasten-archivist-options-'));
   mkdirSync(join(dir, 'vault'));
