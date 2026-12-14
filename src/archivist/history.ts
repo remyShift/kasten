@@ -1,4 +1,4 @@
-import { openDatabase, type Database, selectAll, selectOne } from '@/vault-index/sqlite';
+import { openDatabase, pluck, type Database, selectAll, selectOne } from '@/vault-index/sqlite';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { dataDir } from '@/settings/settings';
@@ -39,7 +39,9 @@ export function applyHistorySchema(db: Database): void {
     );
     CREATE INDEX IF NOT EXISTS idx_answers_created ON answers(created_at);
   `);
-  db.exec(`PRAGMA user_version = ${HISTORY_SCHEMA_VERSION}`);
+  // Only a history that carries no version yet is stamped: lowering a later version's number would run its
+  // migrations again on its next start.
+  if (pluck(db.prepare('PRAGMA user_version')).get() === 0) db.exec(`PRAGMA user_version = ${HISTORY_SCHEMA_VERSION}`);
 }
 
 export function saveAnswer(db: Database, entry: NewAnswer, now = new Date()): number {

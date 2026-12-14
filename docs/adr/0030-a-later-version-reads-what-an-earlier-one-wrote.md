@@ -10,5 +10,6 @@ Once Kasten is published (ADR 0029), people update it with `npx` and keep their 
 
 ## Consequences
 
+- A version stamps only a history that carries no number, and never lowers one: running an earlier version once must not make a later one migrate its own tables again.
 - Going back to an earlier version is not supported for the history: a version meeting a `user_version` higher than its own may fail to write to it.
 - A key mistyped in the config is ignored like a key from a later version, without a warning.

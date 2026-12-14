@@ -30,6 +30,13 @@ describe('archivist history', () => {
     expect(schemaVersion(history())).toBe(HISTORY_SCHEMA_VERSION);
   });
 
+  it('leaves the version a later Kasten wrote, whose migrations would otherwise run again', () => {
+    const db = openDatabase(':memory:');
+    db.exec(`PRAGMA user_version = ${HISTORY_SCHEMA_VERSION + 1}`);
+    applyHistorySchema(db);
+    expect(schemaVersion(db)).toBe(HISTORY_SCHEMA_VERSION + 1);
+  });
+
   it('keeps the answers of a history written before it carried a version', () => {
     const db = openDatabase(':memory:');
     db.exec(`CREATE TABLE answers (
