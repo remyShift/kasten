@@ -97,3 +97,22 @@ test('the plugin fills the screen under the header, with one scroll of its own, 
   const pluginTitle = await plugin(page).locator('main h1').boundingBox();
   expect(pluginTitle!.y, 'no padding added to the page’s own').toBeCloseTo(pinnedTitle!.y, 0);
 });
+
+test('the frame follows a window that gets shorter, which the page alone would not notice', async ({ page }) => {
+  await page.goto('/plugins/candidatures');
+  await shown(page);
+  const { width, height } = page.viewportSize()!;
+  const shorter = height - 150;
+  await page.setViewportSize({ width, height: shorter });
+  const frame = page.locator('iframe[title="Plugin Candidatures"]');
+  await expect
+    .poll(async () => {
+      const box = await frame.boundingBox();
+      return Math.round(box!.y + box!.height);
+    }, 'down to the new bottom of the window')
+    .toBe(shorter);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollHeight),
+    'the page itself still does not scroll',
+  ).toBe(shorter);
+});

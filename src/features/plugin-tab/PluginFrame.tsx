@@ -69,13 +69,19 @@ function useHeightToWindowBottom() {
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   useEffect(() => {
-    // Called on observe and whenever the window or the page above the frame changes size.
-    const observer = new ResizeObserver(() => {
+    const fit = () => {
       const top = frame.current?.getBoundingClientRect().top;
       if (top !== undefined) setHeight(Math.floor(window.innerHeight - (top + window.scrollY)));
-    });
+    };
+    // The observer fires on observe and when the page above the frame changes size; a window that
+    // only gets shorter leaves the page as tall as the frame holds it, so the window's own resize counts too.
+    const observer = new ResizeObserver(fit);
     observer.observe(document.documentElement);
-    return () => observer.disconnect();
+    window.addEventListener('resize', fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', fit);
+    };
   }, []);
   return { frame, height };
 }
