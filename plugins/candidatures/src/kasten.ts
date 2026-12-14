@@ -72,11 +72,12 @@ function applyTokens(tokens: Init['tokens'], document: Document): void {
   const root = document.documentElement.style;
   for (const [name, value] of Object.entries(tokens.colors)) root.setProperty(`--color-${name}`, value);
   for (const [name, value] of Object.entries(tokens.fonts)) root.setProperty(`--font-${name}`, value);
+  // Added, not loaded: as on Kasten's pages, a face's file is fetched only when a character of its
+  // unicode range shows, so a family's other subsets stay on the server.
   for (const face of tokens.typefaces) {
-    const font = new FontFace(face.family, `url(${face.url})`, { weight: face.weight, style: face.style });
-    void font.load().then(
-      (loaded) => document.fonts.add(loaded),
-      () => undefined,
+    const range = face.unicodeRange ? { unicodeRange: face.unicodeRange } : {};
+    document.fonts.add(
+      new FontFace(face.family, `url(${face.url})`, { weight: face.weight, style: face.style, ...range }),
     );
   }
 }

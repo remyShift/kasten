@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connect } from './kasten';
 
 const INIT = {
@@ -27,7 +27,10 @@ function kastenSide(answer: (request: { id: number; type: string }) => { status:
   return { seen, close: () => channel.port1.close() };
 }
 
-afterEach(() => document.documentElement.removeAttribute('style'));
+afterEach(() => {
+  document.documentElement.removeAttribute('style');
+  vi.unstubAllGlobals();
+});
 
 describe('connect', () => {
   it('waits for init, then answers each request with the reply of the same id', async () => {
@@ -56,6 +59,49 @@ describe('connect', () => {
     expect(style.getPropertyValue('--color-ink')).toBe('rgb(1, 2, 3)');
     expect(style.getPropertyValue('--font-grotesk')).toBe('Grotesk, sans-serif');
     kasten.close();
+  });
+
+  it("adds each typeface with its unicode range, to be fetched only for the characters it covers, as on Kasten's pages", async () => {
+    const faces: { family: string; source: string; descriptors: FontFaceDescriptors; loaded: boolean }[] = [];
+    vi.stubGlobal(
+      'FontFace',
+      class {
+        loaded = false;
+        constructor(family: string, source: string, descriptors: FontFaceDescriptors) {
+          faces.push({ family, source, descriptors, loaded: false });
+        }
+        load() {
+          faces.at(-1)!.loaded = true;
+          return Promise.resolve(this);
+        }
+      },
+    );
+    const added: unknown[] = [];
+    Object.defineProperty(document, 'fonts', {
+      value: { add: (face: unknown) => added.push(face) },
+      configurable: true,
+    });
+    const typeface = {
+      family: 'Space Grotesk',
+      url: 'http://k/_next/static/media/a.woff2',
+      weight: '500',
+      style: 'normal',
+    };
+    const connected = connect(window);
+    const channel = new MessageChannel();
+    const tokens = { ...INIT.tokens, typefaces: [{ ...typeface, unicodeRange: 'U+0000-00FF' }] };
+    window.dispatchEvent(new MessageEvent('message', { data: { ...INIT, tokens }, ports: [channel.port2] }));
+    await connected;
+    expect(faces).toEqual([
+      {
+        family: 'Space Grotesk',
+        source: 'url(http://k/_next/static/media/a.woff2)',
+        descriptors: { weight: '500', style: 'normal', unicodeRange: 'U+0000-00FF' },
+        loaded: false,
+      },
+    ]);
+    expect(added).toHaveLength(1);
+    channel.port1.close();
   });
 
   it('ignores a message that is not init, or that comes without a port', async () => {
