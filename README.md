@@ -79,21 +79,25 @@ Also in the header: a search over every card (<kbd>⌘</kbd> <kbd>K</kbd>), a qu
 
 ### Requirements
 
-- Node 26 (see `mise.toml`) and pnpm
+- Node 26 or later, on macOS or Linux (Windows is not supported yet)
 - An Obsidian vault on the same machine
+- Optional: the `claude` CLI signed in to your own subscription, or any OpenAI-compatible endpoint such as Ollama, for the archivist to answer with a model, and an MCP server for semantic search (see Configuration). Without them the archivist answers by search alone.
 
-### Setup
+### Start
 
 ```bash
-pnpm install
-pnpm dev
+npx @remyshift/kasten
 ```
 
-Then open http://127.0.0.1:3000.
+Then open http://127.0.0.1:3141. `--port` picks another port (`npx @remyshift/kasten --port 4000`), and `npm install -g @remyshift/kasten` keeps a `kasten` command installed. Kasten listens on this machine only and runs until Ctrl+C.
 
 On a first run there is no config file yet: every page shows a dialog that asks for the vault folder, the one you open in Obsidian (it holds `.obsidian/`), and cannot be closed until one is given. Kasten checks the folder, writes `~/.config/kasten/config.json` with it (creating the file and its folder), and opens the vault without a restart. The same dialog comes back when the config names no vault, or a folder that is no longer there. Everything else is set on the settings page, or by hand from `config.example.json` (see `docs/adr/0023-a-missing-vault-is-chosen-in-a-dialog-that-cannot-be-dismissed.md`). A config file that is not valid JSON is left to you: every page says which file to fix and why.
 
-`KASTEN_CONFIG` overrides the config path, `KASTEN_CACHE_DIR` the index location (default `~/.cache/kasten`), `KASTEN_DATA_DIR` where the archivist's history is kept (default `~/.local/share/kasten`). `KASTEN_TODAY` (`YYYY-MM-DD`) sets the day a project's timeline is drawn around instead of today; the e2e suite sets it so the timeline of its fixture vault stays the same as time passes.
+`KASTEN_CONFIG` overrides the config path, `KASTEN_CACHE_DIR` the index location (default `~/.cache/kasten`), `KASTEN_DATA_DIR` where the archivist's history is kept (default `~/.local/share/kasten`); a relative path is read from the folder you start Kasten in. `KASTEN_TODAY` (`YYYY-MM-DD`) sets the day a project's timeline is drawn around instead of today; the e2e suite sets it so the timeline of its fixture vault stays the same as time passes.
+
+### Where it keeps things
+
+Outside the vault, Kasten keeps three things: its config (`~/.config/kasten/config.json`), the index (`~/.cache/kasten`, rebuilt at every start) and the archivist's history (`~/.local/share/kasten`). An update keeps them (see `docs/adr/0030-a-later-version-reads-what-an-earlier-one-wrote.md`). To remove Kasten, delete these three and, if you installed it, run `npm uninstall -g @remyshift/kasten`; the notes it wrote into the vault stay there, as notes of your own.
 
 ## Configuration
 
@@ -186,6 +190,14 @@ What the offer says, in a few lines.
 - **Other properties** (`company`, `position`, `location`, `category`, `link`...) are free: any of them can be filtered on, and a property whose whole value is an `http` or `https` address is shown as a link.
 
 ## Development
+
+From a clone of the repository, with Node 26 (see `mise.toml`) and pnpm:
+
+```bash
+pnpm install
+pnpm dev         # http://127.0.0.1:3000, reloading as you edit
+pnpm build && pnpm start   # the server the npm package ships, run by its `kasten` command
+```
 
 Next.js 16, React 19, TypeScript, SQLite (`node:sqlite`, see `docs/adr/0028-the-index-runs-on-node-s-own-sqlite.md`) for the index, Tailwind CSS v4 for styling.
 
