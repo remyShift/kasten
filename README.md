@@ -199,7 +199,11 @@ pnpm e2e         # end-to-end tests (Playwright): the first run, then the suite,
 
 The first run (`e2e/first-run.spec.ts`) needs a server with no config file: `playwright.first-run.config.ts` runs it on its own server, before the suite's. The e2e server listens on port 3100; `KASTEN_E2E_PORT=3101 pnpm e2e` runs the suite on another port, for instance while another checkout runs its own.
 
-CI runs the same five on every pull request. The README's screenshots and demo video live in `docs/media/`, taken from a fictional demo vault. Architecture decisions live in `docs/adr/`, the project's vocabulary in `GLOSSARY.md`, the design system (tokens, primitives, dark mode) in `docs/design-system.md`. Interface text is in `src/shared/i18n/` (`fr.ts` and `en.ts`, same keys). `CLAUDE.md` sums up the rules for coding agents.
+CI runs the same five on every pull request, and installs the packed tarball on Linux and macOS to run the first run against it (`.github/workflows/package.yml`). The README's screenshots and demo video live in `docs/media/`, taken from a fictional demo vault. Architecture decisions live in `docs/adr/`, the project's vocabulary in `GLOSSARY.md`, the design system (tokens, primitives, dark mode) in `docs/design-system.md`. Interface text is in `src/shared/i18n/` (`fr.ts` and `en.ts`, same keys). `CLAUDE.md` sums up the rules for coding agents.
+
+### Releasing
+
+A release is a pull request that raises `version` in `package.json`, then, once it is merged, a tag of that version on main: `git tag v0.2.0 && git push origin v0.2.0`. The tag publishes the package to npm with provenance and opens a GitHub release whose notes list the pull requests merged since the last one. Publishing needs an npm token with publish rights in the repository's `NPM_TOKEN` secret.
 
 ## License
 

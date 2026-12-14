@@ -1,0 +1,36 @@
+name: Package
+
+# The tarball npm would publish, installed in an empty folder on each supported platform, passes the first run (ADR 0029).
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # `prepack` builds the package first.
+      - run: npm pack --pack-destination "$RUNNER_TEMP"
+      - name: Install the tarball in an empty folder
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir install
+          cd install
+          npm init -y
+          npm install --no-audit --no-fund "$RUNNER_TEMP"/remyshift-kasten-*.tgz
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright test --config playwright.first-run.config.ts
+        env:
+          KASTEN_E2E_INSTALLED: ${{ runner.temp }}/install/node_modules/.bin/kasten
