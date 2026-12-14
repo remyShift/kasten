@@ -9,7 +9,13 @@ import {
   type PropertyChanges,
   type TaskUpdate,
 } from '@/authoring/properties';
-import { readForEdit } from '@/authoring/writer';
+import {
+  InvalidNotePathError,
+  NoteConflictError,
+  NoteEncodingError,
+  NoteNotFoundError,
+  readForEdit,
+} from '@/authoring/writer';
 import type { VaultSettings } from '@/settings/settings';
 import { vaultSegments } from '@/shared/vault-path';
 import { readProperties, type Properties } from '@/vault-index/frontmatter';
@@ -64,7 +70,7 @@ export async function answerPluginRequest(index: Index, folder: string, raw: unk
   const request = parsed.data;
   if (request.type === 'listNotes') return { status: 200, body: listNotes(index, folder) };
   if (!isNoteOfFolder(index.db, folder, request.path)) return NOT_IN_FOLDER;
-  if (request.type === 'readNote') return { status: 200, body: await readNote(index.settings.vaultDir, request.path) };
+  if (request.type === 'readNote') return readNote(index.settings.vaultDir, request.path);
   return setProperties(index.settings.vaultDir, request.path, {
     set: request.set,
     expect: request.expect as PropertyChanges,
@@ -102,9 +108,13 @@ function isNoteOfFolder(db: Database, folder: string, path: string): boolean {
   return selectOne(db.prepare('SELECT 1 AS found FROM notes WHERE path = ?'), normalized) !== undefined;
 }
 
-async function readNote(vaultDir: string, path: string): Promise<{ properties: Properties; body: string }> {
-  const { body: raw } = await readForEdit(vaultDir, path.normalize('NFC'));
-  return { properties: readProperties(raw), body: bodyOf(raw) };
+async function readNote(vaultDir: string, path: string): Promise<PluginAnswer> {
+  try {
+    const { body: raw } = await readForEdit(vaultDir, path.normalize('NFC'));
+    return { status: 200, body: { properties: readProperties(raw), body: bodyOf(raw) } };
+  } catch (error) {
+    return noteFailure(error);
+  }
 }
 
 async function setProperties(vaultDir: string, path: string, change: TaskUpdate): Promise<PluginAnswer> {
@@ -119,6 +129,18 @@ async function setProperties(vaultDir: string, path: string, change: TaskUpdate)
       error instanceof PropertyWriteError
     )
       return { status: 422, body: { error: error.message } };
-    throw error;
+    return noteFailure(error);
   }
+}
+
+/**
+ * What the writer refuses about the note itself, as `/api/tasks` answers it: the index may still hold
+ * a note the disk no longer has.
+ */
+function noteFailure(error: unknown): PluginAnswer {
+  if (error instanceof NoteNotFoundError) return { status: 404, body: { error: error.message } };
+  if (error instanceof NoteConflictError) return { status: 409, body: { error: error.message } };
+  if (error instanceof NoteEncodingError) return { status: 422, body: { error: error.message } };
+  if (error instanceof InvalidNotePathError) return { status: 400, body: { error: error.message } };
+  throw error;
 }

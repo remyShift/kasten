@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -53,6 +53,16 @@ describe('bundleHash', () => {
     symlinkSync('/etc', join(dir, 'a/outside'));
     expect(await bundleHash(join(dir, 'a'))).toBeNull();
   });
+
+  it('gives no hash for a folder holding a file it cannot read, rather than failing', async () => {
+    const dir = pluginsDir({ 'a/manifest.json': manifest('a'), 'a/secret.js': '' });
+    chmodSync(join(dir, 'a/secret.js'), 0o000);
+    try {
+      expect(await bundleHash(join(dir, 'a'))).toBeNull();
+    } finally {
+      chmodSync(join(dir, 'a/secret.js'), 0o644);
+    }
+  });
 });
 
 describe('listPlugins', () => {
@@ -100,6 +110,13 @@ describe('listPlugins', () => {
       ['a', { state: 'inactive' }],
       ['gone', { state: 'refused', reason: 'missing' }],
     ]);
+  });
+
+  it('refuses a plugin whose files cannot all be hashed, saying so rather than blaming its manifest', async () => {
+    const dir = pluginsDir({ 'a/manifest.json': manifest('a') });
+    symlinkSync('/etc', join(dir, 'a/outside'));
+    const [plugin] = await listPlugins(dir, []);
+    expect(plugin?.status).toEqual({ state: 'refused', reason: 'unhashable' });
   });
 
   it('lists nothing when the plugins folder does not exist yet', async () => {

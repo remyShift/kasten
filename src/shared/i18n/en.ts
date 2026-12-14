@@ -540,6 +540,7 @@ export const en: Messages = {
         'unknown-api-version': 'It speaks a version of the API this Kasten does not know.',
         changed: 'Its files changed since you activated it: I stop serving it until you accept them.',
         missing: 'Its folder is gone from the plugins: I no longer serve it. Deactivate it to remove its tab.',
+        unhashable: 'Its folder holds a symbolic link or a file I cannot read: I cannot pin its files.',
       },
       activate: 'Activate',
       deactivate: 'Deactivate',

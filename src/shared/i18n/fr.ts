@@ -542,6 +542,8 @@ export const fr = {
         changed:
           'Ses fichiers ont changé depuis que tu l’as activé : je ne le sers plus tant que tu ne les acceptes pas.',
         missing: 'Son dossier a disparu des plugins : je ne le sers plus. Désactive-le pour retirer son onglet.',
+        unhashable:
+          'Son dossier contient un lien symbolique ou un fichier que je ne peux pas lire : je ne peux pas figer ses fichiers.',
       },
       activate: 'Activer',
       deactivate: 'Désactiver',

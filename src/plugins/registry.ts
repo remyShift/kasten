@@ -9,8 +9,11 @@ import { PLUGIN_ID, readManifest, type ManifestRefusal, type PluginManifest } fr
  * plugin runs only while its files are those whose hash the user activated.
  */
 
-/** `missing`: the config activates a plugin whose folder is gone. */
-export type PluginRefusal = ManifestRefusal | 'changed' | 'missing';
+/**
+ * `missing`: the config activates a plugin whose folder is gone; `unhashable`: its folder holds a
+ * symbolic link or a file that cannot be read, so its files cannot be pinned.
+ */
+export type PluginRefusal = ManifestRefusal | 'changed' | 'missing' | 'unhashable';
 
 export type PluginStatus = { state: 'active' } | { state: 'inactive' } | { state: 'refused'; reason: PluginRefusal };
 
@@ -67,7 +70,13 @@ export async function loadActivePlugin(
  * served bundle to files outside the plugin, which the hash would not cover.
  */
 export async function bundleHash(folder: string): Promise<string | null> {
-  const files = await filesUnder(folder, '').catch(() => null);
+  // A file that cannot be read, or that went away while the plugin was being copied in, refuses this
+  // plugin alone: the settings page, where it is deactivated, must still load.
+  return hashFiles(folder).catch(() => null);
+}
+
+async function hashFiles(folder: string): Promise<string | null> {
+  const files = await filesUnder(folder, '');
   if (files === null) return null;
   const hash = createHash('sha256');
   for (const path of files.toSorted()) {
@@ -83,7 +92,7 @@ async function pluginEntry(pluginsDir: string, id: string, configured: Activatio
     bundleHash(folder),
     readFile(join(folder, MANIFEST_FILE), 'utf8').catch(() => ''),
   ]);
-  const read = hash === null ? ({ ok: false, reason: 'invalid-manifest' } as const) : readManifest(text, id);
+  const read = hash === null ? ({ ok: false, reason: 'unhashable' } as const) : readManifest(text, id);
   if (!read.ok) return { id, manifest: null, hash, status: { state: 'refused', reason: read.reason } };
   const activated = configured.find((plugin) => plugin.id === id);
   return { id, manifest: read.manifest, hash, status: statusOf(activated, hash) };

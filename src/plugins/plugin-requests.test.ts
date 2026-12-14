@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { indexVault } from '@/testing/temp-vault';
@@ -65,6 +65,18 @@ describe('readNote', () => {
       expect(answer.status).toBe(404);
     },
   );
+});
+
+describe('a note gone from the disk before the index noticed', () => {
+  it.each([
+    { type: 'readNote', path: 'Jobs/Acme.md' },
+    { type: 'setProperties', path: 'Jobs/Acme.md', set: { status: 'Applied' }, expect: { status: 'Spotted' } },
+  ])('answers $type with a 404 the plugin can read', async (request) => {
+    const vault = await indexVault(JOBS);
+    rmSync(join(vault.vaultDir, 'Jobs/Acme.md'));
+    const answer = await answerPluginRequest(vault, 'Jobs', request);
+    expect(answer).toEqual({ status: 404, body: { error: expect.any(String) } });
+  });
 });
 
 describe('setProperties', () => {

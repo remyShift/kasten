@@ -77,5 +77,8 @@ test('the settings list each plugin with its state, and say why one cannot run',
 test('an unknown plugin tab says so and points to the settings', async ({ page }) => {
   await page.goto('/plugins/nothing-here');
   await expect(page.getByText(fr.pluginTab.notActive)).toBeVisible();
+  // A lone `%` the router has already decoded must not reach a bare decodeURIComponent.
+  await page.goto('/plugins/%25');
+  await expect(page.getByText(fr.pluginTab.notActive)).toBeVisible();
   await expect(page.getByRole('link', { name: fr.pluginTab.toSettings })).toHaveAttribute('href', '/settings');
 });
