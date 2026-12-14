@@ -1,6 +1,7 @@
 name: Publish
 
-# A tag `vX.Y.Z` pushed on main publishes that version to npm, with provenance, and opens its GitHub release.
+# A tag `vX.Y.Z` pushed on main stages that version on npm, which goes public once the owner approves it on npmjs.com with
+# 2FA, and opens its GitHub release. npm trusts this workflow (trusted publishing): no token, and provenance comes with it.
 on:
   push:
     tags: ['v*']
@@ -28,9 +29,7 @@ jobs:
       - name: The tag names the version in package.json
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       # `prepack` builds the package first.
-      - run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: npm stage publish
       - run: gh release create "$GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
