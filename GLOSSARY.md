@@ -125,6 +125,16 @@ A **Note** with no **Backlink**, whatever its outgoing **Links**.
 A **Note** close in meaning to another one, found by semantic search, with no **Link** between them.
 _Avoid_: related note, similar note
 
+## Plugins
+
+**Plugin**:
+A folder the user installs by hand next to Kasten's data, run in a sandboxed frame; it reads and changes only the **Notes** of the folder its settings give it (ADR 0031).
+_Avoid_: extension, add-on, app
+
+**Plugin tab**:
+The header tab an active **Plugin** adds, with the label and the folder set on the settings page.
+_Avoid_: plugin page, custom view
+
 ## Pages and actors
 
 **Desk**:
