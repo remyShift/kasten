@@ -341,6 +341,30 @@ describe('pinned projects', () => {
   });
 });
 
+describe('plugins (ADR 0031)', () => {
+  const HASH = 'a'.repeat(64);
+
+  it('activates none unless configured', async () => {
+    expect((await loadSettings(setup())).plugins).toEqual([]);
+  });
+
+  it('reads each activated plugin by its id, its folder normalised, its settings empty by default', async () => {
+    const config = { plugins: { 'job-search': { tabLabel: 'Jobs', folder: '/Jobs/Offers/', hash: HASH } } };
+    expect((await loadSettings(setup({ config }))).plugins).toEqual([
+      { id: 'job-search', tabLabel: 'Jobs', folder: 'Jobs/Offers', hash: HASH, settings: {} },
+    ]);
+  });
+
+  it.each([
+    ['an id that names no plugin folder', { '../x': { tabLabel: 'Jobs', folder: 'Jobs', hash: HASH } }, /plugins/],
+    ['a folder the index never reads', { x: { tabLabel: 'Jobs', folder: '.private', hash: HASH } }, /folder/],
+    ['a plugin without the hash it was activated with', { x: { tabLabel: 'Jobs', folder: 'Jobs' } }, /hash/],
+    ['a tab without a label', { x: { tabLabel: ' ', folder: 'Jobs', hash: HASH } }, /tabLabel/],
+  ])('refuses %s', async (_, plugins, error) => {
+    await expect(loadSettings(setup({ config: { plugins } }))).rejects.toThrow(error);
+  });
+});
+
 describe('semantic search', () => {
   it('requires the name of the MCP tool that searches, since it depends on the server', async () => {
     await expect(loadSettings(setup({ config: { semanticSearch: { command: 'node' } } }))).rejects.toThrow(/tool/);

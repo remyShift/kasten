@@ -5,6 +5,8 @@ import type { ArchivistMode } from '@/settings/config-values';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { issuesAt, valueAt, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
 import { CabinetSection, PinnedTabsEditor } from './ListSections';
+import { PluginsSection } from './PluginsSection';
+import type { PluginListing } from './settings-data';
 import { JsonField, LinesField, LongTextField, SelectField, TextField, type FieldKey } from './fields';
 import { useSettingsForm, type Outcome } from './use-settings-form';
 
@@ -59,6 +61,7 @@ const VISIBLE_FIELDS: string[] = [
   'projects.pinned',
   'drawers',
   'shelves',
+  'plugins',
 ];
 
 const MODE_FALLBACK: ArchivistMode = 'search';
@@ -70,11 +73,12 @@ export interface SettingsFormProps {
   lockedKeys: string[];
   restartNeeded: boolean;
   configPath: string;
+  plugins: PluginListing[];
+  pluginsDir: string;
 }
 
 /** The config file, edited on one sheet and saved whole (ADR 0018). */
 export function SettingsForm(props: SettingsFormProps) {
-  const copy = useMessages().settings;
   const form = useSettingsForm(props);
   const edited = { config: form.edits.config, issues: form.issues, onChange: form.change };
   const field = (name: FieldKey, kind: Kind) => (
@@ -96,14 +100,7 @@ export function SettingsForm(props: SettingsFormProps) {
       }}
     >
       {form.restartNeeded && <RestartNotice />}
-      {SECTIONS.map(({ section, fields }) => (
-        <fieldset key={section} className="flex flex-col gap-4">
-          <legend className="mb-4 font-grotesk text-24 font-bold">{copy.sections[section]}</legend>
-          <div className={GRID}>{fields.map(([name, kind]) => field(name, kind))}</div>
-          {section === 'projects' && <PinnedTabsEditor key={form.edits.generation} {...edited} />}
-        </fieldset>
-      ))}
-      <CabinetSection key={form.edits.generation} {...edited} />
+      <Sections renderField={field} edited={edited} generation={form.edits.generation} plugins={props} />
       <Advanced
         config={form.edits.config}
         renderField={field}
@@ -112,6 +109,36 @@ export function SettingsForm(props: SettingsFormProps) {
       />
       <SaveBar {...form} />
     </form>
+  );
+}
+
+interface SectionsProps {
+  renderField: (name: FieldKey, kind: Kind) => ReactNode;
+  edited: { config: RawConfig; issues: ConfigIssue[]; onChange: (key: string, value: unknown) => void };
+  /** Bumped when the sheet reloads, so the list editors start again from the file. */
+  generation: number;
+  plugins: Pick<SettingsFormProps, 'plugins' | 'pluginsDir'>;
+}
+
+function Sections({ renderField, edited, generation, plugins }: SectionsProps) {
+  const copy = useMessages().settings;
+  return (
+    <>
+      {SECTIONS.map(({ section, fields }) => (
+        <fieldset key={section} className="flex flex-col gap-4">
+          <legend className="mb-4 font-grotesk text-24 font-bold">{copy.sections[section]}</legend>
+          <div className={GRID}>{fields.map(([name, kind]) => renderField(name, kind))}</div>
+          {section === 'projects' && <PinnedTabsEditor key={generation} {...edited} />}
+        </fieldset>
+      ))}
+      <CabinetSection key={generation} {...edited} />
+      <PluginsSection
+        key={`plugins@${generation}`}
+        plugins={plugins.plugins}
+        pluginsDir={plugins.pluginsDir}
+        {...edited}
+      />
+    </>
   );
 }
 

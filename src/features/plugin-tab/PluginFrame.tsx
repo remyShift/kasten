@@ -1,0 +1,116 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, useSyncExternalStore, type SyntheticEvent } from 'react';
+import { useLanguage, useMessages } from '@/shared/i18n/I18nProvider';
+import { noteHref } from '@/shared/routes';
+import { readDesignTokens } from './design-tokens';
+import { answerFrameMessage, type BridgeDeps } from './plugin-bridge';
+
+const API_VERSION = 1;
+
+export interface PluginFrameProps {
+  id: string;
+  name: string;
+  src: string;
+  /** The plugin's tab and its own settings, as the config holds them. */
+  settings: Record<string, string>;
+}
+
+/**
+ * The plugin's sandboxed frame (ADR 0031). A new frame is mounted when the lamp changes, so `init`
+ * carries the tokens the reader now sees, and when the reader reloads one that left its page.
+ */
+export function PluginFrame(props: PluginFrameProps) {
+  const hydrated = useSyncExternalStore(noSubscription, onClient, onServer);
+  const [generation, setGeneration] = useState(0);
+  useEffect(() => {
+    const observer = new MutationObserver(() => setGeneration((current) => current + 1));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+  // A frame in the server's HTML could load before the page hydrates, and its `init` would never be sent.
+  if (!hydrated) return null;
+  return <Frame key={generation} {...props} onReload={() => setGeneration((current) => current + 1)} />;
+}
+
+const noSubscription = () => () => {};
+const onClient = () => true;
+const onServer = () => false;
+
+/**
+ * Every document the frame holds has the same `null` origin and window, so the port handed with
+ * `init` at the first load is the only channel; a second load means the plugin left its page, and
+ * the page it went to never gets the port.
+ */
+function Frame({ id, name, src, settings, onReload }: PluginFrameProps & { onReload: () => void }) {
+  const copy = useMessages().pluginTab;
+  const { left, onLoad } = usePluginPort(id, settings);
+  if (left) return <LeftPage onReload={onReload} />;
+  return (
+    <iframe
+      title={copy.frameTitle(name)}
+      src={src}
+      sandbox="allow-scripts"
+      onLoad={onLoad}
+      className="h-[calc(100vh-11rem)] min-h-96 w-full"
+    />
+  );
+}
+
+function LeftPage({ onReload }: { onReload: () => void }) {
+  const copy = useMessages().pluginTab;
+  return (
+    <section className="card flex flex-col items-start gap-3 px-5.5 py-5">
+      <p>{copy.leftPage}</p>
+      <button type="button" className="btn btn-sm" onClick={onReload}>
+        {copy.reload}
+      </button>
+    </section>
+  );
+}
+
+/** Hands the port with `init` at the frame's first load, and closes it at any later one. */
+function usePluginPort(id: string, settings: Record<string, string>) {
+  const language = useLanguage();
+  const deps = useBridgeDeps(id);
+  const loads = useRef(0);
+  const port = useRef<MessagePort | null>(null);
+  const [left, setLeft] = useState(false);
+  useEffect(() => () => port.current?.close(), []);
+
+  const onLoad = (event: SyntheticEvent<HTMLIFrameElement>) => {
+    loads.current += 1;
+    if (loads.current > 1) {
+      port.current?.close();
+      setLeft(true);
+      return;
+    }
+    const channel = new MessageChannel();
+    port.current = channel.port1;
+    channel.port1.onmessage = async ({ data }: MessageEvent) => {
+      const reply = await answerFrameMessage(data, deps);
+      if (reply) channel.port1.postMessage(reply);
+    };
+    const init = { type: 'init', apiVersion: API_VERSION, locale: language, settings, tokens: readDesignTokens() };
+    // An opaque origin can only be addressed as '*': what reaches the page is the bundle Kasten served.
+    event.currentTarget.contentWindow?.postMessage(init, '*', [channel.port2]);
+  };
+  return { left, onLoad };
+}
+
+function useBridgeDeps(id: string): BridgeDeps {
+  const router = useRouter();
+  return {
+    request: async (body) => {
+      const response = await fetch(`/api/plugins/${encodeURIComponent(id)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      return { status: response.status, body: await response.json().catch(() => null) };
+    },
+    openNote: (path) => router.push(noteHref(path)),
+    openLink: (url) => window.open(url, '_blank', 'noopener,noreferrer'),
+  };
+}

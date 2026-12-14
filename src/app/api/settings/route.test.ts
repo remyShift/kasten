@@ -33,6 +33,7 @@ beforeEach(() => {
   configPath = join(configDir, 'config.json');
   writeFileSync(configPath, written);
   vi.stubEnv('KASTEN_CONFIG', configPath);
+  vi.stubEnv('KASTEN_DATA_DIR', join(configDir, 'data'));
   reloadSettings.mockClear();
   reloadFails = false;
   indexStarted = true;
@@ -63,6 +64,8 @@ describe('GET /api/settings', () => {
       lockedKeys: [...LOCKED_CONFIG_KEYS],
       restartNeeded: false,
       configPath,
+      plugins: [],
+      pluginsDir: join(configDir, 'data', 'plugins'),
     });
   });
 });

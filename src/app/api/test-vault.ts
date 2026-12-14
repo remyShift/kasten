@@ -37,5 +37,6 @@ export function testVault(): VaultSettings {
       tasksFolder: 'Tasks',
       pinned: [],
     },
+    plugins: [],
   };
 }

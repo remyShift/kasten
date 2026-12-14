@@ -34,6 +34,8 @@ function renderForm(config: Record<string, unknown>) {
       version="v1"
       lockedKeys={[]}
       restartNeeded={false}
+      plugins={[]}
+      pluginsDir="/data/plugins"
       configPath="/config.json"
     />,
   );

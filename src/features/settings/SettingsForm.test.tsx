@@ -38,6 +38,8 @@ function renderForm(props: Partial<Parameters<typeof SettingsForm>[0]> = {}) {
       version="v1"
       lockedKeys={[...LOCKED_CONFIG_KEYS]}
       restartNeeded={false}
+      plugins={[]}
+      pluginsDir="/data/plugins"
       configPath="/home/me/.config/kasten/config.json"
       {...props}
     />,

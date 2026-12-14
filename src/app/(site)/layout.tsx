@@ -11,7 +11,10 @@ type HeaderData = { owner: string; noteCount: number | null; pinned: { href: str
 function headerData(): HeaderData {
   try {
     const { db, settings } = getIndex();
-    const pinned = pinnedTabs(settings).map(({ href, label }) => ({ href, label }));
+    const pinned = [
+      ...pinnedTabs(settings).map(({ href, label }) => ({ href, label })),
+      ...settings.plugins.map(({ id, tabLabel }) => ({ href: `/plugins/${encodeURIComponent(id)}`, label: tabLabel })),
+    ];
     return {
       owner: settings.owner,
       noteCount: pluck(db.prepare('SELECT COUNT(*) FROM notes')).get() as number,

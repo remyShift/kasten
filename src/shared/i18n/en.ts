@@ -509,6 +509,13 @@ export const en: Messages = {
     gone: 'This card is gone from the disk.',
     failed: 'The status could not be changed.',
   },
+  pluginTab: {
+    frameTitle: (name: string) => `${name} plugin`,
+    notActive: 'This plugin isn’t running. The settings say why.',
+    toSettings: 'Open the settings',
+    leftPage: 'The plugin wandered off its page, so I took it down. Reload it to put it back.',
+    reload: 'Reload',
+  },
   settings: {
     title: 'Settings',
     subtitle: 'What the drawer knows about your vault. It all ends up in config.json.',
@@ -517,7 +524,30 @@ export const en: Messages = {
       archivist: 'The archivist',
       vault: 'The vault',
       cabinet: 'The cabinet',
+      plugins: 'Plugins',
       advanced: 'Advanced',
+    },
+    plugins: {
+      none: (folder: string) =>
+        `No plugins yet. A plugin is a folder you drop in ${folder} by hand, with its manifest.json.`,
+      trust:
+        'A plugin reads and changes the notes of the folder you give it, nothing else. But what it reads, it can send out: only activate code you trust.',
+      version: (version: string) => `v${version}`,
+      states: { active: 'Active', inactive: 'Inactive', refused: 'Refused' },
+      reasons: {
+        'invalid-manifest': 'Its manifest.json is missing or does not read.',
+        'id-mismatch': 'The id in its manifest is not the name of its folder.',
+        'unknown-api-version': 'It speaks a version of the API this Kasten does not know.',
+        changed: 'Its files changed since you activated it: I stop serving it until you accept them.',
+      },
+      activate: 'Activate',
+      deactivate: 'Deactivate',
+      acceptFiles: 'Accept these files',
+      tabLabel: { label: 'Tab name', hint: 'What the header shows.' },
+      folder: {
+        label: 'Folder',
+        hint: 'The one vault folder the plugin reads and changes. E.g. Job search/Offers.',
+      },
     },
     advancedHint: 'The cabinet’s foundations. Handle with gloves.',
     fields: {

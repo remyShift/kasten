@@ -774,3 +774,19 @@ test('the general template is written from a board at the root of the projects f
     writeFileSync(configFile, original);
   }
 });
+
+test('a plugin changes a status of its folder through the single writer, dated in the history (ADR 0031)', async ({
+  page,
+}) => {
+  const file = `${VAULT}/Projects/Job search/Acme - Frontend developer.md`;
+  const before = readFileSync(file, 'utf8');
+  await page.goto('/plugins/fixture');
+  const plugin = page.frameLocator('iframe[title="Plugin Fixture plugin"]');
+  await plugin.getByRole('button', { name: 'Advance Acme - Frontend developer' }).click();
+  await expect(plugin.locator('#outcome')).toHaveText('setProperties 200');
+  await expect(plugin.locator('#notes')).toContainText('Acme - Frontend developer: Followed up');
+  const after = readFileSync(file, 'utf8');
+  expect(
+    after.replace('status: Followed up', 'status: Applied').replace(/  - \d{4}-\d{2}-\d{2} Followed up\n/, ''),
+  ).toBe(before);
+});

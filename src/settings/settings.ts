@@ -39,6 +39,17 @@ export interface VaultSettings {
   dataviewJsKeyword: string;
   archivist: ArchivistSettings;
   projects: ProjectsSettings;
+  /** The plugins the user activated, in the config's order (ADR 0031). */
+  plugins: PluginSettings[];
+}
+
+/** What activating a plugin wrote: its tab, the hash of the files the user activated, and its own settings. */
+export interface PluginSettings {
+  id: string;
+  tabLabel: string;
+  folder: string;
+  hash: string;
+  settings: Record<string, string>;
 }
 
 export interface ProjectsSettings {
@@ -112,7 +123,17 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
       instructions: user.archivist?.instructions ?? '',
     },
     projects,
+    plugins: pluginsSettings(user.plugins),
   };
+}
+
+/** Composed (NFC), as the index writes paths. */
+function pluginsSettings(plugins: UserConfig['plugins']): PluginSettings[] {
+  return Object.entries(plugins).map(([id, plugin]) => ({
+    id,
+    ...plugin,
+    folder: folder(plugin.folder).normalize('NFC'),
+  }));
 }
 
 function defaultTasksFolder(locale: string): string {
