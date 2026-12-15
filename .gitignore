@@ -50,5 +50,6 @@ next-env.d.ts
 *.local.json
 /.cache-e2e/
 /.cache-e2e-first-run/
+/.cache-registry/
 /test-results/
 /playwright-report/

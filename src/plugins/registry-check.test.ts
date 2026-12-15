@@ -9,9 +9,11 @@ import { readPluginArchive } from './plugin-archive';
 import { readManifest } from './manifest';
 import { bundleHash, hashOfFiles } from './registry';
 
-// The registry repository checks pull requests with its own copy of the archive reader and the hash
-// (docs/registry, ADR 0033): both must agree with Kasten's, or a merged entry would never install.
-const SCRIPT = resolve('docs/registry/scripts/check-entries.mjs');
+// The registry repository (remyShift/kasten-plugins) checks pull requests with its own copy of the
+// archive reader and the hash (ADR 0033): both must agree with Kasten's, or a merged entry would never
+// install. Its check script is named by KASTEN_REGISTRY_SCRIPT: Kasten's CI checks the registry out for
+// it, and the registry's CI checks Kasten out to run this file against its own script.
+const SCRIPT = process.env.KASTEN_REGISTRY_SCRIPT ? resolve(process.env.KASTEN_REGISTRY_SCRIPT) : '';
 const runScript = (...args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
 
 function archiveFile(bytes: Uint8Array): string {
@@ -20,7 +22,7 @@ function archiveFile(bytes: Uint8Array): string {
   return path;
 }
 
-describe("the registry's check script", () => {
+describe.skipIf(!SCRIPT)("the registry's check script", () => {
   it('hashes an archive made by the system tar as Kasten hashes the folder it came from', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'kasten-registry-plugin-'));
     writeFiles(folder, {
@@ -81,8 +83,7 @@ describe("the registry's check script", () => {
     expect(runScript('--hash', archiveFile(archive)).status).toBe(1);
   });
 
-  it('passes the empty index the registry starts from, and names what is wrong in an entry', () => {
-    expect(runScript('docs/registry/plugins.json').status).toBe(0);
+  it('names what is wrong in an entry', () => {
     const index = join(mkdtempSync(join(tmpdir(), 'kasten-registry-index-')), 'plugins.json');
     writeFileSync(index, JSON.stringify({ plugins: [{ id: 'Jobs', name: 'Jobs', archive: 'http://x/a.tar.gz' }] }));
     const checked = runScript(index);

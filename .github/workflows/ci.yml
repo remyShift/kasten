@@ -19,6 +19,13 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
+      # The registry's check script, which src/plugins/registry-check.test.ts holds to Kasten's reading (ADR 0033).
+      - uses: actions/checkout@v4
+        with:
+          repository: remyShift/kasten-plugins
+          path: .cache-registry
       - run: pnpm test
+        env:
+          KASTEN_REGISTRY_SCRIPT: .cache-registry/scripts/check-entries.mjs
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
