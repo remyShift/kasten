@@ -15,9 +15,9 @@ const px = (pixels: number) => `${pixels}px`;
  * the `--status` its link sets, as a board card does.
  */
 const BAR_FACE =
-  'card pressable flex h-full min-w-2 flex-none items-center px-2.5 group-aria-[current=true]:outline-2 group-aria-[current=true]:outline-offset-2 group-aria-[current=true]:outline-accent';
+  'card pressable flex h-full min-w-2 flex-none items-center data-inside:px-2.5 group-aria-[current=true]:outline-2 group-aria-[current=true]:outline-offset-2 group-aria-[current=true]:outline-accent';
 const COLOURED_BAR_FACE =
-  'card pressable [--press-shadow:var(--status)] flex h-full min-w-2 flex-none items-center px-2.5 group-aria-[current=true]:outline-2 group-aria-[current=true]:outline-offset-2 group-aria-[current=true]:outline-accent';
+  'card pressable [--press-shadow:var(--status)] flex h-full min-w-2 flex-none items-center data-inside:px-2.5 group-aria-[current=true]:outline-2 group-aria-[current=true]:outline-offset-2 group-aria-[current=true]:outline-accent';
 
 export function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; opened: boolean }) {
   const barWidth = bar.length * width;
@@ -36,6 +36,8 @@ export function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; 
     >
       <span
         data-bar
+        // Padded only around its text: a bar of one day at the month scale is narrower than the padding.
+        data-inside={inside || undefined}
         data-done={bar.done || undefined}
         data-shadow={bar.color ? 'status' : undefined}
         className={bar.color ? COLOURED_BAR_FACE : BAR_FACE}
