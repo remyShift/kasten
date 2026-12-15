@@ -4,7 +4,7 @@
 
 Kasten is a local companion to an Obsidian vault. It reads the vault, shows it as a drawer of index cards (a morning desk, folders, a corkboard of links, project boards, statistics) and answers questions about it through an archivist backed by a local model or Claude. It runs on your machine, for you alone, and only writes to the vault when you ask it to.
 
-https://github.com/user-attachments/assets/aa34b818-18f5-4921-93e9-d172d2899650
+https://github.com/user-attachments/assets/893d354c-aa9d-4a93-9431-5dbdee25953c
 
 <p align="center"><sub>82 seconds on a demo vault: the desk, a search for a card, the corkboard, a task dragged across a project board, a plugin installed from the marketplace, the Tracking and Timetable tabs, and a question answered by the archivist. <a href="docs/media/demo.mp4">Download the video</a>.</sub></p>
 
