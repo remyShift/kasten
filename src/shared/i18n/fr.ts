@@ -337,6 +337,7 @@ export const fr = {
     subtaskOf: (title: string) => `↳ /${title}`,
     subtaskOfSpoken: (title: string) => `sous-tâche de ${title}`,
     subtasks: (done: number, total: number) => `${done}/${total} sous-tâches faites`,
+    subtaskShare: (percent: number) => `${percent}\u00a0%`,
     details: (title: string) => `Détails de ${title}`,
     addTask: '+ tâche',
     newTaskIn: (column: string) => `Nouvelle tâche dans ${column}`,

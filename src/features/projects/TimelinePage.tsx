@@ -3,6 +3,7 @@ import { connection } from 'next/server';
 import { formatDate, parseDate } from '@/shared/dates';
 import type { Messages } from '@/shared/i18n/fr';
 import { getMessages } from '@/shared/i18n/server';
+import { statusColorToken } from '@/shared/ui/status-colors';
 import { projectFromSegment, projectTimelineHref } from '@/shared/routes';
 import { getIndex } from '@/vault-index/index-service';
 import { peekView } from './peek-data';
@@ -108,8 +109,14 @@ function barsOf(
       parentTitle: card?.parent?.title ?? null,
       done: row.status === board.doneColumn,
       progress: card?.subtasks ?? null,
+      color: colorOf(board, row.status),
       href: peekHref(row.path),
       label: messages.projects.bar(row.title, day(row.from), day(row.to)),
     };
   });
+}
+
+function colorOf(board: BoardView, status: string): string | null {
+  const color = Object.hasOwn(board.columnColors, status) ? board.columnColors[status] : undefined;
+  return color ? statusColorToken(color) : null;
 }
