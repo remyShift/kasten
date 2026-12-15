@@ -177,7 +177,7 @@ export function readPluginArchive(gzipped) {
 
 function readEntries(tar) {
   const files = new Map();
-  const folders = new Set();
+  const folders = new Map();
   const places = new Set();
   let pendingName = null;
   for (let at = 0; at + BLOCK <= tar.length;) {
@@ -210,13 +210,13 @@ function addFile({ files, folders, places }, rawPath, content) {
   const segments = path.split('/');
   if (segments.some((segment) => segment === '' || segment === '..')) return false;
   if (segments.some((segment) => segment.startsWith('.'))) return true;
-  // As on a macOS disk, which ignores case and Unicode normalisation.
-  const place = path.normalize('NFC').toLowerCase();
-  const placeSegments = place.split('/');
-  const parents = placeSegments.slice(0, -1).map((_, at) => placeSegments.slice(0, at + 1).join('/'));
-  if (places.has(place) || folders.has(place) || parents.some((parent) => places.has(parent))) return false;
-  for (const parent of parents) folders.add(parent);
-  places.add(place);
+  // As on a macOS disk, which ignores case and Unicode normalisation: one place, one spelling.
+  const placeOf = (exact) => exact.normalize('NFC').toLowerCase();
+  const parents = segments.slice(0, -1).map((_, at) => segments.slice(0, at + 1).join('/'));
+  const fits = (parent) => !places.has(placeOf(parent)) && (folders.get(placeOf(parent)) ?? parent) === parent;
+  if (places.has(placeOf(path)) || folders.has(placeOf(path)) || !parents.every(fits)) return false;
+  for (const parent of parents) folders.set(placeOf(parent), parent);
+  places.add(placeOf(path));
   files.set(path, content);
   return true;
 }

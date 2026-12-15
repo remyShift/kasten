@@ -38,7 +38,8 @@ interface Bundle {
   files: PluginFiles;
   /** Where each file and folder lands on a disk that ignores case and Unicode normalisation, as macOS's does. */
   places: Set<string>;
-  folders: Set<string>;
+  /** Each folder's place, with the spelling the first path through it gave. */
+  folders: Map<string, string>;
 }
 
 interface Header {
@@ -62,7 +63,7 @@ function gunzip(gzipped: Uint8Array): Uint8Array | null {
 }
 
 function readEntries(tar: Uint8Array): PluginFiles | null {
-  const bundle: Bundle = { files: new Map(), places: new Set(), folders: new Set() };
+  const bundle: Bundle = { files: new Map(), places: new Set(), folders: new Map() };
   let pendingName: string | null = null;
   let at = 0;
   while (at + BLOCK <= tar.length) {
@@ -108,18 +109,30 @@ function addFile(bundle: Bundle, rawPath: string, content: Uint8Array): boolean 
 }
 
 /**
- * Whether no file or folder holds this place yet: `lib` and `lib/x.js`, or `README.md` and `readme.md`
- * on macOS, cannot both be written, and the folder would no longer hash as the registry pinned it.
- * Folders are kept as files arrive, so a check costs the path's depth, not the number of files read.
+ * Whether no file or folder holds this place yet: `lib` and `lib/x.js`, `README.md` and `readme.md`, or
+ * `lib/a.js` and `Lib/b.js` cannot all be written as read on macOS, and the folder would no longer hash
+ * as the registry pinned it. Folders are kept as files arrive, so a check costs the path's depth, not
+ * the number of files read.
  */
-function claimsPlace({ places, folders }: Bundle, path: string): boolean {
-  const place = path.normalize('NFC').toLowerCase();
-  const parents = parentFolders(place);
-  if (places.has(place) || folders.has(place) || parents.some((parent) => places.has(parent))) return false;
-  for (const parent of parents) folders.add(parent);
-  places.add(place);
+function claimsPlace(bundle: Bundle, path: string): boolean {
+  const place = placeOf(path);
+  const parents = parentFolders(path);
+  if (bundle.places.has(place) || bundle.folders.has(place)) return false;
+  if (!parents.every((parent) => fitsFolder(bundle, parent))) return false;
+  for (const parent of parents) bundle.folders.set(placeOf(parent), parent);
+  bundle.places.add(place);
   return true;
 }
+
+/** No file holds the folder's place, and every path through it spells it the same way. */
+function fitsFolder({ places, folders }: Bundle, folder: string): boolean {
+  const place = placeOf(folder);
+  const spelling = folders.get(place);
+  return !places.has(place) && (spelling === undefined || spelling === folder);
+}
+
+/** Where a path lands on a disk that ignores case and Unicode normalisation, as macOS's does. */
+const placeOf = (path: string) => path.normalize('NFC').toLowerCase();
 
 function parentFolders(path: string): string[] {
   const segments = path.split('/');

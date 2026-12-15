@@ -55,6 +55,13 @@ describe("the registry's check script", () => {
       ],
     ],
     [
+      'one folder spelt two ways',
+      [
+        { path: 'lib/a.js', content: '1' },
+        { path: 'Lib/b.js', content: '2' },
+      ],
+    ],
+    [
       'a folder a macOS disk takes for a file',
       [
         { path: 'Lib', content: '1' },

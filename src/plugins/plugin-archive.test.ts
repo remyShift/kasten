@@ -40,6 +40,16 @@ describe('readPluginArchive', () => {
     expect(text(files, long)).toBe('x');
   });
 
+  it('reads files spread over one folder spelt the same way throughout', () => {
+    const files = readPluginArchive(
+      tarGz([
+        { path: 'Lib/a.js', content: '1' },
+        { path: 'Lib/b.js', content: '2' },
+      ]),
+    );
+    expect([...files!.keys()]).toEqual(['Lib/a.js', 'Lib/b.js']);
+  });
+
   it('leaves out hidden files and folders, which the hash leaves out too', () => {
     const files = readPluginArchive(
       tarGz([
@@ -69,6 +79,13 @@ describe('readPluginArchive', () => {
       [
         { path: 'README.md', content: '1' },
         { path: 'readme.md', content: '2' },
+      ],
+    ],
+    [
+      'one folder spelt two ways',
+      [
+        { path: 'lib/a.js', content: '1' },
+        { path: 'Lib/b.js', content: '2' },
       ],
     ],
     [
