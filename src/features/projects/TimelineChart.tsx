@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { BarLink } from './TimelineBar';
 
 export interface ChartBar {
   path: string;
@@ -14,6 +15,8 @@ export interface ChartBar {
   parentTitle: string | null;
   done: boolean;
   progress: { done: number; total: number } | null;
+  /** The status's column colour, as a CSS value, null when the project leaves it plain. */
+  color: string | null;
   href: string;
   label: string;
 }
@@ -37,8 +40,6 @@ const SCALES = ['week', 'month'] as const;
 type Scale = (typeof SCALES)[number];
 /** In pixels. */
 const DAY_WIDTH: Record<Scale, number> = { week: 44, month: 22 };
-/** Below this width, in pixels, a bar's title shows beside it rather than inside. */
-const LABEL_MIN_WIDTH = 132;
 /** Where today lands once brought into view, as a share of the visible width. */
 const TODAY_POSITION = 0.3;
 /** Today's line runs through the middle of its day. */
@@ -290,51 +291,5 @@ function Stripes({ view, width }: { view: ChartView; width: number }) {
         style={{ left: px((view.today + MIDDLE_OF_DAY) * width) }}
       />
     </div>
-  );
-}
-
-function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; opened: boolean }) {
-  const barWidth = bar.length * width;
-  const inside = barWidth >= LABEL_MIN_WIDTH;
-  return (
-    <Link
-      href={bar.href}
-      scroll={false}
-      aria-label={bar.label}
-      aria-current={opened || undefined}
-      className="group absolute top-2 flex h-7 items-center gap-2 text-ink no-underline hover:no-underline"
-      style={{ left: px(bar.offset * width) }}
-    >
-      <span
-        data-bar
-        data-done={bar.done || undefined}
-        className="flex h-full min-w-1.5 flex-none items-center bg-accent px-2 text-on-accent shadow-pile group-hover:translate-px group-hover:shadow-pile-hover group-active:translate-1 group-active:shadow-none group-aria-[current=true]:outline-2 group-aria-[current=true]:outline-offset-2 group-aria-[current=true]:outline-ink data-done:bg-daily"
-        style={{ width: px(barWidth) }}
-      >
-        {inside && (
-          // Sticky: a bar that starts off screen keeps its title in view, as long as the bar shows.
-          <span className="sticky left-2 flex max-w-full min-w-0 items-center gap-2 overflow-hidden">
-            <BarText bar={bar} />
-          </span>
-        )}
-      </span>
-      {!inside && <BarText bar={bar} />}
-    </Link>
-  );
-}
-
-function BarText({ bar }: { bar: ChartBar }) {
-  return (
-    <>
-      <span className="truncate font-grotesk text-13 font-bold whitespace-nowrap">
-        {bar.parentTitle ? `↳ ${bar.title}` : bar.title}
-      </span>
-      <span className="flex-none border border-current px-1 text-11 whitespace-nowrap">{bar.status}</span>
-      {bar.progress && (
-        <span className="flex-none text-11 whitespace-nowrap">
-          {bar.progress.done}/{bar.progress.total}
-        </span>
-      )}
-    </>
   );
 }

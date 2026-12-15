@@ -135,7 +135,7 @@ test('the timeline places dated tasks by their start and due dates, opens one in
   const box = async (name: RegExp) => (await timeline.getByRole('link', { name }).boundingBox())!;
   const [launchBox, design] = [await box(/^Launch/), await box(/^Design the homepage/)];
   expect(launchBox.x + launchBox.width).toBeLessThan(design.x);
-  await expect(timeline.getByRole('link', { name: /^Design the homepage/ })).toContainText('0/1');
+  await expect(timeline.getByRole('link', { name: /^Design the homepage/ })).toContainText('0\u00a0%');
 
   // Pressed on its top left corner, the bar sinks into its shadow and still opens its task.
   await launch.scrollIntoViewIfNeeded();

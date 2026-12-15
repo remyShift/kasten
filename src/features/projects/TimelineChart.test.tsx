@@ -24,6 +24,7 @@ const bar = (title: string, [offset, length]: [number, number], extra: Partial<C
   parentTitle: null,
   done: false,
   progress: null,
+  color: null,
   href: `/projects/Site/timeline?peek=Projects%2FSite%2F${title}.md`,
   label: `${title}, du 1 au 2`,
   ...extra,
@@ -81,15 +82,28 @@ function laidOut(scroller: HTMLElement): HTMLElement {
 }
 
 describe('TimelineChart', () => {
-  it('draws each task as a link to its panel, its title, status and sub-tasks inside the bar', () => {
+  it('draws each task as a link to its panel, its title, status and the share of its sub-tasks done inside the bar', () => {
     const chart = show([bar('Design', [2, 12], { progress: { done: 1, total: 3 } })]);
     const design = within(chart).getByRole('link', { name: 'Design, du 1 au 2' });
     expect(design.getAttribute('href')).toBe('/projects/Site/timeline?peek=Projects%2FSite%2FDesign.md');
     expect(design.textContent).toContain('Design');
     expect(design.textContent).toContain('In progress');
-    expect(design.textContent).toContain('1/3');
+    expect(design.textContent).toContain(fr.projects.subtaskShare(33));
+    expect(within(design).getByTitle(fr.projects.subtasks(1, 3))).toBeTruthy();
     expect(design.style.left).toBe('88px');
     expect((design.querySelector('[data-bar]') as HTMLElement).style.width).toBe('528px');
+  });
+
+  it("puts a bar in its column's colour, its status and its shadow, and leaves a bar of a plain column black", () => {
+    const chart = show([
+      bar('Coloured', [2, 12], { color: 'var(--color-drawer-3)' }),
+      bar('Plain', [2, 12], { status: 'To do' }),
+    ]);
+    const face = (name: RegExp) => within(chart).getByRole('link', { name }).querySelector<HTMLElement>('[data-bar]')!;
+    expect(face(/^Coloured/).style.getPropertyValue('--status')).toBe('var(--color-drawer-3)');
+    expect(face(/^Coloured/).getAttribute('data-shadow')).toBe('status');
+    expect(face(/^Plain/).style.getPropertyValue('--status')).toBe('');
+    expect(face(/^Plain/).hasAttribute('data-shadow')).toBe(false);
   });
 
   it('shows the title beside a bar too short to hold it', () => {

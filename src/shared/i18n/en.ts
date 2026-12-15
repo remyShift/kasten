@@ -325,6 +325,7 @@ export const en: Messages = {
     subtaskOf: (title: string) => `↳ /${title}`,
     subtaskOfSpoken: (title: string) => `sub-task of ${title}`,
     subtasks: (done: number, total: number) => `${done}/${total} sub-tasks done`,
+    subtaskShare: (percent: number) => `${percent}%`,
     details: (title: string) => `Details of ${title}`,
     addTask: '+ task',
     newTaskIn: (column: string) => `New task in ${column}`,
