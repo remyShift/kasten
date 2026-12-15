@@ -204,6 +204,7 @@ What the offer says, in a few lines.
 - **File name**: `<company> - <position>.md`, unique in the folder (it is the task's title), without the characters a file name or an Obsidian link cannot hold (`/ \ : * ? " < > | # ^ [ ]`).
 - **`status`**: the first column (`Found`), written exactly as the project note writes it.
 - **`history`**: one entry `YYYY-MM-DD <status>`, the day the offer was found; the plugin adds the next ones. Without it, the offer's arrival follows the note's last change, and its first status change from the plugin becomes its arrival.
+- **Other properties** (`company`, `position`, `location`, `category`, `link`...) are free: any of them can be filtered on, and a property whose whole value is an `http` or `https` address is shown as a link.
 
 Its source is in this repository, in `plugins/tracking/`. To run your own build from a clone (see [Development](#development)) instead of the registry's:
 
@@ -215,7 +216,6 @@ cp -R plugins/tracking/dist ~/.local/share/kasten/plugins/tracking
 ```
 
 The same steps update it after a new build: the old files go first, so none is left behind, and the settings page then asks you to accept the new ones.
-- **Other properties** (`company`, `position`, `location`, `category`, `link`...) are free: any of them can be filtered on, and a property whose whole value is an `http` or `https` address is shown as a link.
 
 ## Development
 
