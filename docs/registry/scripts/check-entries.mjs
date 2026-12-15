@@ -125,7 +125,8 @@ function manifestProblems(manifest, entry) {
     problems.push(`its manifest's "apiVersion" is not one Kasten speaks (${KNOWN_API_VERSIONS.join(', ')}).`);
   else if (manifest.apiVersion !== entry.apiVersion)
     problems.push(`its manifest's "apiVersion" is ${manifest.apiVersion}, not the entry's.`);
-  const settings = manifest.settings ?? [];
+  // Only a missing key means no settings, as for Kasten: `null` is refused.
+  const settings = manifest.settings === undefined ? [] : manifest.settings;
   if (!Array.isArray(settings) || !settings.every(isSetting))
     problems.push('its manifest\'s "settings" are not a list of { key, label }, keys other than tabLabel and folder.');
   return problems;

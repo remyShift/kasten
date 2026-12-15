@@ -132,6 +132,8 @@ describe("the registry's check script", () => {
     ['two contributions', { ...base, contributions: [...tab, ...tab] }],
     ['a setting named folder', { ...base, settings: [{ key: 'folder' }] }],
     ['a setting named tabLabel', { ...base, settings: [{ key: 'tabLabel' }] }],
+    ['settings set to null', { ...base, settings: null }],
+    ['a setting whose label is null', { ...base, settings: [{ key: 'greeting', label: null }] }],
     ['a malformed setting key', { ...base, settings: [{ key: '1 bad' }] }],
   ])('refuses %s exactly when Kasten does', (_, manifest) => {
     const files = { 'manifest.json': JSON.stringify(manifest), 'index.html': '<p>jobs</p>' };
