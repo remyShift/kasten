@@ -129,7 +129,7 @@ The header tab an active **Plugin** adds, with the label and the folder set on t
 _Avoid_: plugin page, custom view
 
 **Registry**:
-The repository whose index lists the **Plugins** Kasten offers to install, each version pinned to the hash of the files reviewed before it was merged (ADR 0033).
+The repository whose index lists the **Plugins** Kasten offers to install, each version pinned to the hash of the files reviewed before it was merged (ADR 0033); it also holds the source of the official ones, those of Kasten's author (ADR 0036).
 _Avoid_: store, catalog, npm
 
 **Marketplace**:

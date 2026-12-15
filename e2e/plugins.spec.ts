@@ -51,6 +51,28 @@ test('a plugin that leaves its page is taken down, and the page it went to gets 
   await expect(frame(page).locator('#notes')).toContainText('Acme');
 });
 
+test('the frame fills the window under the header, and follows one that gets shorter, so only the plugin scrolls', async ({
+  page,
+}) => {
+  await page.goto('/plugins/first-api');
+  const iframe = page.locator('iframe[title="Plugin First API plugin"]');
+  await expect(page.frameLocator('iframe').locator('#meta')).toContainText('API v1');
+  const bottom = async () => {
+    const box = (await iframe.boundingBox())!;
+    return Math.round(box.y + box.height);
+  };
+  const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const { width, height } = page.viewportSize()!;
+  await expect.poll(bottom, 'down to the bottom of the window').toBe(height);
+  expect(await pageHeight(), 'the page itself does not scroll').toBe(height);
+
+  // A window that only gets shorter leaves the page as tall as the frame holds it.
+  const shorter = height - 150;
+  await page.setViewportSize({ width, height: shorter });
+  await expect.poll(bottom, 'down to the new bottom of the window').toBe(shorter);
+  expect(await pageHeight(), 'the page itself still does not scroll').toBe(shorter);
+});
+
 test("turning the lamp off mounts a new frame, whose init gives the dark theme's ink", async ({ page }) => {
   const ink = () =>
     frame(page)
@@ -75,7 +97,9 @@ test('the settings list each plugin with its state, and say why one cannot run',
   await expect(fixture).toContainText(fr.settings.plugins.states.active);
   await expect(fixture.getByLabel('Salutation')).toHaveValue('hello');
   await expect(fixture, 'on API v2, it may write notes').toContainText(fr.settings.plugins.writesNotes);
-  await expect(page.getByRole('region', { name: 'Tracking' })).not.toContainText(fr.settings.plugins.writesNotes);
+  await expect(page.getByRole('region', { name: 'First API plugin' })).not.toContainText(
+    fr.settings.plugins.writesNotes,
+  );
   await expect(page.getByRole('region', { name: 'broken' })).toContainText(
     fr.settings.plugins.reasons['invalid-manifest'],
   );
