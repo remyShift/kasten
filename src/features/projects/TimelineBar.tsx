@@ -43,7 +43,9 @@ export function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; 
       >
         {inside && (
           // Sticky: a bar that starts off screen keeps its title in view, as long as the bar shows.
-          <span className="sticky left-2.5 flex max-w-full min-w-0 items-center gap-2.5 overflow-hidden">
+          // One line tall and wrapping: what does not fit whole after the title (its status, its share)
+          // wraps out of sight, and the title alone shrinks.
+          <span className="sticky left-2.5 flex h-5 max-w-full min-w-0 flex-wrap content-start items-center gap-x-2.5 gap-y-5 overflow-hidden">
             <BarText bar={bar} />
           </span>
         )}

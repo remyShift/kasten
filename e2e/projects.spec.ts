@@ -156,6 +156,20 @@ test('the timeline places dated tasks by their start and due dates, opens one in
   await expect(page.getByRole('link', { name: /Acme - Frontend developer/ })).toBeVisible();
 });
 
+test('a bar keeps room for its whole title, its status and share showing only when they fit beside it', async ({
+  page,
+}) => {
+  await page.goto('/projects/Website/timeline');
+  await page.getByRole('group', { name: 'Échelle de la frise' }).getByRole('button', { name: 'Mois' }).click();
+  const copy = page.getByRole('link', { name: /^Draft the copy/ });
+  await copy.scrollIntoViewIfNeeded();
+  const title = copy.getByText('↳ Draft the copy');
+  const shown = await title.evaluate(
+    (element) => element.clientWidth > 0 && element.scrollWidth <= element.clientWidth,
+  );
+  expect(shown).toBe(true);
+});
+
 test('dragging the timeline slides it the whole way, even when a bar slides under the spot where the drag began', async ({
   page,
 }) => {
