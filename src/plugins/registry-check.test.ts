@@ -62,4 +62,31 @@ describe("the registry's check script", () => {
     expect(checked.stderr).toContain('"archive" is an https address');
     expect(checked.stderr).toContain('"hash" is a sha-256');
   });
+
+  it('checks again an entry whose archive or version moved, even with the same hash', () => {
+    const entry = {
+      id: 'jobs',
+      name: 'Jobs',
+      author: 'Someone',
+      description: 'Offers.',
+      repository: 'https://github.com/someone/jobs',
+      version: '1.0.0',
+      archive: 'https://registry.invalid/jobs-1.0.0.tar.gz',
+      hash: 'a'.repeat(64),
+    };
+    const folder = mkdtempSync(join(tmpdir(), 'kasten-registry-pin-'));
+    const write = (name: string, plugins: unknown[]) => {
+      writeFileSync(join(folder, name), JSON.stringify({ plugins }));
+      return join(folder, name);
+    };
+    const base = write('base.json', [entry]);
+    expect(runScript(write('same.json', [entry]), base).status).toBe(0);
+    const moved = runScript(
+      write('moved.json', [{ ...entry, archive: 'https://registry.invalid/other.tar.gz' }]),
+      base,
+    );
+    expect(moved.status).toBe(1);
+    expect(moved.stderr).toContain('does not download');
+    expect(runScript(write('bumped.json', [{ ...entry, version: '1.0.1' }]), base).status).toBe(1);
+  });
 });

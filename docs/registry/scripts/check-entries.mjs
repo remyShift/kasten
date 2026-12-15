@@ -29,6 +29,7 @@ const SPACE = 0x20;
 const PLUGIN_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const SHA_256 = /^[0-9a-f]{64}$/;
 const TEXT_FIELDS = ['name', 'author', 'description', 'version'];
+const PINNED_FIELDS = ['version', 'archive', 'hash'];
 
 const [, script, ...args] = process.argv;
 if (import.meta.url === `file://${script}`) await main(args);
@@ -54,9 +55,14 @@ export async function checkIndex(index, base) {
   ids.filter((id, at) => ids.indexOf(id) !== at).forEach((id) => problems.push(`${id}: listed twice.`));
   if (problems.length > 0) return problems;
   const before = new Map((base.plugins ?? []).map((entry) => [entry.id, entry]));
-  const changed = index.plugins.filter((entry) => before.get(entry.id)?.hash !== entry.hash);
+  const changed = index.plugins.filter((entry) => !samePin(entry, before.get(entry.id)));
   for (const entry of changed) problems.push(...(await archiveProblems(entry, before.get(entry.id))));
   return problems;
+}
+
+/** An entry whose archive, version or hash moved is checked again, whichever of them moved. */
+function samePin(entry, previous) {
+  return PINNED_FIELDS.every((field) => previous?.[field] === entry[field]);
 }
 
 function fieldProblems(entry, at) {
@@ -73,7 +79,8 @@ function fieldProblems(entry, at) {
 
 async function archiveProblems(entry, previous) {
   const problems = [];
-  if (previous && previous.version === entry.version) problems.push('new files need a new version.');
+  if (previous && previous.hash !== entry.hash && previous.version === entry.version)
+    problems.push('new files need a new version.');
   const bytes = await download(entry.archive);
   const files = bytes && readPluginArchive(bytes);
   if (!bytes) problems.push(`its archive does not download from ${entry.archive}.`);
