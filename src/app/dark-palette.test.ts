@@ -6,6 +6,8 @@ import { statusColorToken } from '@/shared/ui/status-colors';
 /** WCAG AA: text, then a mark that carries meaning (a status's border, a drawer's edge). */
 const READABLE_TEXT = 4.5;
 const VISIBLE_MARK = 3;
+/** Two papers laid flat on each other, told apart by their shade alone. */
+const DISTINCT_PAPER = 1.3;
 
 const css = readFileSync(new URL('./globals.css', import.meta.url), 'utf8');
 const light = tokensIn(css.slice(css.indexOf('@theme static'), css.indexOf('@layer base')));
@@ -45,6 +47,10 @@ describe('the dark palette', () => {
         expect(contrast(mark, surface), `${mark} on ${surface}`).toBeGreaterThanOrEqual(VISIBLE_MARK);
     },
   );
+
+  it.each(['card', 'kraft'])('tells a %s laid on the cork from it', (paper) => {
+    expect(contrast(paper, 'cork')).toBeGreaterThanOrEqual(DISTINCT_PAPER);
+  });
 
   it('draws an edge and its shadow as one block', () => {
     expect(colorOf('edge')).toBe(colorOf('solid-shadow'));
