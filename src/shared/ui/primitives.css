@@ -2,7 +2,7 @@
  * Primitives: the recurring surfaces and controls of "Le Fichier". They live in the components
  * layer, so any utility on the same element overrides them (`btn mt-3.5`, `card p-5`).
  * One class per pattern, built only from tokens. See docs/design-system.md.
- * Neo-brutalist: square corners, and the 2px ink border on a solid offset shadow marks what the
+ * Neo-brutalist: square corners, and the 2px `edge` border on a solid offset shadow marks what the
  * reader can click (`btn`, `pressable`), and what floats over the page (popovers, dialogs). The
  * rest lies flat on the desk: no border, no shadow, told apart by its paper alone.
  */
@@ -27,9 +27,9 @@
   }
 
   /* Raised: what floats over the page without being clicked (the settings' save bar, the timeline's
-     empty note): the 2px ink edge and the solid shadow. Combine with `card` (`card raised`). */
+     empty note): the 2px edge and the solid shadow. Combine with `card` (`card raised`). */
   .raised {
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-edge);
     box-shadow: var(--shadow-raised);
   }
 
@@ -41,7 +41,7 @@
   .pressable {
     --press-depth: 4px;
     position: relative;
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-edge);
     box-shadow: var(--press-depth) var(--press-depth) 0 var(--press-shadow, var(--color-solid-shadow));
   }
 
@@ -163,7 +163,7 @@
     justify-content: center;
     min-height: var(--spacing-control);
     padding: 0 16px;
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-edge);
     background-color: var(--color-card);
     color: var(--color-ink);
     font-family: var(--font-grotesk);
@@ -229,7 +229,7 @@
     place-items: center;
     width: var(--spacing-control-lg);
     height: var(--spacing-control-lg);
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-edge);
     background-color: var(--color-card);
     color: var(--color-ink);
     cursor: pointer;
@@ -241,10 +241,10 @@
   }
 
   /* A control of the header that is not a plain button (the search field, the language toggle):
-     the 2px ink edge, the card, a button's shadow. It presses as a button does when what it holds
+     the 2px edge, the card, a button's shadow. It presses as a button does when what it holds
      can be clicked: itself, or a button in it that is not already the one chosen. */
   .raised-control {
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-edge);
     background-color: var(--color-card);
     box-shadow: var(--shadow-button);
   }
@@ -342,7 +342,7 @@
     margin-top: 6px;
     padding: 10px 14px;
     background-color: var(--color-card);
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-edge);
     box-shadow: var(--shadow-raised);
   }
 
@@ -372,7 +372,7 @@
     width: min(640px, calc(100vw - 32px));
     margin: auto;
     padding: 0;
-    border: 2px solid var(--color-ink);
+    border: 2px solid var(--color-edge);
     background-color: var(--color-card);
     color: var(--color-ink);
     box-shadow: var(--shadow-dialog);
