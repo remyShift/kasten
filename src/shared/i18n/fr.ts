@@ -532,8 +532,6 @@ export const fr = {
         `Aucun plugin pour l’instant. Prends-en un au marché juste en dessous, ou pose son dossier à la main dans ${folder}.`,
       trust:
         'Un plugin apporte quelque chose en plus à Kasten. Il n’a accès qu’au dossier que tu lui choisis, mais il peut envoyer ailleurs ce qu’il y lit : n’active que ceux en qui tu as confiance.',
-      writesNotes:
-        'Celui-ci va plus loin : dans le dossier que tu lui donnes, il peut réécrire le texte de tes fiches et en créer de nouvelles.',
       version: (version: string) => `v${version}`,
       states: { active: 'Actif', inactive: 'Inactif', refused: 'Refusé' },
       reasons: {

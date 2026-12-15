@@ -96,10 +96,6 @@ test('the settings list each plugin with its state, and say why one cannot run',
   const fixture = page.getByRole('region', { name: 'Fixture plugin' });
   await expect(fixture).toContainText(fr.settings.plugins.states.active);
   await expect(fixture.getByLabel('Salutation')).toHaveValue('hello');
-  await expect(fixture, 'on API v2, it may write notes').toContainText(fr.settings.plugins.writesNotes);
-  await expect(page.getByRole('region', { name: 'First API plugin' })).not.toContainText(
-    fr.settings.plugins.writesNotes,
-  );
   await expect(page.getByRole('region', { name: 'broken' })).toContainText(
     fr.settings.plugins.reasons['invalid-manifest'],
   );
