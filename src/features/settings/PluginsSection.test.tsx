@@ -35,6 +35,7 @@ const jobs: PluginListing = {
   id: 'jobs',
   name: 'Job search',
   version: '1.0.0',
+  author: null,
   hash: HASH,
   status: { state: 'inactive' },
   declared: [{ key: 'greeting', label: { en: 'Greeting', fr: 'Salutation' } }],
@@ -64,6 +65,16 @@ describe('the plugins section', () => {
   it('says where plugins go when none is installed', () => {
     renderForm({}, []);
     expect(screen.getByText(copy.none('/data/plugins'))).toBeTruthy();
+  });
+
+  it('names the author of a plugin installed from the registry, and nobody for a folder put by hand', () => {
+    renderForm({}, [
+      { ...jobs, author: 'Someone' },
+      { ...jobs, id: 'mine', name: 'Mine' },
+    ]);
+    const heading = (name: string) => screen.getByRole('region', { name }).textContent;
+    expect(heading('Job search')).toContain(fr.settings.marketplace.by('Someone'));
+    expect(heading('Mine')).not.toContain(fr.settings.marketplace.by(''));
   });
 
   it('activates a plugin with the hash of the files shown, its tab, its folder and its own settings', async () => {
@@ -115,6 +126,7 @@ describe('the plugins section', () => {
       id: 'gone',
       name: null,
       version: null,
+      author: null,
       hash: null,
       status: { state: 'refused', reason: 'missing' },
       declared: [],
