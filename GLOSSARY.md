@@ -139,7 +139,7 @@ What every page shows in its place while no **Vault** is open: it asks for the *
 _Avoid_: onboarding, setup page, wizard
 
 **Corkboard**:
-The graph view, centred on one **Note** and its **Links**: the **Notes** one **Link** away, or two at depth 2, the most linked first up to a cap.
+The graph view, centred on one **Note**: by **Links**, the **Notes** a number of **Links** away, or by folders, the **Notes** of the centre's folder or a folder above it; the whole **Vault** from either. The closest and most linked first, up to a cap (ADR 0034). Zoomed out, a **Note** is drawn as a pin; zoomed in, as its card.
 _Avoid_: graph, map
 
 **Registers**:

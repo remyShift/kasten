@@ -15,10 +15,19 @@ export function noteHref(notePath: string): string {
   return `/notes/${encodePath(notePath.replace(/\.md$/, ''))}`;
 }
 
-/** Its route segments read back with `notePathFromSegments`. */
-export function corkboardHref(notePath: string, depth: 1 | 2 = 1): string {
+/**
+ * Its route segments read back with `notePathFromSegments`. The board shows the notes `depth` links
+ * away, or the note's folder and `depth - 1` folders up; `all` is the whole vault either way.
+ */
+export function corkboardHref(
+  notePath: string,
+  scope: { by: 'links' | 'folders'; depth: number | 'all' } = { by: 'links', depth: 1 },
+): string {
   const href = `/corkboard/${encodePath(notePath.replace(/\.md$/, ''))}`;
-  return depth === 1 ? href : `${href}?depth=${depth}`;
+  const query = new URLSearchParams();
+  if (scope.by === 'folders') query.set('by', 'folders');
+  if (scope.depth !== 1) query.set('depth', String(scope.depth));
+  return query.size === 0 ? href : `${href}?${query}`;
 }
 
 export function notePathFromSegments(segments: string[]): string {

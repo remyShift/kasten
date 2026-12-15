@@ -22,7 +22,7 @@ What matters this morning: a question card for the archivist, today's daily note
 
 ### Notes and the corkboard
 
-A note reads like an index card, with its backlinks and outgoing links beside it, and can be edited in place. The corkboard pins it in the middle of its links, one or two hops away; a click recentres on a neighbour.
+A note reads like an index card, with its backlinks and outgoing links beside it, and can be edited in place. The corkboard pins it in the middle of its links, as many hops away as you like, or among the notes of its folder and the folders above, up to the whole vault; drag and zoom to wander around, as in Obsidian's graph view, and a click recentres on a neighbour.
 
 <table>
   <tr>

@@ -1,82 +1,199 @@
+import { createHash } from 'node:crypto';
 import {
   forceCollide,
   forceLink,
   forceManyBody,
   forceRadial,
   forceSimulation,
+  forceX,
+  forceY,
+  type Simulation,
   type SimulationNodeDatum,
 } from 'd3-force';
 
-import { CARD } from './card';
+import { CARD, CARD_LAYOUT_MAX } from './card';
 
-export { CARD };
+export { CARD, CARD_LAYOUT_MAX };
 
 /** Smallest board, so a lone note or a small neighbourhood is not blown up to fill the screen. */
 const MIN_BOARD = { width: 960, height: 560 };
 const MARGIN = 24;
-/** Fixed run length and seed: the same note always gets the same board. */
-const TICKS = 300;
+/** The middle of a length, as a share of it: a card or a board is centred on it. */
+const MIDDLE = 0.5;
+/** Fixed seed: the same notes always get the same board. */
 const SEED = 1;
-/** Rings around the centre: the neighbours of the centre on the first, theirs on the second. */
-const RING = 190;
+/** d3's own linear congruential generator: same seed, same sequence. */
+const LCG = { multiplier: 1664525, increment: 1013904223, modulus: 4294967296 };
+/** Positions are sent to the page to a tenth of a unit. */
+const PRECISION = 10;
+
+/** Two cards may overlap by this much at their corners, in board units. */
+const CARD_OVERLAP = 8;
+/** Cards: rings around the centre, the neighbours of the centre on the first, theirs on the second. */
+const CARDS = {
+  ring: 190,
+  /** Two cards never come closer than this, centre to centre: the card's diagonal, a little overlap allowed. */
+  spacing: Math.hypot(CARD.width, CARD.height) - CARD_OVERLAP,
+  ticks: 300,
+  linkStrength: 0.2,
+  charge: -400,
+  ringStrength: 0.6,
+  /** Pulls the notes of a folder, which have no ring, towards the middle. */
+  gravity: 0.1,
+  collideIterations: 4,
+};
+/** Pins: a string's length apart, cooled in half d3's ticks, which dominate a large board's request (ADR 0034). */
+const PINS = { spacing: 36, ticks: 150, linkStrength: 0.5, charge: -60, gravity: 0.05 };
+/**
+ * Pins crowd at the heart of a board, far closer than a string's length: cards wait until three
+ * notes in four stand at least this far from their nearest neighbour.
+ */
+const CLOSE_SHARE = 0.25;
+/** Boards kept laid out, the most recently asked for last. */
+const CACHED_BOARDS = 8;
 
 export interface BoardInput {
-  nodes: { id: string; distance: number }[];
+  /** `distance` from the centre in links, or null when the board is a folder's. */
+  nodes: { id: string; distance: number | null }[];
   links: { source: string; target: string }[];
 }
 
 export interface Board {
   width: number;
   height: number;
+  /** How far apart neighbouring notes sit, in board units: the page draws cards only once they fit. */
+  spacing: number;
   positions: Map<string, { x: number; y: number }>;
 }
 
+type Point = { x: number; y: number };
+
 interface Node extends SimulationNodeDatum {
   id: string;
-  distance: number;
+  distance: number | null;
 }
 
-/** A linear congruential generator, the one d3 uses itself: same seed, same sequence. */
-function seeded(seed: number): () => number {
-  let state = seed;
-  return () => (state = (1664525 * state + 1013904223) % 4294967296) / 4294967296;
-}
-
-const round = (n: number) => Math.round(n * 10) / 10;
+const cache = new Map<string, Board>();
 
 /**
- * Lays out a neighbourhood as cards pinned on a board, the centre pinned in the middle. Pure and
- * deterministic: the simulation runs synchronously for a fixed number of ticks from a fixed seed.
+ * Lays out a board once per set of notes and links: a large board takes seconds to lay out, and
+ * its layout only changes when its notes or links do.
  */
-export function layoutBoard({ nodes, links }: BoardInput): Board {
-  const simNodes: Node[] = nodes.map((n) => (n.distance === 0 ? { ...n, fx: 0, fy: 0 } : { ...n }));
-  const simLinks = links.map((l) => ({ ...l }));
-  forceSimulation(simNodes)
-    .randomSource(seeded(SEED))
-    .force(
-      'link',
-      forceLink<Node, (typeof simLinks)[number]>(simLinks)
-        .id((n) => n.id)
-        .distance(RING)
-        .strength(0.2),
-    )
-    .force('charge', forceManyBody().strength(-400))
-    .force('ring', forceRadial<Node>((n) => n.distance * RING).strength(0.6))
-    .force('collide', forceCollide(Math.hypot(CARD.width, CARD.height) / 2 - 4).iterations(4))
-    .stop()
-    .tick(TICKS);
-
-  let halfWidth = MIN_BOARD.width / 2;
-  let halfHeight = MIN_BOARD.height / 2;
-  for (const n of simNodes) {
-    halfWidth = Math.max(halfWidth, Math.abs(n.x ?? 0) + CARD.width / 2 + MARGIN);
-    halfHeight = Math.max(halfHeight, Math.abs(n.y ?? 0) + CARD.height / 2 + MARGIN);
+export function cachedLayout(input: BoardInput): Board {
+  const key = signature(canonical(input));
+  const board = cache.get(key) ?? layoutBoard(input);
+  cache.delete(key);
+  cache.set(key, board);
+  for (const old of cache.keys()) {
+    if (cache.size <= CACHED_BOARDS) break;
+    cache.delete(old);
   }
-  halfWidth = Math.ceil(halfWidth);
-  halfHeight = Math.ceil(halfHeight);
-
-  const positions = new Map<string, { x: number; y: number }>();
-  for (const n of simNodes)
-    positions.set(n.id, { x: round(halfWidth + (n.x ?? 0)), y: round(halfHeight + (n.y ?? 0)) });
-  return { width: halfWidth * 2, height: halfHeight * 2, positions };
+  return board;
 }
+
+/**
+ * Lays out notes as cards pinned on a board, or as pins past `CARD_LAYOUT_MAX` notes; on a board of
+ * links the centre is pinned in the middle. Pure and deterministic: the simulation runs synchronously
+ * for a fixed number of ticks from a fixed seed, over the notes and links in a fixed order.
+ */
+export function layoutBoard(input: BoardInput): Board {
+  const { nodes, links } = canonical(input);
+  const simNodes: Node[] = nodes.map((node) => (node.distance === 0 ? { ...node, fx: 0, fy: 0 } : { ...node }));
+  const simLinks = links.map((link) => ({ ...link }));
+  const simulation = forceSimulation(simNodes).randomSource(seeded(SEED)).stop();
+  const strings = forceLink<Node, (typeof simLinks)[number]>(simLinks).id((node) => node.id);
+  if (nodes.length <= CARD_LAYOUT_MAX) {
+    arrangeCards(simulation.force('link', strings.distance(CARDS.ring).strength(CARDS.linkStrength)), simNodes);
+    simulation.tick(CARDS.ticks);
+    return framed(simNodes, CARD, CARDS.spacing);
+  }
+  arrangePins(simulation.force('link', strings.distance(PINS.spacing).strength(PINS.linkStrength)));
+  simulation.tick(PINS.ticks);
+  const board = framed(simNodes, { width: 0, height: 0 }, PINS.spacing);
+  return { ...board, spacing: closeSpacing([...board.positions.values()]) };
+}
+
+/**
+ * The notes in the order of their paths, each string from the lesser path to the other, strings in
+ * that order too: the same board whichever note is its centre, so a recentre finds it in the cache.
+ */
+function canonical({ nodes, links }: BoardInput): BoardInput {
+  const strings = links.map(({ source, target }) =>
+    compare(source, target) <= 0 ? { source, target } : { source: target, target: source },
+  );
+  return {
+    nodes: nodes.toSorted((left, right) => compare(left.id, right.id)),
+    links: strings.toSorted((left, right) => compare(left.source, right.source) || compare(left.target, right.target)),
+  };
+}
+
+function signature({ nodes, links }: BoardInput): string {
+  const hash = createHash('sha1');
+  for (const node of nodes) hash.update(`${node.id}\0${node.distance ?? ''}\n`);
+  hash.update('\u0001');
+  for (const link of links) hash.update(`${link.source}\0${link.target}\n`);
+  return hash.digest('hex');
+}
+
+function arrangeCards(simulation: Simulation<Node, undefined>, nodes: Node[]): void {
+  simulation.force('charge', forceManyBody().strength(CARDS.charge));
+  if (nodes.every((node) => node.distance !== null))
+    simulation.force(
+      'ring',
+      forceRadial<Node>((node) => (node.distance ?? 0) * CARDS.ring).strength(CARDS.ringStrength),
+    );
+  else simulation.force('x', forceX(0).strength(CARDS.gravity)).force('y', forceY(0).strength(CARDS.gravity));
+  simulation.force('collide', forceCollide(CARDS.spacing * MIDDLE).iterations(CARDS.collideIterations));
+}
+
+function arrangePins(simulation: Simulation<Node, undefined>): void {
+  simulation
+    // Cools in PINS.ticks ticks instead of d3's 300, down to the same final heat.
+    .alphaDecay(1 - Math.pow(simulation.alphaMin(), 1 / PINS.ticks))
+    .force('charge', forceManyBody().strength(PINS.charge))
+    .force('x', forceX(0).strength(PINS.gravity))
+    .force('y', forceY(0).strength(PINS.gravity));
+}
+
+/** Moves the notes onto a board that holds them all, its origin at the top left. */
+function framed(nodes: Node[], item: { width: number; height: number }, spacing: number): Board {
+  const reach = (offset: number, size: number) => Math.abs(offset) + size * MIDDLE + (size ? MARGIN : spacing);
+  const halfWidth = Math.ceil(
+    Math.max(MIN_BOARD.width * MIDDLE, ...nodes.map((node) => reach(node.x ?? 0, item.width))),
+  );
+  const halfHeight = Math.ceil(
+    Math.max(MIN_BOARD.height * MIDDLE, ...nodes.map((node) => reach(node.y ?? 0, item.height))),
+  );
+  const positions = new Map<string, { x: number; y: number }>();
+  for (const node of nodes)
+    positions.set(node.id, { x: round(halfWidth + (node.x ?? 0)), y: round(halfHeight + (node.y ?? 0)) });
+  return { width: halfWidth / MIDDLE, height: halfHeight / MIDDLE, spacing, positions };
+}
+
+/** The distance to its nearest neighbour that a share `CLOSE_SHARE` of the notes stand within. */
+function closeSpacing(nodes: Point[]): number {
+  const sorted = nodes.map((node) => nearestTo(node, nodes)).toSorted((left, right) => left - right);
+  return round(sorted[Math.floor(sorted.length * CLOSE_SHARE)] ?? PINS.spacing);
+}
+
+function nearestTo(node: Point, nodes: Point[]): number {
+  let nearest = Infinity;
+  for (const other of nodes) if (other !== node) nearest = Math.min(nearest, distance(node, other));
+  return nearest;
+}
+
+function distance(one: Point, other: Point): number {
+  return Math.hypot(one.x - other.x, one.y - other.y);
+}
+
+function seeded(seed: number): () => number {
+  let state = seed;
+  return () => (state = (LCG.multiplier * state + LCG.increment) % LCG.modulus) / LCG.modulus;
+}
+
+function compare(left: string, right: string): number {
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
+}
+
+const round = (value: number) => Math.round(value * PRECISION) / PRECISION;
