@@ -123,6 +123,8 @@ function startDrag(
   const [startX, startY, pointer] = [event.clientX, event.clientY, event.pointerId];
   let dragging = false;
   function move(moving: globalThis.PointerEvent) {
+    // Released off the board before the drag began, so the release never reached it: the press is over.
+    if (moving.buttons === 0) return stop();
     const offset = { x: moving.clientX - startX, y: moving.clientY - startY };
     if (!dragging && Math.hypot(offset.x, offset.y) < DRAG_THRESHOLD) return;
     if (!dragging) {

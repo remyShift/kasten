@@ -135,7 +135,7 @@ describe('zooming and panning', () => {
     const before = box(svg);
     const card = within(svg).getByRole('link', { name: 'Repository, 1 renvoi' });
     fireEvent.pointerDown(card, { button: 0, clientX: 300, clientY: 200, pointerId: 1 });
-    fireEvent.pointerMove(svg, { clientX: 360, clientY: 230, pointerId: 1 });
+    fireEvent.pointerMove(svg, { clientX: 360, clientY: 230, pointerId: 1, buttons: 1 });
     expect(svg.hasAttribute('data-dragging')).toBe(true);
     fireEvent.pointerUp(svg, { pointerId: 1 });
     fireEvent.click(card, { detail: 1 });
@@ -145,11 +145,26 @@ describe('zooming and panning', () => {
     expect(svg.hasAttribute('data-dragging')).toBe(false);
   });
 
+  it('ends a press released off the board: moving over it afterwards slides nothing, and a click still recentres', () => {
+    const svg = board(small);
+    const before = box(svg);
+    const card = within(svg).getByRole('link', { name: 'Repository, 1 renvoi' });
+    fireEvent.pointerDown(card, { button: 0, clientX: 300, clientY: 200, pointerId: 1 });
+    fireEvent.pointerMove(svg, { clientX: 340, clientY: 220, pointerId: 1, buttons: 0 });
+    fireEvent.pointerMove(svg, { clientX: 420, clientY: 260, pointerId: 1, buttons: 0 });
+    expect(box(svg)).toEqual(before);
+    expect(svg.hasAttribute('data-dragging')).toBe(false);
+    act(() => vi.runAllTimers());
+    fireEvent.click(card, { detail: 1 });
+    act(() => vi.runAllTimers());
+    expect(push).toHaveBeenCalledWith('/corkboard/Knowledge/Repository');
+  });
+
   it('keeps a press that barely moves a click, which recentres', () => {
     const svg = board(small);
     const card = within(svg).getByRole('link', { name: 'Repository, 1 renvoi' });
     fireEvent.pointerDown(card, { button: 0, clientX: 300, clientY: 200, pointerId: 1 });
-    fireEvent.pointerMove(svg, { clientX: 302, clientY: 201, pointerId: 1 });
+    fireEvent.pointerMove(svg, { clientX: 302, clientY: 201, pointerId: 1, buttons: 1 });
     fireEvent.pointerUp(svg, { pointerId: 1 });
     act(() => vi.runAllTimers());
     fireEvent.click(card, { detail: 1 });
