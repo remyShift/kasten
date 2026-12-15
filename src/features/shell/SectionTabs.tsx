@@ -4,9 +4,17 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { Messages } from '@/shared/i18n/fr';
+import { arrangedTabs, type SectionTab, type TabsLayout } from '@/settings/header-tabs';
 import { decodeSegments } from '@/shared/routes';
 
-const SECTIONS: { href: string; label: keyof Messages['sections']; prefixes: string[] }[] = [
+/** A pinned or plugin tab, which the server passes in. */
+export interface ExtraTab {
+  id: string;
+  href: string;
+  label: string;
+}
+
+const SECTIONS: { href: string; label: SectionTab & keyof Messages['sections']; prefixes: string[] }[] = [
   { href: '/', label: 'desk', prefixes: [] },
   { href: '/drawer', label: 'drawer', prefixes: ['/drawer', '/notes'] },
   { href: '/corkboard', label: 'corkboard', prefixes: ['/corkboard'] },
@@ -18,31 +26,28 @@ const SECTIONS: { href: string; label: keyof Messages['sections']; prefixes: str
 const TAB =
   'flex-none border-2 border-b-0 border-ink bg-card px-4.5 pt-2.5 pb-2.25 font-grotesk text-15 font-bold whitespace-nowrap text-ink hover:no-underline aria-[current=page]:bg-accent aria-[current=page]:px-5 aria-[current=page]:pt-3.5 aria-[current=page]:pb-2.75 aria-[current=page]:text-on-accent';
 
-/** The site's sections, then a tab for each project the config pins (ADR 0012), which the server passes in. */
-export function SectionTabs({ pinned }: { pinned: { href: string; label: string }[] }) {
+/**
+ * The site's sections and a tab for each pinned folder (ADR 0012) and active plugin (ADR 0031), in the
+ * order the config gives, without the tabs it hides (ADR 0032).
+ */
+export function SectionTabs({ pinned, layout }: { pinned: ExtraTab[]; layout: TabsLayout }) {
   const pathname = usePathname();
   const t = useMessages();
+  const sections = SECTIONS.map((s) => ({
+    id: s.label,
+    href: s.href,
+    label: t.sections[s.label],
+    current: s.href === '/' ? pathname === '/' : s.prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`)),
+  }));
+  const others = pinned.map((tab) => ({ ...tab, current: isOpen(pathname, tab.href) }));
+  const shown = arrangedTabs([...sections, ...others], layout).filter((tab) => !tab.hidden);
   return (
     <nav
       aria-label={t.header.sectionsLabel}
       className="mt-4.5 flex items-end gap-1.5 overflow-x-auto border-b-3 border-accent"
     >
-      {SECTIONS.map((s) => {
-        const current =
-          s.href === '/' ? pathname === '/' : s.prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-        return (
-          <Link key={s.href} href={s.href} aria-current={current ? 'page' : undefined} className={TAB}>
-            {t.sections[s.label]}
-          </Link>
-        );
-      })}
-      {pinned.map((tab) => (
-        <Link
-          key={tab.href}
-          href={tab.href}
-          aria-current={isOpen(pathname, tab.href) ? 'page' : undefined}
-          className={TAB}
-        >
+      {shown.map((tab) => (
+        <Link key={tab.href} href={tab.href} aria-current={tab.current ? 'page' : undefined} className={TAB}>
           {tab.label}
         </Link>
       ))}
