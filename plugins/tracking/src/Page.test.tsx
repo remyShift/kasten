@@ -22,12 +22,13 @@ afterEach(cleanup);
 function renderPage(listing: Listing) {
   const request = vi.fn().mockResolvedValue({ status: 200, body: null });
   const kasten = { init: { locale: 'fr', settings: { folder: 'Clients', tabLabel: 'Clients' } }, request };
-  render(
+  const page = (read: Listing) => (
     <PluginProvider plugin={{ kasten: kasten as unknown as Kasten, messages: fr, reload: async () => {} }}>
-      <Page tracking={trackingOf(listing, 'Clients', TODAY)} today={TODAY} />
-    </PluginProvider>,
+      <Page tracking={trackingOf(read, 'Clients', TODAY)} today={TODAY} />
+    </PluginProvider>
   );
-  return { request, user: userEvent.setup() };
+  const { rerender } = render(page(listing));
+  return { request, user: userEvent.setup(), readAgain: (next: Listing) => rerender(page(next)) };
 }
 
 describe('Page', () => {
@@ -50,6 +51,16 @@ describe('Page', () => {
   it('says nothing of it when every note has its status', () => {
     renderPage({ statuses: ['Lead'], notes: [note('Ana', { status: 'Lead' })] });
     expect(screen.queryByText(fr.pinned.withoutStatusHint)).toBeNull();
+  });
+
+  it('keeps filtering by a default column once its last task has moved away', async () => {
+    const statuses = ['To do', 'In progress', 'Done'];
+    const { user, readAgain } = renderPage({ statuses, notes: [note('Ana', { status: 'To do' })] });
+    const filter = () => screen.getByRole('combobox', { name: fr.pinned.statusFilter });
+    await user.selectOptions(filter(), 'To do');
+    readAgain({ statuses, notes: [note('Ana', { status: 'In progress' })] });
+    expect(filter()).toHaveProperty('value', 'To do');
+    expect(screen.getByText(fr.pinned.noMatch)).toBeTruthy();
   });
 
   it('filters by the statuses counted, and moves a task to any', () => {

@@ -24,12 +24,14 @@ interface ArrivalsViewProps {
 
 export function ArrivalsView({ tasks, columns, statuses, colors, today }: ArrivalsViewProps) {
   const messages = useMessages();
-  const filters = useFilters(tasks, statuses);
+  const filters = useFilters(tasks, columns);
+  // The status filtered by stays on offer once its last task moves away, so the filter holds.
+  const offered = columns.filter((column) => statuses.includes(column) || column === filters.filter.status);
   const shown = filterTasks(tasks, filters.filter);
   const days = arrivalsByDay(shown);
   return (
     <div className="flex flex-col gap-6">
-      <FilterBar filters={filters} statuses={statuses} shown={messages.pinned.shown(shown.length, tasks.length)} />
+      <FilterBar filters={filters} statuses={offered} shown={messages.pinned.shown(shown.length, tasks.length)} />
       {days.length === 0 && <p className="card px-5 py-4">{messages.pinned.noMatch}</p>}
       <div className="flex flex-col gap-10">
         {days.map((day) => (
@@ -51,13 +53,13 @@ export function ArrivalsView({ tasks, columns, statuses, colors, today }: Arriva
  * Kept to those the tasks still offer: a refresh can take away a status, a property or a value,
  * and such a filter no longer applies.
  */
-function useFilters(tasks: TrackedTask[], statuses: string[]): Filters {
+function useFilters(tasks: TrackedTask[], columns: string[]): Filters {
   const [chosen, setFilter] = useState<TaskFilter>({});
   const properties = filterableProperties(tasks);
   const property = chosen.property && properties.includes(chosen.property) ? chosen.property : null;
   const values = property ? propertyValues(tasks, property) : [];
   const filter = {
-    status: chosen.status && statuses.includes(chosen.status) ? chosen.status : null,
+    status: chosen.status && columns.includes(chosen.status) ? chosen.status : null,
     property,
     value: chosen.value && values.includes(chosen.value) ? chosen.value : null,
   };
