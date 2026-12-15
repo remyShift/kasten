@@ -24,11 +24,7 @@ export function NewTaskForm({
   const [open, setOpen] = useState(false);
   if (!open) {
     return (
-      <button
-        type="button"
-        className="btn btn-sm self-start border-dashed border-muted text-muted dark:border-edge"
-        onClick={() => setOpen(true)}
-      >
+      <button type="button" className="btn btn-sm self-start border-dashed text-muted" onClick={() => setOpen(true)}>
         {openLabel}
       </button>
     );
