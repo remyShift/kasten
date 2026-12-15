@@ -5,6 +5,7 @@
 //
 //   node scripts/check-entries.mjs plugins.json [base-plugins.json]
 //   node scripts/check-entries.mjs --hash plugin.tar.gz   (prints the hash to put in an entry)
+//   node scripts/check-entries.mjs --entry entry.json plugin.tar.gz   (checks an entry against its archive, offline)
 //
 // No dependency: it runs on any Node with `fetch`. Kasten's own tests run it against Kasten's reader,
 // so the two hash the same files the same way.
@@ -30,6 +31,10 @@ const PLUGIN_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const SHA_256 = /^[0-9a-f]{64}$/;
 const TEXT_FIELDS = ['name', 'author', 'description', 'version'];
 const PINNED_FIELDS = ['version', 'archive', 'hash'];
+// As Kasten's manifest.ts: the API versions Kasten speaks, raised here when Kasten adds one.
+const KNOWN_API_VERSIONS = [1];
+const SETTING_KEY = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
+const TAB_KEYS = new Set(['tabLabel', 'folder']);
 
 const [, script, ...args] = process.argv;
 if (import.meta.url === `file://${script}`) await main(args);
@@ -41,10 +46,18 @@ async function main(args) {
     console.log(hashOfFiles(files));
     return;
   }
-  const problems = await checkIndex(readJson(args[0]), args[1] ? readJson(args[1]) : { plugins: [] });
+  if (args[0] === '--entry') {
+    const files = readPluginArchive(readFileSync(args[2]));
+    report(files ? bundleProblems(readJson(args[1]), files) : [`${args[2]} does not read as a plugin archive.`]);
+    return;
+  }
+  report(await checkIndex(readJson(args[0]), args[1] ? readJson(args[1]) : { plugins: [] }));
+}
+
+function report(problems) {
   for (const problem of problems) console.error(`✗ ${problem}`);
   if (problems.length > 0) process.exit(1);
-  console.log('✓ The index reads as Kasten will read it.');
+  console.log('✓ Nothing here that Kasten would refuse.');
 }
 
 /** Every problem found, each naming its entry; none means the index is ready to merge. */
@@ -95,12 +108,35 @@ function bundleProblems(entry, files) {
   if (hash !== entry.hash) problems.push(`its files hash to ${hash}, not to the entry's hash.`);
   const manifest = parseJson(files.get('manifest.json'));
   if (!manifest) return [...problems, 'its archive has no manifest.json at its root.'];
+  return [...problems, ...manifestProblems(manifest, entry), ...tabProblems(manifest, files)];
+}
+
+/** As Kasten's `readManifest`, which refuses a manifest as a whole: what it refuses, this names. */
+function manifestProblems(manifest, entry) {
+  const problems = [];
   if (manifest.id !== entry.id) problems.push(`its manifest's id is "${manifest.id}".`);
+  if (typeof manifest.name !== 'string' || manifest.name === '') problems.push('its manifest has no "name".');
   if (manifest.version !== entry.version) problems.push(`its manifest's version is "${manifest.version}".`);
-  if (!Number.isInteger(manifest.apiVersion)) problems.push('its manifest has no "apiVersion".');
-  const tab = Array.isArray(manifest.contributions) ? manifest.contributions[0] : undefined;
-  if (tab?.type !== 'tab' || !files.has(tab.entry)) problems.push("its manifest's tab names no file of the archive.");
+  if (!KNOWN_API_VERSIONS.includes(manifest.apiVersion))
+    problems.push(`its manifest's "apiVersion" is not one Kasten speaks (${KNOWN_API_VERSIONS.join(', ')}).`);
+  const settings = manifest.settings ?? [];
+  if (!Array.isArray(settings) || !settings.every(isSetting))
+    problems.push('its manifest\'s "settings" are not a list of { key, label }, keys other than tabLabel and folder.');
   return problems;
+}
+
+function isSetting(setting) {
+  if (!SETTING_KEY.test(setting?.key ?? '') || TAB_KEYS.has(setting.key)) return false;
+  const label = setting.label;
+  if (label === undefined || (typeof label === 'string' && label !== '')) return true;
+  return typeof label === 'object' && label !== null && Object.values(label).every((text) => typeof text === 'string');
+}
+
+function tabProblems(manifest, files) {
+  const contributions = manifest.contributions;
+  const tab = Array.isArray(contributions) && contributions.length === 1 ? contributions[0] : undefined;
+  if (tab?.type !== 'tab') return ['its manifest has not exactly one contribution, a tab.'];
+  return files.has(tab.entry) ? [] : ["its manifest's tab names no file of the archive."];
 }
 
 async function download(address) {

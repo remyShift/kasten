@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { tarGz } from '@/testing/tar-archive';
 import { writeFiles } from '@/testing/temp-vault';
 import { readPluginArchive } from './plugin-archive';
+import { readManifest } from './manifest';
 import { bundleHash, hashOfFiles } from './registry';
 
 // The registry repository checks pull requests with its own copy of the archive reader and the hash
@@ -95,5 +96,29 @@ describe("the registry's check script", () => {
     expect(moved.status).toBe(1);
     expect(moved.stderr).toContain('does not download');
     expect(runScript(write('bumped.json', [{ ...entry, version: '1.0.1' }]), base).status).toBe(1);
+  });
+
+  const tab = [{ type: 'tab', entry: 'index.html' }];
+  const base = { id: 'jobs', name: 'Jobs', version: '1.0.0', apiVersion: 1, contributions: tab };
+  it.each([
+    ['a manifest Kasten reads', base],
+    ['settings with labels by locale', { ...base, settings: [{ key: 'greeting', label: { en: 'Hi', fr: 'Salut' } }] }],
+    ['no name', { ...base, name: undefined }],
+    ['an empty name', { ...base, name: '' }],
+    ['an API Kasten does not speak', { ...base, apiVersion: 2 }],
+    ['two contributions', { ...base, contributions: [...tab, ...tab] }],
+    ['a setting named folder', { ...base, settings: [{ key: 'folder' }] }],
+    ['a setting named tabLabel', { ...base, settings: [{ key: 'tabLabel' }] }],
+    ['a malformed setting key', { ...base, settings: [{ key: '1 bad' }] }],
+  ])('refuses %s exactly when Kasten does', (_, manifest) => {
+    const files = { 'manifest.json': JSON.stringify(manifest), 'index.html': '<p>jobs</p>' };
+    const archive = archiveFile(tarGz(Object.entries(files).map(([path, content]) => ({ path, content }))));
+    const hash = hashOfFiles(
+      new Map(Object.entries(files).map(([path, text]) => [path, new TextEncoder().encode(text)])),
+    );
+    const entry = join(mkdtempSync(join(tmpdir(), 'kasten-registry-entry-')), 'entry.json');
+    writeFileSync(entry, JSON.stringify({ id: 'jobs', version: '1.0.0', hash }));
+    const kastenReads = readManifest(files['manifest.json'], 'jobs').ok;
+    expect(runScript('--entry', entry, archive).status === 0).toBe(kastenReads);
   });
 });
