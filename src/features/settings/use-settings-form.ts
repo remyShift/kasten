@@ -47,7 +47,8 @@ export function useSettingsForm(initial: Saved & { restartNeeded: boolean }) {
     if (outcome.state === 'saved') setOutcome({ state: 'idle' });
   }
 
-  async function save() {
+  /** The refusals, empty once saved. */
+  async function save(): Promise<ConfigIssue[]> {
     setOutcome({ state: 'saving' });
     const answer = await sendSettings(outgoing, saved.version, copy);
     setOutcome(answer.outcome);
@@ -56,6 +57,7 @@ export function useSettingsForm(initial: Saved & { restartNeeded: boolean }) {
       setSaved(answer.saved);
       router.refresh();
     }
+    return answer.issues;
   }
 
   async function reload() {

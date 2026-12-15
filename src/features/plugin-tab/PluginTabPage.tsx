@@ -12,7 +12,7 @@ export async function PluginTabPage({ id }: { id: string }) {
       ) : (
         <section className="card flex flex-col items-start gap-3 px-5.5 py-5">
           <p>{copy.pluginTab.notActive}</p>
-          <Link href="/settings" className="btn btn-sm">
+          <Link href="/settings?tab=plugins" className="btn btn-sm">
             {copy.pluginTab.toSettings}
           </Link>
         </section>

@@ -46,7 +46,8 @@ function renderForm(props: Partial<Parameters<typeof SettingsForm>[0]> = {}) {
   );
   const save = () => user.click(screen.getByRole('button', { name: fr.editor.save }));
   const sent = () => JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body)) as { config: Record<string, unknown> };
-  return { user, save, sent };
+  const openTab = (name: keyof typeof copy.pages) => user.click(screen.getByRole('tab', { name: copy.pages[name] }));
+  return { user, save, sent, openTab };
 }
 
 describe('SettingsForm', () => {
@@ -82,9 +83,10 @@ describe('SettingsForm', () => {
     fetchMock
       .mockReturnValueOnce(new Promise((resolve) => (answerSave = resolve)))
       .mockResolvedValueOnce(answer(200, { version: 'v3', restartNeeded: false }));
-    const { user, save, sent } = renderForm();
+    const { user, save, sent, openTab } = renderForm();
     await user.type(screen.getByLabelText(label('locale')), 'fr');
     await save();
+    await openTab('advanced');
     await user.type(screen.getByLabelText(label('exclude')), 'Archive/**');
     answerSave(answer(200, { version: 'v2', restartNeeded: false }));
     expect(await screen.findByText(copy.saved)).toBeTruthy();
@@ -110,7 +112,7 @@ describe('SettingsForm', () => {
 
   it('reads a list one item per line', async () => {
     fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: false }));
-    const { user, save, sent } = renderForm();
+    const { user, save, sent } = renderForm({ initialTab: 'advanced' });
     await user.type(screen.getByLabelText(label('exclude')), 'Archive/**{Enter}{Enter} Old/** ');
     await save();
     expect(sent().config.exclude).toEqual(['Archive/**', 'Old/**']);
@@ -147,7 +149,7 @@ describe('SettingsForm', () => {
   });
 
   it('holds the save while the local model options are not a JSON object', async () => {
-    const { user } = renderForm();
+    const { user } = renderForm({ initialTab: 'advanced' });
     await user.click(screen.getByLabelText(label('archivist.local.options')));
     await user.paste('{ nope');
     expect(screen.getByText(copy.notJson)).toBeTruthy();
@@ -158,13 +160,15 @@ describe('SettingsForm', () => {
     fetchMock
       .mockResolvedValueOnce(answer(409, {}))
       .mockResolvedValueOnce(answer(200, { config: written, version: 'v9', restartNeeded: false }));
-    const { user, save } = renderForm();
+    const { user, save, openTab } = renderForm();
     await user.type(screen.getByLabelText(label('locale')), 'fr');
     await save();
+    await openTab('advanced');
     await user.click(screen.getByLabelText(label('archivist.local.options')));
     await user.paste('{ nope');
     await user.click(screen.getByRole('button', { name: fr.editor.reload }));
     await screen.findByDisplayValue('Rémy');
+    await openTab('general');
     await user.type(screen.getByLabelText(label('owner')), '!');
     expect(screen.getByRole('button', { name: fr.editor.save })).toHaveProperty('disabled', false);
   });
@@ -198,7 +202,7 @@ describe('SettingsForm', () => {
 
   it('says a restart is due, from the page or after a save', async () => {
     fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: true }));
-    const { user, save } = renderForm();
+    const { user, save } = renderForm({ initialTab: 'advanced' });
     expect(screen.queryByText(copy.restartNeeded)).toBeNull();
     await user.clear(screen.getByLabelText(label('vaultDir')));
     await user.type(screen.getByLabelText(label('vaultDir')), '../other');
@@ -235,14 +239,6 @@ describe('SettingsForm', () => {
     await save();
     expect(await screen.findByText('futureKey')).toBeTruthy();
     expect(screen.getByText('Unknown here')).toBeTruthy();
-  });
-
-  it('lists a refusal in the folded Advanced section at the save button too, where it shows', async () => {
-    fetchMock.mockResolvedValueOnce(answer(422, { issues: [{ path: ['vaultDir'], message: 'Too short' }] }));
-    const { user, save } = renderForm();
-    await user.type(screen.getByLabelText(label('owner')), '!');
-    await save();
-    expect(await screen.findByText('vaultDir')).toBeTruthy();
   });
 
   it('flags each field the config refused, and the key only the file may change', async () => {

@@ -42,8 +42,7 @@ export function TabsSection({ config, issues, onChange }: TabsSectionProps) {
     });
   const reorder = useReorder(rows, commit);
   return (
-    <fieldset className="flex flex-col gap-4">
-      <legend className="mb-4 font-grotesk text-24 font-bold">{copy.sections.tabs}</legend>
+    <div className="flex flex-col gap-4">
       <p className="text-13 leading-snug text-muted">{copy.tabs.hint}</p>
       <Issues issues={issuesAt(issues, 'tabs')} />
       <p id={hint} className="sr-only">
@@ -64,7 +63,7 @@ export function TabsSection({ config, issues, onChange }: TabsSectionProps) {
       <p role="status" className="sr-only">
         {reorder.announcement}
       </p>
-    </fieldset>
+    </div>
   );
 }
 

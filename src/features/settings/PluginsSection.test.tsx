@@ -46,6 +46,7 @@ function renderForm(config: Record<string, unknown>, plugins: PluginListing[]) {
       plugins={plugins}
       pluginsDir="/data/plugins"
       configPath="/config.json"
+      initialTab="plugins"
     />,
   );
   const card = (name: string) => within(screen.getByRole('region', { name }));
@@ -122,6 +123,7 @@ describe('the plugins section', () => {
         headers: { 'content-type': 'application/json' },
       }),
     );
+    await user.click(screen.getByRole('tab', { name: fr.settings.pages.general }));
     await user.type(screen.getByLabelText(fr.settings.fields.owner.label), 'Rémy');
     await save();
     expect(await card('gone').findByText('Too small: expected a label')).toBeTruthy();
@@ -139,6 +141,7 @@ describe('the plugins section', () => {
         headers: { 'content-type': 'application/json' },
       }),
     );
+    await user.click(screen.getByRole('tab', { name: fr.settings.pages.general }));
     await user.type(screen.getByLabelText(fr.settings.fields.owner.label), 'Rémy');
     await save();
     expect(await screen.findByText('plugins.Not An Id')).toBeTruthy();

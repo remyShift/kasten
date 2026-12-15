@@ -574,6 +574,7 @@ test('settings saved from their page apply without a restart, never over a confi
     await page.goto('/');
     await page.getByRole('link', { name: 'Réglages' }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'Les réglages' })).toBeVisible();
+    await page.getByRole('heading', { name: 'Le vault' }).click();
     const owner = page.getByLabel('Propriétaire');
     const save = page.getByRole('button', { name: 'Enregistrer' });
     await expect(owner).toHaveValue('Test');
@@ -618,6 +619,7 @@ test('the header tabs are moved and hidden from the settings page, a hidden one 
   const header = page.getByRole('navigation', { name: 'Rubriques' });
   try {
     await page.goto('/settings');
+    await page.getByRole('heading', { name: 'Les onglets' }).click();
     const list = page.getByRole('list', { name: 'Onglets de l’en-tête' });
     const save = page.getByRole('button', { name: 'Enregistrer' });
     // The arrows move the pinned folder to the top; a drag puts the registers just under it.
@@ -664,6 +666,7 @@ test('the header tabs are moved and hidden from the settings page, a hidden one 
   } finally {
     // The app keeps what was saved last: the corkboard's tab comes back for the tests after this one.
     await page.goto('/settings');
+    await page.getByRole('heading', { name: 'Les onglets' }).click();
     await page.getByRole('checkbox', { name: 'Afficher Le liège dans l’en-tête' }).check();
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByText('Rangé. Le tiroir en tient déjà compte.')).toBeVisible();

@@ -3,8 +3,9 @@ import { UnreadableConfigError } from '@/settings/config-writer';
 import { getMessages } from '@/shared/i18n/server';
 import { SettingsForm } from './SettingsForm';
 import { settingsFormData, type SettingsFormData } from './settings-data';
+import type { SettingsTab } from './settings-places';
 
-export async function SettingsPage() {
+export async function SettingsPage({ tab }: { tab: SettingsTab }) {
   await connection();
   const copy = (await getMessages()).settings;
   const sheet = await formOrReason();
@@ -20,7 +21,7 @@ export async function SettingsPage() {
           <pre className="mt-3 font-code text-13 whitespace-pre-wrap text-stamp">{sheet.reason}</pre>
         </section>
       ) : (
-        <SettingsForm {...sheet} />
+        <SettingsForm {...sheet} initialTab={tab} />
       )}
     </main>
   );

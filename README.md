@@ -101,7 +101,7 @@ Outside the vault, Kasten keeps three things: its config (`~/.config/kasten/conf
 
 ## Configuration
 
-The settings page (`/settings`, the sliders in the header) edits this file and applies it without a restart, except `vaultDir`, which waits for the next start. The keys that run a command, pick what it runs or send the vault elsewhere (`semanticSearch.command`, `args`, `tool`, `queryArgument` and `limitArgument`, `archivist.claude.command`, `archivist.local.url`) are only changed by hand (see `docs/adr/0018-settings-page-writes-the-config.md`).
+The settings page (`/settings`, the sliders in the header; its Plugins and Advanced tabs open from `?tab=plugins` and `?tab=advanced`) edits this file and applies it without a restart, except `vaultDir`, which waits for the next start. The keys that run a command, pick what it runs or send the vault elsewhere (`semanticSearch.command`, `args`, `tool`, `queryArgument` and `limitArgument`, `archivist.claude.command`, `archivist.local.url`) are only changed by hand (see `docs/adr/0018-settings-page-writes-the-config.md`).
 
 | Key | Meaning | Default |
 |---|---|---|
@@ -147,7 +147,7 @@ A plugin runs in a sandboxed frame: it cannot reach Kasten's pages, the rest of 
 
 A small CRM over one folder: job offers, clients, leads, anything that arrives, moves through statuses and needs a follow-up, one note each.
 
-Kasten comes with no plugin installed. On the settings page, open the registry, install "Tracking", activate it on the folder that holds what you follow, and save. Its tab has three views:
+Kasten comes with no plugin installed. On the settings page's Plugins tab, open the registry, install "Tracking", activate it on the folder that holds what you follow, and save. Its tab has three views:
 
 - **By arrival day**: every task under the day it arrived, the date of the first entry of its `history`, else the day its note was last modified (marked `≈`). It filters by status and by the value of any of the tasks' own properties (all but `status`, `history` and `parent`).
 - **History**: every status change of every task, day by day, read from `history`. A status changed outside the app has no entry: it shows on the day the note was last modified, marked `≈`.

@@ -59,13 +59,13 @@ const marketplace = (page: Page) => page.getByRole('group', { name: fr.settings.
 const installedPlugins = (page: Page) => page.getByRole('group', { name: fr.settings.sections.plugins });
 
 async function openRegistry(page: Page) {
-  await page.goto('/settings');
+  await page.goto('/settings?tab=plugins');
   await marketplace(page).getByRole('button', { name: copy.open }).click();
 }
 
 test('the registry is asked for only once the user opens it, and says so when out of reach', async ({ page }) => {
   registry.serve('/plugins.json', { status: 503 });
-  await page.goto('/settings');
+  await page.goto('/settings?tab=plugins');
   expect(registry.requested).toEqual([]);
   await marketplace(page).getByRole('button', { name: copy.open }).click();
   await expect(marketplace(page)).toContainText(copy.unreachable(`http://127.0.0.1:${REGISTRY_PORT}/plugins.json`));
