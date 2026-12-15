@@ -1,25 +1,26 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
 import { SettingsForm } from './SettingsForm';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), prefetch: vi.fn() }) }));
+vi.mock('next/navigation', async () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: (await import('@/testing/search-params')).useSearchParams,
+}));
 const fetchMock = vi.fn<typeof fetch>();
 const copy = fr.settings;
 
-beforeEach(() => {
-  vi.stubGlobal('fetch', fetchMock);
-  window.history.replaceState(null, '', '/settings');
-});
+beforeEach(() => vi.stubGlobal('fetch', fetchMock));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   fetchMock.mockReset();
 });
 
-function renderForm(props: Partial<Parameters<typeof SettingsForm>[0]> = {}) {
+function renderForm(props: Partial<Parameters<typeof SettingsForm>[0]> = {}, search = '') {
+  window.history.replaceState(null, '', `/settings${search}`);
   const user = userEvent.setup();
   render(
     <SettingsForm
@@ -69,8 +70,15 @@ describe('the settings tabs', () => {
   });
 
   it('opens on the tab the address names', () => {
-    const { tab } = renderForm({ initialTab: 'advanced' });
+    const { tab } = renderForm({}, '?tab=advanced');
     expect(tab(copy.pages.advanced).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('follows an address that changes under it, as a click on the header’s settings button does', async () => {
+    const { user, tab } = renderForm();
+    await user.click(tab(copy.pages.advanced));
+    act(() => window.history.replaceState(null, '', '/settings'));
+    expect(tab(copy.pages.general).getAttribute('aria-selected')).toBe('true');
   });
 
   it('moves from tab to tab with the arrows, around the ends', async () => {
@@ -84,7 +92,7 @@ describe('the settings tabs', () => {
   });
 
   it('keeps what was typed in a tab while another one shows', async () => {
-    const { user, tab } = renderForm({ initialTab: 'advanced' });
+    const { user, tab } = renderForm({}, '?tab=advanced');
     const options = () => screen.getByLabelText(copy.fields['archivist.local.options'].label);
     await user.click(options());
     await user.paste('{ nope');
@@ -94,7 +102,7 @@ describe('the settings tabs', () => {
   });
 
   it('says at the save button, from another tab, that unfinished JSON holds the save', async () => {
-    const { user, tab } = renderForm({ initialTab: 'advanced' });
+    const { user, tab } = renderForm({}, '?tab=advanced');
     await user.click(screen.getByLabelText(copy.fields['archivist.local.options'].label));
     await user.paste('{ nope');
     expect(screen.queryByText('archivist.local.options'), 'its field says so already').toBeNull();
@@ -119,5 +127,15 @@ describe('the settings tabs', () => {
     expect(screen.queryByText('captureFolder')).toBeNull();
     expect(sectionOf(copy.sections.vault).open).toBe(true);
     expect(tab(copy.pages.general).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('lists at the save button a refusal whose section the user folded again', async () => {
+    const { user, refuse, editAndSave } = renderForm();
+    refuse(['captureFolder']);
+    await editAndSave();
+    await screen.findByText('Refused');
+    expect(screen.queryByText('captureFolder')).toBeNull();
+    await user.click(screen.getByText(copy.sections.vault));
+    expect(await screen.findByText('captureFolder')).toBeTruthy();
   });
 });

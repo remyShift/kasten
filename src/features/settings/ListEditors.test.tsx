@@ -6,7 +6,10 @@ import { fr } from '@/shared/i18n/fr';
 import type { ListKey } from './ListEditor';
 import { SettingsForm } from './SettingsForm';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), prefetch: vi.fn() }) }));
+vi.mock('next/navigation', async () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: (await import('@/testing/search-params')).useSearchParams,
+}));
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {

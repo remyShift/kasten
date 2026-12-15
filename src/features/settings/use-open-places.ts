@@ -1,13 +1,13 @@
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import type { Place, Section, SettingsTab } from './settings-places';
+import { settingsTabOf, type Place, type Section, type SettingsTab } from './settings-places';
 
-/** The tab shown, kept in the address so a reload comes back to it, and General's unfolded sections. */
-export function useOpenPlaces(initialTab: SettingsTab) {
-  const [tab, setTab] = useState(initialTab);
+/** The tab shown, which the address alone holds, so a reload or a link leads to it, and General's unfolded sections. */
+export function useOpenPlaces() {
+  const tab = settingsTabOf(useSearchParams().get('tab'));
   const [unfolded, setUnfolded] = useState<Section[]>(['projects']);
 
   function select(next: SettingsTab) {
-    setTab(next);
     const { pathname } = window.location;
     window.history.replaceState(null, '', next === 'general' ? pathname : `${pathname}?tab=${next}`);
   }
@@ -22,5 +22,7 @@ export function useOpenPlaces(initialTab: SettingsTab) {
     if (first && !places.some((place) => place.tab === tab)) select(first.tab);
   }
 
-  return { tab, select, unfolded, fold, unfold, reveal };
+  const shows = (place: Place) => place.tab === tab && (place.section === null || unfolded.includes(place.section));
+
+  return { tab, select, unfolded, fold, unfold, reveal, shows };
 }

@@ -11,7 +11,7 @@ import { MarketplaceSection } from './MarketplaceSection';
 import { PluginsSection } from './PluginsSection';
 import { SaveBar } from './SaveBar';
 import type { PluginListing } from './settings-data';
-import { ADVANCED_FIELDS, GENERAL_FIELDS, placeOf, type Kind, type Section, type SettingsTab } from './settings-places';
+import { ADVANCED_FIELDS, GENERAL_FIELDS, placeOf, type Kind, type Section } from './settings-places';
 import { SettingsPanel, SettingsTabs } from './SettingsTabs';
 import { TabsSection } from './TabsSection';
 import { useOpenPlaces } from './use-open-places';
@@ -27,7 +27,6 @@ export interface SettingsFormProps {
   configPath: string;
   plugins: PluginListing[];
   pluginsDir: string;
-  initialTab?: SettingsTab;
 }
 
 interface Edited {
@@ -37,14 +36,17 @@ interface Edited {
 }
 
 /** The config file, edited on one sheet under three tabs and saved whole (ADR 0018). */
-export function SettingsForm({ initialTab = 'general', ...props }: SettingsFormProps) {
+export function SettingsForm(props: SettingsFormProps) {
   const form = useSettingsForm(props);
-  const places = useOpenPlaces(initialTab);
+  const places = useOpenPlaces();
   const pluginIds = props.plugins.map(({ id }) => id);
   const unfinished = { path: ['archivist', 'local', 'options'], message: useMessages().settings.notJson };
   // Checked here and not by the config's schema, unfinished JSON holds the save: it is listed as a refusal is.
   const held = form.edits.jsonValid ? form.issues : [...form.issues, unfinished];
-  const elsewhere = held.filter((issue) => placeOf(issue, pluginIds)?.tab !== places.tab);
+  const elsewhere = held.filter((issue) => {
+    const place = placeOf(issue, pluginIds);
+    return place === null || !places.shows(place);
+  });
 
   async function save() {
     const refused = await form.save();

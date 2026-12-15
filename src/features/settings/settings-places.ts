@@ -79,6 +79,6 @@ export function placeOf(issue: ConfigIssue, pluginIds: string[]): Place | null {
 }
 
 /** The tab an address names in `?tab=`, General by default. */
-export function settingsTabOf(param: string | string[] | undefined): SettingsTab {
+export function settingsTabOf(param: string | null): SettingsTab {
   return SETTINGS_TABS.find((tab) => tab === param) ?? 'general';
 }

@@ -7,7 +7,7 @@ interface SaveBarProps {
   canSave: boolean;
   reload: () => void;
   restartNeeded: boolean;
-  /** What holds or refuses the save and no field of the tab shown says: in another tab, or at a key with no field. */
+  /** What holds or refuses the save out of view: in another tab, in a folded section, or at a key with no field. */
   elsewhere: ConfigIssue[];
 }
 

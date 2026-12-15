@@ -22,7 +22,6 @@ describe('settingsTabOf', () => {
   it('reads the tab an address names, General for anything else', () => {
     expect(settingsTabOf('plugins')).toBe('plugins');
     expect(settingsTabOf('nothing')).toBe('general');
-    expect(settingsTabOf(undefined)).toBe('general');
-    expect(settingsTabOf(['advanced', 'plugins'])).toBe('general');
+    expect(settingsTabOf(null)).toBe('general');
   });
 });

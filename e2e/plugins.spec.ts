@@ -79,6 +79,17 @@ test('the settings list each plugin with its state, and say why one cannot run',
   );
 });
 
+test("the header's settings button comes back to the settings' first tab", async ({ page }) => {
+  await page.goto('/settings?tab=plugins');
+  const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+  await expect(tab(fr.settings.pages.plugins)).toHaveAttribute('aria-selected', 'true');
+  await tab(fr.settings.pages.advanced).click();
+  await expect(page).toHaveURL('/settings?tab=advanced');
+  await page.getByRole('link', { name: 'Réglages' }).click();
+  await expect(page).toHaveURL('/settings');
+  await expect(tab(fr.settings.pages.general)).toHaveAttribute('aria-selected', 'true');
+});
+
 test('an unknown plugin tab says so and points to the settings', async ({ page }) => {
   await page.goto('/plugins/nothing-here');
   await expect(page.getByText(fr.pluginTab.notActive)).toBeVisible();

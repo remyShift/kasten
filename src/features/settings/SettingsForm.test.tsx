@@ -7,7 +7,10 @@ import { fr } from '@/shared/i18n/fr';
 import { SettingsForm } from './SettingsForm';
 
 const refresh = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), prefetch: vi.fn() }) }));
+vi.mock('next/navigation', async () => ({
+  useRouter: () => ({ refresh, push: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: (await import('@/testing/search-params')).useSearchParams,
+}));
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => vi.stubGlobal('fetch', fetchMock));
@@ -30,7 +33,8 @@ const written = {
   semanticSearch: { command: 'rag', args: ['--vault'], tool: 'search' },
 };
 
-function renderForm(props: Partial<Parameters<typeof SettingsForm>[0]> = {}) {
+function renderForm(props: Partial<Parameters<typeof SettingsForm>[0]> = {}, search = '') {
+  window.history.replaceState(null, '', `/settings${search}`);
   const user = userEvent.setup();
   render(
     <SettingsForm
@@ -112,7 +116,7 @@ describe('SettingsForm', () => {
 
   it('reads a list one item per line', async () => {
     fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: false }));
-    const { user, save, sent } = renderForm({ initialTab: 'advanced' });
+    const { user, save, sent } = renderForm({}, '?tab=advanced');
     await user.type(screen.getByLabelText(label('exclude')), 'Archive/**{Enter}{Enter} Old/** ');
     await save();
     expect(sent().config.exclude).toEqual(['Archive/**', 'Old/**']);
@@ -149,7 +153,7 @@ describe('SettingsForm', () => {
   });
 
   it('holds the save while the local model options are not a JSON object', async () => {
-    const { user } = renderForm({ initialTab: 'advanced' });
+    const { user } = renderForm({}, '?tab=advanced');
     await user.click(screen.getByLabelText(label('archivist.local.options')));
     await user.paste('{ nope');
     expect(screen.getByText(copy.notJson)).toBeTruthy();
@@ -202,7 +206,7 @@ describe('SettingsForm', () => {
 
   it('says a restart is due, from the page or after a save', async () => {
     fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: true }));
-    const { user, save } = renderForm({ initialTab: 'advanced' });
+    const { user, save } = renderForm({}, '?tab=advanced');
     expect(screen.queryByText(copy.restartNeeded)).toBeNull();
     await user.clear(screen.getByLabelText(label('vaultDir')));
     await user.type(screen.getByLabelText(label('vaultDir')), '../other');
