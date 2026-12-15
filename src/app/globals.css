@@ -35,6 +35,9 @@
   --color-placeholder: #757575;
   --color-backdrop: rgb(28 25 21 / 0.45);
   --color-paper-shade: rgb(40 30 20 / 0.12);
+  /* The 2px border of what stands on a solid shadow: the ink, or the shadow's black once the lamp is off,
+     so that the edge and its shadow read as one dark block in both themes. */
+  --color-edge: var(--color-ink);
   /* The solid black block under raised surfaces and buttons (the shadow-* tokens): the same in both themes. */
   --color-solid-shadow: #000000;
   /* The brushed metal of the drawer's name plate and of the paper clip: the same in both themes. */
@@ -157,20 +160,30 @@
 
 @layer base {
   :root[data-theme='dark'] {
-    --color-desk: #1c1915;
-    --color-card: #27231e;
+    --color-desk: #443c31;
+    --color-card: #574d40;
     --color-ink: #efe8dc;
-    --color-muted: #a99f90;
-    --color-line: #3c362e;
-    --color-rule: #34404a;
-    --color-accent-text: #ff5a1f;
-    --color-stamp: #ff7a45;
-    --color-kraft: #3a2f22;
-    --color-kraft-ink: #ebdcc0;
-    --color-kraft-line: #5a4a36;
+    --color-muted: #d3c9b9;
+    --color-line: #80725f;
+    --color-rule: #6a7076;
+    --color-accent-text: #ffb08a;
+    --color-edge: var(--color-solid-shadow);
+    --color-stamp: #ffb08a;
+    --color-kraft: #604b2e;
+    --color-kraft-ink: #f6ead2;
+    --color-kraft-line: #93794f;
+    --color-placeholder: #cac0af;
     --color-paper-shade: rgb(0 0 0 / 0.35);
-    --color-cork: #7a5a35;
-    --color-cork-frame: #4a3020;
+    --color-cork: #8f6b40;
+    --color-cork-frame: #5a3b24;
+    --color-drawer-1: #ff9166;
+    --color-drawer-2: #8fb3ea;
+    --color-drawer-3: #7cc896;
+    --color-drawer-4: #c0a5f2;
+    --color-drawer-5: #bdb5a8;
+    --color-drawer-6: #e0b25a;
+    --color-drawer-7: #6cc6c6;
+    --color-alarm: #ff9088;
   }
 
   /* Preflight sets 1.5: the design was drawn on the browser's own line height. */
