@@ -131,11 +131,25 @@ export const fr = {
   corkboard: {
     centre: 'ÉPINGLÉE AU CENTRE',
     openNote: 'Ouvrir la fiche →',
-    depthLabel: 'Profondeur',
-    depth: { 1: 'Liens directs', 2: 'Liens des liens' } as Record<1 | 2, string>,
+    modeLabel: 'Tirer les fils',
+    mode: { links: 'Par liens', folders: 'Par dossiers' },
+    reachLabel: 'Étendue',
+    reach: {
+      links: (depth: number) =>
+        (({ 1: 'Liens directs', 2: 'Liens des liens' }) as Record<number, string>)[depth] ?? `Jusqu’à ${depth} liens`,
+      folder: (folder: string) => `Le dossier ${folder}`,
+      vault: 'Le vault entier',
+    },
+    wider: 'Élargir',
+    narrower: 'Resserrer',
+    wholeVault: 'Tout le vault',
+    zoomIn: 'Approcher',
+    zoomOut: 'Reculer',
+    fit: 'Voir tout le liège',
+    keys: 'Flèches : faire glisser le liège. + et − : approcher, reculer. 0 : voir tout le liège.',
     hidden: (n: number) =>
       `+ ${n} fiche${n > 1 ? 's' : ''} de plus, restée${n > 1 ? 's' : ''} dans le tiroir faute de place.`,
-    hint: 'Clic : recentrer sur la fiche. Double clic : l’ouvrir.',
+    hint: 'Clic : recentrer sur la fiche. Double clic : l’ouvrir. Glisser le liège : se promener. Molette : approcher, reculer.',
     legend: 'TIROIRS',
     noDrawer: 'hors tiroir',
     board: (title: string) => `Liège centré sur ${title}`,
