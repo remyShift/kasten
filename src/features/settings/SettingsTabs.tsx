@@ -37,7 +37,7 @@ export function SettingsTabs({ current, onSelect }: { current: SettingsTab; onSe
           aria-controls={panelId(tab)}
           aria-selected={tab === current}
           tabIndex={tab === current ? 0 : -1}
-          className="cursor-pointer border border-t-5 border-b-0 border-line bg-desk px-4.5 pt-2.25 pb-1.75 font-grotesk text-15 font-bold hover:bg-card aria-selected:border-t-accent aria-selected:bg-card aria-selected:pt-3.25"
+          className="folder-tab cursor-pointer px-4.5 text-15 aria-selected:border-t-accent"
           onClick={() => onSelect(tab)}
         >
           {copy[tab]}

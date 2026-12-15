@@ -93,6 +93,16 @@ describe('the settings tabs', () => {
     expect(options()).toHaveProperty('value', '{ nope');
   });
 
+  it('says at the save button, from another tab, that unfinished JSON holds the save', async () => {
+    const { user, tab } = renderForm({ initialTab: 'advanced' });
+    await user.click(screen.getByLabelText(copy.fields['archivist.local.options'].label));
+    await user.paste('{ nope');
+    expect(screen.queryByText('archivist.local.options'), 'its field says so already').toBeNull();
+    await user.click(tab(copy.pages.general));
+    const line = screen.getByText('archivist.local.options').closest('li')!;
+    expect(line.textContent).toContain(copy.notJson);
+  });
+
   it('brings a refused save to the tab that shows the refusal', async () => {
     const { tab, refuse, editAndSave } = renderForm();
     refuse(['projects', 'timeline', 'start']);

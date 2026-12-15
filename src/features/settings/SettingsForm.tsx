@@ -41,6 +41,10 @@ export function SettingsForm({ initialTab = 'general', ...props }: SettingsFormP
   const form = useSettingsForm(props);
   const places = useOpenPlaces(initialTab);
   const pluginIds = props.plugins.map(({ id }) => id);
+  const unfinished = { path: ['archivist', 'local', 'options'], message: useMessages().settings.notJson };
+  // Checked here and not by the config's schema, unfinished JSON holds the save: it is listed as a refusal is.
+  const held = form.edits.jsonValid ? form.issues : [...form.issues, unfinished];
+  const elsewhere = held.filter((issue) => placeOf(issue, pluginIds)?.tab !== places.tab);
 
   async function save() {
     const refused = await form.save();
@@ -58,7 +62,7 @@ export function SettingsForm({ initialTab = 'general', ...props }: SettingsFormP
       <div className="paper flex flex-col gap-6 px-8 pt-6 pb-4">
         {form.restartNeeded && <RestartNotice />}
         <Panels {...props} form={form} places={places} />
-        <SaveBar {...form} elsewhere={form.issues.filter((issue) => placeOf(issue, pluginIds)?.tab !== places.tab)} />
+        <SaveBar {...form} elsewhere={elsewhere} />
       </div>
     </form>
   );

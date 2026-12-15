@@ -306,6 +306,29 @@
     color: var(--color-ink);
   }
 
+  /* Folder tab: stands on the sheet it opens (the drawer's folders, the parts of the settings), on the desk
+     until it is the current one, then taller and of the sheet's card. Its top edge's colour is the caller's. */
+  .folder-tab {
+    padding: 9px 14px 7px;
+    border: 1px solid var(--color-line);
+    border-top-width: 5px;
+    border-bottom-width: 0;
+    background-color: var(--color-desk);
+    font-family: var(--font-grotesk);
+    font-size: var(--text-14);
+    font-weight: 700;
+  }
+
+  .folder-tab:hover {
+    background-color: var(--color-card);
+    text-decoration: none;
+  }
+
+  .folder-tab:is([aria-current='page'], [aria-selected='true']) {
+    padding-top: 13px;
+    background-color: var(--color-card);
+  }
+
   /* Dotted rows: a dotted rule under each child of a stacked list. Drop the last one with `*:last:border-b-0`. */
   .dotted-rows > * {
     border-bottom: 1px dotted var(--color-line);
