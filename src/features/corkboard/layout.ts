@@ -26,9 +26,9 @@ const LCG = { multiplier: 1664525, increment: 1013904223, modulus: 4294967296 };
 /** Positions are sent to the page to a tenth of a unit. */
 const PRECISION = 10;
 
-/** Cards: rings around the centre, the neighbours of the centre on the first, theirs on the second. */
 /** Two cards may overlap by this much at their corners, in board units. */
 const CARD_OVERLAP = 8;
+/** Cards: rings around the centre, the neighbours of the centre on the first, theirs on the second. */
 const CARDS = {
   ring: 190,
   /** Two cards never come closer than this, centre to centre: the card's diagonal, a little overlap allowed. */
