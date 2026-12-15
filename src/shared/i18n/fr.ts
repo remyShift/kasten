@@ -531,7 +531,7 @@ export const fr = {
       none: (folder: string) =>
         `Aucun plugin pour l’instant. Prends-en un au marché juste en dessous, ou pose son dossier à la main dans ${folder}.`,
       trust:
-        'Un plugin ajoute un onglet à Kasten. Il n’a accès qu’au dossier que tu lui choisis, mais il peut envoyer ailleurs ce qu’il y lit : n’active que ceux en qui tu as confiance.',
+        'Un plugin apporte quelque chose en plus à Kasten. Il n’a accès qu’au dossier que tu lui choisis, mais il peut envoyer ailleurs ce qu’il y lit : n’active que ceux en qui tu as confiance.',
       version: (version: string) => `v${version}`,
       states: { active: 'Actif', inactive: 'Inactif', refused: 'Refusé' },
       reasons: {
@@ -554,7 +554,7 @@ export const fr = {
       },
     },
     marketplace: {
-      hint: 'Des plugins relus un par un avant d’arriver ici. Une fois installé, active-le juste au-dessus pour avoir son onglet.',
+      hint: 'Des plugins relus un par un avant d’arriver ici. Une fois installé, active-le juste au-dessus pour t’en servir.',
       open: 'Ouvrir le registre',
       loading: 'J’ouvre le registre…',
       unreachable: (registry: string) =>

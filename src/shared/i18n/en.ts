@@ -528,7 +528,7 @@ export const en: Messages = {
       none: (folder: string) =>
         `No plugins yet. Pick one at the marketplace just below, or drop its folder in ${folder} by hand.`,
       trust:
-        'A plugin adds a tab to Kasten. It only gets into the folder you pick for it, but it can send what it reads there elsewhere: only activate the ones you trust.',
+        'A plugin brings a little something extra to Kasten. It only gets into the folder you pick for it, but it can send what it reads there elsewhere: only activate the ones you trust.',
       version: (version: string) => `v${version}`,
       states: { active: 'Active', inactive: 'Inactive', refused: 'Refused' },
       reasons: {
@@ -549,7 +549,7 @@ export const en: Messages = {
       },
     },
     marketplace: {
-      hint: 'Plugins read through one by one before they land here. Once one is installed, activate it just above to get its tab.',
+      hint: 'Plugins read through one by one before they land here. Once one is installed, activate it just above to put it to work.',
       open: 'Open the registry',
       loading: 'Opening the registry…',
       unreachable: (registry: string) =>

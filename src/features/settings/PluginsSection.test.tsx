@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
+import { stubIntersectionObserver } from '@/testing/intersection-observer';
 import { SettingsForm } from './SettingsForm';
 import type { PluginListing } from './settings-data';
 
@@ -16,6 +17,7 @@ const HASH = 'b'.repeat(64);
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
+  stubIntersectionObserver();
   fetchMock.mockResolvedValue(
     new Response(JSON.stringify({ version: 'v2', restartNeeded: false }), {
       status: 200,
