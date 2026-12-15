@@ -219,10 +219,15 @@ async function createNote(
   }
 }
 
-/** The writer files a note in `Jobs/` when asked for `jobs/`, where the plugin would never read it back. */
+/**
+ * The writer files a note in `Jobs/` when asked for `jobs/`, where the plugin would never read it back.
+ * Each folder on the way counts: the last ones may still have to be created.
+ */
 async function isFolderSpelledOtherwise(vaultDir: string, folder: string): Promise<boolean> {
-  const existing = await findExistingNote(vaultDir, folder);
-  return existing !== null && existing.normalize('NFC') !== folder.normalize('NFC');
+  const segments = folder.normalize('NFC').split('/');
+  const wanted = segments.map((_, at) => segments.slice(0, at + 1).join('/'));
+  const onDisk = await Promise.all(wanted.map((path) => findExistingNote(vaultDir, path)));
+  return onDisk.some((path, at) => path !== null && path.normalize('NFC') !== wanted[at]);
 }
 
 /** For Kasten's page to open: it keeps the path from the plugin, which may lead outside its folder. */

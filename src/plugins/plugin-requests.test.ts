@@ -222,16 +222,19 @@ describe('createNote', () => {
     expect(onDisk(vault, 'Planning/Weeks/Week.md')).toBe('');
   });
 
-  it('writes nothing when the folder is spelled otherwise on disk, where the plugin would never read it back', async () => {
-    const vault = await indexVault(JOBS);
-    const answer = await answerPluginRequest(
-      vault,
-      { ...V2, folder: 'jobs' },
-      { type: 'createNote', name: 'New', text: '' },
-    );
-    expect(answer.status).toBe(404);
-    expect(existsSync(join(vault.vaultDir, 'Jobs/New.md'))).toBe(false);
-  });
+  it.each([
+    ['the folder', 'jobs', 'Jobs/New.md'],
+    ['a folder above one still to create', 'jobs/Weeks', 'Jobs/Weeks/New.md'],
+  ])(
+    'writes nothing when %s is spelled otherwise on disk, where the plugin would never read it back',
+    async (_, folder, landing) => {
+      const vault = await indexVault(JOBS);
+      const plugin = { ...V2, folder };
+      const answer = await answerPluginRequest(vault, plugin, { type: 'createNote', name: 'New', text: '' });
+      expect(answer.status).toBe(404);
+      expect(existsSync(join(vault.vaultDir, landing))).toBe(false);
+    },
+  );
 
   it('never writes over a note of that name, whatever its case', async () => {
     const vault = await indexVault(JOBS);

@@ -15,7 +15,7 @@ API v1 lets a plugin change properties and nothing else (ADR 0031). That was eno
 
 - ADR 0031's consequence that a plugin writes nothing but property changes holds for v1 only. No version deletes or moves a note.
 - A name is taken as it is or refused: one with a character Obsidian does not accept, a `/`, a leading dot or an `.md` at its end is not cleaned into another name the plugin would then look for in vain.
-- The folder is created when the vault has none yet. One spelled with another case on disk is refused instead: the note would land where the plugin, which reads its folder as spelled (ADR 0031), never finds it.
+- The folder is created when the vault has none yet. One spelled with another case on disk, itself or a folder above it, is refused instead: the note would land where the plugin, which reads its folder as spelled (ADR 0031), never finds it.
 - A note whose properties do not read is refused, as for a property change, and so is a text that would itself start with properties.
 - The plugin edits whole bodies, so keeping the rest of a note as the user wrote it is the plugin's job; the version only guarantees it started from the text on disk.
 - A Kasten from before this version does not list 2 among the versions it speaks: the registry shows such a plugin as needing a newer Kasten (ADR 0033). The registry's check script keeps its own list, so it accepts 2 before the first v2 entry.
