@@ -5,7 +5,7 @@ import { pluginsDir } from '@/plugins/registry';
 import { readConfigForEdit, type RawConfig } from '@/settings/config-writer';
 import { defaultConfigPath } from '@/settings/settings';
 
-/** The Marketplace part of the settings page (ADR 0032), asked for once the page is shown. */
+/** The Marketplace part of the settings page (ADR 0032), asked for only when the user opens the registry. */
 export type MarketplaceData =
   | { state: 'listed'; registry: string; plugins: MarketplacePlugin[] }
   | { state: 'unreachable' | 'unreadable'; registry: string };
