@@ -24,7 +24,7 @@ const SECTIONS: { href: string; label: SectionTab & keyof Messages['sections']; 
 ];
 
 const TAB =
-  'flex-none border-2 border-b-0 border-ink bg-card px-4.5 pt-2.5 pb-2.25 font-grotesk text-15 font-bold whitespace-nowrap text-ink hover:no-underline aria-[current=page]:bg-accent aria-[current=page]:px-5 aria-[current=page]:pt-3.5 aria-[current=page]:pb-2.75 aria-[current=page]:text-on-accent';
+  'flex-none border-2 border-b-0 border-edge bg-card px-4.5 pt-2.5 pb-2.25 font-grotesk text-15 font-bold whitespace-nowrap text-ink hover:no-underline aria-[current=page]:bg-accent aria-[current=page]:px-5 aria-[current=page]:pt-3.5 aria-[current=page]:pb-2.75 aria-[current=page]:text-on-accent';
 
 /**
  * The site's sections and a tab for each pinned folder (ADR 0012) and active plugin (ADR 0031), in the

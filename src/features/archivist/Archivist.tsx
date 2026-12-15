@@ -188,7 +188,7 @@ export function Archivist({
                 {modes.map((m) => (
                   <label
                     key={m}
-                    className="inline-flex cursor-pointer items-center gap-1.5 border border-line bg-card px-2.5 py-1 text-14 has-checked:border-ink [&_input]:accent-accent"
+                    className="inline-flex cursor-pointer items-center gap-1.5 border border-line bg-card px-2.5 py-1 text-14 has-checked:border-edge [&_input]:accent-accent"
                   >
                     <input type="radio" name="mode" value={m} checked={m === mode} onChange={() => setMode(m)} />
                     {t.archivist.modes[m] ?? m}

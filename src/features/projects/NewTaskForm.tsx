@@ -26,7 +26,7 @@ export function NewTaskForm({
     return (
       <button
         type="button"
-        className="btn btn-sm self-start border-dashed border-muted text-muted"
+        className="btn btn-sm self-start border-dashed border-muted text-muted dark:border-edge"
         onClick={() => setOpen(true)}
       >
         {openLabel}

@@ -18,6 +18,7 @@ const COLOR_TOKENS = [
   'accent',
   'on-accent',
   'accent-text',
+  'edge',
   'solid-shadow',
   'stamp',
   'kraft',
