@@ -168,9 +168,13 @@ function addFile(files, rawPath, content) {
   const segments = path.split('/');
   if (segments.some((segment) => segment === '' || segment === '..')) return false;
   if (segments.some((segment) => segment.startsWith('.'))) return true;
-  if (files.has(path)) return false;
+  if (files.has(path) || isFileAndFolder(files, path)) return false;
   files.set(path, content);
   return true;
+}
+
+function isFileAndFolder(files, path) {
+  return [...files.keys()].some((other) => other.startsWith(`${path}/`) || path.startsWith(`${other}/`));
 }
 
 function readHeader(block) {

@@ -4,6 +4,7 @@ const HTTP_NOT_FOUND = 404;
 const HTTP_CONFLICT = 409;
 const HTTP_UNPROCESSABLE = 422;
 const HTTP_BAD_GATEWAY = 502;
+const HTTP_INTERNAL_ERROR = 500;
 
 type Refusal = Extract<MarketplaceChange, { ok: false }>['reason'];
 
@@ -16,6 +17,7 @@ const STATUS_OF: Record<Refusal, number> = {
   'manifest-mismatch': HTTP_UNPROCESSABLE,
   'not-installed-here': HTTP_CONFLICT,
   active: HTTP_CONFLICT,
+  'write-failed': HTTP_INTERNAL_ERROR,
 };
 
 /** Installs the plugin, or updates it, as the registry lists it now (ADR 0032). */

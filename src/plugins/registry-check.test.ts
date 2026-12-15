@@ -46,6 +46,13 @@ describe("the registry's check script", () => {
         { path: './a.js', content: '2' },
       ],
     ],
+    [
+      'a file and a folder of the same name',
+      [
+        { path: 'lib', content: '1' },
+        { path: 'lib/x.js', content: '2' },
+      ],
+    ],
   ])('refuses %s, as Kasten does', (_, entries) => {
     const archive = tarGz(entries);
     expect(readPluginArchive(archive)).toBeNull();

@@ -548,6 +548,8 @@ export const en: Messages = {
         'manifest-mismatch': 'Its manifest doesn’t match what the registry lists. Nothing was written.',
         'not-installed-here': 'That folder isn’t the one I installed: I leave it be.',
         active: 'It’s still active: deactivate it and save before removing it.',
+        'write-failed': 'The disk refused to write its folder (rights, space). The installed folder stays as it was.',
+        failed: 'Something jammed on my side. Reload the page to see where the plugin stands.',
       },
     },
     advancedHint: 'The cabinet’s foundations. Handle with gloves.',

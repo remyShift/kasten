@@ -110,6 +110,14 @@ describe('MarketplaceSection', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(copy.refusals.active);
   });
 
+  it('says something jammed when an answer gives no reason, rather than blaming the download', async () => {
+    const user = await opened(listed(plugin('current', 'installed', '2.0.0')));
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+    fetchMock.mockResolvedValueOnce(answer(200, listed(plugin('current', 'installed', '2.0.0'))));
+    await user.click(screen.getByRole('button', { name: copy.remove }));
+    expect((await screen.findByRole('alert')).textContent).toContain(copy.refusals.failed);
+  });
+
   it('says when the registry is out of reach, naming it', async () => {
     await opened({ state: 'unreachable', registry: 'https://registry/plugins.json' });
     expect(await screen.findByText(copy.unreachable('https://registry/plugins.json'))).toBeDefined();

@@ -6,7 +6,8 @@ import type { MarketplacePlugin } from '@/plugins/marketplace';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { MarketplaceChange, MarketplaceData } from './marketplace-data';
 
-type Refusal = Extract<MarketplaceChange, { ok: false }>['reason'];
+/** `failed`: an answer that gives no reason, or no answer from Kasten's own server. */
+type Refusal = Extract<MarketplaceChange, { ok: false }>['reason'] | 'failed';
 type Listing = MarketplaceData | { state: 'closed' } | { state: 'loading' };
 type Action = 'install' | 'remove';
 
@@ -178,8 +179,8 @@ async function sendAction(id: string, action: Action): Promise<Refusal | null> {
     });
     if (response.ok) return null;
     const body = (await response.json().catch(() => ({}))) as { reason?: Refusal };
-    return body.reason ?? 'unreachable';
+    return body.reason ?? 'failed';
   } catch {
-    return 'unreachable';
+    return 'failed';
   }
 }

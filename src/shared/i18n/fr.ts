@@ -553,6 +553,9 @@ export const fr = {
         'manifest-mismatch': 'Son manifest ne correspond pas à ce que liste le registre. Rien n’a été écrit.',
         'not-installed-here': 'Ce dossier n’est pas celui que j’ai installé : je n’y touche pas.',
         active: 'Il est encore actif : désactive-le et enregistre avant de le retirer.',
+        'write-failed':
+          'Le disque a refusé l’écriture de son dossier (droits, place). Le dossier installé reste tel quel.',
+        failed: 'Quelque chose a coincé de mon côté. Recharge la page pour voir où en est le plugin.',
       },
     },
     advancedHint: 'Les fondations du meuble. À manier avec des gants.',

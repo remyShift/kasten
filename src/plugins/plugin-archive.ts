@@ -94,9 +94,14 @@ function addFile(files: PluginFiles, rawPath: string, content: Uint8Array): bool
   if (segments.some((segment) => segment === '' || segment === '..')) return false;
   // Hidden files are left out, as the hash leaves them out (ADR 0031): macOS adds `._` files to an archive.
   if (segments.some((segment) => segment.startsWith('.'))) return true;
-  if (files.has(path)) return false;
+  if (files.has(path) || isFileAndFolder(files, path)) return false;
   files.set(path, content);
   return true;
+}
+
+/** `lib` and `lib/x.js` cannot both be written: one of them would fail once the hash had passed. */
+function isFileAndFolder(files: PluginFiles, path: string): boolean {
+  return [...files.keys()].some((other) => other.startsWith(`${path}/`) || path.startsWith(`${other}/`));
 }
 
 function readHeader(block: Uint8Array): Header | null {

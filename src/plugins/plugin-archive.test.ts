@@ -64,6 +64,13 @@ describe('readPluginArchive', () => {
         { path: './a.js', content: '2' },
       ],
     ],
+    [
+      'a file and a folder of the same name',
+      [
+        { path: 'lib', content: '1' },
+        { path: 'lib/x.js', content: '2' },
+      ],
+    ],
   ])('refuses an archive holding %s', (_, entries) => {
     expect(readPluginArchive(tarGz(entries))).toBeNull();
   });

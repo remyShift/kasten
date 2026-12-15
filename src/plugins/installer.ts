@@ -13,7 +13,13 @@ import { bundleHash, hashOfFiles } from './registry';
  */
 
 export type InstallRefusal =
-  'unreachable' | 'unreadable-archive' | 'hash-mismatch' | 'manifest-mismatch' | 'not-installed-here' | 'active';
+  | 'unreachable'
+  | 'unreadable-archive'
+  | 'hash-mismatch'
+  | 'manifest-mismatch'
+  | 'not-installed-here'
+  | 'active'
+  | 'write-failed';
 
 export type InstallOutcome = { ok: true } | { ok: false; reason: InstallRefusal };
 
@@ -49,8 +55,7 @@ export function installPlugin(pluginsDir: string, entry: RegistryEntry): Promise
     if ('reason' in verified) return refused(verified.reason);
     // The download can take a while: a folder put there by hand meanwhile is still the user's.
     if ((await folderOwnership(pluginsDir, entry.id)).state === 'by-hand') return NOT_INSTALLED_HERE;
-    await placeFolder(pluginsDir, entry, verified.files);
-    return OK;
+    return written(() => placeFolder(pluginsDir, entry, verified.files));
   });
 }
 
@@ -59,10 +64,22 @@ export function removePlugin(pluginsDir: string, id: string, activated: readonly
   return oneAtATime(async () => {
     if (activated.includes(id)) return refused('active');
     if ((await folderOwnership(pluginsDir, id)).state !== 'installed') return NOT_INSTALLED_HERE;
-    const aside = await moveAside(pluginsDir, id);
-    if (aside) await rm(aside, { recursive: true, force: true });
-    return OK;
+    return written(async () => {
+      const aside = await moveAside(pluginsDir, id);
+      if (aside) await rm(aside, { recursive: true, force: true });
+    });
   });
+}
+
+/** A disk that refuses the write (full, read-only, a folder without rights) is said so, not thrown at the page. */
+async function written(write: () => Promise<void>): Promise<InstallOutcome> {
+  try {
+    await write();
+    return OK;
+  } catch (error) {
+    console.error('[kasten] writing a plugin folder failed', error);
+    return refused('write-failed');
+  }
 }
 
 export async function folderOwnership(pluginsDir: string, id: string): Promise<FolderOwnership> {

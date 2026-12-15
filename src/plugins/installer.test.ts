@@ -143,6 +143,14 @@ describe('installPlugin', () => {
   });
 });
 
+describe('a disk that refuses the write', () => {
+  it('says so rather than failing', async () => {
+    writeFileSync(join(plugins, '..', 'blocked'), 'a file where the plugins folder would be');
+    const blocked = join(plugins, '..', 'blocked');
+    expect(await installPlugin(blocked, published('1.0.0'))).toEqual({ ok: false, reason: 'write-failed' });
+  });
+});
+
 describe('removePlugin', () => {
   it('removes a plugin it installed', async () => {
     await installPlugin(plugins, published('1.0.0'));
