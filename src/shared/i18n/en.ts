@@ -488,7 +488,18 @@ export const en: Messages = {
       vault: 'The vault',
       cabinet: 'The cabinet',
       plugins: 'Plugins',
+      tabs: 'The tabs',
       advanced: 'Advanced',
+    },
+    tabs: {
+      label: 'Header tabs',
+      hint: 'Line the tabs up the way you like, and untick the ones in the way. A hidden tab still opens from its address, and the settings keep their button in the header no matter what.',
+      move: (label: string) => `Move ${label}`,
+      moveHint: 'Drag the handle, or use the up and down arrows to move the tab.',
+      moved: (label: string, position: number) => `${label} now sits at position ${position}`,
+      shown: 'Shown',
+      show: (label: string) => `Show ${label} in the header`,
+      kinds: { section: 'section', pinned: 'pinned folder', plugin: 'plugin' },
     },
     plugins: {
       none: (folder: string) =>

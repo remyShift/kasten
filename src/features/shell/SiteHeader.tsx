@@ -4,16 +4,19 @@ import { SearchDialog } from '@/features/search/SearchDialog';
 import { getMessages } from '@/shared/i18n/server';
 import { LampToggle } from './LampToggle';
 import { LanguageToggle } from './LanguageToggle';
-import { SectionTabs } from './SectionTabs';
+import type { TabsLayout } from '@/settings/header-tabs';
+import { SectionTabs, type ExtraTab } from './SectionTabs';
 
 export async function SiteHeader({
   owner,
   noteCount,
   pinned,
+  layout,
 }: {
   owner: string;
   noteCount: number | null;
-  pinned: { href: string; label: string }[];
+  pinned: ExtraTab[];
+  layout: TabsLayout;
 }) {
   const t = await getMessages();
   return (
@@ -39,7 +42,7 @@ export async function SiteHeader({
           <LanguageToggle />
         </div>
       </div>
-      <SectionTabs pinned={pinned} />
+      <SectionTabs pinned={pinned} layout={layout} />
     </header>
   );
 }
