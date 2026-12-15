@@ -135,7 +135,7 @@ test('the timeline places dated tasks by their start and due dates, opens one in
   const box = async (name: RegExp) => (await timeline.getByRole('link', { name }).boundingBox())!;
   const [launchBox, design] = [await box(/^Launch/), await box(/^Design the homepage/)];
   expect(launchBox.x + launchBox.width).toBeLessThan(design.x);
-  await expect(timeline.getByRole('link', { name: /^Design the homepage/ })).toContainText('0/1');
+  await expect(timeline.getByRole('link', { name: /^Design the homepage/ })).toContainText('0\u00a0%');
 
   // Pressed on its top left corner, the bar sinks into its shadow and still opens its task.
   await launch.scrollIntoViewIfNeeded();
@@ -154,6 +154,43 @@ test('the timeline places dated tasks by their start and due dates, opens one in
   await expect(page.getByRole('listitem').and(page.locator('[aria-current="date"]'))).toHaveText('12');
   await page.getByText('Sans date (3)').click();
   await expect(page.getByRole('link', { name: /Acme - Frontend developer/ })).toBeVisible();
+});
+
+test('a bar keeps room for its whole title, its status and share showing only when they fit beside it', async ({
+  page,
+}) => {
+  await page.goto('/projects/Website/timeline');
+  await page.getByRole('group', { name: 'Échelle de la frise' }).getByRole('button', { name: 'Mois' }).click();
+  const copy = page.getByRole('link', { name: /^Draft the copy/ });
+  await copy.scrollIntoViewIfNeeded();
+  const title = copy.getByText('↳ Draft the copy');
+  const shown = await title.evaluate(
+    (element) => element.clientWidth > 0 && element.scrollWidth <= element.clientWidth,
+  );
+  expect(shown).toBe(true);
+});
+
+test('dragging the timeline slides it the whole way, even when a bar slides under the spot where the drag began', async ({
+  page,
+}) => {
+  await page.goto('/projects/Website/timeline');
+  const scroller = page.locator('[data-scroller]');
+  const scrolled = () => scroller.evaluate((element) => element.scrollLeft);
+  // Scrolled to today once hydrated: only then does a drag reach its handler.
+  await expect.poll(scrolled).toBeGreaterThan(0);
+  const launch = page.getByRole('link', { name: /^Launch/ });
+  await launch.scrollIntoViewIfNeeded();
+  const bar = (await launch.boundingBox())!;
+  const start = { x: bar.x + bar.width + 40, y: bar.y + bar.height / 2 };
+  const before = await scrolled();
+
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 100, start.y, { steps: 5 });
+  await page.mouse.move(start.x + 300, start.y, { steps: 10 });
+  await page.mouse.up();
+
+  expect(before - (await scrolled())).toBe(300);
 });
 
 test('an unknown project is a 404, never a server error', async ({ page }) => {
