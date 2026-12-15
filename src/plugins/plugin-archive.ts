@@ -2,7 +2,7 @@ import { gunzipSync } from 'node:zlib';
 
 /**
  * A plugin's release archive, a gzipped tar with the plugin's files at its root, read in memory so
- * that nothing is written before its hash is checked (ADR 0032).
+ * that nothing is written before its hash is checked (ADR 0033).
  */
 
 export type PluginFiles = Map<string, Uint8Array>;

@@ -144,7 +144,7 @@ describe('saving the config', () => {
     ['archivist.local.url', ['archivist', 'local', 'url'], 'https://example.com/v1/chat/completions'],
     ['pluginRegistry', ['pluginRegistry'], 'https://example.com/plugins.json'],
   ])(
-    'never changes %s, which runs something, picks what runs, sends the vault elsewhere or picks whose code installs (ADR 0018, 0032)',
+    'never changes %s, which runs something, picks what runs, sends the vault elsewhere or picks whose code installs (ADR 0018, 0033)',
     async (key, at, value) => {
       const path = configFile(handWritten);
       const refused = await rejection(save(path, (config) => withValueAt(config, at, value)));

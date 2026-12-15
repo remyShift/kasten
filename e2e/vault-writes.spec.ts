@@ -610,6 +610,67 @@ test('settings saved from their page apply without a restart, never over a confi
   }
 });
 
+test('the header tabs are moved and hidden from the settings page, a hidden one still open by its address (ADR 0032)', async ({
+  page,
+}) => {
+  const configFile = resolve('.cache-e2e/config.json');
+  const original = readFileSync(configFile, 'utf8');
+  const header = page.getByRole('navigation', { name: 'Rubriques' });
+  try {
+    await page.goto('/settings');
+    const list = page.getByRole('list', { name: 'Onglets de l’en-tête' });
+    const save = page.getByRole('button', { name: 'Enregistrer' });
+    // The arrows move the pinned folder to the top; a drag puts the registers just under it.
+    await list.getByRole('button', { name: 'Déplacer Reading list' }).focus();
+    for (let step = 0; step < 7; step += 1) await page.keyboard.press('ArrowUp');
+    await list.getByRole('button', { name: 'Déplacer Les registres' }).dragTo(list.getByRole('listitem').nth(1));
+    await list.getByRole('checkbox', { name: 'Afficher Le liège dans l’en-tête' }).uncheck();
+    await save.click();
+    await expect(page.getByText('Rangé. Le tiroir en tient déjà compte.')).toBeVisible();
+
+    await expect(header.getByRole('link')).toHaveText([
+      'Reading list',
+      'Les registres',
+      'Le bureau',
+      'Le tiroir',
+      'Les projets',
+      "L'archiviste",
+      'Job search',
+      'Notes only',
+      'Fixture',
+      'Candidatures',
+    ]);
+    await expect(page.getByRole('link', { name: 'Réglages' })).toBeVisible();
+    expect(JSON.parse(readFileSync(configFile, 'utf8')).tabs).toEqual({
+      order: [
+        'pinned:Reading',
+        'registers',
+        'desk',
+        'drawer',
+        'corkboard',
+        'projects',
+        'archivist',
+        'pinned:Projects/Job search',
+        'pinned:Knowledge/Architecture',
+        'plugin:fixture',
+        'plugin:candidatures',
+      ],
+      hidden: ['corkboard'],
+    });
+
+    await page.goto('/corkboard');
+    await expect(page.getByText('ÉPINGLÉE AU CENTRE')).toBeVisible();
+    await expect(header.getByRole('link', { name: 'Le liège' })).toHaveCount(0);
+  } finally {
+    // The app keeps what was saved last: the corkboard's tab comes back for the tests after this one.
+    await page.goto('/settings');
+    await page.getByRole('checkbox', { name: 'Afficher Le liège dans l’en-tête' }).check();
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByText('Rangé. Le tiroir en tient déjà compte.')).toBeVisible();
+    writeFileSync(configFile, original);
+  }
+});
+
 // Last: it empties the daily folder, which the other tests rely on.
 test('a vault without any daily note invites to start the first one, which the card then creates', async ({ page }) => {
   rmSync(`${VAULT}/Journal`, { recursive: true, force: true });

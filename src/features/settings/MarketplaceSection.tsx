@@ -12,7 +12,7 @@ type Listing = MarketplaceData | { state: 'closed' } | { state: 'loading' };
 type Action = 'install' | 'remove';
 
 /**
- * The registry's plugins (ADR 0032), asked for only when the user opens the registry: Kasten reaches
+ * The registry's plugins (ADR 0033), asked for only when the user opens the registry: Kasten reaches
  * out to no one unasked, and a slow network never holds the sheet. Installing writes the plugin's
  * folder at once, apart from the sheet's save; the plugin then shows above, still to activate.
  */

@@ -47,7 +47,7 @@ export interface ConfigIssue {
 
 /**
  * Keys that run a command, pick what it runs on each question, send the vault to an address, or pick
- * whose code the page offers to install (ADR 0032): only ever changed by hand, in the file.
+ * whose code the page offers to install (ADR 0033): only ever changed by hand, in the file.
  */
 export const LOCKED_CONFIG_KEYS = [
   'semanticSearch.command',

@@ -38,5 +38,6 @@ export function testVault(): VaultSettings {
       pinned: [],
     },
     plugins: [],
+    tabs: { order: [], hidden: [] },
   };
 }

@@ -7,6 +7,7 @@ import { issuesAt, valueAt, withValueAt, type ConfigIssue, type RawConfig } from
 import { CabinetSection, PinnedTabsEditor } from './ListSections';
 import { MarketplaceSection } from './MarketplaceSection';
 import { PluginsSection } from './PluginsSection';
+import { TabsSection } from './TabsSection';
 import type { PluginListing } from './settings-data';
 import { JsonField, LinesField, LongTextField, SelectField, TextField, type FieldKey } from './fields';
 import { useSettingsForm, type Outcome } from './use-settings-form';
@@ -62,6 +63,7 @@ const VISIBLE_FIELDS: string[] = [
   'projects.pinned',
   'drawers',
   'shelves',
+  'tabs',
 ];
 
 const MODE_FALLBACK: ArchivistMode = 'search';
@@ -139,6 +141,7 @@ function Sections({ renderField, edited, generation, plugins }: SectionsProps) {
         {...edited}
       />
       <MarketplaceSection />
+      <TabsSection {...edited} />
     </>
   );
 }

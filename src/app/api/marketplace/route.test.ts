@@ -9,7 +9,7 @@ import { writeFiles } from '@/testing/temp-vault';
 import * as listing from './route';
 import * as plugin from './[id]/route';
 
-// The registry is a real server on this machine, the network being the one boundary stubbed (ADR 0032).
+// The registry is a real server on this machine, the network being the one boundary stubbed (ADR 0033).
 let registry: LocalServer;
 let dataDir: string;
 let configPath: string;

@@ -8,7 +8,7 @@ import { readRegistryEntry, type RegistryEntry } from './registry-index';
 import { bundleHash, hashOfFiles } from './registry';
 
 /**
- * The writer of plugin folders (ADR 0032): it installs, updates and removes a plugin from the registry,
+ * The writer of plugin folders (ADR 0033): it installs, updates and removes a plugin from the registry,
  * only on the user's click, and only a folder it installed itself whose files are still those it wrote.
  */
 

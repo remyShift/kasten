@@ -364,11 +364,33 @@ describe('plugins (ADR 0031)', () => {
     await expect(loadSettings(setup({ config: { plugins } }))).rejects.toThrow(error);
   });
 
-  it('refuses a plugin registry that is not an address (ADR 0032)', async () => {
+  it('refuses a plugin registry that is not an address (ADR 0033)', async () => {
     await expect(loadSettings(setup({ config: { pluginRegistry: 'plugins.json' } }))).rejects.toThrow(/pluginRegistry/);
     await expect(
       loadSettings(setup({ config: { pluginRegistry: 'https://example.com/plugins.json' } })),
     ).resolves.toBeDefined();
+  });
+});
+
+describe('header tabs (ADR 0032)', () => {
+  it('orders and hides none unless configured', async () => {
+    expect((await loadSettings(setup())).tabs).toEqual({ order: [], hidden: [] });
+  });
+
+  it('reads the order and the hidden tabs as written, ids of tabs gone included', async () => {
+    const tabs = { order: ['plugin:old', 'projects', 'desk'], hidden: ['pinned:Gone'] };
+    expect((await loadSettings(setup({ config: { tabs } }))).tabs).toEqual(tabs);
+  });
+
+  it('fills in the half the config leaves out, and ignores a key of a later version', async () => {
+    expect((await loadSettings(setup({ config: { tabs: { hidden: ['desk'], width: 3 } } }))).tabs).toEqual({
+      order: [],
+      hidden: ['desk'],
+    });
+  });
+
+  it('refuses an order that is not a list of ids, naming the key', async () => {
+    await expect(loadSettings(setup({ config: { tabs: { order: 'desk' } } }))).rejects.toThrow(/tabs/);
   });
 });
 

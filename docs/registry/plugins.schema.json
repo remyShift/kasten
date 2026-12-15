@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/remyShift/kasten-plugins/main/plugins.schema.json",
   "title": "Kasten plugin registry",
-  "description": "The plugins Kasten offers to install, each pinned to the files its maintainer reviewed (Kasten's ADR 0032).",
+  "description": "The plugins Kasten offers to install, each pinned to the files its maintainer reviewed (Kasten's ADR 0033).",
   "type": "object",
   "required": ["plugins"],
   "properties": {

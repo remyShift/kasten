@@ -9,7 +9,7 @@ import { readPluginArchive } from './plugin-archive';
 import { bundleHash, hashOfFiles } from './registry';
 
 // The registry repository checks pull requests with its own copy of the archive reader and the hash
-// (docs/registry, ADR 0032): both must agree with Kasten's, or a merged entry would never install.
+// (docs/registry, ADR 0033): both must agree with Kasten's, or a merged entry would never install.
 const SCRIPT = resolve('docs/registry/scripts/check-entries.mjs');
 const runScript = (...args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
 

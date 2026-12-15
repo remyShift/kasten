@@ -17,7 +17,7 @@ export interface MarketplacePlugin {
   installedVersion: string | null;
 }
 
-/** The registry's plugins and those installed from it that it withdrew, by id (ADR 0032). */
+/** The registry's plugins and those installed from it that it withdrew, by id (ADR 0033). */
 export async function listMarketplace(pluginsDir: string, entries: RegistryEntry[]): Promise<MarketplacePlugin[]> {
   const listed = await Promise.all(entries.map((entry) => listedPlugin(pluginsDir, entry)));
   const withdrawn = await withdrawnPlugins(pluginsDir, new Set(entries.map(({ id }) => id)));

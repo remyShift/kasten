@@ -122,6 +122,12 @@ const archivistSchema = z
     path: ['defaultMode'],
   });
 
+/** The header tabs' order and the ones left out, by id (ADR 0032); an id no tab has is kept and skipped. */
+const tabsSchema = z.object({
+  order: z.array(z.string()).default([]),
+  hidden: z.array(z.string()).default([]),
+});
+
 export const userConfigSchema = z.object({
   vaultDir: z.string().min(1),
   owner: z.string().default(''),
@@ -139,8 +145,9 @@ export const userConfigSchema = z.object({
   // `prefault`: the default goes through the schema, so the timeline's own defaults fill in.
   projects: projectsSchema.prefault({}),
   plugins: z.record(z.string().regex(PLUGIN_ID), pluginSchema).default({}),
-  /** The index of the registry plugins are installed from (ADR 0032); read where it is used, from the file as written. */
+  /** The index of the registry plugins are installed from (ADR 0033); read where it is used, from the file as written. */
   pluginRegistry: z.url().optional(),
+  tabs: tabsSchema.prefault({}),
 });
 
 export type UserConfig = z.infer<typeof userConfigSchema>;

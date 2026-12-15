@@ -36,7 +36,7 @@ if (!firstRun) {
       hash: bundleHash(`${out}/data/plugins/candidatures`),
     },
   };
-  // A fake registry e2e/marketplace.spec.ts serves on this machine (ADR 0032).
+  // A fake registry e2e/marketplace.spec.ts serves on this machine (ADR 0033).
   config.pluginRegistry = `http://127.0.0.1:${process.env.KASTEN_E2E_REGISTRY_PORT ?? 3101}/plugins.json`;
   writeFileSync(`${out}/config.json`, JSON.stringify(config, null, 2));
 }

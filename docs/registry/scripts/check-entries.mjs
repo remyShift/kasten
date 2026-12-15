@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks the registry's index for a pull request, as Kasten will read it (Kasten's ADR 0032): every
+// Checks the registry's index for a pull request, as Kasten will read it (Kasten's ADR 0033): every
 // field of every entry, then for each entry added or changed, its archive downloaded, read, hashed as
 // Kasten's `bundleHash` hashes a plugin folder, and its manifest read against the entry.
 //

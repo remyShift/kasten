@@ -1,7 +1,7 @@
 import { isLoopbackHost } from '@/shared/loopback';
 
 /**
- * Kasten's only requests of its own: the registry's index and the archives it lists (ADR 0032). What
+ * Kasten's only requests of its own: the registry's index and the archives it lists (ADR 0033). What
  * they bring is checked against the index's hash, not trusted for the host it came from.
  */
 

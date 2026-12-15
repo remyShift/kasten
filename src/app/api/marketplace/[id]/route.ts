@@ -20,7 +20,7 @@ const STATUS_OF: Record<Refusal, number> = {
   'write-failed': HTTP_INTERNAL_ERROR,
 };
 
-/** Installs the plugin, or updates it, as the registry lists it now (ADR 0032). */
+/** Installs the plugin, or updates it, as the registry lists it now (ADR 0033). */
 export async function PUT(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   return answer(await installFromRegistry(id));

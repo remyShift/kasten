@@ -3,7 +3,7 @@ import { fetchBytes, isAllowedAddress } from './downloads';
 import { PLUGIN_ID } from './manifest';
 
 /**
- * The index of the registry the owner reviews (ADR 0032): what Kasten offers to install, each plugin
+ * The index of the registry the owner reviews (ADR 0033): what Kasten offers to install, each plugin
  * pinned to the hash of the files the owner reviewed.
  */
 

@@ -95,7 +95,7 @@ async function readBundle(folder: string): Promise<Bundle | null> {
   }
 }
 
-/** The hash of files already read, as `bundleHash` gives it for the folder holding them: what a registry entry pins (ADR 0032). */
+/** The hash of files already read, as `bundleHash` gives it for the folder holding them: what a registry entry pins (ADR 0033). */
 export function hashOfFiles(bundle: ReadonlyMap<string, Uint8Array>): string {
   const hash = createHash('sha256');
   for (const path of [...bundle.keys()].toSorted()) {

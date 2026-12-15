@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 /** The e2e server's port: 3100, or another one named by KASTEN_E2E_PORT when a second checkout runs its suite at the same time. */
 const port = Number(process.env.KASTEN_E2E_PORT ?? 3100);
-/** Where e2e/marketplace.spec.ts serves its fake plugin registry, which the e2e config names (ADR 0032). */
+/** Where e2e/marketplace.spec.ts serves its fake plugin registry, which the e2e config names (ADR 0033). */
 const registryPort = port + 1;
 
 export default defineConfig({
