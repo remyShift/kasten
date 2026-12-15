@@ -31,7 +31,7 @@ export function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; 
       scroll={false}
       aria-label={bar.label}
       aria-current={opened || undefined}
-      className="group absolute top-1.5 flex h-8 items-center gap-2.5 text-ink no-underline hover:no-underline"
+      className="group press-group absolute top-1.5 flex h-8 items-center gap-2.5 text-ink no-underline hover:no-underline"
       style={linkStyle}
     >
       <span
