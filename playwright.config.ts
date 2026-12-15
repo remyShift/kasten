@@ -15,7 +15,10 @@ export default defineConfig({
   projects: [
     // The marketplace writes plugin folders, which the settings page of the other specs lists.
     { name: 'reads', testIgnore: [/vault-writes\.spec\.ts/, /marketplace\.spec\.ts/, /first-run\.spec\.ts/] },
-    { name: 'writes', testMatch: [/vault-writes\.spec\.ts/, /marketplace\.spec\.ts/], dependencies: ['reads'] },
+    { name: 'writes', testMatch: /vault-writes\.spec\.ts/, dependencies: ['reads'] },
+    // Alone, after the vault writes: its routes compiling in a second worker would show Next's
+    // "Compiling..." status next to the one a vault write checks.
+    { name: 'marketplace', testMatch: /marketplace\.spec\.ts/, dependencies: ['writes'] },
   ],
   webServer: {
     command: `node e2e/prepare.mjs && pnpm next dev -H 127.0.0.1 -p ${port}`,

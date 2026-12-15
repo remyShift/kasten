@@ -7,7 +7,7 @@ import { localServer, type LocalServer } from '../src/testing/http-server';
 import { tarGz } from '../src/testing/tar-archive';
 
 // A fake registry on this machine, at the address e2e/prepare.mjs names in the config (ADR 0032).
-// These tests write plugin folders: they run after the specs that read the settings page.
+// These tests write plugin folders: they run last, after the specs that read the settings page.
 const REGISTRY_PORT = Number(process.env.KASTEN_E2E_PORT ?? 3100) + 1;
 const PLUGINS = resolve('.cache-e2e/data/plugins');
 const copy = fr.settings.marketplace;
