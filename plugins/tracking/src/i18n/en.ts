@@ -20,6 +20,9 @@ export const en: Messages = {
     viewsLabel: 'Views',
     views: { arrivals: 'By arrival day', history: 'History', followUps: 'Follow-ups' },
     noTasks: 'No tasks here: no card in this folder has a status property.',
+    withoutStatus: (count: number) => `${number(count)} ${plural(count, 'card', 'cards')} without a status, left aside`,
+    withoutStatusHint:
+      'I only follow the cards with a status property, a text or a number. Add it in Obsidian to the ones you want to see here.',
     missingTitle: 'Nothing to follow here… yet.',
     missing: (folder: string) =>
       `The folder ${folder} has no card yet. Create it in the vault, then put one card per task in it, with a status property:`,

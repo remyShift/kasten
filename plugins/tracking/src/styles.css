@@ -151,8 +151,12 @@
 }
 
 @layer base {
+  /* The frame's own scrollbar (ADR 0031), thin and in the page's colours: the system's draws a white
+     track down the desk. Kasten cannot style it from outside the frame. */
   html {
     line-height: normal;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-muted) transparent;
   }
 
   body {

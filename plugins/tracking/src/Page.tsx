@@ -36,6 +36,7 @@ export function Page({ tracking, today }: { tracking: Tracking; today: Date }) {
   return (
     <main className="mx-auto flex max-w-page flex-col gap-6 pb-16">
       <PageHeader {...parts} />
+      <WithoutStatus notes={tracking.withoutStatus} messages={messages} />
       <PageBody {...parts} view={pickView(tracking, requested)} onView={setRequested} today={localDay(today)} />
     </main>
   );
@@ -76,6 +77,26 @@ function PageHeader({ label, folder, tracking, messages }: PageParts) {
   );
 }
 
+/** The folder's notes that are no task, so one whose status is missing or misnamed does not vanish without a word. */
+function WithoutStatus({ notes, messages }: { notes: Tracking['withoutStatus']; messages: Messages }) {
+  if (notes.length === 0) return null;
+  return (
+    <details className="text-14">
+      <summary className="cursor-pointer text-muted">{messages.pinned.withoutStatus(notes.length)}</summary>
+      <div className="card mt-2 px-4 py-3">
+        <p>{messages.pinned.withoutStatusHint}</p>
+        <ul className="dotted-rows mt-2 *:last:border-b-0">
+          {notes.map(({ path, title }) => (
+            <li key={path} className="py-1.5">
+              <NoteLink path={path}>{title}</NoteLink>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </details>
+  );
+}
+
 function PageBody({
   view,
   onView,
@@ -89,7 +110,13 @@ function PageBody({
     <>
       <ViewButtons {...parts} current={view} onView={onView} />
       {view === 'arrivals' && (
-        <ArrivalsView tasks={tracking.tasks} columns={tracking.columns} colors={tracking.colors} today={today} />
+        <ArrivalsView
+          tasks={tracking.tasks}
+          columns={tracking.columns}
+          statuses={tracking.counts.map(({ status }) => status)}
+          colors={tracking.colors}
+          today={today}
+        />
       )}
       {view === 'history' && <HistoryView tasks={tracking.tasks} today={today} messages={messages} />}
       {view === 'followUps' && (

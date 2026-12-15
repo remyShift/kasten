@@ -15,6 +15,10 @@ export const fr = {
     viewsLabel: 'Vues',
     views: { arrivals: 'Par jour d’arrivée', history: 'Historique', followUps: 'À relancer' },
     noTasks: 'Aucune tâche ici : aucune fiche de ce dossier n’a de propriété status.',
+    withoutStatus: (count: number) =>
+      count > 1 ? `${count} fiches sans statut, laissées de côté` : '1 fiche sans statut, laissée de côté',
+    withoutStatusHint:
+      'Je ne suis que les fiches qui ont une propriété status, un texte ou un nombre. Ajoute-la dans Obsidian à celles que tu veux voir ici.',
     missingTitle: 'Rien à suivre ici… pour l’instant.',
     missing: (folder: string) =>
       `Le dossier ${folder} n’a encore aucune fiche. Crée-le dans le vault, puis mets-y une fiche par tâche avec une propriété status :`,
