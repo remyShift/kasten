@@ -10,7 +10,8 @@
 // No dependency: it runs on any Node with `fetch`. Kasten's own tests run it against Kasten's reader,
 // so the two hash the same files the same way.
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
 const MAX_PLUGIN_BYTES = 52_428_800;
@@ -37,7 +38,8 @@ const SETTING_KEY = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
 const TAB_KEYS = new Set(['tabLabel', 'folder']);
 
 const [, script, ...args] = process.argv;
-if (import.meta.url === `file://${script}`) await main(args);
+// Compared as Node names this module: a URL, percent-encoded, links resolved.
+if (script && import.meta.url === pathToFileURL(realpathSync(script)).href) await main(args);
 
 async function main(args) {
   if (args[0] === '--hash') {

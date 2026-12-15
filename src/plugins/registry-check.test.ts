@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -156,5 +156,15 @@ describe("the registry's check script", () => {
     const checked = runScript('--entry', entry, archive);
     expect(checked.status).toBe(1);
     expect(checked.stderr).toContain("not the entry's");
+  });
+
+  it('runs from a folder whose name has a space, as an author may clone the registry', () => {
+    const folder = join(mkdtempSync(join(tmpdir(), 'kasten-registry-')), 'My Plugins');
+    mkdirSync(folder);
+    const copy = join(folder, 'check-entries.mjs');
+    copyFileSync(SCRIPT, copy);
+    const archive = archiveFile(tarGz([{ path: 'index.html', content: 'x' }]));
+    const printed = spawnSync(process.execPath, [copy, '--hash', archive], { encoding: 'utf8' });
+    expect(printed.stdout.trim()).toMatch(/^[0-9a-f]{64}$/);
   });
 });
