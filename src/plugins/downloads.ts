@@ -15,20 +15,41 @@ export function isAllowedAddress(address: string): boolean {
   }
 }
 
+/** GitHub serves a release asset after one redirect; a chain longer than this goes nowhere useful. */
+const MAX_REDIRECTS = 5;
+
 /**
  * The body, or null when the address is not allowed, cannot be reached, answers an error, redirects to
  * an address not allowed, or sends more than `maxBytes`.
  */
 export async function fetchBytes(address: string, maxBytes: number, timeoutMs: number): Promise<Uint8Array | null> {
-  if (!isAllowedAddress(address)) return null;
   try {
-    const response = await fetch(address, { signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
-    if (!response.ok || !response.body || !isAllowedAddress(response.url || address)) return null;
+    const response = await followAllowed(address, AbortSignal.timeout(timeoutMs));
+    if (!response?.ok || !response.body) return null;
     return await readAtMost(response.body, maxBytes);
   } catch {
     return null;
   }
 }
+
+/** Redirects are followed by hand, so that no request ever goes to an address the rule refuses. */
+async function followAllowed(address: string, signal: AbortSignal): Promise<Response | null> {
+  let next = address;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (!isAllowedAddress(next)) return null;
+    const response = await fetch(next, { signal, redirect: 'manual' });
+    const location = response.headers.get('location');
+    if (!isRedirect(response.status) || !location) return response;
+    await response.body?.cancel();
+    next = new URL(location, next).href;
+  }
+  return null;
+}
+
+// A 3xx with a Location header; 304 and 300 carry none.
+const REDIRECTION_FIRST = 300;
+const REDIRECTION_LAST = 399;
+const isRedirect = (status: number) => status >= REDIRECTION_FIRST && status <= REDIRECTION_LAST;
 
 async function readAtMost(body: ReadableStream<Uint8Array>, maxBytes: number): Promise<Uint8Array | null> {
   const reader = body.getReader();
