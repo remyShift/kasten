@@ -5,15 +5,16 @@ API v1 lets a plugin change properties and nothing else (ADR 0031). That was eno
 ## Considered Options
 
 - **Keeping the content in a list property, on v1:** rejected. It needs no new request, but Obsidian would show a list of strings where the user expects a table they can edit.
-- **Adding the requests to v1:** rejected. A plugin already activated would gain the right to rewrite notes without its user agreeing to it.
+- **Adding the requests to v1:** rejected. A plugin already activated would gain the right to rewrite notes with the files it has, so without its user accepting anything. Moving to v2 changes its manifest, hence its hash, and it stops being served until the user accepts its new files (ADR 0031).
 - **A request that edits a table, or a range of lines:** rejected. It puts one plugin's format in the API; the body with its version serves that plugin and the next one.
 - **Sending the whole note, properties included:** rejected. A property changed on a board or in Obsidian would then conflict with a change of the text, and a plugin could change a `status` without its `history` entry (ADR 0010, 0012).
 - **`createNote` taking a path:** rejected. A name cannot lead anywhere but the folder, and no plugin needs a subfolder yet.
 - **Giving the plugin the path a link resolves to:** rejected. It would tell the plugin where notes outside its folder are.
-- **A warning on the card of a v2 plugin, before it is activated:** shipped in 0.5.0, then removed by the owner. The settings page already says that a plugin changes the folder it is given and to activate only those one trusts, and every plugin of the registry is reviewed.
+- **A warning on the card of a v2 plugin, before it is activated:** shipped in 0.5.0, then removed by the owner. The page already says to activate only the plugins one trusts, the hint of a plugin's folder that the plugin reads and changes it, and every plugin of the registry is reviewed.
 
 ## Consequences
 
+- The settings page does not tell a v2 plugin from a v1 one: a user who accepts the new files of a plugin that moved to v2 is told that its files changed, not that it may now rewrite and create notes.
 - ADR 0031's consequence that a plugin writes nothing but property changes holds for v1 only. No version deletes or moves a note.
 - A name is taken as it is or refused: one with a character Obsidian does not accept, a `/`, a leading dot or an `.md` at its end is not cleaned into another name the plugin would then look for in vain.
 - The folder is created when the vault has none yet. One spelled with another case on disk, itself or a folder above it, is refused instead: the note would land where the plugin, which reads its folder as spelled (ADR 0031), never finds it.
