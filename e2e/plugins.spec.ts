@@ -60,7 +60,7 @@ test("turning the lamp off mounts a new frame, whose init gives the dark theme's
   await expect(frame(page).locator('#notes')).toContainText('Acme');
   expect(await ink()).toBe('rgb(29, 26, 22)');
   await page.getByRole('button', { name: fr.header.lampOff }).click();
-  await expect.poll(ink).toBe('rgb(239, 232, 220)');
+  await expect.poll(ink).toBe('rgb(248, 248, 242)');
   await expect(frame(page).locator('#notes')).toContainText('Acme');
 });
 
@@ -88,6 +88,17 @@ test("the header's settings button comes back to the settings' first tab", async
   await page.getByRole('link', { name: 'Réglages' }).click();
   await expect(page).toHaveURL('/settings');
   await expect(tab(fr.settings.pages.general)).toHaveAttribute('aria-selected', 'true');
+});
+
+test("the settings' save bar is framed while it floats over the sheet, and bare once at its foot", async ({ page }) => {
+  await page.goto('/settings?tab=advanced');
+  const frame = page.locator('form .raised');
+  await expect(frame).toHaveCSS('opacity', '1');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(frame).toHaveCSS('opacity', '0');
+  await expect(page.getByRole('button', { name: fr.editor.save })).toBeInViewport();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(frame).toHaveCSS('opacity', '1');
 });
 
 test('an unknown plugin tab says so and points to the settings', async ({ page }) => {

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
+import { stubIntersectionObserver } from '@/testing/intersection-observer';
 import { SettingsForm } from './SettingsForm';
 
 vi.mock('next/navigation', async () => ({
@@ -16,6 +17,7 @@ const named = (label: string) => copy.move(label);
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
+  stubIntersectionObserver();
   fetchMock.mockResolvedValue(
     new Response(JSON.stringify({ version: 'v2', restartNeeded: false }), {
       status: 200,

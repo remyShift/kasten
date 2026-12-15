@@ -1,6 +1,10 @@
+import { useEffect, useRef, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { ConfigIssue } from './config-fields';
 import type { Outcome } from './use-settings-form';
+
+/** The window's foot less the bar's `bottom-4`. */
+const STICKING_LINE = '0px 0px -16px 0px';
 
 interface SaveBarProps {
   outcome: Outcome;
@@ -11,17 +15,47 @@ interface SaveBarProps {
   elsewhere: ConfigIssue[];
 }
 
+/** Framed while it floats over the sheet, bare once the reader is at the sheet's foot, where it rests. */
 export function SaveBar({ outcome, canSave, reload, restartNeeded, elsewhere }: SaveBarProps) {
   const messages = useMessages();
+  const { footRef, floating } = useFloating();
   return (
-    <div className="card raised sticky bottom-4 flex flex-wrap items-center gap-3 px-4 py-3">
-      <button type="submit" className="btn btn-primary" disabled={!canSave}>
-        {outcome.state === 'saving' ? messages.editor.saving : messages.editor.save}
-      </button>
-      <SaveOutcome outcome={outcome} restartNeeded={restartNeeded} reload={reload} />
-      <Elsewhere issues={elsewhere} />
-    </div>
+    <>
+      <div className="sticky bottom-4 -mx-4.5 px-4.5 py-3.5">
+        <div
+          aria-hidden
+          data-floating={floating || undefined}
+          className="card raised absolute inset-0 opacity-0 transition-opacity duration-300 ease-out data-floating:opacity-100 motion-reduce:transition-none"
+        />
+        <div className="relative flex flex-wrap items-center gap-3">
+          <button type="submit" className="btn btn-primary" disabled={!canSave}>
+            {outcome.state === 'saving' ? messages.editor.saving : messages.editor.save}
+          </button>
+          <SaveOutcome outcome={outcome} restartNeeded={restartNeeded} reload={reload} />
+          <Elsewhere issues={elsewhere} />
+        </div>
+      </div>
+      <div ref={footRef} aria-hidden className="absolute bottom-4 h-px w-px" />
+    </>
   );
+}
+
+/**
+ * Whether the bar is stuck above its place: the mark at the sheet's foot, where the bar rests, is then
+ * below the line it sticks to. CSS alone cannot tell in Firefox, which has no `scroll-state()` query.
+ */
+function useFloating() {
+  const footRef = useRef<HTMLDivElement>(null);
+  const [floating, setFloating] = useState(false);
+  useEffect(() => {
+    if (!footRef.current) return;
+    const observer = new IntersectionObserver(([foot]) => setFloating(foot?.isIntersecting === false), {
+      rootMargin: STICKING_LINE,
+    });
+    observer.observe(footRef.current);
+    return () => observer.disconnect();
+  }, []);
+  return { footRef, floating };
 }
 
 function SaveOutcome({ outcome, restartNeeded, reload }: Omit<SaveBarProps, 'canSave' | 'elsewhere'>) {

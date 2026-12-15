@@ -131,7 +131,7 @@
   --radius-*: initial;
 
   /* Shadows are solid and offset, never blurred: a block of --color-solid-shadow (black, in both themes) under the
-     element; orange is the accent, never a shadow. Surfaces sit 4px off the desk, buttons 3px so a press can sink
+     element; the accent is never a shadow. Surfaces sit 4px off the desk, buttons 3px so a press can sink
      them, the items of a dense list 2px so a long one stays quiet; the names say what each is for. */
   --shadow-*: initial;
   --inset-shadow-*: initial;
@@ -160,30 +160,38 @@
 
 @layer base {
   :root[data-theme='dark'] {
-    --color-desk: #443c31;
-    --color-card: #574d40;
-    --color-ink: #efe8dc;
-    --color-muted: #d3c9b9;
-    --color-line: #80725f;
-    --color-rule: #6a7076;
-    --color-accent-text: #ffb08a;
+    /* Dracula (draculatheme.com), its background as the desk. The drawer colours keep the hue a status is
+       named after (src/shared/ui/status-colors.ts): an orange one stays orange though the accent is purple. */
+    --color-desk: #282a36;
+    --color-card: #363949;
+    --color-ink: #f8f8f2;
+    --color-muted: #c3c8e0;
+    --color-line: #6272a4;
+    --color-rule: #4d5168;
+    --color-accent: #bd93f9;
+    --color-on-accent: #1e1f29;
+    --color-accent-text: #d2b5ff;
     --color-edge: var(--color-solid-shadow);
-    --color-stamp: #ffb08a;
-    --color-kraft: #604b2e;
-    --color-kraft-ink: #f6ead2;
-    --color-kraft-line: #93794f;
-    --color-placeholder: #cac0af;
+    --color-stamp: #ff9ad5;
+    --color-kraft: #44475a;
+    --color-kraft-ink: #f8f8f2;
+    --color-kraft-line: #6272a4;
+    --color-placeholder: #b6bcd8;
     --color-paper-shade: rgb(0 0 0 / 0.35);
-    --color-cork: #8f6b40;
-    --color-cork-frame: #5a3b24;
-    --color-drawer-1: #ff9166;
-    --color-drawer-2: #8fb3ea;
-    --color-drawer-3: #7cc896;
-    --color-drawer-4: #c0a5f2;
-    --color-drawer-5: #bdb5a8;
-    --color-drawer-6: #e0b25a;
-    --color-drawer-7: #6cc6c6;
-    --color-alarm: #ff9088;
+    --color-cork: #44475a;
+    --color-cork-frame: #191a21;
+    --color-cork-frame-edge: #0d0e12;
+    --color-cork-grain: rgb(25 26 33 / 0.35);
+    --color-cork-fleck: rgb(189 147 249 / 0.14);
+    --color-string: #ff79c6;
+    --color-drawer-1: #ffb86c;
+    --color-drawer-2: #8fb8ff;
+    --color-drawer-3: #50fa7b;
+    --color-drawer-4: #bd93f9;
+    --color-drawer-5: #b4bddb;
+    --color-drawer-6: #f1fa8c;
+    --color-drawer-7: #8be9fd;
+    --color-alarm: #ff8080;
   }
 
   /* Preflight sets 1.5: the design was drawn on the browser's own line height. */

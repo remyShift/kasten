@@ -3,6 +3,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
+import { stubIntersectionObserver } from '@/testing/intersection-observer';
 import { SettingsForm } from './SettingsForm';
 
 vi.mock('next/navigation', async () => ({
@@ -12,7 +13,10 @@ vi.mock('next/navigation', async () => ({
 const fetchMock = vi.fn<typeof fetch>();
 const copy = fr.settings;
 
-beforeEach(() => vi.stubGlobal('fetch', fetchMock));
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchMock);
+  stubIntersectionObserver();
+});
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

@@ -154,7 +154,7 @@
     font-weight: 700;
   }
 
-  /* Buttons: `btn` is the outline button, `btn-primary` the orange one; `btn-sm`, `btn-lg` the sizes.
+  /* Buttons: `btn` is the outline button, `btn-primary` the accent one; `btn-sm`, `btn-lg` the sizes.
      A button stands on its shadow: hovered it slides 1px into it, pressed it sinks flat. */
   .btn {
     position: relative;
@@ -280,7 +280,7 @@
     inset: -5px -2px -2px -5px;
   }
 
-  /* Text written on the paper's line: no box, an ink underline that turns orange on focus. */
+  /* Text written on the paper's line: no box, an ink underline that takes the accent on focus. */
   .line-input {
     width: 100%;
     min-height: var(--spacing-control-xl);
