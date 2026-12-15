@@ -65,6 +65,20 @@ describe('readPluginArchive', () => {
       ],
     ],
     [
+      'two names a macOS disk takes for one',
+      [
+        { path: 'README.md', content: '1' },
+        { path: 'readme.md', content: '2' },
+      ],
+    ],
+    [
+      'a folder a macOS disk takes for a file',
+      [
+        { path: 'Lib', content: '1' },
+        { path: 'lib/x.js', content: '2' },
+      ],
+    ],
+    [
       'a file and a folder of the same name',
       [
         { path: 'lib', content: '1' },

@@ -36,6 +36,8 @@ const PAX_GLOBAL_HEADER = 'g';
 /** The files read so far, and the folders they sit in. */
 interface Bundle {
   files: PluginFiles;
+  /** Where each file and folder lands on a disk that ignores case and Unicode normalisation, as macOS's does. */
+  places: Set<string>;
   folders: Set<string>;
 }
 
@@ -60,7 +62,7 @@ function gunzip(gzipped: Uint8Array): Uint8Array | null {
 }
 
 function readEntries(tar: Uint8Array): PluginFiles | null {
-  const bundle: Bundle = { files: new Map(), folders: new Set() };
+  const bundle: Bundle = { files: new Map(), places: new Set(), folders: new Set() };
   let pendingName: string | null = null;
   let at = 0;
   while (at + BLOCK <= tar.length) {
@@ -106,14 +108,16 @@ function addFile(bundle: Bundle, rawPath: string, content: Uint8Array): boolean 
 }
 
 /**
- * Whether no file or folder holds this path yet: `lib` and `lib/x.js` cannot both be written, one of
- * them would fail once the hash had passed. Folders are kept as files arrive, so a check costs the
- * path's depth, not the number of files read.
+ * Whether no file or folder holds this place yet: `lib` and `lib/x.js`, or `README.md` and `readme.md`
+ * on macOS, cannot both be written, and the folder would no longer hash as the registry pinned it.
+ * Folders are kept as files arrive, so a check costs the path's depth, not the number of files read.
  */
-function claimsPlace({ files, folders }: Bundle, path: string): boolean {
-  const parents = parentFolders(path);
-  if (files.has(path) || folders.has(path) || parents.some((parent) => files.has(parent))) return false;
+function claimsPlace({ places, folders }: Bundle, path: string): boolean {
+  const place = path.normalize('NFC').toLowerCase();
+  const parents = parentFolders(place);
+  if (places.has(place) || folders.has(place) || parents.some((parent) => places.has(parent))) return false;
   for (const parent of parents) folders.add(parent);
+  places.add(place);
   return true;
 }
 
