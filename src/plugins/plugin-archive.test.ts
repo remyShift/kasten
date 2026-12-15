@@ -75,6 +75,14 @@ describe('readPluginArchive', () => {
     expect(readPluginArchive(tarGz(entries))).toBeNull();
   });
 
+  it('reads an archive of many files in a time that grows with their number, not its square', () => {
+    const entries = Array.from({ length: 30_000 }, (_, at) => ({ path: `f/${at}.js`, content: '' }));
+    const archive = tarGz(entries);
+    const started = performance.now();
+    expect(readPluginArchive(archive)?.size).toBe(30_000);
+    expect(performance.now() - started).toBeLessThan(3_000);
+  });
+
   it('refuses what is not a gzipped tar, or is cut short', () => {
     expect(readPluginArchive(new TextEncoder().encode('<html>Not found</html>'))).toBeNull();
     expect(readPluginArchive(new Uint8Array(gzipSync('not a tar')))).toBeNull();

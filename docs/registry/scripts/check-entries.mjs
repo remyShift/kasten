@@ -173,6 +173,7 @@ export function readPluginArchive(gzipped) {
 
 function readEntries(tar) {
   const files = new Map();
+  const folders = new Set();
   let pendingName = null;
   for (let at = 0; at + BLOCK <= tar.length;) {
     const block = tar.subarray(at, at + BLOCK);
@@ -182,7 +183,7 @@ function readEntries(tar) {
     if (!header || start + header.size > tar.length) return null;
     const content = tar.slice(start, start + header.size);
     at = start + Math.ceil(header.size / BLOCK) * BLOCK;
-    const read = readEntry(header, content, { pendingName, files });
+    const read = readEntry(header, content, { pendingName, files, folders });
     if (read === null) return null;
     pendingName = read;
   }
@@ -190,27 +191,25 @@ function readEntries(tar) {
 }
 
 /** The name the next entry takes ('' for its own), or null to refuse the archive. */
-function readEntry(header, content, { pendingName, files }) {
+function readEntry(header, content, { pendingName, files, folders }) {
   if (header.type === 'L') return cString(content);
   if (header.type === 'x') return paxPath(content) ?? pendingName ?? '';
   if (header.type === 'g' || header.type === '5') return '';
   if (header.type !== '0' && header.type !== '\0') return null;
-  return addFile(files, pendingName || header.name, content) ? '' : null;
+  return addFile({ files, folders }, pendingName || header.name, content) ? '' : null;
 }
 
-function addFile(files, rawPath, content) {
+function addFile({ files, folders }, rawPath, content) {
   const path = rawPath.replace(/^(\.\/)+/, '');
   if (path.startsWith('/') || path.includes('\\')) return false;
   const segments = path.split('/');
   if (segments.some((segment) => segment === '' || segment === '..')) return false;
   if (segments.some((segment) => segment.startsWith('.'))) return true;
-  if (files.has(path) || isFileAndFolder(files, path)) return false;
+  const parents = segments.slice(0, -1).map((_, at) => segments.slice(0, at + 1).join('/'));
+  if (files.has(path) || folders.has(path) || parents.some((parent) => files.has(parent))) return false;
+  for (const parent of parents) folders.add(parent);
   files.set(path, content);
   return true;
-}
-
-function isFileAndFolder(files, path) {
-  return [...files.keys()].some((other) => other.startsWith(`${path}/`) || path.startsWith(`${other}/`));
 }
 
 function readHeader(block) {

@@ -33,6 +33,12 @@ const GNU_LONG_NAME = 'L';
 const PAX_HEADER = 'x';
 const PAX_GLOBAL_HEADER = 'g';
 
+/** The files read so far, and the folders they sit in. */
+interface Bundle {
+  files: PluginFiles;
+  folders: Set<string>;
+}
+
 interface Header {
   type: string;
   name: string;
@@ -54,18 +60,18 @@ function gunzip(gzipped: Uint8Array): Uint8Array | null {
 }
 
 function readEntries(tar: Uint8Array): PluginFiles | null {
-  const files: PluginFiles = new Map();
+  const bundle: Bundle = { files: new Map(), folders: new Set() };
   let pendingName: string | null = null;
   let at = 0;
   while (at + BLOCK <= tar.length) {
     const block = tar.subarray(at, at + BLOCK);
-    if (block.every((byte) => byte === 0)) return files;
+    if (block.every((byte) => byte === 0)) return bundle.files;
     const header = readHeader(block);
     const start = at + BLOCK;
     if (!header || start + header.size > tar.length) return null;
     const content = tar.slice(start, start + header.size);
     at = start + Math.ceil(header.size / BLOCK) * BLOCK;
-    const read = readEntry({ header, content }, pendingName, files);
+    const read = readEntry({ header, content }, pendingName, bundle);
     if (read === null) return null;
     pendingName = read.pendingName;
   }
@@ -77,31 +83,43 @@ function readEntries(tar: Uint8Array): PluginFiles | null {
 function readEntry(
   { header, content }: { header: Header; content: Uint8Array },
   pendingName: string | null,
-  files: PluginFiles,
+  bundle: Bundle,
 ): { pendingName: string | null } | null {
   if (header.type === GNU_LONG_NAME) return { pendingName: cString(content) };
   if (header.type === PAX_HEADER) return { pendingName: paxPath(content) ?? pendingName };
   if (header.type === PAX_GLOBAL_HEADER || header.type === FOLDER_TYPE) return { pendingName: null };
   if (!FILE_TYPES.has(header.type)) return null;
-  return addFile(files, pendingName ?? header.name, content) ? { pendingName: null } : null;
+  return addFile(bundle, pendingName ?? header.name, content) ? { pendingName: null } : null;
 }
 
 /** False refuses the archive: a path that could land outside the plugin's folder, or one given twice. */
-function addFile(files: PluginFiles, rawPath: string, content: Uint8Array): boolean {
+function addFile(bundle: Bundle, rawPath: string, content: Uint8Array): boolean {
   const path = rawPath.replace(/^(\.\/)+/, '');
   if (path.startsWith('/') || path.includes('\\')) return false;
   const segments = path.split('/');
   if (segments.some((segment) => segment === '' || segment === '..')) return false;
   // Hidden files are left out, as the hash leaves them out (ADR 0031): macOS adds `._` files to an archive.
   if (segments.some((segment) => segment.startsWith('.'))) return true;
-  if (files.has(path) || isFileAndFolder(files, path)) return false;
-  files.set(path, content);
+  if (!claimsPlace(bundle, path)) return false;
+  bundle.files.set(path, content);
   return true;
 }
 
-/** `lib` and `lib/x.js` cannot both be written: one of them would fail once the hash had passed. */
-function isFileAndFolder(files: PluginFiles, path: string): boolean {
-  return [...files.keys()].some((other) => other.startsWith(`${path}/`) || path.startsWith(`${other}/`));
+/**
+ * Whether no file or folder holds this path yet: `lib` and `lib/x.js` cannot both be written, one of
+ * them would fail once the hash had passed. Folders are kept as files arrive, so a check costs the
+ * path's depth, not the number of files read.
+ */
+function claimsPlace({ files, folders }: Bundle, path: string): boolean {
+  const parents = parentFolders(path);
+  if (files.has(path) || folders.has(path) || parents.some((parent) => files.has(parent))) return false;
+  for (const parent of parents) folders.add(parent);
+  return true;
+}
+
+function parentFolders(path: string): string[] {
+  const segments = path.split('/');
+  return segments.slice(0, -1).map((_, at) => segments.slice(0, at + 1).join('/'));
 }
 
 function readHeader(block: Uint8Array): Header | null {
