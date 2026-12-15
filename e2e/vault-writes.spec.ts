@@ -640,7 +640,7 @@ test('the header tabs are moved and hidden from the settings page, a hidden one 
       'Job search',
       'Notes only',
       'Fixture',
-      'Tracking',
+      'First API',
     ]);
     await expect(page.getByRole('link', { name: 'Réglages' })).toBeVisible();
     expect(JSON.parse(readFileSync(configFile, 'utf8')).tabs).toEqual({
@@ -655,7 +655,7 @@ test('the header tabs are moved and hidden from the settings page, a hidden one 
         'pinned:Projects/Job search',
         'pinned:Knowledge/Architecture',
         'plugin:fixture',
-        'plugin:tracking',
+        'plugin:first-api',
       ],
       hidden: ['corkboard'],
     });
@@ -844,16 +844,11 @@ test('a plugin on API v2 creates a note, rewrites it only as it read it, and fol
   await expect(page).toHaveURL(/\/notes\/.*CQRS$/);
 });
 
-test('the Tracking plugin changes a status of its folder through the single writer, dated in its history (ADR 0031)', async ({
-  page,
-}) => {
-  const file = `${VAULT}/Projects/Job search/Globex - Fullstack engineer.md`;
-  await page.goto('/plugins/tracking');
-  const plugin = page.frameLocator('iframe[title="Plugin Tracking"]');
-  const select = plugin.getByRole('combobox', { name: 'Statut de Globex - Fullstack engineer' });
-  const next = (await select.inputValue()) === 'Interview' ? 'Rejected' : 'Interview';
-  await select.selectOption(next);
-  await expect(select).toHaveValue(next);
-  await expect.poll(() => readFileSync(file, 'utf8')).toMatch(new RegExp(`^---\\nstatus: ${next}\\n`));
-  expect(readFileSync(file, 'utf8')).toMatch(new RegExp(`  - \\d{4}-\\d{2}-\\d{2} ${next}\\n`));
+test('a plugin that stayed on API v1 is refused a new note, and none is written (ADR 0035)', async ({ page }) => {
+  await page.goto('/plugins/first-api');
+  const plugin = page.frameLocator('iframe[title="Plugin First API plugin"]');
+  await expect(plugin.locator('#meta')).toHaveText(/^API v1 · \d+ notes$/);
+  await plugin.getByRole('button', { name: 'Create note' }).click();
+  await expect(plugin.locator('#outcome')).toHaveText('createNote 400');
+  expect(existsSync(`${VAULT}/Projects/Job search/Written by the first API.md`)).toBe(false);
 });

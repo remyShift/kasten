@@ -21,8 +21,6 @@ if (!firstRun) {
     claude: { model: 'sonnet', command: `${root}test/fixtures/archivist/fake-claude.mjs` },
   };
   cpSync(`${root}test/fixtures/plugins`, `${out}/data/plugins`, { recursive: true });
-  // The Tracking plugin as `pnpm e2e` builds it, on the folder the pinned tab shows too, so both can be compared.
-  cpSync(`${root}plugins/tracking/dist`, `${out}/data/plugins/tracking`, { recursive: true });
   config.plugins = {
     fixture: {
       tabLabel: 'Fixture',
@@ -30,10 +28,10 @@ if (!firstRun) {
       hash: bundleHash(`${out}/data/plugins/fixture`),
       settings: { greeting: 'hello' },
     },
-    tracking: {
-      tabLabel: 'Tracking',
+    'first-api': {
+      tabLabel: 'First API',
       folder: 'Projects/Job search',
-      hash: bundleHash(`${out}/data/plugins/tracking`),
+      hash: bundleHash(`${out}/data/plugins/first-api`),
     },
   };
   // A fake registry e2e/marketplace.spec.ts serves on this machine (ADR 0033).

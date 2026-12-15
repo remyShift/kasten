@@ -61,7 +61,7 @@ export interface ProjectBoard {
 }
 
 const PROJECTS_FOLDER_NAMES = ['projects', 'projets'];
-// The Tracking plugin knows these by name (plugins/tracking/src/model.ts).
+// The Tracking plugin knows these by name (its src/model.ts, in the registry's repository, ADR 0036).
 const ENGLISH_COLUMNS = ['To do', 'In progress', 'Done'];
 const DEFAULT_COLUMNS: Record<string, string[]> = {
   en: ENGLISH_COLUMNS,
