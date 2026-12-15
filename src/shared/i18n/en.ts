@@ -503,6 +503,7 @@ export const en: Messages = {
       vault: 'The vault',
       cabinet: 'The cabinet',
       plugins: 'Plugins',
+      marketplace: 'Plugin marketplace',
       tabs: 'The tabs',
       advanced: 'Advanced',
     },
@@ -538,6 +539,50 @@ export const en: Messages = {
       folder: {
         label: 'Folder',
         hint: 'The one vault folder the plugin reads and changes. E.g. Job search/Offers.',
+      },
+    },
+    marketplace: {
+      hint: 'Plugins from the registry, each read through by its keeper before it gets in: every listed version is pinned to the very files that were read. Installing only drops its files in; activate it above to give it a tab.',
+      open: 'Open the registry',
+      loading: 'Opening the registry…',
+      unreachable: (registry: string) =>
+        `I can’t reach the registry (${registry}). Plugins already installed keep running.`,
+      unreadable: (registry: string) => `The registry’s index (${registry}) doesn’t read: I install nothing from it.`,
+      empty: 'The registry lists no plugin yet.',
+      by: (author: string) => `by ${author}`,
+      source: 'Source code',
+      states: {
+        available: 'Available',
+        installed: 'Installed',
+        update: 'Update',
+        'by-hand': 'Put by hand',
+        withdrawn: 'Withdrawn',
+        'needs-newer-kasten': 'Kasten too old',
+      },
+      updateFrom: (installed: string, listed: string) => `v${installed} installed, v${listed} read through and ready.`,
+      needsNewerKasten: (listed: string, installed: string | null) =>
+        installed
+          ? `v${listed} speaks a newer API than this Kasten: v${installed} keeps running here, update Kasten to move on.`
+          : `v${listed} speaks a newer API than this Kasten: update Kasten to install it.`,
+      byHand: 'A folder by this name is already there, put or touched by hand: I leave it be.',
+      withdrawn: 'The registry no longer lists it. It still runs, but no update will come.',
+      install: 'Install',
+      update: 'Update',
+      remove: 'Remove',
+      working: 'One moment…',
+      refusals: {
+        'not-in-registry': 'The registry no longer lists it: reload the page.',
+        unreachable: 'I couldn’t download its files. Nothing was written.',
+        unreadable: 'The registry’s index no longer reads. Nothing was written.',
+        'unreadable-archive': 'Its archive doesn’t read as a plugin archive. Nothing was written.',
+        'hash-mismatch': 'Its files aren’t the ones the registry pinned. Nothing was written.',
+        'needs-newer-kasten':
+          'This plugin speaks a newer API than this Kasten: update Kasten to install it. Nothing was written.',
+        'manifest-mismatch': 'Its manifest doesn’t match what the registry lists. Nothing was written.',
+        'not-installed-here': 'That folder isn’t the one I installed: I leave it be.',
+        active: 'It’s still active: deactivate it and save before removing it.',
+        'write-failed': 'The disk refused to write its folder (rights, space). The installed folder stays as it was.',
+        failed: 'Something jammed on my side. Reload the page to see where the plugin stands.',
       },
     },
     advancedHint: 'The cabinet’s foundations. Handle with gloves.',

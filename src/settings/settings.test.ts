@@ -363,6 +363,19 @@ describe('plugins (ADR 0031)', () => {
   ])('refuses %s', async (_, plugins, error) => {
     await expect(loadSettings(setup({ config: { plugins } }))).rejects.toThrow(error);
   });
+
+  it('refuses a plugin registry Kasten would never fetch from (ADR 0033)', async () => {
+    await expect(loadSettings(setup({ config: { pluginRegistry: 'plugins.json' } }))).rejects.toThrow(/pluginRegistry/);
+    await expect(
+      loadSettings(setup({ config: { pluginRegistry: 'http://my-nas.local/plugins.json' } })),
+    ).rejects.toThrow(/pluginRegistry/);
+    await expect(
+      loadSettings(setup({ config: { pluginRegistry: 'https://example.com/plugins.json' } })),
+    ).resolves.toBeDefined();
+    await expect(
+      loadSettings(setup({ config: { pluginRegistry: 'http://127.0.0.1:3101/plugins.json' } })),
+    ).resolves.toBeDefined();
+  });
 });
 
 describe('header tabs (ADR 0032)', () => {

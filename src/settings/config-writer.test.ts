@@ -142,8 +142,9 @@ describe('saving the config', () => {
     ['semanticSearch.limitArgument', ['semanticSearch', 'limitArgument'], 'force'],
     ['archivist.claude.command', ['archivist', 'claude', 'command'], '/tmp/claude'],
     ['archivist.local.url', ['archivist', 'local', 'url'], 'https://example.com/v1/chat/completions'],
+    ['pluginRegistry', ['pluginRegistry'], 'https://example.com/plugins.json'],
   ])(
-    'never changes %s, which runs something, picks what runs or sends the vault elsewhere (ADR 0018)',
+    'never changes %s, which runs something, picks what runs, sends the vault elsewhere or picks whose code installs (ADR 0018, 0033)',
     async (key, at, value) => {
       const path = configFile(handWritten);
       const refused = await rejection(save(path, (config) => withValueAt(config, at, value)));

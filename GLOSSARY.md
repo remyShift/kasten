@@ -121,12 +121,20 @@ _Avoid_: related note, similar note
 ## Plugins
 
 **Plugin**:
-A folder the user installs by hand in `plugins/` under Kasten's data folder, run in a sandboxed frame; it reads and changes only the **Notes** of the folder its settings give it (ADR 0031).
+A folder in `plugins/` under Kasten's data folder, put there by hand or installed from the **Registry**, run in a sandboxed frame; it reads and changes only the **Notes** of the folder its settings give it (ADR 0031).
 _Avoid_: extension, add-on, app
 
 **Plugin tab**:
 The header tab an active **Plugin** adds, with the label and the folder set on the settings page.
 _Avoid_: plugin page, custom view
+
+**Registry**:
+The repository whose index lists the **Plugins** Kasten offers to install, each version pinned to the hash of the files reviewed before it was merged (ADR 0033).
+_Avoid_: store, catalog, npm
+
+**Marketplace**:
+The part of the settings page that lists the **Registry**'s **Plugins** and installs, updates or removes one on the user's click.
+_Avoid_: plugin store, browse page
 
 ## Pages and actors
 

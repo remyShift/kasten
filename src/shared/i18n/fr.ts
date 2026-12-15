@@ -505,6 +505,7 @@ export const fr = {
       vault: 'Le vault',
       cabinet: 'Le meuble',
       plugins: 'Les plugins',
+      marketplace: 'Le marché aux plugins',
       tabs: 'Les onglets',
       advanced: 'Avancé',
     },
@@ -542,6 +543,52 @@ export const fr = {
       folder: {
         label: 'Dossier',
         hint: 'Le seul dossier du vault que le plugin lit et modifie. Ex. : Candidatures/Offres.',
+      },
+    },
+    marketplace: {
+      hint: 'Les plugins du registre, chacun relu par son gardien avant d’y entrer : chaque version listée est figée sur les fichiers relus. Installer pose ses fichiers, c’est tout : il reste à l’activer plus haut.',
+      open: 'Ouvrir le registre',
+      loading: 'J’ouvre le registre…',
+      unreachable: (registry: string) =>
+        `Impossible de joindre le registre (${registry}). Les plugins déjà installés tournent toujours.`,
+      unreadable: (registry: string) =>
+        `L’index du registre (${registry}) ne se lit pas : je n’installe rien d’après lui.`,
+      empty: 'Le registre ne liste encore aucun plugin.',
+      by: (author: string) => `par ${author}`,
+      source: 'Code source',
+      states: {
+        available: 'Disponible',
+        installed: 'Installé',
+        update: 'Mise à jour',
+        'by-hand': 'Posé à la main',
+        withdrawn: 'Retiré',
+        'needs-newer-kasten': 'Kasten trop ancien',
+      },
+      updateFrom: (installed: string, listed: string) => `v${installed} installée, v${listed} relue et prête.`,
+      needsNewerKasten: (listed: string, installed: string | null) =>
+        installed
+          ? `La v${listed} parle une API plus récente que ce Kasten : la v${installed} installée continue de tourner, mets Kasten à jour pour passer à la suivante.`
+          : `La v${listed} parle une API plus récente que ce Kasten : mets Kasten à jour pour l’installer.`,
+      byHand: 'Un dossier de ce nom est déjà là, posé ou retouché à la main : je n’y touche pas.',
+      withdrawn: 'Le registre ne le liste plus. Il tourne toujours, mais plus aucune mise à jour ne viendra.',
+      install: 'Installer',
+      update: 'Mettre à jour',
+      remove: 'Retirer',
+      working: 'Un instant…',
+      refusals: {
+        'not-in-registry': 'Le registre ne le liste plus : recharge la page.',
+        unreachable: 'Impossible de télécharger ses fichiers. Rien n’a été écrit.',
+        unreadable: 'L’index du registre ne se lit plus. Rien n’a été écrit.',
+        'unreadable-archive': 'Son archive ne se lit pas comme une archive de plugin. Rien n’a été écrit.',
+        'hash-mismatch': 'Ses fichiers ne sont pas ceux que le registre a figés. Rien n’a été écrit.',
+        'needs-newer-kasten':
+          'Ce plugin parle une version de l’API plus récente que ce Kasten : mets Kasten à jour pour l’installer. Rien n’a été écrit.',
+        'manifest-mismatch': 'Son manifest ne correspond pas à ce que liste le registre. Rien n’a été écrit.',
+        'not-installed-here': 'Ce dossier n’est pas celui que j’ai installé : je n’y touche pas.',
+        active: 'Il est encore actif : désactive-le et enregistre avant de le retirer.',
+        'write-failed':
+          'Le disque a refusé l’écriture de son dossier (droits, place). Le dossier installé reste tel quel.',
+        failed: 'Quelque chose a coincé de mon côté. Recharge la page pour voir où en est le plugin.',
       },
     },
     advancedHint: 'Les fondations du meuble. À manier avec des gants.',

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/remyShift/kasten-plugins/main/plugins.schema.json",
+  "title": "Kasten plugin registry",
+  "description": "The plugins Kasten offers to install, each pinned to the files its maintainer reviewed (Kasten's ADR 0033).",
+  "type": "object",
+  "required": ["plugins"],
+  "properties": {
+    "plugins": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["id", "name", "author", "description", "repository", "version", "apiVersion", "archive", "hash"],
+      "properties": {
+        "id": {
+          "description": "The plugin's folder name, and the id of its manifest.json.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+        },
+        "name": { "description": "As the settings page shows it.", "type": "string", "minLength": 1 },
+        "author": { "description": "Who wrote it.", "type": "string", "minLength": 1 },
+        "description": { "description": "One or two sentences: what its tab shows.", "type": "string", "minLength": 1 },
+        "repository": {
+          "description": "Where its source code is read.",
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "version": { "description": "The version of its manifest.json.", "type": "string", "minLength": 1 },
+        "apiVersion": {
+          "description": "The apiVersion of its manifest.json: a Kasten that does not speak it shows the plugin as needing a newer Kasten.",
+          "type": "integer"
+        },
+        "archive": {
+          "description": "A .tar.gz holding the built plugin at its root, manifest.json included, attached to a release of the repository.",
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "hash": {
+          "description": "What `node scripts/check-entries.mjs --hash <archive>` prints: the sha-256 Kasten checks before writing anything.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}
