@@ -56,6 +56,41 @@ describe('trackingOf', () => {
     expect(tracking.followUps.map(({ task, days }) => [task.title, days])).toEqual([['Acme', 10]]);
   });
 
+  it('lists the notes it leaves out for want of a status it can read, never the project note', () => {
+    const listed = { ...LISTING, notes: [...LISTING.notes, note('Jobs/Listed.md', { status: ['Found'] })] };
+    expect(trackingOf(listed, 'Jobs', TODAY).withoutStatus).toEqual([
+      { path: 'Jobs/Blank.md', title: 'Blank' },
+      { path: 'Jobs/Listed.md', title: 'Listed' },
+      { path: 'Jobs/Plain note.md', title: 'Plain note' },
+    ]);
+  });
+
+  it('leaves Kasten’s default columns nothing uses out of the counts, and still offers them all', () => {
+    const statuses = ['To do', 'In progress', 'Done', 'Lead', 'Won'];
+    const notes = [note('Clients/Ana.md', { status: 'Lead' }), note('Clients/Bo.md', { status: 'Won' })];
+    const counted = (listing: Listing) => trackingOf(listing, 'Clients', TODAY).counts.map(({ status }) => status);
+    expect(counted({ statuses, notes })).toEqual(['Lead', 'Won']);
+    expect(trackingOf({ statuses, notes }, 'Clients', TODAY).columns).toEqual(statuses);
+    const empty = note('Clients/Clients.md', { columns: [' '] });
+    expect(counted({ statuses, notes: [...notes, empty] }), 'as Kasten reads a list of blanks').toEqual([
+      'Lead',
+      'Won',
+    ]);
+  });
+
+  it('counts every column the user named, in the project note or in the config', () => {
+    const counted = (statuses: string[], notes: Listing['notes']) =>
+      trackingOf({ statuses, notes }, 'Clients', TODAY).counts.map(({ status }) => status);
+    const lead = note('Clients/Ana.md', { status: 'Lead' });
+    const inConfig = ['Lead', 'Contacted', 'Won', 'Lost'];
+    expect(counted(inConfig, [lead]), 'the config’s').toEqual(inConfig);
+    const longer = ['To do', 'In progress', 'Done', 'Shipped'];
+    expect(counted(longer, [note('Clients/Bo.md', { status: 'Done' })]), 'defaults with one more').toEqual(longer);
+    const named = ['To do', 'In progress', 'Done'];
+    const projectNote = note('Clients/Clients.md', { columns: named });
+    expect(counted([...named, 'Lead'], [projectNote, lead]), 'the project note’s').toEqual([...named, 'Lead']);
+  });
+
   it('has no project for a folder with no note, and says which note would set its columns', () => {
     const tracking = trackingOf({ statuses: ['To do', 'Done'], notes: [] }, 'Hunt/Offers', TODAY);
     expect(tracking.project).toBeNull();

@@ -18,8 +18,11 @@ export interface Tracking {
   expectedNote: string;
   columns: string[];
   tasks: TrackedTask[];
+  /** The notes of the folder left out: no `status`, or one that is neither a text nor a number. */
+  withoutStatus: { path: string; title: string }[];
   /** CSS values. */
   colors: Record<string, string>;
+  /** Every column the user named, else the statuses in use: Kasten's default columns may not be this folder's. */
   counts: { status: string; count: number }[];
   followUps: FollowUp<TrackedTask>[];
   /** Days a task may stay in a status before a follow-up is due (ADR 0021). */
@@ -29,6 +32,12 @@ export interface Tracking {
   /** The project note's, when the tab offers it. */
   view: PinnedView;
 }
+
+/** As `defaultColumns` in src/vault-index/projects.ts gives them, by the vault's language. */
+const KASTEN_DEFAULT_COLUMNS = [
+  ['To do', 'In progress', 'Done'],
+  ['À faire', 'En cours', 'Fait'],
+];
 
 const ALWAYS_OFFERED = ['arrivals', 'history'] as const satisfies PinnedView[];
 
@@ -40,14 +49,16 @@ export function trackingOf(listing: Listing, folder: string, today: Date): Track
   const offered = offeredViews(viewSettings);
   const columns = listing.statuses;
   const tasks = tasksOf(listing, expectedNote);
+  // A folder with no note yet shows no count, as the pinned tab does.
+  const counts = listing.notes.length > 0 ? countsByStatus(columns, tasks) : [];
   return {
     project: listing.notes.length > 0 ? { name, folder, note: projectNote?.path ?? null } : null,
     expectedNote,
     columns,
     tasks,
+    withoutStatus: withoutStatus(listing, expectedNote),
     colors: statusColors(columns, colors),
-    // A folder with no note yet shows no count, as the pinned tab does.
-    counts: listing.notes.length > 0 ? countsByStatus(columns, tasks) : [],
+    counts: namesColumns(projectNote?.properties) ? counts : withoutUnusedDefaults(counts),
     followUps: followUpsDue(tasks, offered.followUp, localDay(today)),
     ...offered,
   };
@@ -55,6 +66,25 @@ export function trackingOf(listing: Listing, folder: string, today: Date): Track
 
 function countsByStatus(columns: string[], tasks: TrackedTask[]): Tracking['counts'] {
   return columns.map((status) => ({ status, count: tasks.filter((task) => task.status === status).length }));
+}
+
+/**
+ * `listNotes` does not say where the columns come from (ADR 0031): the project note, the config or Kasten's
+ * defaults. The defaults are known by their names, followed only by statuses the notes brought, so all in use.
+ */
+function withoutUnusedDefaults(counts: Tracking['counts']): Tracking['counts'] {
+  const onDefaults = KASTEN_DEFAULT_COLUMNS.some(
+    (defaults) =>
+      defaults.every((column, position) => counts[position]?.status === column) &&
+      counts.slice(defaults.length).every(({ count }) => count > 0),
+  );
+  return onDefaults ? counts.filter(({ count }) => count > 0) : counts;
+}
+
+/** As Kasten reads `columns`: a list of blanks names none. */
+function namesColumns(properties: Properties | undefined): boolean {
+  const columns = properties?.columns;
+  return Array.isArray(columns) && columns.some((column) => statusOf(column) !== null);
 }
 
 export function pickView(tracking: Pick<Tracking, 'views' | 'view'>, requested: string | null): PinnedView {
@@ -79,13 +109,20 @@ function tasksOf(listing: Listing, projectNote: string): TrackedTask[] {
     .toSorted(byTitle);
 }
 
+function withoutStatus(listing: Listing, projectNote: string): Tracking['withoutStatus'] {
+  return listing.notes
+    .filter((note) => note.path !== projectNote && statusOf(note.properties.status) === null)
+    .map(({ path, title }) => ({ path, title }))
+    .toSorted(byTitle);
+}
+
 function statusOf(status: PropertyValue | undefined): string | null {
   if (typeof status === 'number') return String(status);
   return typeof status === 'string' && status.trim() ? status.trim() : null;
 }
 
 /** By code unit, as Kasten orders a board, whatever the reader's locale. */
-function byTitle(left: Task, right: Task): number {
+function byTitle(left: Pick<Task, 'path' | 'title'>, right: Pick<Task, 'path' | 'title'>): number {
   return byCodeUnit(left.title.toLowerCase(), right.title.toLowerCase()) || byCodeUnit(left.path, right.path);
 }
 

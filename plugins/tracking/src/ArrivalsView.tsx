@@ -16,18 +16,22 @@ interface Filters {
 interface ArrivalsViewProps {
   tasks: TrackedTask[];
   columns: string[];
+  /** Those to filter by. */
+  statuses: string[];
   colors: Record<string, string>;
   today: string;
 }
 
-export function ArrivalsView({ tasks, columns, colors, today }: ArrivalsViewProps) {
+export function ArrivalsView({ tasks, columns, statuses, colors, today }: ArrivalsViewProps) {
   const messages = useMessages();
   const filters = useFilters(tasks, columns);
+  // The status filtered by stays on offer once its last task moves away, so the filter holds.
+  const offered = columns.filter((column) => statuses.includes(column) || column === filters.filter.status);
   const shown = filterTasks(tasks, filters.filter);
   const days = arrivalsByDay(shown);
   return (
     <div className="flex flex-col gap-6">
-      <FilterBar filters={filters} columns={columns} shown={messages.pinned.shown(shown.length, tasks.length)} />
+      <FilterBar filters={filters} statuses={offered} shown={messages.pinned.shown(shown.length, tasks.length)} />
       {days.length === 0 && <p className="card px-5 py-4">{messages.pinned.noMatch}</p>}
       <div className="flex flex-col gap-10">
         {days.map((day) => (
@@ -62,7 +66,7 @@ function useFilters(tasks: TrackedTask[], columns: string[]): Filters {
   return { filter, properties, values, setFilter };
 }
 
-function FilterBar({ filters, columns, shown }: { filters: Filters; columns: string[]; shown: string }) {
+function FilterBar({ filters, statuses, shown }: { filters: Filters; statuses: string[]; shown: string }) {
   const messages = useMessages();
   const { filter, properties, values, setFilter } = filters;
   return (
@@ -70,7 +74,7 @@ function FilterBar({ filters, columns, shown }: { filters: Filters; columns: str
       <Filter
         label={messages.pinned.statusFilter}
         any={messages.pinned.allStatuses}
-        options={columns}
+        options={statuses}
         value={filter.status}
         onChange={(status) => setFilter({ ...filter, status })}
       />
