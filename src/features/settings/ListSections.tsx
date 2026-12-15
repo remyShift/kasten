@@ -36,10 +36,8 @@ export function PinnedTabsEditor({ config, issues, onChange }: SectionProps) {
 }
 
 export function CabinetSection({ config, issues, onChange }: SectionProps) {
-  const copy = useMessages().settings;
   return (
-    <fieldset className="flex flex-col gap-6">
-      <legend className="mb-4 font-grotesk text-24 font-bold">{copy.sections.cabinet}</legend>
+    <>
       <DrawersEditor config={config} issues={issues} onChange={onChange} />
       <ListEditor
         name="shelves"
@@ -51,7 +49,7 @@ export function CabinetSection({ config, issues, onChange }: SectionProps) {
           <ShelfFields item={item} issuesOf={(field) => issuesAt(issues, `${key}.${field}`)} set={set} />
         )}
       </ListEditor>
-    </fieldset>
+    </>
   );
 }
 

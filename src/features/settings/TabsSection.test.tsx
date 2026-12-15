@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
 import { SettingsForm } from './SettingsForm';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), prefetch: vi.fn() }) }));
+vi.mock('next/navigation', async () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: (await import('@/testing/search-params')).useSearchParams,
+}));
 const fetchMock = vi.fn<typeof fetch>();
 const copy = fr.settings.tabs;
 const HASH = 'b'.repeat(64);

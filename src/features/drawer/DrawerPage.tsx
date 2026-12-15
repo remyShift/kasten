@@ -27,7 +27,7 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
         <Link
           href={folderHref('')}
           aria-current={folder === '' ? 'page' : undefined}
-          className="flex items-baseline gap-1.5 border border-t-5 border-b-0 border-line bg-desk px-3.5 pt-2.25 pb-1.75 font-grotesk text-14 font-bold hover:bg-card hover:no-underline aria-[current=page]:bg-card aria-[current=page]:pt-3.25"
+          className="folder-tab flex items-baseline gap-1.5"
         >
           {t.drawer.root}
         </Link>
@@ -36,7 +36,7 @@ export async function DrawerPage({ segments }: { segments: string[] | undefined 
             key={d.id}
             href={folderHref(d.folder)}
             aria-current={current?.id === d.id ? 'page' : undefined}
-            className="flex items-baseline gap-1.5 border border-t-5 border-b-0 border-line bg-desk px-3.5 pt-2.25 pb-1.75 font-grotesk text-14 font-bold hover:bg-card hover:no-underline aria-[current=page]:bg-card aria-[current=page]:pt-3.25"
+            className="folder-tab flex items-baseline gap-1.5"
             style={{ borderTopColor: drawerColor(ids, d.id) }}
           >
             <span>{d.key}</span> <span className="font-medium">{d.label}</span>{' '}

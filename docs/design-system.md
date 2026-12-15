@@ -63,6 +63,7 @@ Primitives sit in the components layer: any utility on the same element wins ove
 | `raised-control` | A header control that is not a plain button: card, 2px edge border, `shadow-button`; it presses when it is clicked itself, or when a button it holds that is not `aria-pressed` is | The search field, the language toggle |
 | `line-input` | Text written on the paper's line | The question fields |
 | `field` | Boxed form field | Titles and texts of forms |
+| `folder-tab` | A tab standing on the sheet it opens, on the desk's colour, taller and on the card's once it is current (`aria-current="page"` on a link, `aria-selected` on a tab); the colour of its top edge is yours | The drawer's folders, the settings' three tabs |
 | `dotted-rows` | A dotted rule under each child | Stacked lists: the registers' lists, a project's header lists (`*:last:border-b-0` drops the last rule) |
 | `drop-target` | A dashed accent outline while a drag hovers it, once the element has `data-over` | The board's columns a card is dropped on, the rows of the columns dialog |
 | `status-stamp` | A stamp in its status colour (`--status`, set inline), its ink mixed toward `ink` to read in both themes | A status or a tag in its colour: a board's column colours, a note's tags |

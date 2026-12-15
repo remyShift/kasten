@@ -505,7 +505,14 @@ export const en: Messages = {
       plugins: 'Plugins',
       marketplace: 'Plugin marketplace',
       tabs: 'The tabs',
-      advanced: 'Advanced',
+    },
+    pages: { label: 'Parts of the settings', general: 'General', plugins: 'Plugins', advanced: 'Advanced' },
+    summaries: {
+      projects: 'folders, task templates, columns, pinned tabs',
+      archivist: 'who answers, in what tone, with which model',
+      vault: 'name on the plate, language, captures, daily notes',
+      cabinet: 'drawers and shelves',
+      tabs: 'their order, and the ones you hide',
     },
     tabs: {
       label: 'Header tabs',
@@ -519,9 +526,9 @@ export const en: Messages = {
     },
     plugins: {
       none: (folder: string) =>
-        `No plugins yet. A plugin is a folder you drop in ${folder} by hand, with its manifest.json.`,
+        `No plugins yet. Pick one at the marketplace just below, or drop its folder in ${folder} by hand.`,
       trust:
-        'A plugin reads and changes the notes of the folder you give it, nothing else. But what it reads, it can send out: only activate code you trust.',
+        'A plugin adds a tab to Kasten. It only gets into the folder you pick for it, but it can send what it reads there elsewhere: only activate the ones you trust.',
       version: (version: string) => `v${version}`,
       states: { active: 'Active', inactive: 'Inactive', refused: 'Refused' },
       reasons: {
@@ -542,7 +549,7 @@ export const en: Messages = {
       },
     },
     marketplace: {
-      hint: 'Plugins from the registry, each read through by its keeper before it gets in: every listed version is pinned to the very files that were read. Installing only drops its files in; activate it above to give it a tab.',
+      hint: 'Plugins read through one by one before they land here. Once one is installed, activate it just above to get its tab.',
       open: 'Open the registry',
       loading: 'Opening the registry…',
       unreachable: (registry: string) =>
@@ -657,7 +664,7 @@ export const en: Messages = {
       },
       'daily.pathFormat': {
         label: 'Daily notes format',
-        hint: 'A daily note’s path inside that folder, in date tokens. E.g. YYYY/MMMM/YYYY-MM-DD gives 2026/December/2026-12-13. Empty: Obsidian’s format.',
+        hint: 'A daily note’s path in the daily notes folder, in date tokens. E.g. YYYY/MMMM/YYYY-MM-DD gives 2026/December/2026-12-13. Empty: Obsidian’s format.',
       },
       exclude: {
         label: 'Exclusions',

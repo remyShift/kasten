@@ -4,70 +4,20 @@ import type { ReactNode } from 'react';
 import type { ArchivistMode } from '@/settings/config-values';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { issuesAt, valueAt, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
+import { JsonField, LinesField, LongTextField, SelectField, TextField, type FieldKey } from './fields';
+import { FoldSection } from './FoldSection';
 import { CabinetSection, PinnedTabsEditor } from './ListSections';
 import { MarketplaceSection } from './MarketplaceSection';
 import { PluginsSection } from './PluginsSection';
-import { TabsSection } from './TabsSection';
+import { SaveBar } from './SaveBar';
 import type { PluginListing } from './settings-data';
-import { JsonField, LinesField, LongTextField, SelectField, TextField, type FieldKey } from './fields';
-import { useSettingsForm, type Outcome } from './use-settings-form';
-
-type Kind = 'text' | 'folder' | 'long' | 'lines' | 'json' | 'mode' | 'activity' | 'templateMode';
-type Section = 'projects' | 'archivist' | 'vault';
-
-/** In the order the page shows them. Lists of objects come with their own editors. */
-const SECTIONS: { section: Section; fields: [FieldKey, Kind][] }[] = [
-  {
-    section: 'projects',
-    fields: [
-      ['projects.folder', 'text'],
-      ['projects.tasksFolder', 'folder'],
-      ['projects.templateMode', 'templateMode'],
-      ['projects.template', 'text'],
-      ['projects.columns', 'lines'],
-      ['projects.timeline.start', 'text'],
-      ['projects.timeline.end', 'text'],
-    ],
-  },
-  {
-    section: 'archivist',
-    fields: [
-      ['archivist.defaultMode', 'mode'],
-      ['archivist.instructions', 'long'],
-      ['archivist.claude.model', 'text'],
-      ['archivist.local.model', 'text'],
-      ['archivist.local.options', 'json'],
-    ],
-  },
-  {
-    section: 'vault',
-    fields: [
-      ['owner', 'text'],
-      ['locale', 'text'],
-      ['captureFolder', 'text'],
-      ['captureTemplate', 'text'],
-      ['daily.folder', 'text'],
-      ['daily.pathFormat', 'text'],
-      ['exclude', 'lines'],
-      ['activity', 'activity'],
-    ],
-  },
-];
-
-/**
- * The fields always in view: a refusal anywhere else, the folded Advanced section included, is also
- * listed by its key at the save button.
- */
-const VISIBLE_FIELDS: string[] = [
-  ...SECTIONS.flatMap(({ fields }) => fields.map(([name]) => name)),
-  'projects.pinned',
-  'drawers',
-  'shelves',
-  'tabs',
-];
+import { ADVANCED_FIELDS, GENERAL_FIELDS, placeOf, type Kind, type Section } from './settings-places';
+import { SettingsPanel, SettingsTabs } from './SettingsTabs';
+import { TabsSection } from './TabsSection';
+import { useOpenPlaces } from './use-open-places';
+import { useSettingsForm } from './use-settings-form';
 
 const MODE_FALLBACK: ArchivistMode = 'search';
-const GRID = 'grid grid-cols-2 gap-x-7 gap-y-5 max-lg:grid-cols-1';
 
 export interface SettingsFormProps {
   config: RawConfig;
@@ -79,70 +29,113 @@ export interface SettingsFormProps {
   pluginsDir: string;
 }
 
-/** The config file, edited on one sheet and saved whole (ADR 0018). */
+interface Edited {
+  config: RawConfig;
+  issues: ConfigIssue[];
+  onChange: (key: string, value: unknown) => void;
+}
+
+/** The config file, edited on one sheet under three tabs and saved whole (ADR 0018). */
 export function SettingsForm(props: SettingsFormProps) {
   const form = useSettingsForm(props);
-  const edited = { config: form.edits.config, issues: form.issues, onChange: form.change };
-  const field = (name: FieldKey, kind: Kind) => (
-    <ConfigField
-      key={`${name}@${form.edits.generation}`}
-      name={name}
-      kind={kind}
-      {...edited}
-      onJsonValidity={form.edits.setJsonValid}
-    />
-  );
+  const places = useOpenPlaces();
+  const pluginIds = props.plugins.map(({ id }) => id);
+  const unfinished = { path: ['archivist', 'local', 'options'], message: useMessages().settings.notJson };
+  // Checked here and not by the config's schema, unfinished JSON holds the save: it is listed as a refusal is.
+  const held = form.edits.jsonValid ? form.issues : [...form.issues, unfinished];
+  const elsewhere = held.filter((issue) => {
+    const place = placeOf(issue, pluginIds);
+    return place === null || !places.shows(place);
+  });
+
+  async function save() {
+    const refused = await form.save();
+    places.reveal(refused.flatMap((issue) => placeOf(issue, pluginIds) ?? []));
+  }
 
   return (
     <form
-      className="paper flex flex-col gap-8 px-8 pt-6 pb-4"
       onSubmit={(event) => {
         event.preventDefault();
-        void form.save();
+        void save();
       }}
     >
-      {form.restartNeeded && <RestartNotice />}
-      <Sections renderField={field} edited={edited} generation={form.edits.generation} plugins={props} />
-      <Advanced
-        config={form.edits.config}
-        renderField={field}
-        lockedKeys={props.lockedKeys}
-        configPath={props.configPath}
-      />
-      <SaveBar {...form} placed={props.plugins.map(({ id }) => `plugins.${id}`)} />
+      <SettingsTabs current={places.tab} onSelect={places.select} />
+      <div className="paper flex flex-col gap-6 px-8 pt-6 pb-4">
+        {form.restartNeeded && <RestartNotice />}
+        <Panels {...props} form={form} places={places} />
+        <SaveBar {...form} elsewhere={elsewhere} />
+      </div>
     </form>
   );
 }
 
-interface SectionsProps {
-  renderField: (name: FieldKey, kind: Kind) => ReactNode;
-  edited: { config: RawConfig; issues: ConfigIssue[]; onChange: (key: string, value: unknown) => void };
-  /** Bumped when the sheet reloads, so the list editors start again from the file. */
-  generation: number;
-  plugins: Pick<SettingsFormProps, 'plugins' | 'pluginsDir'>;
-}
+type PanelsProps = Pick<SettingsFormProps, 'plugins' | 'pluginsDir' | 'lockedKeys' | 'configPath'> & {
+  form: ReturnType<typeof useSettingsForm>;
+  places: ReturnType<typeof useOpenPlaces>;
+};
 
-function Sections({ renderField, edited, generation, plugins }: SectionsProps) {
-  const copy = useMessages().settings;
+function Panels({ form, places, plugins, pluginsDir, lockedKeys, configPath }: PanelsProps) {
+  const { config, generation, setJsonValid } = form.edits;
+  const edited = { config, issues: form.issues, onChange: form.change };
+  const fields = (listed: [FieldKey, Kind][]) => (
+    <div key={generation} className="grid grid-cols-2 gap-x-7 gap-y-5 max-lg:grid-cols-1">
+      {listed.map(([name, kind]) => (
+        <ConfigField key={name} name={name} kind={kind} {...edited} onJsonValidity={setJsonValid} />
+      ))}
+    </div>
+  );
   return (
     <>
-      {SECTIONS.map(({ section, fields }) => (
-        <fieldset key={section} className="flex flex-col gap-4">
-          <legend className="mb-4 font-grotesk text-24 font-bold">{copy.sections[section]}</legend>
-          <div className={GRID}>{fields.map(([name, kind]) => renderField(name, kind))}</div>
-          {section === 'projects' && <PinnedTabsEditor key={generation} {...edited} />}
-        </fieldset>
-      ))}
-      <CabinetSection key={generation} {...edited} />
-      <PluginsSection
-        key={`plugins@${generation}`}
-        plugins={plugins.plugins}
-        pluginsDir={plugins.pluginsDir}
-        {...edited}
-      />
-      <MarketplaceSection />
-      <TabsSection {...edited} />
+      <SettingsPanel tab="general" current={places.tab}>
+        <General places={places} fields={fields} edited={edited} generation={generation} />
+      </SettingsPanel>
+      <SettingsPanel tab="plugins" current={places.tab}>
+        <div className="flex flex-col gap-8">
+          <PluginsSection key={generation} plugins={plugins} pluginsDir={pluginsDir} {...edited} />
+          <MarketplaceSection />
+        </div>
+      </SettingsPanel>
+      <SettingsPanel tab="advanced" current={places.tab}>
+        <Advanced config={config} lockedKeys={lockedKeys} configPath={configPath}>
+          {fields(ADVANCED_FIELDS)}
+        </Advanced>
+      </SettingsPanel>
     </>
+  );
+}
+
+interface GeneralProps {
+  places: ReturnType<typeof useOpenPlaces>;
+  fields: (listed: [FieldKey, Kind][]) => ReactNode;
+  edited: Edited;
+  /** Bumped when the sheet reloads, so the list editors start again from the file. */
+  generation: number;
+}
+
+function General({ places, fields, edited, generation }: GeneralProps) {
+  const copy = useMessages().settings;
+  const foldable = (section: Section) => ({
+    title: copy.sections[section],
+    summary: copy.summaries[section],
+    open: places.unfolded.includes(section),
+    onToggle: (open: boolean) => (open ? places.unfold([section]) : places.fold(section)),
+  });
+  return (
+    <div className="-mt-4">
+      {GENERAL_FIELDS.map(({ section, fields: listed }) => (
+        <FoldSection key={section} {...foldable(section)}>
+          {fields(listed)}
+          {section === 'projects' && <PinnedTabsEditor key={`pinned@${generation}`} {...edited} />}
+        </FoldSection>
+      ))}
+      <FoldSection {...foldable('cabinet')}>
+        <CabinetSection key={generation} {...edited} />
+      </FoldSection>
+      <FoldSection {...foldable('tabs')}>
+        <TabsSection {...edited} />
+      </FoldSection>
+    </div>
   );
 }
 
@@ -157,26 +150,21 @@ function RestartNotice() {
 
 function Advanced({
   config,
-  renderField,
   lockedKeys,
   configPath,
+  children,
 }: {
   config: RawConfig;
-  renderField: (name: FieldKey, kind: Kind) => ReactNode;
   lockedKeys: string[];
   configPath: string;
+  children: ReactNode;
 }) {
-  const copy = useMessages().settings;
   return (
-    // The section slides open and shut by animating its content's height, which only a size of
-    // `auto` allowed to interpolate makes possible, and only in a block: as a flex item the content
-    // would jump. Without motion it just opens.
-    <details className="[interpolate-size:allow-keywords] details-content:h-0 details-content:overflow-clip details-content:transition-[height,content-visibility] details-content:transition-discrete details-content:duration-300 details-content:ease-out details-content:[overflow-clip-margin:4px] open:details-content:h-auto motion-reduce:details-content:transition-none">
-      <summary className="cursor-pointer font-grotesk text-24 font-bold">{copy.sections.advanced}</summary>
-      <p className="mt-6 mb-5 text-14 text-muted">{copy.advancedHint}</p>
-      <div className={GRID}>{renderField('vaultDir', 'text')}</div>
+    <>
+      <p className="mb-5 text-14 text-muted">{useMessages().settings.advancedHint}</p>
+      {children}
       <LockedKeys config={config} keys={lockedKeys} configPath={configPath} />
-    </details>
+    </>
   );
 }
 
@@ -244,68 +232,5 @@ function LockedKeys({ config, keys, configPath }: { config: RawConfig; keys: str
         })}
       </dl>
     </section>
-  );
-}
-
-interface SaveBarProps {
-  outcome: Outcome;
-  canSave: boolean;
-  reload: () => void;
-  issues: ConfigIssue[];
-  restartNeeded: boolean;
-  /** Keys shown in place besides the static fields: the listed plugins' cards. */
-  placed: string[];
-}
-
-function SaveBar({ outcome, canSave, reload, issues, restartNeeded, placed }: SaveBarProps) {
-  const messages = useMessages();
-  return (
-    <div className="card raised sticky bottom-4 flex flex-wrap items-center gap-3 px-4 py-3">
-      <button type="submit" className="btn btn-primary" disabled={!canSave}>
-        {outcome.state === 'saving' ? messages.editor.saving : messages.editor.save}
-      </button>
-      <SaveOutcome outcome={outcome} restartNeeded={restartNeeded} reload={reload} />
-      <Unplaced issues={issues} placed={placed} />
-    </div>
-  );
-}
-
-function SaveOutcome({ outcome, restartNeeded, reload }: Omit<SaveBarProps, 'canSave' | 'issues' | 'placed'>) {
-  const messages = useMessages();
-  if (outcome.state === 'saved')
-    return <p className="text-14">{restartNeeded ? messages.settings.savedForRestart : messages.settings.saved}</p>;
-  if (outcome.state === 'failed')
-    return (
-      <p role="alert" className="text-14">
-        {outcome.message}
-      </p>
-    );
-  if (outcome.state !== 'conflict') return null;
-  return (
-    <>
-      <p role="alert" className="text-14">
-        {messages.settings.conflict}
-      </p>
-      <button type="button" className="btn btn-sm" onClick={reload}>
-        {messages.editor.reload}
-      </button>
-    </>
-  );
-}
-
-/** The refusals out of view (folded away, or at a key with no field), each with its key. */
-function Unplaced({ issues, placed }: { issues: ConfigIssue[]; placed: string[] }) {
-  const visible = [...VISIBLE_FIELDS, ...placed];
-  const unplaced = issues.filter((issue) => !visible.some((name) => issuesAt([issue], name).length > 0));
-  if (unplaced.length === 0) return null;
-  return (
-    <ul className="w-full text-13 leading-snug">
-      {unplaced.map((issue) => (
-        <li key={`${issue.path.join('.')} ${issue.message}`} className="flex gap-2">
-          <code className="font-code">{issue.path.join('.')}</code>
-          <span className="text-stamp">{issue.message}</span>
-        </li>
-      ))}
-    </ul>
   );
 }

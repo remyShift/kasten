@@ -70,7 +70,7 @@ test("a plugin's page opened on its own still runs in an opaque origin, away fro
 });
 
 test('the settings list each plugin with its state, and say why one cannot run', async ({ page }) => {
-  await page.goto('/settings');
+  await page.goto('/settings?tab=plugins');
   const fixture = page.getByRole('region', { name: 'Fixture plugin' });
   await expect(fixture).toContainText(fr.settings.plugins.states.active);
   await expect(fixture.getByLabel('Salutation')).toHaveValue('hello');
@@ -79,11 +79,25 @@ test('the settings list each plugin with its state, and say why one cannot run',
   );
 });
 
+test("the header's settings button comes back to the settings' first tab", async ({ page }) => {
+  await page.goto('/settings?tab=plugins');
+  const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+  await expect(tab(fr.settings.pages.plugins)).toHaveAttribute('aria-selected', 'true');
+  await tab(fr.settings.pages.advanced).click();
+  await expect(page).toHaveURL('/settings?tab=advanced');
+  await page.getByRole('link', { name: 'Réglages' }).click();
+  await expect(page).toHaveURL('/settings');
+  await expect(tab(fr.settings.pages.general)).toHaveAttribute('aria-selected', 'true');
+});
+
 test('an unknown plugin tab says so and points to the settings', async ({ page }) => {
   await page.goto('/plugins/nothing-here');
   await expect(page.getByText(fr.pluginTab.notActive)).toBeVisible();
   // A lone `%` the router has already decoded must not reach a bare decodeURIComponent.
   await page.goto('/plugins/%25');
   await expect(page.getByText(fr.pluginTab.notActive)).toBeVisible();
-  await expect(page.getByRole('link', { name: fr.pluginTab.toSettings })).toHaveAttribute('href', '/settings');
+  await expect(page.getByRole('link', { name: fr.pluginTab.toSettings })).toHaveAttribute(
+    'href',
+    '/settings?tab=plugins',
+  );
 });

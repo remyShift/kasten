@@ -507,7 +507,15 @@ export const fr = {
       plugins: 'Les plugins',
       marketplace: 'Le marché aux plugins',
       tabs: 'Les onglets',
-      advanced: 'Avancé',
+    },
+    /** The page's own tabs, not the header's. */
+    pages: { label: 'Parties des réglages', general: 'Général', plugins: 'Plugins', advanced: 'Avancé' },
+    summaries: {
+      projects: 'dossiers, modèles de tâche, colonnes, onglets épinglés',
+      archivist: 'qui répond, sur quel ton, avec quel modèle',
+      vault: 'nom sur la plaque, langue, captures, journaliers',
+      cabinet: 'tiroirs et étagères',
+      tabs: 'leur ordre, et ceux que tu caches',
     },
     tabs: {
       label: 'Onglets de l’en-tête',
@@ -521,9 +529,9 @@ export const fr = {
     },
     plugins: {
       none: (folder: string) =>
-        `Aucun plugin pour l’instant. Un plugin, c’est un dossier qu’on pose à la main dans ${folder}, avec son manifest.json.`,
+        `Aucun plugin pour l’instant. Prends-en un au marché juste en dessous, ou pose son dossier à la main dans ${folder}.`,
       trust:
-        'Un plugin lit et modifie les fiches du dossier que tu lui donnes, rien d’autre. Mais ce qu’il lit, il peut le faire sortir : n’active que du code en qui tu as confiance.',
+        'Un plugin ajoute un onglet à Kasten. Il n’a accès qu’au dossier que tu lui choisis, mais il peut envoyer ailleurs ce qu’il y lit : n’active que ceux en qui tu as confiance.',
       version: (version: string) => `v${version}`,
       states: { active: 'Actif', inactive: 'Inactif', refused: 'Refusé' },
       reasons: {
@@ -546,7 +554,7 @@ export const fr = {
       },
     },
     marketplace: {
-      hint: 'Les plugins du registre, chacun relu par son gardien avant d’y entrer : chaque version listée est figée sur les fichiers relus. Installer pose ses fichiers, c’est tout : il reste à l’activer plus haut.',
+      hint: 'Des plugins relus un par un avant d’arriver ici. Une fois installé, active-le juste au-dessus pour avoir son onglet.',
       open: 'Ouvrir le registre',
       loading: 'J’ouvre le registre…',
       unreachable: (registry: string) =>
@@ -663,7 +671,7 @@ export const fr = {
       },
       'daily.pathFormat': {
         label: 'Format des journaliers',
-        hint: 'Le chemin d’une note quotidienne dans ce dossier, en tokens de date. Ex. : YYYY/MMMM/DD-MM-YYYY donne 2026/décembre/13-12-2026. Vide : le format d’Obsidian.',
+        hint: 'Le chemin d’une note quotidienne dans le dossier des journaliers, en tokens de date. Ex. : YYYY/MMMM/DD-MM-YYYY donne 2026/décembre/13-12-2026. Vide : le format d’Obsidian.',
       },
       exclude: {
         label: 'Exclusions',

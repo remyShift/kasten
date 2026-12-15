@@ -6,7 +6,10 @@ import { fr } from '@/shared/i18n/fr';
 import { SettingsForm } from './SettingsForm';
 import type { PluginListing } from './settings-data';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), prefetch: vi.fn() }) }));
+vi.mock('next/navigation', async () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: (await import('@/testing/search-params')).useSearchParams,
+}));
 const fetchMock = vi.fn<typeof fetch>();
 const copy = fr.settings.plugins;
 const HASH = 'b'.repeat(64);
@@ -36,6 +39,7 @@ const jobs: PluginListing = {
 };
 
 function renderForm(config: Record<string, unknown>, plugins: PluginListing[]) {
+  window.history.replaceState(null, '', '/settings?tab=plugins');
   const user = userEvent.setup();
   render(
     <SettingsForm
@@ -122,6 +126,7 @@ describe('the plugins section', () => {
         headers: { 'content-type': 'application/json' },
       }),
     );
+    await user.click(screen.getByRole('tab', { name: fr.settings.pages.general }));
     await user.type(screen.getByLabelText(fr.settings.fields.owner.label), 'Rémy');
     await save();
     expect(await card('gone').findByText('Too small: expected a label')).toBeTruthy();
@@ -139,6 +144,7 @@ describe('the plugins section', () => {
         headers: { 'content-type': 'application/json' },
       }),
     );
+    await user.click(screen.getByRole('tab', { name: fr.settings.pages.general }));
     await user.type(screen.getByLabelText(fr.settings.fields.owner.label), 'Rémy');
     await save();
     expect(await screen.findByText('plugins.Not An Id')).toBeTruthy();
