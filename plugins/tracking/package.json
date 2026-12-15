@@ -1,8 +1,8 @@
 {
-  "name": "@kasten-plugins/candidatures",
+  "name": "@kasten-plugins/tracking",
   "version": "1.0.0",
   "private": true,
-  "description": "Kasten plugin: a job search seen by the day each offer arrived, its status history and the follow-ups due (ADR 0031)",
+  "description": "Kasten plugin: a folder's tasks (job offers, clients, leads) by the day they arrived, their status history and the follow-ups due (ADR 0031)",
   "license": "MIT",
   "type": "module",
   "scripts": {

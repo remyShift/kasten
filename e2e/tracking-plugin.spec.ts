@@ -1,9 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-// The job search plugin (plugins/candidatures), built by `pnpm e2e` and activated by e2e/prepare.mjs on the
+// The Tracking plugin (plugins/tracking), built by `pnpm e2e` and activated by e2e/prepare.mjs on the
 // fixture's job search folder (ADR 0031). Day labels carry a year only outside the current one, and a
 // follow-up's days depend on today: they are matched, not spelled out.
-const plugin = (page: Page) => page.frameLocator('iframe[title="Plugin Candidatures"]');
+const plugin = (page: Page) => page.frameLocator('iframe[title="Plugin Tracking"]');
 
 /**
  * The first opening of the plugin on a cold `next dev` compiles its tab page, its bundle route and the
@@ -14,7 +14,7 @@ const FIRST_OPENING_MS = 30_000;
 
 /** The plugin has its port and has read its folder. */
 const shown = (page: Page) =>
-  expect(plugin(page).locator('main').getByRole('heading', { name: 'Candidatures' })).toBeVisible({
+  expect(plugin(page).locator('main').getByRole('heading', { name: 'Tracking' })).toBeVisible({
     timeout: FIRST_OPENING_MS,
   });
 
@@ -38,7 +38,7 @@ test('the plugin shows the offers of its folder by the day they arrived, and cou
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Candidatures' }).click();
+  await page.getByRole('link', { name: 'Tracking' }).click();
   await shown(page);
   const frame = plugin(page).locator('main');
   await expect(plugin(page).locator('html'), 'read aloud in the reader’s language').toHaveAttribute('lang', 'fr');
@@ -57,7 +57,7 @@ test('the plugin shows the offers of its folder by the day they arrived, and cou
 });
 
 test('the plugin shows every status change day by day, and the offers due for a follow-up', async ({ page }) => {
-  await page.goto('/plugins/candidatures');
+  await page.goto('/plugins/tracking');
   await shown(page);
   const frame = plugin(page).locator('main');
   await frame.getByRole('button', { name: 'Historique' }).click();
@@ -81,7 +81,7 @@ test('the plugin shows every status change day by day, and the offers due for a 
 
 test("a task's note opens in Kasten, and its offer's address in a new tab", async ({ page }) => {
   await page.context().route('https://example.com/**', (route) => route.fulfill({ body: 'job offer' }));
-  await page.goto('/plugins/candidatures');
+  await page.goto('/plugins/tracking');
   await shown(page);
   const frame = plugin(page);
   const opened = page.context().waitForEvent('page');
@@ -99,9 +99,9 @@ test('the plugin fills the screen under the header, with one scroll of its own, 
   await page.goto('/pinned/job-search');
   const pinnedTitle = await page.locator('main h1').boundingBox();
 
-  await page.goto('/plugins/candidatures');
+  await page.goto('/plugins/tracking');
   await shown(page);
-  const frame = await page.locator('iframe[title="Plugin Candidatures"]').boundingBox();
+  const frame = await page.locator('iframe[title="Plugin Tracking"]').boundingBox();
   const viewport = page.viewportSize()!;
   expect(frame!.y + frame!.height, 'down to the bottom of the window').toBeCloseTo(viewport.height, 0);
   expect(await page.evaluate(() => document.documentElement.scrollHeight), 'the page itself does not scroll').toBe(
@@ -113,12 +113,12 @@ test('the plugin fills the screen under the header, with one scroll of its own, 
 });
 
 test('the frame follows a window that gets shorter, which the page alone would not notice', async ({ page }) => {
-  await page.goto('/plugins/candidatures');
+  await page.goto('/plugins/tracking');
   await shown(page);
   const { width, height } = page.viewportSize()!;
   const shorter = height - 150;
   await page.setViewportSize({ width, height: shorter });
-  const frame = page.locator('iframe[title="Plugin Candidatures"]');
+  const frame = page.locator('iframe[title="Plugin Tracking"]');
   await expect
     .poll(async () => {
       const box = await frame.boundingBox();

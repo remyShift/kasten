@@ -6,7 +6,7 @@ const INIT = {
   type: 'init',
   apiVersion: 1,
   locale: 'fr',
-  settings: { tabLabel: 'Candidatures', folder: 'Jobs' },
+  settings: { tabLabel: 'Tracking', folder: 'Jobs' },
   tokens: {
     colors: { ink: 'rgb(1, 2, 3)' },
     statusColors: {},

@@ -638,7 +638,7 @@ test('the header tabs are moved and hidden from the settings page, a hidden one 
       'Job search',
       'Notes only',
       'Fixture',
-      'Candidatures',
+      'Tracking',
     ]);
     await expect(page.getByRole('link', { name: 'Réglages' })).toBeVisible();
     expect(JSON.parse(readFileSync(configFile, 'utf8')).tabs).toEqual({
@@ -653,7 +653,7 @@ test('the header tabs are moved and hidden from the settings page, a hidden one 
         'pinned:Projects/Job search',
         'pinned:Knowledge/Architecture',
         'plugin:fixture',
-        'plugin:candidatures',
+        'plugin:tracking',
       ],
       hidden: ['corkboard'],
     });
@@ -815,12 +815,12 @@ test('a plugin changes a status of its folder through the single writer, dated i
   ).toBe(before);
 });
 
-test('the job search plugin changes a status of its folder through the single writer, dated in its history (ADR 0031)', async ({
+test('the Tracking plugin changes a status of its folder through the single writer, dated in its history (ADR 0031)', async ({
   page,
 }) => {
   const file = `${VAULT}/Projects/Job search/Globex - Fullstack engineer.md`;
-  await page.goto('/plugins/candidatures');
-  const plugin = page.frameLocator('iframe[title="Plugin Candidatures"]');
+  await page.goto('/plugins/tracking');
+  const plugin = page.frameLocator('iframe[title="Plugin Tracking"]');
   const select = plugin.getByRole('combobox', { name: 'Statut de Globex - Fullstack engineer' });
   const next = (await select.inputValue()) === 'Interview' ? 'Rejected' : 'Interview';
   await select.selectOption(next);

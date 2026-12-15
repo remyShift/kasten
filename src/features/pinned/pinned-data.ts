@@ -5,7 +5,7 @@ import { vaultSegments } from '@/shared/vault-path';
 
 /**
  * A pinned tab (ADR 0012) is a drawer of its folder (ADR 0031): it opens the folder and those under
- * it, never one above. What a job search makes of the folder is a plugin's.
+ * it, never one above. Following its notes over time is a plugin's.
  */
 export interface PinnedTab extends PinnedProject {
   slug: string;

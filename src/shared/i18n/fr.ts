@@ -684,7 +684,7 @@ export const fr = {
     lists: {
       'projects.pinned': {
         label: 'Onglets épinglés',
-        hint: 'Un dossier du vault, où qu’il soit, qui gagne son onglet dans le header : un tiroir de ce seul dossier. Ex. : Lectures/À lire. Pour suivre des candidatures, active plutôt le plugin Candidatures sur ce dossier (README, Plugins).',
+        hint: 'Un dossier du vault, où qu’il soit, qui gagne son onglet dans le header : un tiroir de ce seul dossier. Ex. : Lectures/À lire. Pour suivre des candidatures, des clients ou tout ce qui se relance, active plutôt le plugin Tracking sur ce dossier (README, Plugins).',
         add: '+ épingler un dossier',
         item: (position: number) => `Onglet ${position}`,
       },

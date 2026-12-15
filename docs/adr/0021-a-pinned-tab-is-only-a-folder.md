@@ -4,7 +4,7 @@ A pinned tab (ADR 0012) carried in the config, next to its folder, the view it o
 
 This is the first step towards views described by data rather than by code. Kasten is self-hosted, one instance per user as Obsidian is, so a user whose folder needs another view gets it from parameters in the vault, never from code written for one user. A view that no parameter can express becomes a new view type, offered to every vault.
 
-ADR 0031 brings in plugins: the views below moved into the job search plugin, which reads `view`, `followUp` and `colors` from the same project note, and a view made for one use is now written as a plugin rather than a core view type. The core reads neither `view` nor `followUp`; `colors` stays the board's (ADR 0020), and the config still refuses the three on a pinned tab.
+ADR 0031 brings in plugins: the views below moved into the Tracking plugin, which reads `view`, `followUp` and `colors` from the same project note, and a view made for one use is now written as a plugin rather than a core view type. The core reads neither `view` nor `followUp`; `colors` stays the board's (ADR 0020), and the config still refuses the three on a pinned tab.
 
 ## Considered Options
 

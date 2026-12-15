@@ -3,7 +3,7 @@ import { NoteLink, useMessages, WebLink } from './context';
 import { historyDayLabel } from './day-label';
 import { filterableProperties, propertyText } from './filters';
 import { colorOf } from './colors';
-import type { JobTask } from './model';
+import type { TrackedTask } from './model';
 import { StatusSelect } from './StatusSelect';
 import { historyEntries, type HistoryEntry } from './task-days';
 import type { PropertyValue } from './vault-types';
@@ -11,7 +11,7 @@ import type { PropertyValue } from './vault-types';
 const WEB_ADDRESS = /^https?:\/\/\S+$/;
 
 interface TaskLineProps {
-  task: JobTask;
+  task: TrackedTask;
   columns: string[];
   /** ADR 0016; a status outside them takes the line colour. */
   colors: Record<string, string>;
@@ -71,7 +71,7 @@ interface Fold {
 
 /** The fold button is stretched under the row so a click anywhere unfolds; what keeps its own click sits above it. */
 function TaskHeader(props: {
-  task: JobTask;
+  task: TrackedTask;
   columns: string[];
   colors: Record<string, string>;
   properties: string[];
@@ -132,7 +132,7 @@ function Chevron() {
   );
 }
 
-function WebLinks({ task, properties }: { task: JobTask; properties: string[] }) {
+function WebLinks({ task, properties }: { task: TrackedTask; properties: string[] }) {
   const links = properties.filter((key) => isWebAddress(task.properties[key]));
   return links.map((key) => (
     <WebLink
@@ -153,7 +153,7 @@ function WebLinks({ task, properties }: { task: JobTask; properties: string[] })
 function TaskCard(props: {
   id: string;
   open: boolean;
-  task: JobTask;
+  task: TrackedTask;
   properties: string[];
   history: HistoryEntry[];
   today: string;
@@ -175,7 +175,7 @@ function TaskCard(props: {
   );
 }
 
-function PropertyGrid({ task, properties }: { task: JobTask; properties: string[] }) {
+function PropertyGrid({ task, properties }: { task: TrackedTask; properties: string[] }) {
   return (
     <dl className="grid grid-cols-[8rem_1fr] text-14 leading-rule">
       {properties.map((key) => {

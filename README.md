@@ -50,9 +50,9 @@ A project is a folder, a task is a note with a `status` property: no database, n
   </tr>
 </table>
 
-Any folder can also be pinned as a header tab of its own, a drawer of just that folder. A job search gets more from a plugin: its offers by arrival day, their history and the ones due for a follow-up. See [Pinned projects](#pinned-projects) and [Plugins](#plugins).
+Any folder can also be pinned as a header tab of its own, a drawer of just that folder. What you follow over time (job offers, clients, leads) gets more from a plugin: its notes by arrival day, their history and the ones due for a follow-up. See [Pinned projects](#pinned-projects) and [Plugins](#plugins).
 
-<img src="docs/media/pinned-light.png" alt="A folder seen by day of arrival, as the job search plugin shows it">
+<img src="docs/media/pinned-light.png" alt="A folder seen by day of arrival, as the Tracking plugin shows it">
 
 ### The archivist
 
@@ -115,7 +115,7 @@ The settings page (`/settings`, the sliders in the header) edits this file and a
 | `captureTemplate` | Vault path of a template (Obsidian's `{{title}}`, `{{date}}`, `{{time}}` syntax) that captures and accepted drafts start from; the text follows it after a blank line | none |
 | `shelves` | Lists shown on the desk: `{ label, folder, dateFormat }` | none |
 | `projects` | `{ folder, columns, template, templateMode, timeline, tasksFolder }`: the folder whose subfolders are projects (a task is a note inside one with a `status` property, see `docs/adr/0010-tasks-are-notes.md`); the columns of every board, ten at most, unless a project note lists its own in a `columns` property (a board shows ten of them at most, see `docs/adr/0027-a-board-shows-ten-columns-at-most.md`; the property may give a column its colour in a `colors` list, each item `Status: colour` with a colour of the status palette (orange, blue, green, purple, grey, ochre, teal, red), see `docs/adr/0020-a-project-colours-its-columns-in-its-project-note.md`); the vault path of the general template every new task starts from, else the note `Task template` (`Modèle de tâche` in a French vault) at the root of the projects folder when there is one; `templateMode`, `merged` to complete it with the one a project note links in a `template` property, whose values win, or `single` to use the general one alone (`docs/adr/0014-task-template.md`, `docs/adr/0022-a-setting-picks-one-task-template-or-a-template-per-project.md`); `timeline: { start, end }`, the names of the date properties that place a task on the timeline; and `tasksFolder`, the folder of each project a task created from the board goes into, `""` for the project itself (tasks are read at any depth of the project wherever they sit, see `docs/adr/0017-tasks-folder.md`) | the shallowest folder named `projects` or `projets`; columns To do, In progress, Done in the vault's `locale`; the default general template when it exists, `merged`; `start` and `due`; `Tasks`, or `Tâches` when `locale` is French |
-| `projects.pinned` | Folders shown as header tabs of their own, each a drawer of its folder, see [Pinned projects](#pinned-projects): a list of `{ label, folder }`. `folder` is any folder of the vault, inside the projects folder or not (see `docs/adr/0012-pinned-projects.md`). The config refuses `view`, `followUp` and `colors` on a tab: they belong to the folder's project note, where the job search plugin reads them (see `docs/adr/0021-a-pinned-tab-is-only-a-folder.md`) | none |
+| `projects.pinned` | Folders shown as header tabs of their own, each a drawer of its folder, see [Pinned projects](#pinned-projects): a list of `{ label, folder }`. `folder` is any folder of the vault, inside the projects folder or not (see `docs/adr/0012-pinned-projects.md`). The config refuses `view`, `followUp` and `colors` on a tab: they belong to the folder's project note, where the Tracking plugin reads them (see `docs/adr/0021-a-pinned-tab-is-only-a-folder.md`) | none |
 | `pluginRegistry` | The address of the plugin registry's index the settings page installs from, see [Plugins](#plugins). Only changed by hand: the page shows it and leaves it alone (`docs/adr/0033-plugins-are-installed-from-a-registry-the-owner-reviews.md`) | `https://raw.githubusercontent.com/remyShift/kasten-plugins/main/plugins.json` |
 | `plugins` | The plugins activated on the settings page, by id: `{ tabLabel, folder, hash, settings }`, written there when you activate one, see [Plugins](#plugins) | none |
 | `tabs` | The header tabs' order and the ones hidden, set on the settings page: `{ order, hidden }`, two lists of tab ids, `desk`, `drawer`, `corkboard`, `projects`, `archivist`, `registers`, `pinned:<folder>` and `plugin:<id>`. A tab `order` does not name comes after those it names; a hidden tab still opens from its address, and the settings button stays in the header (see `docs/adr/0032-the-config-orders-and-hides-the-header-tabs-by-id.md`) | every tab, sections first, then pinned folders, then plugins |
@@ -133,7 +133,7 @@ On the projects pages, a change to a task is checked property by property: it is
 
 ## Pinned projects
 
-A folder the config pins under `projects.pinned` gets a header tab of its own, at `/pinned/<label as a slug>`: a drawer of that folder, its notes and its subfolders, nothing above it (`docs/adr/0031-a-plugin-is-a-tab-run-in-a-sandboxed-frame-that-reads-only-its-folder.md`). A pinned folder with no note yet says so. `folder` is matched as written, case included, as for shelves. What a job search makes of its folder is a plugin's: see [Plugins](#plugins).
+A folder the config pins under `projects.pinned` gets a header tab of its own, at `/pinned/<label as a slug>`: a drawer of that folder, its notes and its subfolders, nothing above it (`docs/adr/0031-a-plugin-is-a-tab-run-in-a-sandboxed-frame-that-reads-only-its-folder.md`). A pinned folder with no note yet says so. `folder` is matched as written, case included, as for shelves. Following its notes over time is a plugin's: see [Plugins](#plugins).
 
 ## Plugins
 
@@ -143,28 +143,30 @@ The settings page also installs plugins from a registry, a repository whose ever
 
 A plugin runs in a sandboxed frame: it cannot reach Kasten's pages, the rest of the vault, the config or the network, and it changes the notes of its folder only through Kasten, property by property, refused when a note changed meanwhile. What it reads of its folder, though, it could carry away: only activate a plugin whose code you trust.
 
-### The job search plugin
+### The Tracking plugin
 
-Kasten ships no plugin yet. The job search plugin lives in this repository, in `plugins/candidatures/`; from a clone (see [Development](#development)):
+A small CRM over one folder: job offers, clients, leads, anything that arrives, moves through statuses and needs a follow-up, one note each.
+
+Kasten ships no plugin yet. This one lives in this repository, in `plugins/tracking/`; from a clone (see [Development](#development)):
 
 ```bash
-pnpm --filter @kasten-plugins/candidatures build
-rm -rf ~/.local/share/kasten/plugins/candidatures
+pnpm --filter @kasten-plugins/tracking build
+rm -rf ~/.local/share/kasten/plugins/tracking
 mkdir -p ~/.local/share/kasten/plugins
-cp -R plugins/candidatures/dist ~/.local/share/kasten/plugins/candidatures
+cp -R plugins/tracking/dist ~/.local/share/kasten/plugins/tracking
 ```
 
 The same steps update it after a new build: the old files go first, so none is left behind, and the settings page then asks you to accept the new ones.
 
-Then activate "Candidatures" on the settings page, on the folder a routine files your offers into. Its tab has three views:
+Then activate "Tracking" on the settings page, on the folder that holds what you follow. Its tab has three views:
 
 - **By arrival day**: every task under the day it arrived, the date of the first entry of its `history`, else the day its note was last modified (marked `≈`). It filters by status and by the value of any of the tasks' own properties (all but `status`, `history` and `parent`).
 - **History**: every status change of every task, day by day, read from `history`. A status changed outside the app has no entry: it shows on the day the note was last modified, marked `≈`.
 - **Follow-ups**, offered once the project note sets `followUp`: the tasks still in one of its statuses after that many days, counted from the last entry of their `history` when it names that status, else from the day the note was last modified (no history, or a status changed outside the app).
 
-Each offer is a card behind a tab of its status colour: a click on it pulls out its properties, typed on ruled lines, and the dates of its status changes. Its status can be changed from the tab, among the board's columns: the change is written to the note, dated at the end of its `history`, and refused when the status changed on disk meanwhile.
+Each task is a card behind a tab of its status colour: a click on it pulls out its properties, typed on ruled lines, and the dates of its status changes. Its status can be changed from the tab, among the board's columns: the change is written to the note, dated at the end of its `history`, and refused when the status changed on disk meanwhile.
 
-The plugin reads its folder as any project (`docs/adr/0010-tasks-are-notes.md`): one note per offer, with a `status` property naming one of the columns, which the project note `<folder>/<folder name>.md` lists in a `columns` property. The same note sets how the plugin reads the folder (`docs/adr/0021-a-pinned-tab-is-only-a-folder.md`), each property optional: `view`, the view the tab opens on (`arrivals`, the default, `history`, or `followUps` once `followUp` is set); `followUp`, a list of `Status: days` items, the days an offer may stay in a status before it is due for a follow-up; `colors`, a list of `Status: colour` items, the board's column colours (`docs/adr/0020-a-project-colours-its-columns-in-its-project-note.md`), which the plugin's statuses take too, a status without one taking the colour of its position. Items split at their last colon; one that does not read is left out. Any other property is the user's own and can be filtered on. A tool that writes these notes (a script, a scheduled routine) should create each one once, with its first `history` entry, and leave it alone afterwards: from then on its status and history are the user's.
+The plugin reads its folder as any project (`docs/adr/0010-tasks-are-notes.md`): one note per thing followed, with a `status` property naming one of the columns, which the project note `<folder>/<folder name>.md` lists in a `columns` property. The same note sets how the plugin reads the folder (`docs/adr/0021-a-pinned-tab-is-only-a-folder.md`), each property optional: `view`, the view the tab opens on (`arrivals`, the default, `history`, or `followUps` once `followUp` is set); `followUp`, a list of `Status: days` items, the days a task may stay in a status before it is due for a follow-up; `colors`, a list of `Status: colour` items, the board's column colours (`docs/adr/0020-a-project-colours-its-columns-in-its-project-note.md`), which the plugin's statuses take too, a status without one taking the colour of its position. Items split at their last colon; one that does not read is left out. Any other property is the user's own and can be filtered on. A tool that writes these notes (a script, a scheduled routine) should create each one once, with its first `history` entry, and leave it alone afterwards: from then on its status and history are the user's.
 
 For example, a job search where a routine files one note per offer in `Routines/Offers/`:
 

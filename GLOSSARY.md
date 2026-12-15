@@ -49,7 +49,7 @@ A subfolder of the projects folder, or a folder the config pins, shown as a **Bo
 _Avoid_: workspace, space
 
 **Pinned project**:
-A folder of the **Vault** the config gives a header tab of its own, by name and folder only, shown as a **Drawer** of that folder; what a job search makes of its notes is a **Plugin**'s.
+A folder of the **Vault** the config gives a header tab of its own, by name and folder only, shown as a **Drawer** of that folder; following its notes over time is a **Plugin**'s.
 _Avoid_: favourite, starred project
 
 **Task**:
