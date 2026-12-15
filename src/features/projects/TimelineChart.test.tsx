@@ -99,10 +99,12 @@ describe('TimelineChart', () => {
       bar('Coloured', [2, 12], { color: 'var(--color-drawer-3)' }),
       bar('Plain', [2, 12], { status: 'To do' }),
     ]);
-    const face = (name: RegExp) => within(chart).getByRole('link', { name }).querySelector<HTMLElement>('[data-bar]')!;
-    expect(face(/^Coloured/).style.getPropertyValue('--status')).toBe('var(--color-drawer-3)');
+    const link = (name: RegExp) => within(chart).getByRole('link', { name });
+    const face = (name: RegExp) => link(name).querySelector<HTMLElement>('[data-bar]')!;
+    // On the link, so the status beside a bar too short to hold it takes the colour as well.
+    expect(link(/^Coloured/).style.getPropertyValue('--status')).toBe('var(--color-drawer-3)');
     expect(face(/^Coloured/).getAttribute('data-shadow')).toBe('status');
-    expect(face(/^Plain/).style.getPropertyValue('--status')).toBe('');
+    expect(link(/^Plain/).style.getPropertyValue('--status')).toBe('');
     expect(face(/^Plain/).hasAttribute('data-shadow')).toBe(false);
   });
 

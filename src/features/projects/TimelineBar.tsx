@@ -12,7 +12,7 @@ const px = (pixels: number) => `${pixels}px`;
 /**
  * A bar is a card that presses, in the colour of its status's column when the project gives it one
  * (ADR 0020): `pressable` draws its shadow in `--press-shadow`, which the coloured face points at
- * the `--status` it sets, as a board card does.
+ * the `--status` its link sets, as a board card does.
  */
 const BAR_FACE =
   'card pressable flex h-full min-w-2 flex-none items-center px-2.5 group-aria-[current=true]:outline-2 group-aria-[current=true]:outline-offset-2 group-aria-[current=true]:outline-accent';
@@ -22,8 +22,9 @@ const COLOURED_BAR_FACE =
 export function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; opened: boolean }) {
   const barWidth = bar.length * width;
   const inside = barWidth >= LABEL_MIN_WIDTH;
-  const style: CSSProperties = { width: px(barWidth) };
-  if (bar.color) Object.assign(style, { '--status': bar.color });
+  // On the link, not the face: the status beside a bar too short to hold it takes the colour too.
+  const linkStyle: CSSProperties = { left: px(bar.offset * width) };
+  if (bar.color) Object.assign(linkStyle, { '--status': bar.color });
   return (
     <Link
       href={bar.href}
@@ -31,14 +32,14 @@ export function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; 
       aria-label={bar.label}
       aria-current={opened || undefined}
       className="group absolute top-1.5 flex h-8 items-center gap-2.5 text-ink no-underline hover:no-underline"
-      style={{ left: px(bar.offset * width) }}
+      style={linkStyle}
     >
       <span
         data-bar
         data-done={bar.done || undefined}
         data-shadow={bar.color ? 'status' : undefined}
         className={bar.color ? COLOURED_BAR_FACE : BAR_FACE}
-        style={style}
+        style={{ width: px(barWidth) }}
       >
         {inside && (
           // Sticky: a bar that starts off screen keeps its title in view, as long as the bar shows.
