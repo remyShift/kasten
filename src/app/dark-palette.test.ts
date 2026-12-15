@@ -8,6 +8,8 @@ const READABLE_TEXT = 4.5;
 const VISIBLE_MARK = 3;
 /** Two papers laid flat on each other, told apart by their shade alone. */
 const DISTINCT_PAPER = 1.3;
+/** How far apart two shades of one colour may sit on the colour wheel, in degrees. */
+const SAME_HUE = 15;
 
 const css = readFileSync(new URL('./globals.css', import.meta.url), 'utf8');
 const light = tokensIn(css.slice(css.indexOf('@theme static'), css.indexOf('@layer base')));
@@ -25,6 +27,10 @@ describe('the dark palette', () => {
 
   it('keeps the text on the accent readable', () => {
     expect(contrast('on-accent', 'accent')).toBeGreaterThanOrEqual(READABLE_TEXT);
+  });
+
+  it('keeps the text in the accent’s colour in its hue, as the registers end their scale of days on it', () => {
+    expect(Math.abs(hueOf(colorOf('accent-text')) - hueOf(colorOf('accent')))).toBeLessThanOrEqual(SAME_HUE);
   });
 
   it.each<[StatusColor, number, number]>([

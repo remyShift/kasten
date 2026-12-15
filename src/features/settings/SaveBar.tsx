@@ -52,7 +52,8 @@ function useFloating() {
   const [floating, setFloating] = useState(false);
   useEffect(() => {
     if (!footRef.current) return;
-    const observer = new IntersectionObserver(([foot]) => setFloating(foot?.isIntersecting === false), {
+    // A late callback gets every crossing since the last one, oldest first: only the latest still holds.
+    const observer = new IntersectionObserver((crossings) => setFloating(crossings.at(-1)?.isIntersecting === false), {
       rootMargin: STICKING_LINE,
     });
     observer.observe(footRef.current);
