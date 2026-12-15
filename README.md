@@ -137,7 +137,7 @@ A folder the config pins under `projects.pinned` gets a header tab of its own, a
 
 ## Plugins
 
-A plugin is a folder you put by hand in `plugins/<id>/` under Kasten's data folder (`~/.local/share/kasten`, or `KASTEN_DATA_DIR`), with its `manifest.json` and its files. The settings page lists every plugin found there and why one cannot run; activating one there gives it a header tab, a label and the one vault folder it may read and change, and records a hash of its files: a plugin whose files change afterwards is not served until you accept them on the same page (`docs/adr/0031-a-plugin-is-a-tab-run-in-a-sandboxed-frame-that-reads-only-its-folder.md`).
+A plugin is a folder in `plugins/<id>/` under Kasten's data folder (`~/.local/share/kasten`, or `KASTEN_DATA_DIR`), with its `manifest.json` and its files, installed from the registry or put there by hand. The settings page lists every plugin found there and why one cannot run; activating one there gives it a header tab, a label and the one vault folder it may read and change, and records a hash of its files: a plugin whose files change afterwards is not served until you accept them on the same page (`docs/adr/0031-a-plugin-is-a-tab-run-in-a-sandboxed-frame-that-reads-only-its-folder.md`).
 
 The settings page also installs plugins from a registry, a repository whose every plugin, and every version of it, was read through before being listed (`docs/adr/0033-plugins-are-installed-from-a-registry-the-owner-reviews.md`). Open it from the page's plugin marketplace: Kasten then fetches the registry's index, and nothing before. Installing downloads the plugin's archive, checks its files against the hash the registry pinned and writes nothing unless they match; the plugin then shows with the others, still to activate. The marketplace updates and removes only the plugins it installed, and only while their files are those it wrote: a folder you put or changed by hand is yours. A plugin is removed once deactivated. To submit a plugin, see the registry's README: [remyShift/kasten-plugins](https://github.com/remyShift/kasten-plugins).
 
@@ -147,18 +147,7 @@ A plugin runs in a sandboxed frame: it cannot reach Kasten's pages, the rest of 
 
 A small CRM over one folder: job offers, clients, leads, anything that arrives, moves through statuses and needs a follow-up, one note each.
 
-Kasten ships no plugin yet. This one lives in this repository, in `plugins/tracking/`; from a clone (see [Development](#development)):
-
-```bash
-pnpm --filter @kasten-plugins/tracking build
-rm -rf ~/.local/share/kasten/plugins/tracking
-mkdir -p ~/.local/share/kasten/plugins
-cp -R plugins/tracking/dist ~/.local/share/kasten/plugins/tracking
-```
-
-The same steps update it after a new build: the old files go first, so none is left behind, and the settings page then asks you to accept the new ones.
-
-Then activate "Tracking" on the settings page, on the folder that holds what you follow. Its tab has three views:
+Kasten comes with no plugin installed. On the settings page, open the registry, install "Tracking", activate it on the folder that holds what you follow, and save. Its tab has three views:
 
 - **By arrival day**: every task under the day it arrived, the date of the first entry of its `history`, else the day its note was last modified (marked `≈`). It filters by status and by the value of any of the tasks' own properties (all but `status`, `history` and `parent`).
 - **History**: every status change of every task, day by day, read from `history`. A status changed outside the app has no entry: it shows on the day the note was last modified, marked `≈`.
@@ -216,6 +205,17 @@ What the offer says, in a few lines.
 - **`status`**: the first column (`Found`), written exactly as the project note writes it.
 - **`history`**: one entry `YYYY-MM-DD <status>`, the day the offer was found; the plugin adds the next ones. Without it, the offer's arrival follows the note's last change, and its first status change from the plugin becomes its arrival.
 - **Other properties** (`company`, `position`, `location`, `category`, `link`...) are free: any of them can be filtered on, and a property whose whole value is an `http` or `https` address is shown as a link.
+
+Its source is in this repository, in `plugins/tracking/`. To run your own build from a clone (see [Development](#development)) instead of the registry's:
+
+```bash
+pnpm --filter @kasten-plugins/tracking build
+rm -rf ~/.local/share/kasten/plugins/tracking
+mkdir -p ~/.local/share/kasten/plugins
+cp -R plugins/tracking/dist ~/.local/share/kasten/plugins/tracking
+```
+
+The same steps update it after a new build: the old files go first, so none is left behind, and the settings page then asks you to accept the new ones.
 
 ## Development
 

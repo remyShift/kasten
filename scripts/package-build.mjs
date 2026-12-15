@@ -30,6 +30,6 @@ for (const alias of readdirSync(EXTERNAL_ALIASES)) {
 // The vault, its config and `git log` are read at paths known only at run time, so the tracer copies whatever those
 // reads could reach in the repository. `node_modules` goes too: the package's dependencies are installed with it,
 // for the user's own platform, where a traced copy holds binaries built for this machine.
-for (const copied of ['.git', 'src', 'test', 'node_modules']) {
+for (const copied of ['.git', 'src', 'test', 'plugins', 'node_modules']) {
   rmSync(join(STANDALONE, copied), { recursive: true, force: true });
 }
