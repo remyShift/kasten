@@ -52,13 +52,13 @@ describe('Page', () => {
     expect(screen.queryByText(fr.pinned.withoutStatusHint)).toBeNull();
   });
 
-  it('filters by the statuses in use when no columns are named, and moves a task to any', () => {
-    renderPage({ statuses: ['To do', 'Done', 'Lead'], notes: [note('Ana', { status: 'Lead' })] });
+  it('filters by the statuses counted, and moves a task to any', () => {
+    renderPage({ statuses: ['To do', 'In progress', 'Done', 'Lead'], notes: [note('Ana', { status: 'Lead' })] });
     const options = (name: string) =>
       within(screen.getByRole('combobox', { name }))
         .getAllByRole('option')
         .map((option) => option.textContent);
     expect(options(fr.pinned.statusFilter)).toEqual([fr.pinned.allStatuses, 'Lead']);
-    expect(options(fr.pinned.statusOf('Ana'))).toEqual(['To do', 'Done', 'Lead']);
+    expect(options(fr.pinned.statusOf('Ana'))).toEqual(['To do', 'In progress', 'Done', 'Lead']);
   });
 });

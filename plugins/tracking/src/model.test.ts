@@ -65,8 +65,8 @@ describe('trackingOf', () => {
     ]);
   });
 
-  it('counts only the statuses in use when the project note names no columns, and still offers them all', () => {
-    const statuses = ['To do', 'Done', 'Lead', 'Won'];
+  it('leaves Kasten’s default columns nothing uses out of the counts, and still offers them all', () => {
+    const statuses = ['To do', 'In progress', 'Done', 'Lead', 'Won'];
     const notes = [note('Clients/Ana.md', { status: 'Lead' }), note('Clients/Bo.md', { status: 'Won' })];
     const counted = (listing: Listing) => trackingOf(listing, 'Clients', TODAY).counts.map(({ status }) => status);
     expect(counted({ statuses, notes })).toEqual(['Lead', 'Won']);
@@ -76,6 +76,19 @@ describe('trackingOf', () => {
       'Lead',
       'Won',
     ]);
+  });
+
+  it('counts every column the user named, in the project note or in the config', () => {
+    const counted = (statuses: string[], notes: Listing['notes']) =>
+      trackingOf({ statuses, notes }, 'Clients', TODAY).counts.map(({ status }) => status);
+    const lead = note('Clients/Ana.md', { status: 'Lead' });
+    const inConfig = ['Lead', 'Contacted', 'Won', 'Lost'];
+    expect(counted(inConfig, [lead]), 'the config’s').toEqual(inConfig);
+    const longer = ['To do', 'In progress', 'Done', 'Shipped'];
+    expect(counted(longer, [note('Clients/Bo.md', { status: 'Done' })]), 'defaults with one more').toEqual(longer);
+    const named = ['To do', 'In progress', 'Done'];
+    const projectNote = note('Clients/Clients.md', { columns: named });
+    expect(counted([...named, 'Lead'], [projectNote, lead]), 'the project note’s').toEqual([...named, 'Lead']);
   });
 
   it('has no project for a folder with no note, and says which note would set its columns', () => {

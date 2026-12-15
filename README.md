@@ -153,7 +153,7 @@ Kasten comes with no plugin installed. On the settings page, open the registry, 
 - **History**: every status change of every task, day by day, read from `history`. A status changed outside the app has no entry: it shows on the day the note was last modified, marked `≈`.
 - **Follow-ups**, offered once the project note sets `followUp`: the tasks still in one of its statuses after that many days, counted from the last entry of their `history` when it names that status, else from the day the note was last modified (no history, or a status changed outside the app).
 
-A note of the folder with no `status`, or one that is neither a text nor a number, is left out: the tab says how many there are, and lists them. The counts and the status filter show every column the project note names; when it names none, only the statuses in use.
+A note of the folder with no `status`, or one that is neither a text nor a number, is left out: the tab says how many there are, and lists them. The counts and the status filter show every column you named, in the project note or the config; with Kasten's default columns, only the statuses in use.
 
 Each task is a card behind a tab of its status colour: a click on it pulls out its properties, typed on ruled lines, and the dates of its status changes. Its status can be changed from the tab, among the board's columns: the change is written to the note, dated at the end of its `history`, and refused when the status changed on disk meanwhile.
 
