@@ -6,6 +6,8 @@ export interface Served {
   status?: number;
   body?: string | Uint8Array;
   headers?: Record<string, string>;
+  /** Run before the answer is sent, to change the world while a request is in flight. */
+  beforeAnswer?: () => void;
 }
 
 export interface LocalServer {
@@ -31,6 +33,7 @@ export async function localServer(routes: Record<string, Served> = {}, port = 0)
     const path = request.url ?? '/';
     requested.push(path);
     const served = answers.get(path) ?? { status: 404, body: 'Not found' };
+    served.beforeAnswer?.();
     response.writeHead(served.status ?? HTTP_OK, served.headers);
     response.end(served.body ?? '');
   });

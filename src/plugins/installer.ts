@@ -28,6 +28,7 @@ const PROVENANCE_FILE = '.registry.json';
 const ARCHIVE_TIMEOUT_MS = 60_000;
 const OK: InstallOutcome = { ok: true };
 const refused = (reason: InstallRefusal): InstallOutcome => ({ ok: false, reason });
+const NOT_INSTALLED_HERE = refused('not-installed-here');
 
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -42,10 +43,12 @@ function oneAtATime<T>(operation: () => Promise<T>): Promise<T> {
 export function installPlugin(pluginsDir: string, entry: RegistryEntry): Promise<InstallOutcome> {
   return oneAtATime(async () => {
     const ownership = await folderOwnership(pluginsDir, entry.id);
-    if (ownership.state === 'by-hand') return refused('not-installed-here');
+    if (ownership.state === 'by-hand') return NOT_INSTALLED_HERE;
     if (ownership.state === 'installed' && ownership.entry.hash === entry.hash) return OK;
     const verified = await verifiedFiles(entry);
     if ('reason' in verified) return refused(verified.reason);
+    // The download can take a while: a folder put there by hand meanwhile is still the user's.
+    if ((await folderOwnership(pluginsDir, entry.id)).state === 'by-hand') return NOT_INSTALLED_HERE;
     await placeFolder(pluginsDir, entry, verified.files);
     return OK;
   });
@@ -55,7 +58,7 @@ export function installPlugin(pluginsDir: string, entry: RegistryEntry): Promise
 export function removePlugin(pluginsDir: string, id: string, activated: readonly string[]): Promise<InstallOutcome> {
   return oneAtATime(async () => {
     if (activated.includes(id)) return refused('active');
-    if ((await folderOwnership(pluginsDir, id)).state !== 'installed') return refused('not-installed-here');
+    if ((await folderOwnership(pluginsDir, id)).state !== 'installed') return NOT_INSTALLED_HERE;
     const aside = await moveAside(pluginsDir, id);
     if (aside) await rm(aside, { recursive: true, force: true });
     return OK;

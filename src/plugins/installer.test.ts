@@ -97,6 +97,18 @@ describe('installPlugin', () => {
     expect(await folderOwnership(plugins, 'jobs')).toEqual({ state: 'by-hand' });
   });
 
+  it('never writes over a folder put there by hand while its archive was downloading', async () => {
+    const entry = published('1.0.0');
+    const archive = tarGz(bundle('1.0.0'));
+    server.serve('/jobs-1.0.0.tar.gz', {
+      body: archive,
+      beforeAnswer: () => writeFiles(plugins, { 'jobs/index.html': 'mine' }),
+    });
+    expect(await installPlugin(plugins, entry)).toEqual({ ok: false, reason: 'not-installed-here' });
+    expect(readFileSync(join(folder(), 'index.html'), 'utf8')).toBe('mine');
+    expect(leftovers()).toEqual([]);
+  });
+
   it("updates a plugin it installed to the registry's new version", async () => {
     await installPlugin(plugins, published('1.0.0'));
     const next = published('1.1.0');
