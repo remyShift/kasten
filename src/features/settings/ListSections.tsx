@@ -162,7 +162,7 @@ function NameAndFolder({ item, issuesOf, set }: ItemFieldsProps) {
   );
 }
 
-function itemsOf(value: unknown): RawConfig[] {
+export function itemsOf(value: unknown): RawConfig[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is RawConfig => typeof item === 'object' && item !== null && !Array.isArray(item));
 }

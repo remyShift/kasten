@@ -6,6 +6,7 @@ import type { TemplateFormats } from '@/authoring/templates';
 import type { DailySettings } from '@/vault-index/daily';
 import type { DrawerInput } from '@/vault-index/drawers';
 import type { TemplateMode } from './config-values';
+import type { TabsLayout } from './header-tabs';
 import { readObsidianSettings, type ObsidianSettings } from './obsidian-settings';
 import {
   userConfigSchema,
@@ -41,6 +42,8 @@ export interface VaultSettings {
   projects: ProjectsSettings;
   /** The plugins the user activated, in the config's order (ADR 0031). */
   plugins: PluginSettings[];
+  /** The header tabs' order and the hidden ones (ADR 0032). */
+  tabs: TabsLayout;
 }
 
 /** What activating a plugin wrote: its tab, the hash of the files the user activated, and its own settings. */
@@ -124,6 +127,7 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     },
     projects,
     plugins: pluginsSettings(user.plugins),
+    tabs: { order: user.tabs.order, hidden: user.tabs.hidden },
   };
 }
 

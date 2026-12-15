@@ -122,6 +122,8 @@ export interface Neighbourhood {
   links: NeighbourhoodLink[];
   /** Notes within reach that the cap left out. */
   hidden: number;
+  /** Whether one more link would reach notes this depth does not. */
+  deeper: boolean;
 }
 
 const BACKLINK_COUNT = '(SELECT COUNT(DISTINCT b.src) FROM links b WHERE b.target_path = n.path AND b.src <> n.path)';
@@ -155,6 +157,7 @@ export function neighbourhood(db: Database, path: string, depth: number, limit: 
     }
     frontier = next;
   }
+  const deeper = frontier.some((edge) => (adjacent.all({ p: edge }) as string[]).some((other) => !reached.has(other)));
 
   const around = [...reached]
     .filter(([p]) => p !== path)
@@ -167,7 +170,46 @@ export function neighbourhood(db: Database, path: string, depth: number, limit: 
     );
   const nodes = [{ ...centre, distance: 0 }, ...around.slice(0, Math.max(0, limit - 1))];
 
-  const shown = new Set(nodes.map((n) => n.path));
+  return { nodes, links: linksAmong(db, nodes), hidden: around.length - (nodes.length - 1), deeper };
+}
+
+export interface FolderBoard {
+  nodes: (NoteRef & { backlinks: number })[];
+  links: NeighbourhoodLink[];
+  hidden: number;
+}
+
+/**
+ * The notes of a folder and its subfolders (every note for the vault root, `''`) and the links between
+ * them: the centre first, kept whatever the cap, then the most linked. Null when the centre is not there.
+ */
+export function folderBoard(
+  db: Database,
+  { folder, centre }: { folder: string; centre: string },
+  limit: number,
+): FolderBoard | null {
+  const prefix = folder === '' ? '' : `${folder}/`;
+  const inFolder = selectAll<NoteRef & { backlinks: number }>(
+    db.prepare(
+      `SELECT ${REF}, ${BACKLINK_COUNT} AS backlinks FROM notes n WHERE substr(n.path, 1, length(@prefix)) = @prefix
+       ORDER BY backlinks DESC, ${BY_TITLE}, n.path`,
+    ),
+    { prefix },
+  );
+  const first = inFolder.find((note) => note.path === centre);
+  if (!first) return null;
+  const others = inFolder.filter((note) => note !== first).slice(0, Math.max(0, limit - 1));
+  const nodes = [first, ...others];
+  return { nodes, links: linksAmong(db, nodes), hidden: inFolder.length - nodes.length };
+}
+
+export function noteCount(db: Database): number {
+  return selectOne<{ count: number }>(db.prepare('SELECT COUNT(*) AS count FROM notes'))?.count ?? 0;
+}
+
+/** Resolved links between these notes, one per pair whatever its direction. */
+function linksAmong(db: Database, nodes: NoteRef[]): NeighbourhoodLink[] {
+  const shown = new Set(nodes.map((note) => note.path));
   const directed = new Set<string>();
   const outgoingOf = pluck(
     db.prepare(
@@ -186,5 +228,5 @@ export function neighbourhood(db: Database, path: string, depth: number, limit: 
     paired.add(pair);
     links.push({ source, target, mutual: directed.has(`${target}\0${source}`) });
   }
-  return { nodes, links, hidden: around.length - (nodes.length - 1) };
+  return links;
 }

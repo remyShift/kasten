@@ -6,8 +6,10 @@ import {
   HIT_END,
   HIT_START,
   hubs,
+  folderBoard,
   neighbourhood,
   noIncoming,
+  noteCount,
   orphans,
   outgoing,
   searchAnyWord,
@@ -185,10 +187,73 @@ describe('the neighbourhood of a note', () => {
       nodes: [{ path: `${G}Lone.md`, title: 'Lone', drawer: 'Graph', backlinks: 0, distance: 0 }],
       links: [],
       hidden: 0,
+      deeper: false,
     });
+  });
+
+  it('says whether one more link would reach further notes', () => {
+    expect(neighbourhood(graph, `${G}A.md`, 1, 40)?.deeper).toBe(true);
+    expect(neighbourhood(graph, `${G}A.md`, 2, 40)?.deeper).toBe(false);
+    expect(neighbourhood(graph, `${G}A.md`, 9, 40)?.deeper).toBe(false);
   });
 
   it('an unknown note has no neighbourhood', () => {
     expect(neighbourhood(graph, `${G}Nowhere.md`, 1, 40)).toBeNull();
+  });
+});
+
+describe('the notes of a folder and below', () => {
+  let vault: Database;
+  const titles = (board: { nodes: { title: string }[] }) => board.nodes.map((note) => note.title);
+
+  beforeAll(async () => {
+    ({ db: vault } = await indexVault({
+      'Root note.md': '[[Hub]]',
+      'Knowledge/Hub.md': '[[Leaf]]',
+      'Knowledge/Leaf.md': '[[Hub]]',
+      'Knowledge/Deep/Below.md': '[[Hub]] [[Root note]]',
+      'Knowledge 2/Lookalike.md': '[[Hub]]',
+      'Logs/Day.md': 'No links.',
+    }));
+  });
+
+  it('holds the notes in the folder and its subfolders, most linked first, and the links between them', () => {
+    const board = folderBoard(vault, { folder: 'Knowledge', centre: 'Knowledge/Hub.md' }, 40)!;
+    expect(titles(board)).toEqual(['Hub', 'Leaf', 'Below']);
+    expect(board.nodes[0]).toEqual({ path: 'Knowledge/Hub.md', title: 'Hub', drawer: 'Knowledge', backlinks: 4 });
+    expect(board.links.map((link) => [link.source, link.target, link.mutual])).toEqual([
+      ['Knowledge/Hub.md', 'Knowledge/Leaf.md', true],
+      ['Knowledge/Deep/Below.md', 'Knowledge/Hub.md', false],
+    ]);
+    expect(board.hidden).toBe(0);
+  });
+
+  it('a subfolder holds only its own notes', () => {
+    expect(titles(folderBoard(vault, { folder: 'Knowledge/Deep', centre: 'Knowledge/Deep/Below.md' }, 40)!)).toEqual([
+      'Below',
+    ]);
+  });
+
+  it('the vault root holds every note, linked or not', () => {
+    const board = folderBoard(vault, { folder: '', centre: 'Logs/Day.md' }, 40)!;
+    expect(board.nodes).toHaveLength(6);
+    expect(titles(board)).toContain('Day');
+    expect(board.links).toHaveLength(5);
+  });
+
+  it('puts the centre first, then keeps the most linked notes under the cap and counts the others', () => {
+    const board = folderBoard(vault, { folder: '', centre: 'Logs/Day.md' }, 3)!;
+    expect(titles(board)).toEqual(['Day', 'Hub', 'Leaf']);
+    expect(board.hidden).toBe(3);
+    expect(titles(folderBoard(vault, { folder: '', centre: 'Logs/Day.md' }, 0)!)).toEqual(['Day']);
+  });
+
+  it('a centre outside the folder, or unknown, has no board', () => {
+    expect(folderBoard(vault, { folder: 'Knowledge', centre: 'Logs/Day.md' }, 40)).toBeNull();
+    expect(folderBoard(vault, { folder: '', centre: 'Nowhere.md' }, 40)).toBeNull();
+  });
+
+  it('counts the notes of the vault', () => {
+    expect(noteCount(vault)).toBe(6);
   });
 });
