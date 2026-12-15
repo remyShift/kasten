@@ -13,7 +13,8 @@ const EDGE = 5;
 const HEAD = { radius: 6, drop: 2 };
 /** A pin's radius on screen, in pixels: larger for a note cited more, up to a cap. */
 const PIN = { radius: 4, perCitation: 1.2, largest: 12, centre: 9 };
-const HALF = 0.5;
+/** The middle of a length, as a share of it: a card or a board is centred on it. */
+const MIDDLE = 0.5;
 /** The title of a pin sits under it, this many pixels below its middle. */
 const TITLE_DROP = 6;
 
@@ -60,7 +61,7 @@ export function BoardNote(props: NoteProps) {
 }
 
 function Card({ card, index, centre, citations }: NoteProps) {
-  const [left, top] = [-CARD.width * HALF, -CARD.height * HALF];
+  const [left, top] = [-CARD.width * MIDDLE, -CARD.height * MIDDLE];
   return (
     <g className="scale-(--card-scale)">
       <g transform={`rotate(${centre ? 0 : Math.sin(index * TILT.step) * TILT.degrees})`}>
@@ -93,8 +94,8 @@ function Card({ card, index, centre, citations }: NoteProps) {
 function CardFace({ card, citations }: { card: BoardCard; citations: string }) {
   return (
     <foreignObject
-      x={-CARD.width * HALF + FACE.left}
-      y={-CARD.height * HALF + FACE.top}
+      x={-CARD.width * MIDDLE + FACE.left}
+      y={-CARD.height * MIDDLE + FACE.top}
       width={CARD.width - FACE.left - FACE.right}
       height={CARD.height - FACE.top - FACE.bottom}
     >

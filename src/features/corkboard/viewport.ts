@@ -20,7 +20,8 @@ export interface Point {
 /** What a note is drawn as at a given zoom: a bare pin, a pin and its title, or its index card. */
 export type Detail = 'pins' | 'titles' | 'cards';
 
-const HALF = 0.5;
+/** The middle of a length, as a share of it: a card or a board is centred on it. */
+const MIDDLE = 0.5;
 /** Zoomed all the way out, the fitted board takes half the screen. */
 const FARTHEST = 0.5;
 /** Zoomed all the way in, two neighbouring notes stand this many card widths apart, and never closer than at 2:1. */
@@ -37,14 +38,14 @@ const WHEEL_IN_LINES = 1;
 
 export function fitView(board: Size, screen: Size): View {
   const scale = Math.min(1, screen.width / board.width, screen.height / board.height);
-  return { cx: board.width * HALF, cy: board.height * HALF, scale };
+  return { cx: board.width * MIDDLE, cy: board.height * MIDDLE, scale };
 }
 
 /** The part of the board under the screen, as an SVG `viewBox`. */
 export function viewBox(view: View, screen: Size): Point & Size {
   const width = screen.width / view.scale;
   const height = screen.height / view.scale;
-  return { x: view.cx - width * HALF, y: view.cy - height * HALF, width, height };
+  return { x: view.cx - width * MIDDLE, y: view.cy - height * MIDDLE, width, height };
 }
 
 export function toBoard(view: View, screen: Size, point: Point): Point {

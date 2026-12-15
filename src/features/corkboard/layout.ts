@@ -18,7 +18,8 @@ export { CARD, CARD_LAYOUT_MAX };
 /** Smallest board, so a lone note or a small neighbourhood is not blown up to fill the screen. */
 const MIN_BOARD = { width: 960, height: 560 };
 const MARGIN = 24;
-const HALF = 0.5;
+/** The middle of a length, as a share of it: a card or a board is centred on it. */
+const MIDDLE = 0.5;
 /** Fixed seed: the same notes always get the same board. */
 const SEED = 1;
 /** d3's own linear congruential generator: same seed, same sequence. */
@@ -142,7 +143,7 @@ function arrangeCards(simulation: Simulation<Node, undefined>, nodes: Node[]): v
       forceRadial<Node>((node) => (node.distance ?? 0) * CARDS.ring).strength(CARDS.ringStrength),
     );
   else simulation.force('x', forceX(0).strength(CARDS.gravity)).force('y', forceY(0).strength(CARDS.gravity));
-  simulation.force('collide', forceCollide(CARDS.spacing * HALF).iterations(CARDS.collideIterations));
+  simulation.force('collide', forceCollide(CARDS.spacing * MIDDLE).iterations(CARDS.collideIterations));
 }
 
 function arrangePins(simulation: Simulation<Node, undefined>): void {
@@ -156,15 +157,17 @@ function arrangePins(simulation: Simulation<Node, undefined>): void {
 
 /** Moves the notes onto a board that holds them all, its origin at the top left. */
 function framed(nodes: Node[], item: { width: number; height: number }, spacing: number): Board {
-  const reach = (offset: number, size: number) => Math.abs(offset) + size * HALF + (size ? MARGIN : spacing);
-  const halfWidth = Math.ceil(Math.max(MIN_BOARD.width * HALF, ...nodes.map((node) => reach(node.x ?? 0, item.width))));
+  const reach = (offset: number, size: number) => Math.abs(offset) + size * MIDDLE + (size ? MARGIN : spacing);
+  const halfWidth = Math.ceil(
+    Math.max(MIN_BOARD.width * MIDDLE, ...nodes.map((node) => reach(node.x ?? 0, item.width))),
+  );
   const halfHeight = Math.ceil(
-    Math.max(MIN_BOARD.height * HALF, ...nodes.map((node) => reach(node.y ?? 0, item.height))),
+    Math.max(MIN_BOARD.height * MIDDLE, ...nodes.map((node) => reach(node.y ?? 0, item.height))),
   );
   const positions = new Map<string, { x: number; y: number }>();
   for (const node of nodes)
     positions.set(node.id, { x: round(halfWidth + (node.x ?? 0)), y: round(halfHeight + (node.y ?? 0)) });
-  return { width: halfWidth / HALF, height: halfHeight / HALF, spacing, positions };
+  return { width: halfWidth / MIDDLE, height: halfHeight / MIDDLE, spacing, positions };
 }
 
 /** The distance to its nearest neighbour that a share `CLOSE_SHARE` of the notes stand within. */
