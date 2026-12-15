@@ -54,9 +54,7 @@ export function installPlugin(pluginsDir: string, entry: RegistryEntry): Promise
     if (ownership.state === 'installed' && ownership.entry.hash === entry.hash) return OK;
     const verified = await verifiedFiles(entry);
     if ('reason' in verified) return refused(verified.reason);
-    // The download can take a while: a folder put there by hand meanwhile is still the user's.
-    if ((await folderOwnership(pluginsDir, entry.id)).state === 'by-hand') return NOT_INSTALLED_HERE;
-    return written(() => placeFolder(pluginsDir, entry, verified.files));
+    return written(async () => ((await placeFolder(pluginsDir, entry, verified.files)) ? OK : NOT_INSTALLED_HERE));
   });
 }
 
@@ -68,15 +66,15 @@ export function removePlugin(pluginsDir: string, id: string, activated: readonly
     return written(async () => {
       const aside = await moveAside(pluginsDir, id);
       if (aside) await rm(aside, { recursive: true, force: true });
+      return OK;
     });
   });
 }
 
 /** A disk that refuses the write (full, read-only, a folder without rights) is said so, not thrown at the page. */
-async function written(write: () => Promise<void>): Promise<InstallOutcome> {
+async function written(write: () => Promise<InstallOutcome>): Promise<InstallOutcome> {
   try {
-    await write();
-    return OK;
+    return await write();
   } catch (error) {
     console.error('[kasten] writing a plugin folder failed', error);
     return refused('write-failed');
@@ -113,16 +111,20 @@ function manifestMatches(files: PluginFiles, entry: RegistryEntry): boolean {
 }
 
 /**
- * Written whole beside the plugins, then renamed into place: a plugin folder is never seen half
+ * False when the place turned out to be the user's. Written whole beside the plugins, then renamed into place: a plugin folder is never seen half
  * written. An installed version moves aside first, and back if the new one cannot take its place.
  */
-async function placeFolder(pluginsDir: string, entry: RegistryEntry, files: PluginFiles): Promise<void> {
+async function placeFolder(pluginsDir: string, entry: RegistryEntry, files: PluginFiles): Promise<boolean> {
   await mkdir(pluginsDir, { recursive: true });
   const staging = await mkdtemp(join(pluginsDir, '.install-'));
   try {
     await writeBundle(staging, files);
     await writeFile(join(staging, PROVENANCE_FILE), JSON.stringify(entry));
+    // Checked again just before the rename: a folder put there or changed by hand while the archive was
+    // downloaded and written is still the user's.
+    if ((await folderOwnership(pluginsDir, entry.id)).state === 'by-hand') return false;
     await swapIn(pluginsDir, entry.id, staging);
+    return true;
   } finally {
     await rm(staging, { recursive: true, force: true });
   }
