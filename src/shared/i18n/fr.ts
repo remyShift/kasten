@@ -504,7 +504,18 @@ export const fr = {
       vault: 'Le vault',
       cabinet: 'Le meuble',
       plugins: 'Les plugins',
+      tabs: 'Les onglets',
       advanced: 'Avancé',
+    },
+    tabs: {
+      label: 'Onglets de l’en-tête',
+      hint: 'Range les onglets dans l’ordre qui te va, et décoche ceux qui encombrent. Un onglet masqué reste ouvrable par son adresse, et les réglages gardent leur bouton dans l’en-tête quoi qu’il arrive.',
+      move: (label: string) => `Déplacer ${label}`,
+      moveHint: 'Glisse la poignée, ou flèches haut et bas pour déplacer l’onglet.',
+      moved: (label: string, position: number) => `${label} en position ${position}`,
+      shown: 'Affiché',
+      show: (label: string) => `Afficher ${label} dans l’en-tête`,
+      kinds: { section: 'rubrique', pinned: 'dossier épinglé', plugin: 'plugin' },
     },
     plugins: {
       none: (folder: string) =>
