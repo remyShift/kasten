@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { memo, useEffect, useId, useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { BoardNote } from './BoardNote';
 import { CARD, CARD_LAYOUT_MAX } from './card';
@@ -33,6 +33,7 @@ export function Board({ cards, links, board, centre, label }: BoardProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const keys = useId();
   const panZoom = usePanZoom(svgRef, board);
+  const [focused, setFocused] = useState<string | null>(null);
   const scale = panZoom.view?.scale ?? fitView(board, ASSUMED_SCREEN).scale;
   const detail = detailAt(scale, board.spacing);
   const box = panZoom.view && panZoom.screen ? viewBox(panZoom.view, panZoom.screen) : { x: 0, y: 0, ...board };
@@ -51,7 +52,13 @@ export function Board({ cards, links, board, centre, label }: BoardProps) {
         {...handlersOf(panZoom)}
       >
         <Strings cards={cards} links={links} detail={detail} />
-        <Notes cards={cards} shown={shownNotes(cards, panZoom, detail)} centre={centre} detail={detail} />
+        <Notes
+          cards={cards}
+          shown={shownNotes(cards, panZoom, { detail, focused })}
+          centre={centre}
+          detail={detail}
+          onFocusChange={setFocused}
+        />
       </svg>
       <ZoomControls panZoom={panZoom} />
       <p id={keys} className="sr-only">
@@ -67,11 +74,17 @@ function handlersOf({ onPointerDown, onClickCapture, onKeyDown }: PanZoom) {
 
 /**
  * The notes drawn: all of them on a small board; on a large one, every pin zoomed out, and only the
- * titles and cards on screen once zoomed in, so a pan redraws a few notes rather than thousands.
+ * titles and cards on screen once zoomed in, so a pan redraws a few notes rather than thousands. The
+ * note in focus stays drawn off screen: removed, it would drop the focus and the keys with it.
  */
-function shownNotes(cards: BoardCard[], { view, screen }: PanZoom, detail: Detail): BoardCard[] {
+function shownNotes(
+  cards: BoardCard[],
+  { view, screen }: PanZoom,
+  { detail, focused }: { detail: Detail; focused: string | null },
+): BoardCard[] {
   if (cards.length <= CARD_LAYOUT_MAX || detail === 'pins' || !view || !screen) return cards;
-  return cards.filter(inView(view, screen, CARD.width));
+  const visible = inView(view, screen, CARD.width);
+  return cards.filter((card) => card.path === focused || visible(card));
 }
 
 /** Drawn again only when the notes shown or their detail change, not on every frame of a pan. */
@@ -81,11 +94,13 @@ const Notes = memo(
     shown,
     centre,
     detail,
+    onFocusChange,
   }: {
     cards: BoardCard[];
     shown: BoardCard[];
     centre: string;
     detail: Detail;
+    onFocusChange: (path: string | null) => void;
   }) {
     const copy = useMessages();
     const clicks = useCardClicks();
@@ -106,6 +121,7 @@ const Notes = memo(
           citations={copy.corkboard.citations(card.backlinks)}
           onClick={clicks.onClick}
           onDoubleClick={clicks.onDoubleClick}
+          onFocusChange={onFocusChange}
         />
       ));
   },

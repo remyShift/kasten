@@ -29,6 +29,7 @@ export interface NoteProps {
   citations: string;
   onClick: (event: MouseEvent, card: BoardCard) => void;
   onDoubleClick: (card: BoardCard) => void;
+  onFocusChange: (path: string | null) => void;
 }
 
 /** A note on the board: a link that recentres on it, drawn as its index card or as a pin. */
@@ -43,6 +44,8 @@ export function BoardNote(props: NoteProps) {
       tabIndex={props.tabbable ? undefined : -1}
       onClick={(event) => props.onClick(event, card)}
       onDoubleClick={() => props.onDoubleClick(card)}
+      onFocus={() => props.onFocusChange(card.path)}
+      onBlur={() => props.onFocusChange(null)}
     >
       <title>{card.title}</title>
       <g transform={`translate(${card.x} ${card.y})`}>

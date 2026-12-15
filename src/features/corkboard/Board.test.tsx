@@ -189,4 +189,17 @@ describe('a board too large for cards', () => {
     expect(drawn.length).toBeLessThan(crowd.length);
     expect(drawn.every((link) => !link.hasAttribute('tabindex'))).toBe(true);
   });
+
+  it('keeps the note in focus on the board while the keys slide it off screen', () => {
+    const svg = board(crowd, crowdBoard);
+    for (let press = 0; press < 4; press++) fireEvent.keyDown(svg, { key: '+' });
+    const pin = within(svg).getByRole('link', { name: 'Pin 7, 1 renvoi' });
+    act(() => pin.focus());
+    for (let press = 0; press < 10; press++) fireEvent.keyDown(pin, { key: 'ArrowRight' });
+    expect(within(svg).queryByText('Pin 3', { selector: 'text' })).toBeNull();
+    expect(pin.isConnected).toBe(true);
+    expect(document.activeElement).toBe(pin);
+    fireEvent.keyDown(pin, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(pin);
+  });
 });
