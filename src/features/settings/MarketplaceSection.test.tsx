@@ -31,6 +31,7 @@ const plugin = (id: string, state: MarketplacePlugin['state'], installedVersion:
     repository: `https://github.com/someone/${id}`,
     version: '2.0.0',
     archive: `https://github.com/someone/${id}/releases/download/v2.0.0/${id}.tar.gz`,
+    apiVersion: 1,
     hash: 'a'.repeat(64),
   },
   state,
@@ -63,6 +64,8 @@ describe('MarketplaceSection', () => {
         plugin('older', 'update', '1.0.0'),
         plugin('mine', 'by-hand'),
         plugin('gone', 'withdrawn', '1.0.0'),
+        plugin('future', 'needs-newer-kasten'),
+        plugin('stuck', 'needs-newer-kasten', '1.0.0'),
       ),
     );
     expect(fetchMock).toHaveBeenCalledWith('/api/marketplace');
@@ -75,6 +78,13 @@ describe('MarketplaceSection', () => {
     expect(within(card('Plugin mine')).queryAllByRole('button')).toEqual([]);
     expect(card('Plugin mine').textContent).toContain(copy.byHand);
     expect(button('Plugin gone', copy.remove)).not.toBeNull();
+    expect(within(card('Plugin future')).queryAllByRole('button')).toEqual([]);
+    expect(card('Plugin future').textContent).toContain(copy.needsNewerKasten('2.0.0', null));
+    expect(
+      within(card('Plugin stuck'))
+        .getAllByRole('button')
+        .map((it) => it.textContent),
+    ).toEqual([copy.remove]);
     expect(within(card('Plugin fresh')).getByRole('link', { name: copy.source })).toHaveProperty(
       'href',
       'https://github.com/someone/fresh',

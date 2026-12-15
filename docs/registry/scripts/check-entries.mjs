@@ -30,7 +30,7 @@ const SPACE = 0x20;
 const PLUGIN_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const SHA_256 = /^[0-9a-f]{64}$/;
 const TEXT_FIELDS = ['name', 'author', 'description', 'version'];
-const PINNED_FIELDS = ['version', 'archive', 'hash'];
+const PINNED_FIELDS = ['version', 'apiVersion', 'archive', 'hash'];
 // As Kasten's manifest.ts: the API versions Kasten speaks, raised here when Kasten adds one.
 const KNOWN_API_VERSIONS = [1];
 const SETTING_KEY = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
@@ -87,6 +87,8 @@ function fieldProblems(entry, at) {
   if (!isHttps(entry?.repository)) problems.push('"repository" is an https address.');
   if (!isHttps(entry?.archive)) problems.push('"archive" is an https address.');
   if (!SHA_256.test(entry?.hash ?? '')) problems.push('"hash" is a sha-256 in lower case hex.');
+  if (!KNOWN_API_VERSIONS.includes(entry?.apiVersion))
+    problems.push(`"apiVersion" is one Kasten speaks (${KNOWN_API_VERSIONS.join(', ')}).`);
   return problems.map((problem) => `${name}: ${problem}`);
 }
 
@@ -119,6 +121,8 @@ function manifestProblems(manifest, entry) {
   if (manifest.version !== entry.version) problems.push(`its manifest's version is "${manifest.version}".`);
   if (!KNOWN_API_VERSIONS.includes(manifest.apiVersion))
     problems.push(`its manifest's "apiVersion" is not one Kasten speaks (${KNOWN_API_VERSIONS.join(', ')}).`);
+  else if (manifest.apiVersion !== entry.apiVersion)
+    problems.push(`its manifest's "apiVersion" is ${manifest.apiVersion}, not the entry's.`);
   const settings = manifest.settings ?? [];
   if (!Array.isArray(settings) || !settings.every(isSetting))
     problems.push('its manifest\'s "settings" are not a list of { key, label }, keys other than tabLabel and folder.');

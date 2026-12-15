@@ -542,8 +542,13 @@ export const en: Messages = {
         update: 'Update',
         'by-hand': 'Put by hand',
         withdrawn: 'Withdrawn',
+        'needs-newer-kasten': 'Kasten too old',
       },
       updateFrom: (installed: string, listed: string) => `v${installed} installed, v${listed} read through and ready.`,
+      needsNewerKasten: (listed: string, installed: string | null) =>
+        installed
+          ? `v${listed} speaks a newer API than this Kasten: v${installed} keeps running here, update Kasten to move on.`
+          : `v${listed} speaks a newer API than this Kasten: update Kasten to install it.`,
       byHand: 'A folder by this name is already there, put or touched by hand: I leave it be.',
       withdrawn: 'The registry no longer lists it. It still runs, but no update will come.',
       install: 'Install',

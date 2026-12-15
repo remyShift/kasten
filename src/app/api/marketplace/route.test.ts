@@ -32,6 +32,7 @@ function entry() {
     repository: 'https://github.com/someone/kasten-jobs',
     version: '1.0.0',
     archive: `${registry.url}/jobs.tar.gz`,
+    apiVersion: 1,
     hash: hashOfFiles(new Map(Object.entries(FILES).map(([path, text]) => [path, new TextEncoder().encode(text)]))),
   };
 }

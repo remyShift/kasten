@@ -69,6 +69,7 @@ describe("the registry's check script", () => {
     expect(checked.stderr).toContain('"id" is lower case');
     expect(checked.stderr).toContain('"archive" is an https address');
     expect(checked.stderr).toContain('"hash" is a sha-256');
+    expect(checked.stderr).toContain('"apiVersion" is one Kasten speaks');
   });
 
   it('checks again an entry whose archive or version moved, even with the same hash', () => {
@@ -80,6 +81,7 @@ describe("the registry's check script", () => {
       repository: 'https://github.com/someone/jobs',
       version: '1.0.0',
       archive: 'https://registry.invalid/jobs-1.0.0.tar.gz',
+      apiVersion: 1,
       hash: 'a'.repeat(64),
     };
     const folder = mkdtempSync(join(tmpdir(), 'kasten-registry-pin-'));
@@ -117,8 +119,21 @@ describe("the registry's check script", () => {
       new Map(Object.entries(files).map(([path, text]) => [path, new TextEncoder().encode(text)])),
     );
     const entry = join(mkdtempSync(join(tmpdir(), 'kasten-registry-entry-')), 'entry.json');
-    writeFileSync(entry, JSON.stringify({ id: 'jobs', version: '1.0.0', hash }));
+    writeFileSync(entry, JSON.stringify({ id: 'jobs', version: '1.0.0', apiVersion: 1, hash }));
     const kastenReads = readManifest(files['manifest.json'], 'jobs').ok;
     expect(runScript('--entry', entry, archive).status === 0).toBe(kastenReads);
+  });
+
+  it("refuses an entry whose apiVersion is not its manifest's", () => {
+    const files = { 'manifest.json': JSON.stringify(base), 'index.html': '<p>jobs</p>' };
+    const archive = archiveFile(tarGz(Object.entries(files).map(([path, content]) => ({ path, content }))));
+    const hash = hashOfFiles(
+      new Map(Object.entries(files).map(([path, text]) => [path, new TextEncoder().encode(text)])),
+    );
+    const entry = join(mkdtempSync(join(tmpdir(), 'kasten-registry-entry-')), 'entry.json');
+    writeFileSync(entry, JSON.stringify({ id: 'jobs', version: '1.0.0', apiVersion: 2, hash }));
+    const checked = runScript('--entry', entry, archive);
+    expect(checked.status).toBe(1);
+    expect(checked.stderr).toContain("not the entry's");
   });
 });

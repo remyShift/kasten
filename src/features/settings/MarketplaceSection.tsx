@@ -107,7 +107,13 @@ function MarketplaceCard({ plugin, busy, disabled, refusal, onAct }: CardProps) 
         {copy.source}
       </a>
       <StateNote plugin={plugin} />
-      <Actions state={state} busy={busy} disabled={disabled} onAct={onAct} />
+      <Actions
+        state={state}
+        installed={plugin.installedVersion !== null}
+        busy={busy}
+        disabled={disabled}
+        onAct={onAct}
+      />
       {refusal && (
         <p role="alert" className="text-14 text-stamp">
           {copy.refusals[refusal]}
@@ -123,19 +129,25 @@ function StateNote({ plugin }: { plugin: MarketplacePlugin }) {
     return <p className="text-14">{copy.updateFrom(plugin.installedVersion, plugin.entry.version)}</p>;
   if (plugin.state === 'by-hand') return <p className="text-14 text-muted">{copy.byHand}</p>;
   if (plugin.state === 'withdrawn') return <p className="text-14 text-muted">{copy.withdrawn}</p>;
+  if (plugin.state === 'needs-newer-kasten')
+    return <p className="text-14 text-muted">{copy.needsNewerKasten(plugin.entry.version, plugin.installedVersion)}</p>;
   return null;
 }
 
 const PRIMARY = 'btn btn-sm btn-primary';
 const SECONDARY = 'btn btn-sm';
 
-/** A folder put by hand gets no button: the installer never touches it. */
+/**
+ * A folder put by hand gets no button: the installer never touches it. A version this Kasten cannot
+ * run offers only to remove the one installed, if any.
+ */
 function Actions({
   state,
+  installed,
   busy,
   disabled,
   onAct,
-}: Pick<CardProps, 'busy' | 'disabled' | 'onAct'> & Pick<MarketplacePlugin, 'state'>) {
+}: Pick<CardProps, 'busy' | 'disabled' | 'onAct'> & Pick<MarketplacePlugin, 'state'> & { installed: boolean }) {
   const copy = useMessages().settings.marketplace;
   if (busy) return <p className="text-14">{copy.working}</p>;
   const byState: Record<MarketplacePlugin['state'], [Action, string, string][]> = {
@@ -147,6 +159,7 @@ function Actions({
     ],
     'by-hand': [],
     withdrawn: [['remove', copy.remove, SECONDARY]],
+    'needs-newer-kasten': installed ? [['remove', copy.remove, SECONDARY]] : [],
   };
   const buttons = byState[state];
   if (buttons.length === 0) return null;

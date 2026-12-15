@@ -34,16 +34,17 @@ Installing a plugin only puts its files in Kasten's `plugins/` folder. Users sti
      "description": "What its tab shows, in a sentence or two.",
      "repository": "https://github.com/you/my-plugin",
      "version": "1.0.0",
+     "apiVersion": 1,
      "archive": "https://github.com/you/my-plugin/releases/download/v1.0.0/my-plugin.tar.gz",
      "hash": "<what the script printed>"
    }
    ```
 
-The `id` is the plugin's folder name and the `id` of its manifest: lower case letters, digits and dashes. Keep entries in id order.
+The `id` is the plugin's folder name and the `id` of its manifest: lower case letters, digits and dashes. `version` and `apiVersion` are those of the manifest: a Kasten that does not speak the plugin's API shows it as needing a newer Kasten, without downloading anything. Keep entries in id order.
 
 ## Updating a plugin
 
-Publish a new release with its own archive, then open a pull request that changes your entry's `version`, `archive` and `hash`. Never replace the file behind an address already listed: the hash would no longer match, and every install would be refused.
+Publish a new release with its own archive, then open a pull request that changes your entry's `version`, `archive` and `hash`, and `apiVersion` if the manifest's changed. Never replace the file behind an address already listed: the hash would no longer match, and every install would be refused.
 
 ## What the check does
 

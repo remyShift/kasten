@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fetchBytes } from './downloads';
-import { readManifest } from './manifest';
+import { KNOWN_API_VERSIONS, readManifest } from './manifest';
 import { MAX_PLUGIN_BYTES, readPluginArchive, type PluginFiles } from './plugin-archive';
 import { readRegistryEntry, type RegistryEntry } from './registry-index';
 import { bundleHash, hashOfFiles } from './registry';
@@ -95,17 +95,21 @@ export async function folderOwnership(pluginsDir: string, id: string): Promise<F
 async function verifiedFiles(
   entry: RegistryEntry,
 ): Promise<{ files: PluginFiles } | { reason: Exclude<InstallRefusal, 'not-installed-here' | 'active'> }> {
+  // A plugin written for an API this Kasten does not speak is no fault of the registry's: Kasten is too old.
+  if (!KNOWN_API_VERSIONS.includes(entry.apiVersion)) return { reason: 'needs-newer-kasten' };
   const archive = await fetchBytes(entry.archive, MAX_PLUGIN_BYTES, ARCHIVE_TIMEOUT_MS);
   if (!archive) return { reason: 'unreachable' };
   const files = readPluginArchive(archive);
   if (!files) return { reason: 'unreadable-archive' };
   if (hashOfFiles(files) !== entry.hash) return { reason: 'hash-mismatch' };
+  return manifestMatches(files, entry) ? { files } : { reason: 'manifest-mismatch' };
+}
+
+/** The manifest reads, and is the plugin, the version and the API the entry lists. */
+function manifestMatches(files: PluginFiles, entry: RegistryEntry): boolean {
   const manifest = files.get('manifest.json');
   const read = readManifest(manifest ? new TextDecoder().decode(manifest) : '', entry.id);
-  // A plugin written for an API this Kasten does not speak is no fault of the registry's: Kasten is too old.
-  if (!read.ok && read.reason === 'unknown-api-version') return { reason: 'needs-newer-kasten' };
-  if (!read.ok || read.manifest.version !== entry.version) return { reason: 'manifest-mismatch' };
-  return { files };
+  return read.ok && read.manifest.version === entry.version && read.manifest.apiVersion === entry.apiVersion;
 }
 
 /**

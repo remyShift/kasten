@@ -1,14 +1,15 @@
 import { readdir } from 'node:fs/promises';
 import { folderOwnership } from './installer';
-import { PLUGIN_ID } from './manifest';
+import { KNOWN_API_VERSIONS, PLUGIN_ID } from './manifest';
 import type { RegistryEntry } from './registry-index';
 
 /**
  * `update`: installed from the registry, which now pins other files; `by-hand`: a folder of that name
  * the installer did not write or the user changed, which it leaves alone; `withdrawn`: installed from
- * the registry, which no longer lists it.
+ * the registry, which no longer lists it; `needs-newer-kasten`: the registry's version speaks an API this
+ * Kasten does not, whether or not an earlier one is installed.
  */
-export type MarketplaceState = 'available' | 'installed' | 'update' | 'by-hand' | 'withdrawn';
+export type MarketplaceState = 'available' | 'installed' | 'update' | 'by-hand' | 'withdrawn' | 'needs-newer-kasten';
 
 export interface MarketplacePlugin {
   /** The registry's entry, or for a withdrawn plugin the entry it was installed from. */
@@ -26,10 +27,12 @@ export async function listMarketplace(pluginsDir: string, entries: RegistryEntry
 
 async function listedPlugin(pluginsDir: string, entry: RegistryEntry): Promise<MarketplacePlugin> {
   const ownership = await folderOwnership(pluginsDir, entry.id);
-  if (ownership.state === 'absent') return { entry, state: 'available', installedVersion: null };
   if (ownership.state === 'by-hand') return { entry, state: 'by-hand', installedVersion: null };
-  const installedVersion = ownership.entry.version;
-  return { entry, state: ownership.entry.hash === entry.hash ? 'installed' : 'update', installedVersion };
+  const installedVersion = ownership.state === 'installed' ? ownership.entry.version : null;
+  if (ownership.state === 'installed' && ownership.entry.hash === entry.hash)
+    return { entry, state: 'installed', installedVersion };
+  if (!KNOWN_API_VERSIONS.includes(entry.apiVersion)) return { entry, state: 'needs-newer-kasten', installedVersion };
+  return { entry, state: installedVersion === null ? 'available' : 'update', installedVersion };
 }
 
 async function withdrawnPlugins(pluginsDir: string, listed: Set<string>): Promise<MarketplacePlugin[]> {

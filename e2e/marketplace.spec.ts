@@ -44,6 +44,7 @@ function publish(version: string, { hash }: { hash?: string } = {}) {
     repository: 'https://github.com/someone/kasten-demo',
     version,
     archive: `http://127.0.0.1:${REGISTRY_PORT}/demo-${version}.tar.gz`,
+    apiVersion: 1,
     hash: hash ?? pinned,
   };
   registry.serve('/plugins.json', { body: JSON.stringify({ plugins: [entry] }) });

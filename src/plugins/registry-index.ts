@@ -21,6 +21,8 @@ const entrySchema = z.object({
   description: z.string().min(1),
   repository: z.url(),
   version: z.string().min(1),
+  /** The plugin API its manifest speaks, so a Kasten that does not speak it says so before any download. */
+  apiVersion: z.number().int(),
   archive: address,
   hash: z.string().regex(/^[0-9a-f]{64}$/),
 });

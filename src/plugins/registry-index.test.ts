@@ -16,6 +16,7 @@ const entry = (overrides: Record<string, unknown> = {}) => ({
   repository: 'https://github.com/someone/kasten-jobs',
   version: '1.0.0',
   archive: 'https://github.com/someone/kasten-jobs/releases/download/v1.0.0/jobs.tar.gz',
+  apiVersion: 1,
   hash: 'a'.repeat(64),
   ...overrides,
 });
@@ -35,6 +36,7 @@ describe('fetchRegistryIndex', () => {
 
   it.each([
     ['an entry without its hash', { plugins: [entry({ hash: undefined })] }],
+    ['an entry without its API version', { plugins: [entry({ apiVersion: undefined })] }],
     ['a hash that is not a sha-256', { plugins: [entry({ hash: 'abc' })] }],
     ['an id a plugin folder cannot have', { plugins: [entry({ id: '../jobs' })] }],
     ['the same id twice', { plugins: [entry(), entry({ name: 'Other' })] }],

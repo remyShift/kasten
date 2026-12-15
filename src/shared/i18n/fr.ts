@@ -547,8 +547,13 @@ export const fr = {
         update: 'Mise à jour',
         'by-hand': 'Posé à la main',
         withdrawn: 'Retiré',
+        'needs-newer-kasten': 'Kasten trop ancien',
       },
       updateFrom: (installed: string, listed: string) => `v${installed} installée, v${listed} relue et prête.`,
+      needsNewerKasten: (listed: string, installed: string | null) =>
+        installed
+          ? `La v${listed} parle une API plus récente que ce Kasten : la v${installed} installée continue de tourner, mets Kasten à jour pour passer à la suivante.`
+          : `La v${listed} parle une API plus récente que ce Kasten : mets Kasten à jour pour l’installer.`,
       byHand: 'Un dossier de ce nom est déjà là, posé ou retouché à la main : je n’y touche pas.',
       withdrawn: 'Le registre ne le liste plus. Il tourne toujours, mais plus aucune mise à jour ne viendra.',
       install: 'Installer',

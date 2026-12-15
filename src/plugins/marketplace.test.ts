@@ -42,6 +42,7 @@ function published(id: string, version: string): RegistryEntry {
     repository: `https://github.com/someone/${id}`,
     version,
     archive: `${server.url}/${id}-${version}.tar.gz`,
+    apiVersion: 1,
     hash: hashOfFiles(files),
   };
 }
@@ -64,6 +65,15 @@ describe('listMarketplace', () => {
       ['current', 'installed', '1.0.0'],
       ['fresh', 'available', null],
       ['older', 'update', '1.0.0'],
+    ]);
+  });
+
+  it('says a version on an API this Kasten does not speak needs a newer Kasten, installed or not', async () => {
+    await installPlugin(plugins, published('older', '1.0.0'));
+    const newer = (id: string) => ({ ...published(id, '2.0.0'), apiVersion: 2 });
+    expect(await states([newer('fresh'), newer('older')])).toEqual([
+      ['fresh', 'needs-newer-kasten', null],
+      ['older', 'needs-newer-kasten', '1.0.0'],
     ]);
   });
 

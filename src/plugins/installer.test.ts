@@ -43,6 +43,7 @@ function published(version: string, entries = bundle(version), hash = hashOf(ent
     repository: 'https://github.com/someone/kasten-jobs',
     version,
     archive: `${server.url}/jobs-${version}.tar.gz`,
+    apiVersion: 1,
     hash,
   };
 }
@@ -81,7 +82,14 @@ describe('installPlugin', () => {
     expect(existsSync(folder())).toBe(false);
   });
 
-  it('says a plugin speaking an API this Kasten does not know needs a newer Kasten', async () => {
+  it('says a plugin the registry lists on an API this Kasten does not speak needs a newer Kasten, before any download', async () => {
+    const entry = { ...published('2.0.0'), apiVersion: 99 };
+    expect(await installPlugin(plugins, entry)).toEqual({ ok: false, reason: 'needs-newer-kasten' });
+    expect(server.requested).toEqual([]);
+    expect(existsSync(folder())).toBe(false);
+  });
+
+  it('refuses an archive whose manifest speaks another API than the entry lists', async () => {
     const entries: TarEntry[] = [
       {
         path: 'manifest.json',
@@ -97,9 +105,8 @@ describe('installPlugin', () => {
     ];
     expect(await installPlugin(plugins, published('2.0.0', entries))).toEqual({
       ok: false,
-      reason: 'needs-newer-kasten',
+      reason: 'manifest-mismatch',
     });
-    expect(existsSync(folder())).toBe(false);
   });
 
   it('refuses an archive that does not read, and one it cannot download', async () => {
