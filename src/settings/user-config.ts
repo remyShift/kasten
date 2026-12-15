@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAX_COLUMNS } from '@/shared/limits';
+import { isAllowedAddress } from '@/plugins/downloads';
 import { PLUGIN_ID } from '@/plugins/manifest';
 import { vaultSegments } from '@/shared/vault-path';
 import { ARCHIVIST_MODES, TEMPLATE_MODES } from './config-values';
@@ -146,7 +147,10 @@ export const userConfigSchema = z.object({
   projects: projectsSchema.prefault({}),
   plugins: z.record(z.string().regex(PLUGIN_ID), pluginSchema).default({}),
   /** The index of the registry plugins are installed from (ADR 0033); read where it is used, from the file as written. */
-  pluginRegistry: z.url().optional(),
+  pluginRegistry: z
+    .url()
+    .refine(isAllowedAddress, 'pluginRegistry is an https address, or plain http to this machine')
+    .optional(),
   tabs: tabsSchema.prefault({}),
 });
 
