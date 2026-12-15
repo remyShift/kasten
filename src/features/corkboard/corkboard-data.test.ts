@@ -60,6 +60,16 @@ describe('a board of links', () => {
     expect(view(CQRS, LINKS)?.narrower).toBeNull();
   });
 
+  it('turns to the whole vault past the deepest depth an address can name', async () => {
+    const chain = await indexVault(
+      Object.fromEntries(
+        Array.from({ length: 1003 }, (_, at) => [`Day ${at}.md`, at === 0 ? '' : `[[Day ${at - 1}]]`]),
+      ),
+    );
+    expect(corkboardView(chain, 'Day 0.md', { by: 'links', depth: 999 })?.wider).toBe('/corkboard/Day%200?depth=all');
+    expect(corkboardView(chain, 'Day 0.md', { by: 'links', depth: 998 })?.wider).toBe('/corkboard/Day%200?depth=999');
+  }, 60_000);
+
   it('keeps its depth in the links to other boards', () => {
     expect(view(CQRS, { by: 'links', depth: 2 })?.nodes[1]?.boardHref).toBe(
       '/corkboard/Knowledge/Blind%20spots?depth=2',

@@ -27,7 +27,9 @@ type Level = { by: 'links'; depth: number } | { by: 'folders'; folder: string } 
 export const MAX_NOTES = 2000;
 
 const ALL = 'all';
-const POSITIVE_INTEGER = /^[1-9]\d{0,2}$/;
+/** The deepest board of links an address names: past it, the whole vault. */
+const DEEPEST = 999;
+const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
 export function parseScope(by: string | string[] | undefined, depth: string | string[] | undefined): Scope {
   return { by: by === 'folders' ? 'folders' : 'links', depth: parseDepth(depth) };
@@ -35,7 +37,8 @@ export function parseScope(by: string | string[] | undefined, depth: string | st
 
 function parseDepth(depth: string | string[] | undefined): Scope['depth'] {
   if (depth === ALL) return ALL;
-  return typeof depth === 'string' && POSITIVE_INTEGER.test(depth) ? Number(depth) : 1;
+  if (typeof depth !== 'string' || !POSITIVE_INTEGER.test(depth)) return 1;
+  return Number(depth) > DEEPEST ? 1 : Number(depth);
 }
 
 /** The note the corkboard opens on when none is asked for: the most cited one. */
@@ -109,7 +112,7 @@ function widerLinks(
   depth: number,
   hood: { nodes: unknown[]; hidden: number; deeper: boolean },
 ): Scope | null {
-  if (hood.deeper) return { by: 'links', depth: depth + 1 };
+  if (hood.deeper) return { by: 'links', depth: depth < DEEPEST ? depth + 1 : ALL };
   return hood.nodes.length + hood.hidden === noteCount(db) ? null : { by: 'links', depth: ALL };
 }
 
