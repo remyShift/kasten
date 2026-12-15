@@ -1,7 +1,7 @@
 import { NoteLink } from './context';
 import { dayLabel } from './day-label';
 import type { Messages } from './i18n/fr';
-import type { JobTask } from './model';
+import type { TrackedTask } from './model';
 import { historyByDay } from './task-days';
 import { Undated } from './TaskLine';
 
@@ -9,7 +9,7 @@ import { Undated } from './TaskLine';
  * Never empty: the page shows no view without tasks, and a task without history still has a day,
  * its note's last change.
  */
-export function HistoryView({ tasks, today, messages }: { tasks: JobTask[]; today: string; messages: Messages }) {
+export function HistoryView({ tasks, today, messages }: { tasks: TrackedTask[]; today: string; messages: Messages }) {
   const days = historyByDay(tasks);
   return (
     <div className="flex flex-col gap-10">

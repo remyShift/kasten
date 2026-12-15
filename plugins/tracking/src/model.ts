@@ -10,18 +10,18 @@ export interface Listing {
   statuses: string[];
 }
 
-export type JobTask = Task & DatedTask;
+export type TrackedTask = Task & DatedTask;
 
-export interface JobSearch {
+export interface Tracking {
   /** Null when the folder holds no note yet. */
   project: { name: string; folder: string; note: string | null } | null;
   expectedNote: string;
   columns: string[];
-  tasks: JobTask[];
+  tasks: TrackedTask[];
   /** CSS values. */
   colors: Record<string, string>;
   counts: { status: string; count: number }[];
-  followUps: FollowUp<JobTask>[];
+  followUps: FollowUp<TrackedTask>[];
   /** Days a task may stay in a status before a follow-up is due (ADR 0021). */
   followUp: Record<string, number>;
   /** The follow-ups only once the project note sets days for a status. */
@@ -32,7 +32,7 @@ export interface JobSearch {
 
 const ALWAYS_OFFERED = ['arrivals', 'history'] as const satisfies PinnedView[];
 
-export function jobSearchOf(listing: Listing, folder: string, today: Date): JobSearch {
+export function trackingOf(listing: Listing, folder: string, today: Date): Tracking {
   const name = folder.split('/').pop() ?? folder;
   const expectedNote = `${folder}/${name}.md`;
   const projectNote = listing.notes.find((note) => note.path === expectedNote) ?? null;
@@ -53,12 +53,12 @@ export function jobSearchOf(listing: Listing, folder: string, today: Date): JobS
   };
 }
 
-function countsByStatus(columns: string[], tasks: JobTask[]): JobSearch['counts'] {
+function countsByStatus(columns: string[], tasks: TrackedTask[]): Tracking['counts'] {
   return columns.map((status) => ({ status, count: tasks.filter((task) => task.status === status).length }));
 }
 
-export function pickView(search: Pick<JobSearch, 'views' | 'view'>, requested: string | null): PinnedView {
-  return search.views.find((view) => view === requested) ?? search.view;
+export function pickView(tracking: Pick<Tracking, 'views' | 'view'>, requested: string | null): PinnedView {
+  return tracking.views.find((view) => view === requested) ?? tracking.view;
 }
 
 function offeredViews({ view, followUp }: Omit<PinnedViewSettings, 'colors'>) {
@@ -67,9 +67,9 @@ function offeredViews({ view, followUp }: Omit<PinnedViewSettings, 'colors'>) {
 }
 
 /** As Kasten's index reads them: a status that is a number counts, an empty one does not. */
-function tasksOf(listing: Listing, projectNote: string): JobTask[] {
+function tasksOf(listing: Listing, projectNote: string): TrackedTask[] {
   return listing.notes
-    .flatMap((note): JobTask[] => {
+    .flatMap((note): TrackedTask[] => {
       const rawStatus = note.properties.status;
       const status = note.path === projectNote ? null : statusOf(rawStatus);
       if (status === null || rawStatus === undefined) return [];

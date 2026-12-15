@@ -1,6 +1,6 @@
 import { dayLabel } from './day-label';
 import type { Messages } from './i18n/fr';
-import type { JobTask } from './model';
+import type { TrackedTask } from './model';
 import type { FollowUp } from './task-days';
 import { TaskLine, Undated } from './TaskLine';
 
@@ -12,7 +12,7 @@ export function FollowUpsView({
   today,
   messages,
 }: {
-  followUps: FollowUp<JobTask>[];
+  followUps: FollowUp<TrackedTask>[];
   rules: Record<string, number>;
   columns: string[];
   colors: Record<string, string>;

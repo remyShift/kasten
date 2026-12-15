@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { useMessages } from './context';
 import { dayLabel } from './day-label';
 import { filterableProperties, filterTasks, propertyValues, type TaskFilter } from './filters';
-import type { JobTask } from './model';
+import type { TrackedTask } from './model';
 import { arrivalsByDay, type ArrivedTask } from './task-days';
 import { TaskLine, Undated } from './TaskLine';
 
@@ -14,7 +14,7 @@ interface Filters {
 }
 
 interface ArrivalsViewProps {
-  tasks: JobTask[];
+  tasks: TrackedTask[];
   columns: string[];
   colors: Record<string, string>;
   today: string;
@@ -49,7 +49,7 @@ export function ArrivalsView({ tasks, columns, colors, today }: ArrivalsViewProp
  * Kept to those the tasks still offer: a refresh can take away a status, a property or a value,
  * and such a filter no longer applies.
  */
-function useFilters(tasks: JobTask[], columns: string[]): Filters {
+function useFilters(tasks: TrackedTask[], columns: string[]): Filters {
   const [chosen, setFilter] = useState<TaskFilter>({});
   const properties = filterableProperties(tasks);
   const property = chosen.property && properties.includes(chosen.property) ? chosen.property : null;
@@ -139,7 +139,7 @@ function ArrivalDay({
   today,
 }: {
   label: string;
-  tasks: ArrivedTask<JobTask>[];
+  tasks: ArrivedTask<TrackedTask>[];
   columns: string[];
   colors: Record<string, string>;
   today: string;

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { PluginProvider } from './context';
 import { messagesFor } from './i18n/messages';
 import type { Kasten } from './kasten';
-import { jobSearchOf, type Listing } from './model';
+import { trackingOf, type Listing } from './model';
 import { Page } from './Page';
 
 const HTTP_OK = 200;
@@ -22,7 +22,7 @@ export function App({ kasten, first, now = () => new Date() }: { kasten: Kasten;
   return (
     <PluginProvider plugin={{ kasten, messages, reload }}>
       {folder.state === 'read' ? (
-        <Page search={jobSearchOf(folder.listing, kasten.init.settings.folder ?? '', now())} today={now()} />
+        <Page tracking={trackingOf(folder.listing, kasten.init.settings.folder ?? '', now())} today={now()} />
       ) : (
         <p className="card px-5 py-4">{messages.plugin.unreachable}</p>
       )}

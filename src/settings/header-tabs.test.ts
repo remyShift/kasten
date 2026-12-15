@@ -3,7 +3,7 @@ import { arrangedTabs, pinnedTabId, pluginTabId, SECTION_TABS } from './header-t
 
 const tab = (id: string) => ({ id });
 const ids = (tabs: { id: string; hidden: boolean }[]) => tabs.map(({ id, hidden }) => (hidden ? `(${id})` : id));
-const ALL = [...SECTION_TABS.map(tab), tab('pinned:Reading'), tab('plugin:candidatures')];
+const ALL = [...SECTION_TABS.map(tab), tab('pinned:Reading'), tab('plugin:tracking')];
 
 describe('the header tabs, in the order and with the hidden ones the config gives (ADR 0032)', () => {
   it('keeps their own order, all shown, when the config says nothing', () => {
@@ -15,14 +15,14 @@ describe('the header tabs, in the order and with the hidden ones the config give
       'archivist',
       'registers',
       'pinned:Reading',
-      'plugin:candidatures',
+      'plugin:tracking',
     ]);
   });
 
   it('puts the tabs the order names first, in its order, and the others after them in their own order', () => {
-    const layout = { order: ['plugin:candidatures', 'projects', 'desk'], hidden: [] };
+    const layout = { order: ['plugin:tracking', 'projects', 'desk'], hidden: [] };
     expect(ids(arrangedTabs(ALL, layout))).toEqual([
-      'plugin:candidatures',
+      'plugin:tracking',
       'projects',
       'desk',
       'drawer',
@@ -34,7 +34,7 @@ describe('the header tabs, in the order and with the hidden ones the config give
   });
 
   it('marks the hidden tabs, named in the order or not', () => {
-    const layout = { order: ['registers', 'desk'], hidden: ['desk', 'plugin:candidatures'] };
+    const layout = { order: ['registers', 'desk'], hidden: ['desk', 'plugin:tracking'] };
     expect(ids(arrangedTabs(ALL, layout))).toEqual([
       'registers',
       '(desk)',
@@ -43,7 +43,7 @@ describe('the header tabs, in the order and with the hidden ones the config give
       'projects',
       'archivist',
       'pinned:Reading',
-      '(plugin:candidatures)',
+      '(plugin:tracking)',
     ]);
   });
 
@@ -72,6 +72,6 @@ describe('the id of a tab', () => {
   });
 
   it('names a plugin tab by the plugin id', () => {
-    expect(pluginTabId('candidatures')).toBe('plugin:candidatures');
+    expect(pluginTabId('tracking')).toBe('plugin:tracking');
   });
 });
