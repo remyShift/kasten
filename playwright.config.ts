@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 
 /** The e2e server's port: 3100, or another one named by KASTEN_E2E_PORT when a second checkout runs its suite at the same time. */
 const port = Number(process.env.KASTEN_E2E_PORT ?? 3100);
+/** Where e2e/marketplace.spec.ts serves its fake plugin registry, which the e2e config names (ADR 0032). */
+const registryPort = port + 1;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -11,8 +13,9 @@ export default defineConfig({
   // Specs that write into the e2e vault run last, so the counts the other specs check never shift.
   // The first run needs a server without a config: playwright.first-run.config.ts runs it.
   projects: [
-    { name: 'reads', testIgnore: [/vault-writes\.spec\.ts/, /first-run\.spec\.ts/] },
-    { name: 'writes', testMatch: /vault-writes\.spec\.ts/, dependencies: ['reads'] },
+    // The marketplace writes plugin folders, which the settings page of the other specs lists.
+    { name: 'reads', testIgnore: [/vault-writes\.spec\.ts/, /marketplace\.spec\.ts/, /first-run\.spec\.ts/] },
+    { name: 'writes', testMatch: [/vault-writes\.spec\.ts/, /marketplace\.spec\.ts/], dependencies: ['reads'] },
   ],
   webServer: {
     command: `node e2e/prepare.mjs && pnpm next dev -H 127.0.0.1 -p ${port}`,
@@ -26,6 +29,7 @@ export default defineConfig({
       KASTEN_DATA_DIR: '.cache-e2e/data',
       // The day the timeline is drawn around, so the fixture's dates stay within its reach as time passes.
       KASTEN_TODAY: '2026-12-12',
+      KASTEN_E2E_REGISTRY_PORT: String(registryPort),
       // Absolute: the fake claude runs from an empty temporary folder.
       FAKE_CLAUDE_PID_FILE: resolve('.cache-e2e/fake-claude.pids'),
     },

@@ -74,7 +74,7 @@ export async function loadActivePlugin(
  */
 export async function bundleHash(folder: string): Promise<string | null> {
   const bundle = await readBundle(folder);
-  return bundle && hashOf(bundle);
+  return bundle && hashOfFiles(bundle);
 }
 
 /**
@@ -95,7 +95,8 @@ async function readBundle(folder: string): Promise<Bundle | null> {
   }
 }
 
-function hashOf(bundle: Bundle): string {
+/** The hash of files already read, as `bundleHash` gives it for the folder holding them: what a registry entry pins (ADR 0032). */
+export function hashOfFiles(bundle: ReadonlyMap<string, Uint8Array>): string {
   const hash = createHash('sha256');
   for (const path of [...bundle.keys()].toSorted()) {
     const content = bundle.get(path)!;
@@ -113,7 +114,7 @@ async function pluginEntry(
   const bundle = await readBundle(join(pluginsDir, id));
   if (!bundle)
     return { entry: { id, manifest: null, hash: null, status: { state: 'refused', reason: 'unhashable' } }, bundle };
-  const hash = hashOf(bundle);
+  const hash = hashOfFiles(bundle);
   const manifestFile = bundle.get(MANIFEST_FILE);
   const read = readManifest(manifestFile ? new TextDecoder().decode(manifestFile) : '', id);
   if (!read.ok)

@@ -5,6 +5,7 @@ import type { ArchivistMode } from '@/settings/config-values';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { issuesAt, valueAt, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
 import { CabinetSection, PinnedTabsEditor } from './ListSections';
+import { MarketplaceSection } from './MarketplaceSection';
 import { PluginsSection } from './PluginsSection';
 import type { PluginListing } from './settings-data';
 import { JsonField, LinesField, LongTextField, SelectField, TextField, type FieldKey } from './fields';
@@ -137,6 +138,7 @@ function Sections({ renderField, edited, generation, plugins }: SectionsProps) {
         pluginsDir={plugins.pluginsDir}
         {...edited}
       />
+      <MarketplaceSection />
     </>
   );
 }

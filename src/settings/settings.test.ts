@@ -363,6 +363,13 @@ describe('plugins (ADR 0031)', () => {
   ])('refuses %s', async (_, plugins, error) => {
     await expect(loadSettings(setup({ config: { plugins } }))).rejects.toThrow(error);
   });
+
+  it('refuses a plugin registry that is not an address (ADR 0032)', async () => {
+    await expect(loadSettings(setup({ config: { pluginRegistry: 'plugins.json' } }))).rejects.toThrow(/pluginRegistry/);
+    await expect(
+      loadSettings(setup({ config: { pluginRegistry: 'https://example.com/plugins.json' } })),
+    ).resolves.toBeDefined();
+  });
 });
 
 describe('semantic search', () => {

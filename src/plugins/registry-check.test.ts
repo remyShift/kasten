@@ -1,0 +1,65 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { tarGz } from '@/testing/tar-archive';
+import { writeFiles } from '@/testing/temp-vault';
+import { readPluginArchive } from './plugin-archive';
+import { bundleHash, hashOfFiles } from './registry';
+
+// The registry repository checks pull requests with its own copy of the archive reader and the hash
+// (docs/registry, ADR 0032): both must agree with Kasten's, or a merged entry would never install.
+const SCRIPT = resolve('docs/registry/scripts/check-entries.mjs');
+const runScript = (...args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+
+function archiveFile(bytes: Uint8Array): string {
+  const path = join(mkdtempSync(join(tmpdir(), 'kasten-registry-check-')), 'plugin.tar.gz');
+  writeFileSync(path, bytes);
+  return path;
+}
+
+describe("the registry's check script", () => {
+  it('hashes an archive made by the system tar as Kasten hashes the folder it came from', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'kasten-registry-plugin-'));
+    writeFiles(folder, {
+      'manifest.json': '{"id":"jobs"}',
+      'index.html': '<p>jobs</p>',
+      'assets/index-Ab12.js': 'console.log(1)',
+      '.DS_Store': 'finder',
+    });
+    const archive = join(mkdtempSync(join(tmpdir(), 'kasten-registry-out-')), 'jobs.tar.gz');
+    execFileSync('tar', ['-czf', archive, '-C', folder, '.']);
+    const printed = runScript('--hash', archive);
+    expect(printed.status).toBe(0);
+    expect(printed.stdout.trim()).toBe(await bundleHash(folder));
+    expect(printed.stdout.trim()).toBe(hashOfFiles(readPluginArchive(new Uint8Array(readFileSync(archive)))!));
+  });
+
+  it.each([
+    ['a symbolic link', [{ path: 'link', type: '2', linkTarget: '/etc/passwd' }]],
+    ['a path that climbs out', [{ path: '../outside.js', content: 'x' }]],
+    [
+      'the same path twice',
+      [
+        { path: 'a.js', content: '1' },
+        { path: './a.js', content: '2' },
+      ],
+    ],
+  ])('refuses %s, as Kasten does', (_, entries) => {
+    const archive = tarGz(entries);
+    expect(readPluginArchive(archive)).toBeNull();
+    expect(runScript('--hash', archiveFile(archive)).status).toBe(1);
+  });
+
+  it('passes the empty index the registry starts from, and names what is wrong in an entry', () => {
+    expect(runScript('docs/registry/plugins.json').status).toBe(0);
+    const index = join(mkdtempSync(join(tmpdir(), 'kasten-registry-index-')), 'plugins.json');
+    writeFileSync(index, JSON.stringify({ plugins: [{ id: 'Jobs', name: 'Jobs', archive: 'http://x/a.tar.gz' }] }));
+    const checked = runScript(index);
+    expect(checked.status).toBe(1);
+    expect(checked.stderr).toContain('"id" is lower case');
+    expect(checked.stderr).toContain('"archive" is an https address');
+    expect(checked.stderr).toContain('"hash" is a sha-256');
+  });
+});

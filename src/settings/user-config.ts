@@ -139,6 +139,8 @@ export const userConfigSchema = z.object({
   // `prefault`: the default goes through the schema, so the timeline's own defaults fill in.
   projects: projectsSchema.prefault({}),
   plugins: z.record(z.string().regex(PLUGIN_ID), pluginSchema).default({}),
+  /** The index of the registry plugins are installed from (ADR 0032); read where it is used, from the file as written. */
+  pluginRegistry: z.url().optional(),
 });
 
 export type UserConfig = z.infer<typeof userConfigSchema>;
