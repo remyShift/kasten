@@ -156,6 +156,29 @@ test('the timeline places dated tasks by their start and due dates, opens one in
   await expect(page.getByRole('link', { name: /Acme - Frontend developer/ })).toBeVisible();
 });
 
+test('dragging the timeline slides it the whole way, even when a bar slides under the spot where the drag began', async ({
+  page,
+}) => {
+  await page.goto('/projects/Website/timeline');
+  const scroller = page.locator('[data-scroller]');
+  const scrolled = () => scroller.evaluate((element) => element.scrollLeft);
+  // Scrolled to today once hydrated: only then does a drag reach its handler.
+  await expect.poll(scrolled).toBeGreaterThan(0);
+  const launch = page.getByRole('link', { name: /^Launch/ });
+  await launch.scrollIntoViewIfNeeded();
+  const bar = (await launch.boundingBox())!;
+  const start = { x: bar.x + bar.width + 40, y: bar.y + bar.height / 2 };
+  const before = await scrolled();
+
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 100, start.y, { steps: 5 });
+  await page.mouse.move(start.x + 300, start.y, { steps: 10 });
+  await page.mouse.up();
+
+  expect(before - (await scrolled())).toBe(300);
+});
+
 test('an unknown project is a 404, never a server error', async ({ page }) => {
   for (const url of ['/projects/Nowhere', '/projects/Nowhere/timeline', '/projects/..%2FInbox']) {
     expect((await page.goto(url))?.status(), url).toBe(404);

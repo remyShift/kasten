@@ -146,6 +146,9 @@ function startDrag(event: React.PointerEvent<HTMLDivElement>) {
   if (event.target instanceof Element && event.target.closest('a, button')) return;
   const scroller = event.currentTarget;
   if (onScrollbar(scroller, event.clientY)) return;
+  // Chromium hit-tests the spot the press began at once the pointer moves: a bar slid under it
+  // there starts a native drag of its link and cancels ours. Without the mouse's own press, none starts.
+  event.preventDefault();
   const [startX, startLeft] = [event.clientX, scroller.scrollLeft];
   scroller.setPointerCapture(event.pointerId);
   scroller.setAttribute('data-dragging', '');
