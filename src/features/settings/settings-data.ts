@@ -1,6 +1,6 @@
 import { LOCKED_CONFIG_KEYS, readConfigForEdit, type RawConfig } from '@/settings/config-writer';
 import { configuredVaultDir, defaultConfigPath } from '@/settings/settings';
-import type { PluginSetting } from '@/plugins/manifest';
+import { NOTE_WRITING_API_VERSION, type PluginSetting } from '@/plugins/manifest';
 import { listPlugins, pluginsDir, type Activation, type PluginStatus } from '@/plugins/registry';
 import { getIndex, getStartupError, isIndexReady } from '@/vault-index/index-service';
 
@@ -26,6 +26,8 @@ export interface PluginListing {
   hash: string | null;
   status: PluginStatus;
   declared: PluginSetting[];
+  /** It may rewrite the text of its folder's notes and create new ones (ADR 0035): said before it is activated. */
+  writesNotes: boolean;
 }
 
 export async function settingsFormData(configPath = defaultConfigPath()): Promise<SettingsFormData> {
@@ -50,6 +52,7 @@ async function pluginListings(config: RawConfig): Promise<PluginListing[]> {
     hash,
     status,
     declared: manifest?.settings ?? [],
+    writesNotes: manifest !== null && manifest.apiVersion >= NOTE_WRITING_API_VERSION,
   }));
 }
 

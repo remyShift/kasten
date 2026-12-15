@@ -1,14 +1,14 @@
 import { z } from 'zod';
 import { setCheckbox } from '@/authoring/checkboxes';
 import { NoteConflictError, readForEdit, updateNote } from '@/authoring/writer';
+import { MAX_NOTE_LENGTH } from '@/shared/limits';
 import { getIndex } from '@/vault-index/index-service';
 import { refreshAfterWrite } from '../refresh-after-write';
 import { noteErrorStatus } from './note-errors';
 import { vaultNotOpen } from '../vault-guard';
 
-const MAX_BODY = 2_000_000;
 const VERSION = z.string().regex(/^[0-9a-f]{64}$/);
-const bodySchema = z.object({ body: z.string().max(MAX_BODY), version: VERSION });
+const bodySchema = z.object({ body: z.string().max(MAX_NOTE_LENGTH), version: VERSION });
 const tickSchema = z.object({ version: VERSION, line: z.number().int().min(1), checked: z.boolean() });
 
 const pathOf = (request: Request) => new URL(request.url).searchParams.get('path') ?? '';

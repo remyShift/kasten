@@ -529,6 +529,8 @@ export const en: Messages = {
         `No plugins yet. Pick one at the marketplace just below, or drop its folder in ${folder} by hand.`,
       trust:
         'A plugin brings a little something extra to Kasten. It only gets into the folder you pick for it, but it can send what it reads there elsewhere: only activate the ones you trust.',
+      writesNotes:
+        'This one goes further: in the folder you give it, it can rewrite the text of your notes and add new ones.',
       version: (version: string) => `v${version}`,
       states: { active: 'Active', inactive: 'Inactive', refused: 'Refused' },
       reasons: {

@@ -818,6 +818,32 @@ test('a plugin changes a status of its folder through the single writer, dated i
   ).toBe(before);
 });
 
+test('a plugin on API v2 creates a note, rewrites it only as it read it, and follows its link (ADR 0035)', async ({
+  page,
+}) => {
+  const file = `${VAULT}/Projects/Job search/Written by a plugin.md`;
+  await page.goto('/plugins/fixture');
+  const plugin = page.frameLocator('iframe[title="Plugin Fixture plugin"]');
+  const outcome = plugin.locator('#outcome');
+  await expect(plugin.locator('#notes')).toContainText('Acme');
+
+  await plugin.getByRole('button', { name: 'Create note' }).click();
+  await expect(outcome).toHaveText('createNote 200');
+  expect(readFileSync(file, 'utf8')).toBe('First text.\n');
+
+  writeFileSync(file, 'Changed in Obsidian.\n');
+  await plugin.getByRole('button', { name: 'Rewrite note' }).click();
+  await expect(outcome).toHaveText('setBody 409 Changed in Obsidian.');
+  expect(readFileSync(file, 'utf8')).toBe('Changed in Obsidian.\n');
+
+  await plugin.getByRole('button', { name: 'Rewrite note' }).click();
+  await expect(outcome).toHaveText('setBody 200');
+  expect(readFileSync(file, 'utf8')).toBe('Second text, see [[CQRS]].\n');
+
+  await plugin.getByRole('button', { name: 'Follow link' }).click();
+  await expect(page).toHaveURL(/\/notes\/.*CQRS$/);
+});
+
 test('the Tracking plugin changes a status of its folder through the single writer, dated in its history (ADR 0031)', async ({
   page,
 }) => {

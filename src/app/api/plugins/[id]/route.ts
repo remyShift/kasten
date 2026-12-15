@@ -1,4 +1,4 @@
-import { answerPluginRequest } from '@/plugins/plugin-requests';
+import { answerPluginRequest, type PluginRequest } from '@/plugins/plugin-requests';
 import { loadActivePlugin, pluginsDir } from '@/plugins/registry';
 import { getIndex } from '@/vault-index/index-service';
 import { refreshAfterWrite } from '../../refresh-after-write';
@@ -16,10 +16,13 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const plugin = await loadActivePlugin(pluginsDir(), index.settings.plugins, id);
   if (!plugin) return Response.json({ error: 'no active plugin by this id' }, { status: 404 });
   const body: unknown = await request.json().catch(() => null);
-  const answer = await answerPluginRequest(index, plugin.settings.folder, body);
+  const scope = { folder: plugin.settings.folder, apiVersion: plugin.manifest.apiVersion };
+  const answer = await answerPluginRequest(index, scope, body);
   if (isWrite(body)) await refreshAfterWrite();
   return Response.json(answer.body, { status: answer.status });
 }
 
+const WRITES: readonly unknown[] = ['setProperties', 'setBody', 'createNote'] satisfies PluginRequest['type'][];
+
 const isWrite = (body: unknown) =>
-  typeof body === 'object' && body !== null && 'type' in body && body.type === 'setProperties';
+  typeof body === 'object' && body !== null && 'type' in body && WRITES.includes(body.type);

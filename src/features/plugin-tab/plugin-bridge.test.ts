@@ -15,7 +15,7 @@ function deps(): BridgeDeps & { calls: unknown[] } {
 }
 
 describe('answerFrameMessage', () => {
-  it.each(['listNotes', 'readNote', 'setProperties'])(
+  it.each(['listNotes', 'readNote', 'setProperties', 'setBody', 'createNote'])(
     'relays %s to the server and answers with its reply',
     async (type) => {
       const bridge = deps();
@@ -42,6 +42,27 @@ describe('answerFrameMessage', () => {
     const reply = await answerFrameMessage({ id: 1, type: 'openNote', path: 'Jobs/Acme.md' }, bridge);
     expect(bridge.openNote).toHaveBeenCalledWith('Jobs/Acme.md');
     expect(reply).toEqual({ id: 1, status: 200, body: null });
+  });
+
+  it('opens the note a link leads to, without telling the plugin which one', async () => {
+    const bridge = deps();
+    bridge.request = vi.fn(async () => ({ status: 200, body: { path: 'Private/Diary.md' } }));
+    const message = { id: 5, type: 'openWikilink', path: 'Jobs/Acme.md', target: 'Diary' };
+    expect(await answerFrameMessage(message, bridge)).toEqual({ id: 5, status: 200, body: null });
+    expect(bridge.request).toHaveBeenCalledWith({ type: 'openWikilink', path: 'Jobs/Acme.md', target: 'Diary' });
+    expect(bridge.openNote).toHaveBeenCalledWith('Private/Diary.md');
+  });
+
+  it('opens nothing for a link the server refuses, and gives the plugin its answer', async () => {
+    const bridge = deps();
+    bridge.request = vi.fn(async () => ({ status: 404, body: { error: 'the link leads to no note' } }));
+    const message = { id: 6, type: 'openWikilink', path: 'Jobs/Acme.md', target: 'Nowhere' };
+    expect(await answerFrameMessage(message, bridge)).toEqual({
+      id: 6,
+      status: 404,
+      body: { error: 'the link leads to no note' },
+    });
+    expect(bridge.openNote).not.toHaveBeenCalled();
   });
 
   it('opens a web address in a new tab, and nothing else', async () => {

@@ -1,4 +1,4 @@
-// A plugin that exercises the whole API v1 (ADR 0031), for the e2e specs.
+// A plugin that exercises the whole API v2 (ADR 0031, 0035), for the e2e specs.
 let port = null;
 let nextId = 0;
 const pending = new Map();
@@ -80,6 +80,22 @@ document.getElementById('outside').addEventListener('click', async () => {
 });
 document.getElementById('web').addEventListener('click', () =>
   ask({ type: 'openLink', url: 'https://example.com/jobs/acme-frontend' }),
+);
+// The note this plugin writes, and the version of the body it last read or wrote.
+let written = null;
+document.getElementById('create').addEventListener('click', async () => {
+  const reply = await ask({ type: 'createNote', name: 'Written by a plugin', text: 'First text.\n' });
+  if (reply.status === 200) written = reply.body;
+  show('outcome', `createNote ${reply.status}`);
+});
+document.getElementById('rewrite').addEventListener('click', async () => {
+  const text = 'Second text, see [[CQRS]].\n';
+  const reply = await ask({ type: 'setBody', path: written.path, text, version: written.version });
+  written = { path: written.path, version: reply.body.version };
+  show('outcome', `setBody ${reply.status} ${reply.body.body ?? ''}`.trim());
+});
+document.getElementById('follow').addEventListener('click', () =>
+  ask({ type: 'openWikilink', path: written.path, target: 'CQRS' }),
 );
 // A plain link, as a plugin would show one without sending it through openLink.
 document.getElementById('leave').addEventListener('click', () => {
