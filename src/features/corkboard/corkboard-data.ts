@@ -23,7 +23,7 @@ export interface Scope {
 
 type Level = { by: 'links'; depth: number } | { by: 'folders'; folder: string } | { by: 'vault' };
 
-/** Most notes on one board: past this, even pins no longer move smoothly under the hand (ADR 0032). */
+/** Most notes on one board: past this, even pins no longer move smoothly under the hand (ADR 0034). */
 export const MAX_NOTES = 2000;
 
 const ALL = 'all';

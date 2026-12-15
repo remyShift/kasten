@@ -41,7 +41,7 @@ const CARDS = {
   gravity: 0.1,
   collideIterations: 4,
 };
-/** Pins: a string's length apart, cooled in half d3's ticks, which dominate a large board's request (ADR 0032). */
+/** Pins: a string's length apart, cooled in half d3's ticks, which dominate a large board's request (ADR 0034). */
 const PINS = { spacing: 36, ticks: 150, linkStrength: 0.5, charge: -60, gravity: 0.05 };
 /**
  * Pins crowd at the heart of a board, far closer than a string's length: cards wait until three
