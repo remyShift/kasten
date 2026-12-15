@@ -10,7 +10,18 @@ import {
   type PointerEvent,
   type RefObject,
 } from 'react';
-import { fitView, panBy, toBoard, wheelFactor, zoomAt, zoomRange, type Point, type Size, type View } from './viewport';
+import {
+  fitView,
+  onBoard,
+  panBy,
+  toBoard,
+  wheelFactor,
+  zoomAt,
+  zoomRange,
+  type Point,
+  type Size,
+  type View,
+} from './viewport';
 
 /** A press that moves less than this, in pixels, is a click, not a drag. */
 const DRAG_THRESHOLD = 4;
@@ -41,7 +52,7 @@ export function usePanZoom(svgRef: RefObject<SVGSVGElement | null>, board: Size 
     if (view && range) setView(zoomAt(view, { factor, anchor: { x: view.cx, y: view.cy } }, range));
   };
   const fit = () => setView(null);
-  useWheelZoom(svgRef, { view, screen, range, setView });
+  useWheelZoom(svgRef, { view, screen, range, setView: (next: View) => setView(onBoard(next, board)) });
   const drag = {
     board,
     setView,

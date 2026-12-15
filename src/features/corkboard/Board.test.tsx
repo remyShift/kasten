@@ -129,6 +129,22 @@ describe('zooming and panning', () => {
     expect(box(svg)[2]).toBeLessThan(fitted[2]!);
   });
 
+  it('keeps the board under the screen after a wheel zoom in its margin, so the next drag does not jump', () => {
+    const svg = board(crowd, crowdBoard);
+    for (let turn = 0; turn < 6; turn++)
+      act(
+        () =>
+          void svg.dispatchEvent(new WheelEvent('wheel', { deltaY: -200, clientX: 0, clientY: 0, cancelable: true })),
+      );
+    const zoomed = box(svg);
+    fireEvent.pointerDown(svg, { button: 0, clientX: 500, clientY: 250, pointerId: 1 });
+    fireEvent.pointerMove(svg, { clientX: 495, clientY: 250, pointerId: 1, buttons: 1 });
+    fireEvent.pointerUp(svg, { pointerId: 1 });
+    const scale = SCREEN.width / zoomed[2]!;
+    expect(box(svg)[0]).toBeCloseTo(zoomed[0]! + 5 / scale);
+    expect(box(svg)[1]).toBeCloseTo(zoomed[1]!);
+  });
+
   it('slides with a drag, which does not count as a click on the card it started on', () => {
     const svg = board(small);
     fireEvent.click(screen.getByRole('button', { name: fr.corkboard.zoomIn }));

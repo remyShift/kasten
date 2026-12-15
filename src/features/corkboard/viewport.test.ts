@@ -5,6 +5,7 @@ import {
   detailAt,
   fitView,
   inView,
+  onBoard,
   panBy,
   pinScale,
   toBoard,
@@ -94,6 +95,11 @@ describe('panning', () => {
       cy: 1000,
       scale: 1,
     });
+  });
+
+  it('brings the middle of the screen back over the board, as a zoom around a point off it may leave it', () => {
+    expect(onBoard({ cx: -83, cy: 4100, scale: 5 }, board)).toEqual({ cx: 0, cy: 1000, scale: 5 });
+    expect(onBoard({ cx: 10, cy: 20, scale: 5 }, board)).toEqual({ cx: 10, cy: 20, scale: 5 });
   });
 
   it('reads a point of the screen on the board', () => {

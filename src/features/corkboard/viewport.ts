@@ -77,9 +77,14 @@ export function wheelFactor(wheel: { deltaY: number; deltaMode: number; ctrlKey:
 
 /** Slides the board by `moved` screen pixels, as a hand slides it, the middle of the screen kept over the board. */
 export function panBy(view: View, moved: Point, board: Size): View {
+  return onBoard({ ...view, cx: view.cx - moved.x / view.scale, cy: view.cy - moved.y / view.scale }, board);
+}
+
+/** Keeps the middle of the screen over the board, wherever a pan or a zoom around the cursor took it. */
+export function onBoard(view: View, board: Size): View {
   return {
-    cx: Math.min(board.width, Math.max(0, view.cx - moved.x / view.scale)),
-    cy: Math.min(board.height, Math.max(0, view.cy - moved.y / view.scale)),
+    cx: Math.min(board.width, Math.max(0, view.cx)),
+    cy: Math.min(board.height, Math.max(0, view.cy)),
     scale: view.scale,
   };
 }
