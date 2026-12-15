@@ -70,7 +70,7 @@ describe('listMarketplace', () => {
 
   it('says a version on an API this Kasten does not speak needs a newer Kasten, installed or not', async () => {
     await installPlugin(plugins, published('older', '1.0.0'));
-    const newer = (id: string) => ({ ...published(id, '2.0.0'), apiVersion: 2 });
+    const newer = (id: string) => ({ ...published(id, '2.0.0'), apiVersion: 99 });
     expect(await states([newer('fresh'), newer('older')])).toEqual([
       ['fresh', 'needs-newer-kasten', null],
       ['older', 'needs-newer-kasten', '1.0.0'],

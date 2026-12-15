@@ -7,12 +7,12 @@ import { noteHref } from '@/shared/routes';
 import { readDesignTokens } from './design-tokens';
 import { answerFrameMessage, type BridgeDeps } from './plugin-bridge';
 
-const API_VERSION = 1;
-
 export interface PluginFrameProps {
   id: string;
   name: string;
   src: string;
+  /** The one its manifest speaks, which the server holds its requests to. */
+  apiVersion: number;
   /** The plugin's tab and its own settings, as the config holds them. */
   settings: Record<string, string>;
 }
@@ -43,9 +43,10 @@ const onServer = () => false;
  * `init` at the first load is the only channel; a second load means the plugin left its page, and
  * the page it went to never gets the port.
  */
-function Frame({ id, name, src, settings, onReload }: PluginFrameProps & { onReload: () => void }) {
+function Frame({ onReload, ...plugin }: PluginFrameProps & { onReload: () => void }) {
+  const { name, src } = plugin;
   const copy = useMessages().pluginTab;
-  const { left, onLoad } = usePluginPort(id, settings);
+  const { left, onLoad } = usePluginPort(plugin);
   const { frame, height } = useHeightToWindowBottom();
   if (left) return <LeftPage onReload={onReload} />;
   return (
@@ -99,7 +100,7 @@ function LeftPage({ onReload }: { onReload: () => void }) {
 }
 
 /** Hands the port with `init` at the frame's first load, and closes it at any later one. */
-function usePluginPort(id: string, settings: Record<string, string>) {
+function usePluginPort({ id, apiVersion, settings }: Pick<PluginFrameProps, 'id' | 'apiVersion' | 'settings'>) {
   const language = useLanguage();
   const deps = useBridgeDeps(id);
   const loads = useRef(0);
@@ -120,7 +121,7 @@ function usePluginPort(id: string, settings: Record<string, string>) {
       const reply = await answerFrameMessage(data, deps);
       if (reply) channel.port1.postMessage(reply);
     };
-    const init = { type: 'init', apiVersion: API_VERSION, locale: language, settings, tokens: readDesignTokens() };
+    const init = { type: 'init', apiVersion, locale: language, settings, tokens: readDesignTokens() };
     // An opaque origin can only be addressed as '*': what reaches the page is the bundle Kasten served.
     event.currentTarget.contentWindow?.postMessage(init, '*', [channel.port2]);
   };

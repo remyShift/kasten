@@ -129,7 +129,7 @@ describe.skipIf(!SCRIPT)("the registry's check script", () => {
     ['settings with labels by locale', { ...base, settings: [{ key: 'greeting', label: { en: 'Hi', fr: 'Salut' } }] }],
     ['no name', { ...base, name: undefined }],
     ['an empty name', { ...base, name: '' }],
-    ['an API Kasten does not speak', { ...base, apiVersion: 2 }],
+    ['an API Kasten does not speak', { ...base, apiVersion: 99 }],
     ['two contributions', { ...base, contributions: [...tab, ...tab] }],
     ['a setting named folder', { ...base, settings: [{ key: 'folder' }] }],
     ['a setting named tabLabel', { ...base, settings: [{ key: 'tabLabel' }] }],

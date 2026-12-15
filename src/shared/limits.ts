@@ -7,6 +7,8 @@
 export const MAX_COLUMNS = 10;
 /** A project, a column or a status. */
 export const MAX_NAME_LENGTH = 200;
+/** The text of a note, saved whole. */
+export const MAX_NOTE_LENGTH = 2_000_000;
 /** A task, a capture or a draft. */
 export const MAX_TITLE_LENGTH = 500;
 export const MAX_CAPTURE_LENGTH = 200_000;

@@ -18,7 +18,7 @@ import { vaultSegments } from '@/shared/vault-path';
 import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
-import { MAX_NAME_LENGTH, MAX_TITLE_LENGTH } from '@/shared/limits';
+import { MAX_NAME_LENGTH, MAX_NOTE_LENGTH, MAX_TITLE_LENGTH } from '@/shared/limits';
 import { findProject, projectWriteError } from '../projects/project-ref';
 import { propertyText as text } from '../property-text';
 import { refreshAfterWrite } from '../refresh-after-write';
@@ -26,7 +26,6 @@ import { vaultNotOpen } from '../vault-guard';
 
 const MAX_LIST_ITEMS = 500;
 const MAX_CHANGED_PROPERTIES = 50;
-const MAX_BODY_LENGTH = 2_000_000;
 const BODY_READS_AS_PROPERTIES = 'body-reads-as-properties';
 
 const scalar = z.union([text, z.number().finite(), z.boolean()]);
@@ -37,7 +36,7 @@ const changes = z.record(key, value).refine((changed) => Object.keys(changed).le
 /** The values the user saw are only compared, never written: anything a note holds, an unquoted `[[link]]` read as a list in a list included. */
 const expected = z.record(key, z.json()).refine((seen) => Object.keys(seen).length <= MAX_CHANGED_PROPERTIES);
 /** `version` is the body the user started from (ADR 0015). */
-const newBody = z.object({ text: z.string().max(MAX_BODY_LENGTH), version: z.string().regex(/^[0-9a-f]{64}$/) });
+const newBody = z.object({ text: z.string().max(MAX_NOTE_LENGTH), version: z.string().regex(/^[0-9a-f]{64}$/) });
 const bodySchema = z.object({ path: z.string().min(1), set: changes, expect: expected, body: newBody.optional() });
 
 /**

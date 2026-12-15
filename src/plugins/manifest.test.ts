@@ -41,8 +41,13 @@ describe('readManifest', () => {
     expect(readManifest(JSON.stringify(valid), 'other')).toEqual({ ok: false, reason: 'id-mismatch' });
   });
 
-  it('refuses an api version Kasten does not speak', () => {
+  it('reads a manifest that speaks API v2 (ADR 0035)', () => {
     const read = readManifest(JSON.stringify({ ...valid, apiVersion: 2 }), 'job-search');
+    expect(read.ok && read.manifest.apiVersion).toBe(2);
+  });
+
+  it('refuses an api version Kasten does not speak', () => {
+    const read = readManifest(JSON.stringify({ ...valid, apiVersion: 99 }), 'job-search');
     expect(read).toEqual({ ok: false, reason: 'unknown-api-version' });
   });
 

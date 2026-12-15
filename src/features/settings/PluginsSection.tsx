@@ -91,6 +91,7 @@ function PluginControls({ plugin, config, issues, onChange, activated }: CardPro
   const changed = activated && valueAt(config, `${key}.hash`) !== plugin.hash;
   return (
     <>
+      {plugin.writesNotes && <p className="text-14">{copy.writesNotes}</p>}
       {changed && plugin.hash && (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-14 text-stamp">{copy.reasons.changed}</p>

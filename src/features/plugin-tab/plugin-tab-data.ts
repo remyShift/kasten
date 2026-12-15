@@ -14,6 +14,7 @@ export async function pluginTabData(id: string): Promise<PluginFrameProps | null
     id,
     name: plugin.manifest.name,
     src: `${BUNDLE_ROUTE}/${encodeURIComponent(id)}/${tab.entry.split('/').map(encodeURIComponent).join('/')}`,
+    apiVersion: plugin.manifest.apiVersion,
     settings: { ...settings, tabLabel, folder },
   };
 }
