@@ -126,6 +126,8 @@ const eslintConfig = defineConfig([
     // The e2e copies of the vault and of the plugins, built ones included, rebuilt on every run.
     '.cache-e2e/**',
     '.cache-e2e-first-run/**',
+    // The registry's repository, checked out for its check script's test (ADR 0033).
+    '.cache-registry/**',
     // Default ignores of eslint-config-next:
     '.next/**',
     'out/**',
