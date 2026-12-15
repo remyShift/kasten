@@ -38,7 +38,6 @@ const jobs: PluginListing = {
   hash: HASH,
   status: { state: 'inactive' },
   declared: [{ key: 'greeting', label: { en: 'Greeting', fr: 'Salutation' } }],
-  writesNotes: false,
 };
 
 function renderForm(config: Record<string, unknown>, plugins: PluginListing[]) {
@@ -80,22 +79,6 @@ describe('the plugins section', () => {
     });
   });
 
-  it('says before activation that a plugin may rewrite and create notes, and only of one that may', () => {
-    renderForm({}, [jobs, { ...jobs, id: 'week', name: 'Week', writesNotes: true }]);
-    const card = (name: string) => within(screen.getByRole('region', { name }));
-    expect(card('Week').getByText(copy.writesNotes)).toBeTruthy();
-    expect(card('Week').getByRole('button', { name: copy.activate })).toBeTruthy();
-    expect(card('Job search').queryByText(copy.writesNotes)).toBeNull();
-  });
-
-  it('says it again when the files to accept are those of a plugin that now writes notes', () => {
-    const activated = { jobs: { tabLabel: 'Jobs', folder: 'Jobs', hash: 'a'.repeat(64) } };
-    const listed: PluginListing = { ...jobs, status: { state: 'refused', reason: 'changed' }, writesNotes: true };
-    const { card } = renderForm({ plugins: activated }, [listed]);
-    expect(card('Job search').getByText(copy.writesNotes)).toBeTruthy();
-    expect(card('Job search').getByRole('button', { name: copy.acceptFiles })).toBeTruthy();
-  });
-
   it('deactivates a plugin by dropping its key', async () => {
     const activated = { jobs: { tabLabel: 'Jobs', folder: 'Jobs', hash: HASH } };
     const { user, card, save, sent } = renderForm({ plugins: activated }, [{ ...jobs, status: { state: 'active' } }]);
@@ -135,7 +118,6 @@ describe('the plugins section', () => {
       hash: null,
       status: { state: 'refused', reason: 'missing' },
       declared: [],
-      writesNotes: false,
     };
     const { user, card, save, sent } = renderForm({ plugins: activated }, [listed]);
     expect(card('gone').getByText(copy.reasons.missing)).toBeTruthy();
