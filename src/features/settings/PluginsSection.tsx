@@ -116,11 +116,16 @@ function PluginControls({ plugin, config, issues, onChange, activated }: CardPro
 }
 
 function PluginHeading({ plugin, state }: { plugin: PluginListing; state: PluginState }) {
-  const copy = useMessages().settings.plugins;
+  const { plugins: copy, marketplace } = useMessages().settings;
   return (
     <div className="flex flex-wrap items-baseline gap-3">
       <h3 className="font-grotesk text-18 font-bold">{plugin.name ?? plugin.id}</h3>
-      {plugin.version && <span className="text-13 text-muted">{copy.version(plugin.version)}</span>}
+      {plugin.version && (
+        <span className="text-13 text-muted">
+          {copy.version(plugin.version)}
+          {plugin.author && ` · ${marketplace.by(plugin.author)}`}
+        </span>
+      )}
       <span className="stamp px-1.5 text-12">{copy.states[state]}</span>
     </div>
   );

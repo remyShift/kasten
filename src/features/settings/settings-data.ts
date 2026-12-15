@@ -1,5 +1,6 @@
 import { LOCKED_CONFIG_KEYS, readConfigForEdit, type RawConfig } from '@/settings/config-writer';
 import { configuredVaultDir, defaultConfigPath } from '@/settings/settings';
+import { folderOwnership } from '@/plugins/installer';
 import type { PluginSetting } from '@/plugins/manifest';
 import { listPlugins, pluginsDir, type Activation, type PluginStatus } from '@/plugins/registry';
 import { getIndex, getStartupError, isIndexReady } from '@/vault-index/index-service';
@@ -22,6 +23,8 @@ export interface PluginListing {
   id: string;
   name: string | null;
   version: string | null;
+  /** As the registry lists it; null for a folder put or changed by hand, which nobody vouches for. */
+  author: string | null;
   /** What activating it records; null when its folder cannot be hashed. */
   hash: string | null;
   status: PluginStatus;
@@ -43,14 +46,22 @@ export async function settingsFormData(configPath = defaultConfigPath()): Promis
 
 async function pluginListings(config: RawConfig): Promise<PluginListing[]> {
   const plugins = await listPlugins(pluginsDir(), activations(config));
-  return plugins.map(({ id, manifest, hash, status }) => ({
-    id,
-    name: manifest?.name ?? null,
-    version: manifest?.version ?? null,
-    hash,
-    status,
-    declared: manifest?.settings ?? [],
-  }));
+  return Promise.all(
+    plugins.map(async ({ id, manifest, hash, status }) => ({
+      id,
+      name: manifest?.name ?? null,
+      version: manifest?.version ?? null,
+      author: await registryAuthor(id),
+      hash,
+      status,
+      declared: manifest?.settings ?? [],
+    })),
+  );
+}
+
+async function registryAuthor(id: string): Promise<string | null> {
+  const ownership = await folderOwnership(pluginsDir(), id);
+  return ownership.state === 'installed' ? ownership.entry.author : null;
 }
 
 /** Read from the file as written: the page shows a plugin's state even when the rest of the config would not load. */

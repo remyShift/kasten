@@ -89,6 +89,7 @@ test('a plugin is installed, updated and removed from the registry, and waits to
   expect(readFileSync(`${PLUGINS}/demo/index.html`, 'utf8')).toBe('<p>Demo 1.0.0</p>');
   const installed = installedPlugins(page).getByRole('region', { name: 'Demo plugin' });
   await expect(installed).toContainText(fr.settings.plugins.states.inactive);
+  await expect(installed).toContainText(copy.by('Someone'));
   await expect(installed.getByRole('button', { name: fr.settings.plugins.activate })).toBeVisible();
 
   publish('1.1.0');
