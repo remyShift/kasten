@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARD, layoutBoard, type BoardInput } from './layout';
+import { CARD, CARD_LAYOUT_MAX, cachedLayout, layoutBoard, type BoardInput } from './layout';
 
 function star(around: number, second = 0): BoardInput {
   const nodes = [{ id: 'centre', distance: 0 }];
@@ -56,5 +56,72 @@ describe('layoutBoard', () => {
     const board = layoutBoard(star(0));
     expect(board.positions.size).toBe(1);
     expect(board.width).toBeGreaterThan(CARD.width);
+  });
+});
+
+function pairs<T>(items: T[]): [T, T][] {
+  return items.flatMap((one, at) => items.slice(at + 1).map((other): [T, T] => [one, other]));
+}
+
+/** Notes of a folder: no centre, no distance, each linked to the next and to the first. */
+function folder(count: number): BoardInput {
+  const nodes = Array.from({ length: count }, (_, at) => ({ id: `f${String(at).padStart(4, '0')}`, distance: null }));
+  const links = nodes.slice(1).flatMap((node, before) => [
+    { source: node.id, target: nodes[before]!.id },
+    { source: node.id, target: nodes[0]!.id },
+  ]);
+  return { nodes, links };
+}
+
+describe('a board of a folder', () => {
+  it('lays its cards out without overlap, around the middle', () => {
+    const board = layoutBoard(folder(12));
+    for (const [one, other] of pairs([...board.positions.values()])) expect(overlap(one, other)).toBeLessThan(0.1);
+    expect(board.spacing).toBeGreaterThanOrEqual(CARD.width);
+  });
+
+  it('does not depend on the order the notes come in', () => {
+    const input = folder(12);
+    expect(layoutBoard({ ...input, nodes: input.nodes.toReversed() })).toEqual(layoutBoard(input));
+  });
+});
+
+describe('a board too large for cards', () => {
+  const large = folder(CARD_LAYOUT_MAX + 60);
+
+  it('lays its notes out as pins, much closer than cards, every one inside the board', () => {
+    const board = layoutBoard(large);
+    expect(board.spacing).toBeLessThan(CARD.width / 2);
+    expect(board.positions.size).toBe(large.nodes.length);
+    for (const { x, y } of board.positions.values()) {
+      expect(x).toBeGreaterThan(0);
+      expect(y).toBeGreaterThan(0);
+      expect(x).toBeLessThan(board.width);
+      expect(y).toBeLessThan(board.height);
+    }
+  });
+
+  it('keeps pins apart', () => {
+    const distances = pairs([...layoutBoard(large).positions.values()]).map(([one, other]) =>
+      Math.hypot(one.x - other.x, one.y - other.y),
+    );
+    expect(Math.min(...distances)).toBeGreaterThan(2);
+  });
+
+  it('measures how close its pins stand: a quarter of them within the spacing of their nearest neighbour', () => {
+    const board = layoutBoard(large);
+    const points = [...board.positions.values()];
+    const nearest = points.map((one) =>
+      Math.min(...points.filter((other) => other !== one).map((other) => Math.hypot(one.x - other.x, one.y - other.y))),
+    );
+    const within = nearest.filter((gap) => gap <= board.spacing).length / points.length;
+    expect(within).toBeGreaterThanOrEqual(0.25);
+    expect(within).toBeLessThan(0.3);
+  });
+
+  it('is laid out once for the same notes and links, and again when a link changes', () => {
+    const first = cachedLayout(large);
+    expect(cachedLayout({ nodes: [...large.nodes], links: [...large.links] })).toBe(first);
+    expect(cachedLayout({ ...large, links: large.links.slice(1) })).not.toBe(first);
   });
 });

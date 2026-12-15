@@ -55,7 +55,21 @@ describe('folder routes', () => {
 describe('corkboard routes', () => {
   it('centres the corkboard on a note, at depth 1 unless asked', () => {
     expect(corkboardHref('Knowledge/Blind spots.md')).toBe('/corkboard/Knowledge/Blind%20spots');
-    expect(corkboardHref('Knowledge/Blind spots.md', 2)).toBe('/corkboard/Knowledge/Blind%20spots?depth=2');
+    expect(corkboardHref('Knowledge/Blind spots.md', { by: 'links', depth: 2 })).toBe(
+      '/corkboard/Knowledge/Blind%20spots?depth=2',
+    );
+    expect(corkboardHref('Knowledge/Blind spots.md', { by: 'links', depth: 'all' })).toBe(
+      '/corkboard/Knowledge/Blind%20spots?depth=all',
+    );
+  });
+
+  it("names the folders mode, and its depth past the note's own folder", () => {
+    expect(corkboardHref('Knowledge/CQRS.md', { by: 'folders', depth: 1 })).toBe(
+      '/corkboard/Knowledge/CQRS?by=folders',
+    );
+    expect(corkboardHref('Knowledge/CQRS.md', { by: 'folders', depth: 2 })).toBe(
+      '/corkboard/Knowledge/CQRS?by=folders&depth=2',
+    );
   });
 
   it('round-trips through the note route segments', () => {

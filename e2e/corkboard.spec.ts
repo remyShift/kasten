@@ -28,10 +28,74 @@ test('the corkboard opens on the most cited note, recentres on a neighbour and g
   await expect(page.getByRole('heading', { level: 1, name: 'Repository' })).toBeVisible();
   await expect(card(page, 'Blind spots')).toHaveCount(0);
 
-  await page.getByRole('navigation', { name: 'Profondeur' }).getByRole('link', { name: 'Liens des liens' }).click();
+  await page.getByRole('navigation', { name: 'Étendue' }).getByRole('link', { name: 'Élargir' }).click();
   await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/Repository?depth=2');
+  await expect(page.getByRole('navigation', { name: 'Étendue' }).getByText('Liens des liens')).toBeVisible();
   await expect(card(page, 'Blind spots')).toBeVisible();
   await expect(card(page, 'Blind spots')).toHaveAttribute('href', '/corkboard/Knowledge/Blind%20spots?depth=2');
+});
+
+test('links reach the whole vault once they reach no further note, and the folders climb to it too', async ({
+  page,
+}) => {
+  const reach = page.getByRole('navigation', { name: 'Étendue' });
+  await page.goto('/corkboard/Knowledge/Architecture/CQRS');
+  await reach.getByRole('link', { name: 'Élargir' }).click();
+  await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/CQRS?depth=all');
+  await expect(reach.getByText('Le vault entier')).toBeVisible();
+  await expect(card(page, 'idea')).toBeVisible();
+  await expect(reach.getByRole('button', { name: 'Tout le vault' })).toBeDisabled();
+
+  await page.getByRole('navigation', { name: 'Tirer les fils' }).getByRole('link', { name: 'Par dossiers' }).click();
+  await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/CQRS?by=folders');
+  await expect(reach.getByText('Le dossier Knowledge/Architecture')).toBeVisible();
+  await expect(card(page, 'Repository')).toBeVisible();
+  await expect(card(page, 'Blind spots')).toHaveCount(0);
+
+  await reach.getByRole('link', { name: 'Élargir' }).click();
+  await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/CQRS?by=folders&depth=2');
+  await expect(reach.getByText('Le dossier Knowledge')).toBeVisible();
+  await expect(card(page, 'Blind spots')).toBeVisible();
+  await expect(card(page, 'idea')).toHaveCount(0);
+
+  await reach.getByRole('link', { name: 'Tout le vault' }).click();
+  await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/CQRS?by=folders&depth=all');
+  await expect(card(page, 'idea')).toBeVisible();
+  await reach.getByRole('link', { name: 'Resserrer' }).click();
+  await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/CQRS?by=folders&depth=2');
+});
+
+test('the board zooms, slides under the hand and fits again, and a card still recentres after a drag', async ({
+  page,
+}) => {
+  await page.goto('/corkboard/Knowledge/Architecture/CQRS');
+  const board = page.getByRole('group', { name: 'Liège centré sur CQRS' });
+  await hydrated(card(page, 'Repository'));
+  // Fitted to the screen once the page has measured it: the server draws for a screen it cannot see.
+  await expect.poll(() => viewBox(board).then((box) => box.height)).not.toBe(560);
+  const fitted = await viewBox(board);
+
+  await page.getByRole('button', { name: 'Approcher' }).click();
+  await expect.poll(() => viewBox(board).then((box) => box.width)).toBeLessThan(fitted.width);
+  const zoomed = await viewBox(board);
+
+  const frame = (await board.boundingBox())!;
+  await page.mouse.move(frame.x + 40, frame.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(frame.x + 240, frame.y + 140, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(() => viewBox(board).then((box) => box.x)).toBeLessThan(zoomed.x);
+  await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/CQRS');
+
+  await board.focus();
+  await page.keyboard.press('0');
+  await expect.poll(() => viewBox(board)).toEqual(fitted);
+  await page.keyboard.press('-');
+  await expect.poll(() => viewBox(board).then((box) => box.width)).toBeGreaterThan(fitted.width);
+
+  await page.getByRole('button', { name: 'Voir tout le liège' }).click();
+  await card(page, 'Repository').click();
+  await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/Repository');
 });
 
 test('the keyboard recentres, a double click and the centre ticket open the note, and a note leads back to the board', async ({
@@ -117,4 +181,11 @@ async function pausedOn(page: Page, title: string): Promise<void> {
   await hydrated(target);
   await target.hover();
   await page.clock.pauseAt(Date.now() + 1000);
+}
+
+async function viewBox(board: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  const [left = 0, top = 0, width = 0, height = 0] = ((await board.getAttribute('viewBox')) ?? '')
+    .split(' ')
+    .map(Number);
+  return { x: left, y: top, width, height };
 }

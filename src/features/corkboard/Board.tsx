@@ -1,10 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, type MouseEvent } from 'react';
+import { memo, useEffect, useId, useMemo, useRef, type CSSProperties, type MouseEvent } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { BoardNote } from './BoardNote';
+import { CARD, CARD_LAYOUT_MAX } from './card';
 import type { BoardCard } from './corkboard-data';
-import { CARD } from './card';
+import { ZOOM_STEP, usePanZoom, type PanZoom } from './use-pan-zoom';
+import { cardScale, detailAt, fitView, inView, pinScale, viewBox, type Detail, type Size } from './viewport';
 
 /**
  * How long a single click waits before recentring, in case it is the first half of a double click.
@@ -12,126 +15,194 @@ import { CARD } from './card';
  * (Windows, macOS), so a slow double click still opens the note instead of recentring first.
  */
 const DOUBLE_CLICK_MS = 500;
-const TILTS = [-2, 1.5, -1, 2, -1.5, 1, 0.5, -0.5];
+/** The screen the server draws the board for, before the page measures the real one. */
+const ASSUMED_SCREEN = { width: 1000, height: 640 };
 
-export function Board({
-  cards,
-  links,
-  size,
-  label,
-}: {
+type Link = { source: string; target: string; mutual: boolean };
+
+interface BoardProps {
   cards: BoardCard[];
-  links: { source: string; target: string; mutual: boolean }[];
-  size: { width: number; height: number };
+  links: Link[];
+  board: Size & { spacing: number };
+  centre: string;
   label: string;
-}) {
-  const t = useMessages();
+}
+
+export function Board({ cards, links, board, centre, label }: BoardProps) {
+  const copy = useMessages();
+  const svgRef = useRef<SVGSVGElement>(null);
+  const keys = useId();
+  const panZoom = usePanZoom(svgRef, board);
+  const scale = panZoom.view?.scale ?? fitView(board, ASSUMED_SCREEN).scale;
+  const detail = detailAt(scale, board.spacing);
+  const box = panZoom.view && panZoom.screen ? viewBox(panZoom.view, panZoom.screen) : { x: 0, y: 0, ...board };
+  return (
+    <div className="relative">
+      <svg
+        ref={svgRef}
+        className="block h-[78vh] w-full cursor-grab touch-none select-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ink data-dragging:cursor-grabbing"
+        viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}
+        role="group"
+        aria-label={label}
+        aria-describedby={keys}
+        tabIndex={0}
+        data-detail={detail}
+        style={{ '--card-scale': cardScale(scale), '--pin-scale': pinScale(scale) } as CSSProperties}
+        {...handlersOf(panZoom)}
+      >
+        <Strings cards={cards} links={links} detail={detail} />
+        <Notes cards={cards} shown={shownNotes(cards, panZoom, detail)} centre={centre} detail={detail} />
+      </svg>
+      <ZoomControls panZoom={panZoom} />
+      <p id={keys} className="sr-only">
+        {copy.corkboard.keys}
+      </p>
+    </div>
+  );
+}
+
+function handlersOf({ onPointerDown, onClickCapture, onKeyDown }: PanZoom) {
+  return { onPointerDown, onClickCapture, onKeyDown };
+}
+
+/**
+ * The notes drawn: all of them on a small board; on a large one, every pin zoomed out, and only the
+ * titles and cards on screen once zoomed in, so a pan redraws a few notes rather than thousands.
+ */
+function shownNotes(cards: BoardCard[], { view, screen }: PanZoom, detail: Detail): BoardCard[] {
+  if (cards.length <= CARD_LAYOUT_MAX || detail === 'pins' || !view || !screen) return cards;
+  return cards.filter(inView(view, screen, CARD.width));
+}
+
+/** Drawn again only when the notes shown or their detail change, not on every frame of a pan. */
+const Notes = memo(
+  function Notes({
+    cards,
+    shown,
+    centre,
+    detail,
+  }: {
+    cards: BoardCard[];
+    shown: BoardCard[];
+    centre: string;
+    detail: Detail;
+  }) {
+    const copy = useMessages();
+    const clicks = useCardClicks();
+    const indexOf = useMemo(() => new Map(cards.map((card, index) => [card.path, index])), [cards]);
+    const crowded = cards.length > CARD_LAYOUT_MAX;
+    // The centre last, so no other note covers it.
+    return shown
+      .toSorted((one, other) => Number(one.path === centre) - Number(other.path === centre))
+      .map((card) => (
+        <BoardNote
+          key={card.path}
+          card={card}
+          index={indexOf.get(card.path) ?? 0}
+          centre={card.path === centre}
+          detail={detail}
+          tabbable={!crowded || detail !== 'pins' || card.path === centre}
+          label={copy.corkboard.card(card.title, card.backlinks)}
+          citations={copy.corkboard.citations(card.backlinks)}
+          onClick={clicks.onClick}
+          onDoubleClick={clicks.onDoubleClick}
+        />
+      ));
+  },
+  // Culled lists are rebuilt on each frame: equal when they hold the same notes.
+  (before, after) =>
+    before.cards === after.cards &&
+    before.centre === after.centre &&
+    before.detail === after.detail &&
+    sameNotes(before.shown, after.shown),
+);
+
+function sameNotes(before: BoardCard[], after: BoardCard[]): boolean {
+  return before.length === after.length && before.every((card, index) => card === after[index]);
+}
+
+function useCardClicks() {
   const router = useRouter();
   const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(pending.current), []);
+  return {
+    onClick(event: MouseEvent, card: BoardCard) {
+      // Let the browser open a new tab or window as it would for any link.
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      clearTimeout(pending.current);
+      // A keyboard activation has no click count: recentre at once.
+      if (event.detail === 0) router.push(card.boardHref);
+      else if (event.detail === 1) pending.current = setTimeout(() => router.push(card.boardHref), DOUBLE_CLICK_MS);
+    },
+    onDoubleClick(card: BoardCard) {
+      clearTimeout(pending.current);
+      router.push(card.noteHref);
+    },
+  };
+}
 
-  function onClick(event: MouseEvent, card: BoardCard) {
-    // Let the browser open a new tab or window as it would for any link.
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    clearTimeout(pending.current);
-    // A keyboard activation has no click count: recentre at once.
-    if (event.detail === 0) router.push(card.boardHref);
-    else if (event.detail === 1) pending.current = setTimeout(() => router.push(card.boardHref), DOUBLE_CLICK_MS);
-  }
-
-  function onDoubleClick(card: BoardCard) {
-    clearTimeout(pending.current);
-    router.push(card.noteHref);
-  }
-
-  const byPath = new Map(cards.map((c) => [c.path, c]));
-  const at = (path: string) => byPath.get(path) ?? { x: 0, y: 0 };
+/** Every string in two paths, one for the single ones and one for the mutual ones: thousands of lines redraw too slowly. */
+const Strings = memo(function Strings({ cards, links, detail }: { cards: BoardCard[]; links: Link[]; detail: Detail }) {
+  const paths = useMemo(() => {
+    const at = new Map(cards.map((card) => [card.path, card]));
+    const segment = (link: Link) => {
+      const [from, to] = [at.get(link.source), at.get(link.target)];
+      return from && to ? `M${from.x} ${from.y}L${to.x} ${to.y}` : '';
+    };
+    return {
+      single: links
+        .filter((link) => !link.mutual)
+        .map(segment)
+        .join(''),
+      mutual: links
+        .filter((link) => link.mutual)
+        .map(segment)
+        .join(''),
+    };
+  }, [cards, links]);
+  // Thin strings until cards stand apart: between pins they would cover the board.
+  const pins = detail !== 'cards';
   return (
-    <svg
-      className="block h-auto max-h-[78vh] w-full"
-      viewBox={`0 0 ${size.width} ${size.height}`}
-      role="group"
-      aria-label={label}
-    >
-      <g aria-hidden="true">
-        {links.map((l) => {
-          const a = at(l.source);
-          const b = at(l.target);
-          return (
-            <line
-              key={`${l.source}\0${l.target}`}
-              className={l.mutual ? 'stroke-string stroke-3 opacity-90' : 'stroke-string stroke-[1.6] opacity-85'}
-              x1={a.x}
-              y1={a.y}
-              x2={b.x}
-              y2={b.y}
-            />
-          );
-        })}
-      </g>
-      {cards.map((card, i) => {
-        const { x, y } = card;
-        const centre = card.distance === 0;
-        return (
-          <a
-            key={card.path}
-            href={card.boardHref}
-            className="group cursor-pointer focus:outline-none"
-            aria-label={t.corkboard.card(card.title, card.backlinks)}
-            aria-current={centre ? 'page' : undefined}
-            onClick={(e) => onClick(e, card)}
-            onDoubleClick={() => onDoubleClick(card)}
+    <g aria-hidden="true" className="fill-none">
+      <path
+        className={pins ? 'stroke-string stroke-1 opacity-50' : 'stroke-string stroke-[1.6] opacity-85'}
+        vectorEffect="non-scaling-stroke"
+        d={paths.single}
+      />
+      <path
+        className={pins ? 'stroke-string stroke-[1.6] opacity-70' : 'stroke-string stroke-3 opacity-90'}
+        vectorEffect="non-scaling-stroke"
+        d={paths.mutual}
+      />
+    </g>
+  );
+});
+
+function ZoomControls({ panZoom }: { panZoom: PanZoom }) {
+  const copy = useMessages();
+  const buttons = [
+    { label: copy.corkboard.zoomIn, act: () => panZoom.zoomBy(ZOOM_STEP), icon: 'M5 12h14M12 5v14' },
+    { label: copy.corkboard.zoomOut, act: () => panZoom.zoomBy(1 / ZOOM_STEP), icon: 'M5 12h14' },
+    { label: copy.corkboard.fit, act: panZoom.fit, icon: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5' },
+  ];
+  return (
+    <div className="absolute top-3 right-3 flex flex-col gap-2">
+      {buttons.map(({ label, act, icon }) => (
+        <button key={label} type="button" className="icon-btn" aria-label={label} title={label} onClick={act}>
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            aria-hidden="true"
           >
-            <title>{card.title}</title>
-            <g transform={`translate(${x} ${y}) rotate(${centre ? 0 : TILTS[i % TILTS.length]})`}>
-              <rect
-                className={
-                  centre
-                    ? 'fill-card stroke-line stroke-3 drop-shadow-pinned group-focus-visible:stroke-ink group-focus-visible:stroke-[2.5]'
-                    : 'fill-card stroke-line stroke-1 drop-shadow-pinned group-hover:stroke-ink group-hover:stroke-[2.5] group-focus-visible:stroke-ink group-focus-visible:stroke-[2.5]'
-                }
-                x={-CARD.width / 2}
-                y={-CARD.height / 2}
-                width={CARD.width}
-                height={CARD.height}
-                style={{ stroke: centre ? card.color : undefined }}
-              />
-              <rect
-                x={-CARD.width / 2}
-                y={-CARD.height / 2}
-                width={CARD.width}
-                height={5}
-                style={{ fill: card.color }}
-              />
-              {/* HTML inside the card, clipped by it: a long title wraps on two lines, then ends with an ellipsis. */}
-              <foreignObject
-                x={-CARD.width / 2 + 10}
-                y={-CARD.height / 2 + 9}
-                width={CARD.width - 20}
-                height={CARD.height - 14}
-              >
-                <div className="flex h-full flex-col overflow-hidden text-ink">
-                  <span className="line-clamp-2 font-grotesk text-14 leading-4 font-bold wrap-anywhere">
-                    {card.title}
-                  </span>
-                  <span className="mt-auto truncate text-11 leading-3.5 text-muted">
-                    {card.key ? `${card.key} · ` : ''}
-                    {t.corkboard.citations(card.backlinks)}
-                  </span>
-                </div>
-              </foreignObject>
-              <circle
-                className="stroke-pin-edge stroke-1"
-                cx={0}
-                cy={-CARD.height / 2 + 2}
-                r={6}
-                style={{ fill: card.color }}
-              />
-            </g>
-          </a>
-        );
-      })}
-    </svg>
+            <path d={icon} />
+          </svg>
+        </button>
+      ))}
+    </div>
   );
 }

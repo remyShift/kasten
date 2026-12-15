@@ -1,103 +1,174 @@
-import { openDatabase } from '@/vault-index/sqlite';
-import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { Drawer } from '@/vault-index/drawers';
-import { buildGraph } from '@/vault-index/graph-builder';
-import { toDrawers } from '@/vault-index/drawers';
-import { applyGraphSchema, replaceGraph } from '@/vault-index/graph-store';
-import { rebuildIndex } from '@/vault-index/index-service';
-import { loadSettings } from '@/settings/settings';
-import { corkboardView, defaultCentre, parseDepth } from './corkboard-data';
+import { indexVault, type IndexedVault } from '@/testing/temp-vault';
+import { corkboardView, defaultCentre, MAX_NOTES, parseScope, type Scope } from './corkboard-data';
 
-const CONFIG = fileURLToPath(new URL('../../../test/fixtures/config.json', import.meta.url));
 const CQRS = 'Knowledge/Architecture/CQRS.md';
-const db = openDatabase(':memory:');
-let drawers: Drawer[];
+const LINKS: Scope = { by: 'links', depth: 1 };
+const FOLDERS: Scope = { by: 'folders', depth: 1 };
+let vault: IndexedVault;
 
 beforeAll(async () => {
-  ({ drawers } = await rebuildIndex(db, await loadSettings(CONFIG)));
+  vault = await indexVault({
+    [CQRS]: '[[Repository]] [[Blind spots]]',
+    'Knowledge/Architecture/Repository.md': '[[CQRS]]',
+    'Knowledge/Architecture/Event.md': 'No links.',
+    'Knowledge/Blind spots.md': '[[CQRS]] [[Far]]',
+    'Knowledge/Far.md': '[[Farther]]',
+    'Journal/Farther.md': 'The end of the line.',
+    'Inbox/idea.md': 'Alone.',
+    'Loose.md': '[[CQRS]]',
+  });
 });
 
-describe('corkboardView', () => {
+const view = (path: string, scope: Scope) => corkboardView(vault, path, scope);
+const titles = (board: ReturnType<typeof view>) => board?.nodes.map((note) => note.title);
+
+describe('a board of links', () => {
   it('pins the centre and its neighbours with their drawer colour and where they lead', () => {
-    const view = corkboardView(db, drawers, CQRS, 1);
-    expect(view?.centre).toMatchObject({ path: CQRS, title: 'CQRS', noteHref: '/notes/Knowledge/Architecture/CQRS' });
-    expect(view?.nodes.map((n) => n.title)).toEqual(['CQRS', 'Repository', 'Blind spots']);
-    expect(view?.nodes[2]).toMatchObject({
+    const board = view(CQRS, LINKS);
+    expect(board?.centre).toMatchObject({ path: CQRS, title: 'CQRS', noteHref: '/notes/Knowledge/Architecture/CQRS' });
+    expect(titles(board)).toEqual(['CQRS', 'Blind spots', 'Repository', 'Loose']);
+    expect(board?.nodes.find((note) => note.title === 'Blind spots')).toMatchObject({
       key: 'K',
-      color: 'var(--color-drawer-2)',
+      color: expect.stringMatching(/^var\(--color-drawer-\d\)$/),
       distance: 1,
       boardHref: '/corkboard/Knowledge/Blind%20spots',
       noteHref: '/notes/Knowledge/Blind%20spots',
     });
-    expect(view?.links).toHaveLength(2);
-    expect(view?.hidden).toBe(0);
+    expect(board?.links).toHaveLength(3);
+    expect(board?.hidden).toBe(0);
+    expect(board?.level).toEqual({ by: 'links', depth: 1 });
   });
 
-  it('lays the cards out on the server, every card at a place on the board', () => {
-    const view = corkboardView(db, drawers, CQRS, 1)!;
-    for (const n of view.nodes) {
-      expect(n.x).toBeGreaterThanOrEqual(0);
-      expect(n.x).toBeLessThanOrEqual(view.board.width);
-      expect(n.y).toBeGreaterThanOrEqual(0);
-      expect(n.y).toBeLessThanOrEqual(view.board.height);
+  it('lays the cards out on the server, every card on the board', () => {
+    const board = view(CQRS, LINKS)!;
+    for (const note of board.nodes) {
+      expect(note.x).toBeGreaterThanOrEqual(0);
+      expect(note.x).toBeLessThanOrEqual(board.board.width);
+      expect(note.y).toBeGreaterThanOrEqual(0);
+      expect(note.y).toBeLessThanOrEqual(board.board.height);
     }
+    expect(board.board.spacing).toBeGreaterThan(0);
   });
 
-  it('shows the board at depth 2 only when asked for depth 2, at depth 1 for any other value of the address', () => {
-    expect(corkboardView(db, drawers, CQRS, parseDepth('2'))?.depth).toBe(2);
-    for (const value of [undefined, '1', '3', 'x', ['2', '1']]) {
-      const view = corkboardView(db, drawers, CQRS, parseDepth(value));
-      expect(view?.depth).toBe(1);
-      expect(view?.nodes[1]?.boardHref).not.toContain('depth');
-    }
+  it('goes one link further at a time, then to the whole vault once links reach no further note', () => {
+    expect(view(CQRS, LINKS)?.wider).toBe('/corkboard/Knowledge/Architecture/CQRS?depth=2');
+    expect(titles(view(CQRS, { by: 'links', depth: 3 }))).toContain('Farther');
+    expect(view(CQRS, { by: 'links', depth: 2 })?.wider).toBe('/corkboard/Knowledge/Architecture/CQRS?depth=3');
+    expect(view(CQRS, { by: 'links', depth: 3 })?.wider).toBe('/corkboard/Knowledge/Architecture/CQRS?depth=all');
+    expect(view(CQRS, { by: 'links', depth: 3 })?.narrower).toBe('/corkboard/Knowledge/Architecture/CQRS?depth=2');
+    expect(view(CQRS, LINKS)?.narrower).toBeNull();
   });
 
-  it('keeps the depth in the links to other boards', () => {
-    expect(corkboardView(db, drawers, CQRS, 2)?.nodes[1]?.boardHref).toBe(
-      '/corkboard/Knowledge/Architecture/Repository?depth=2',
+  it('keeps its depth in the links to other boards', () => {
+    expect(view(CQRS, { by: 'links', depth: 2 })?.nodes[1]?.boardHref).toBe(
+      '/corkboard/Knowledge/Blind%20spots?depth=2',
     );
   });
 
-  it('lists in its legend only the drawers on the board', () => {
-    expect(corkboardView(db, drawers, CQRS, 1)?.legend).toEqual([
-      { label: 'Knowledge', key: 'K', color: 'var(--color-drawer-2)' },
+  it('lists in its legend only the drawers on the board, and cards in no drawer once one is there', () => {
+    expect(view('Knowledge/Architecture/Repository.md', LINKS)?.legend).toEqual([
+      { label: 'Knowledge', key: 'K', color: expect.any(String) },
     ]);
-  });
-
-  it('adds a legend entry for cards in no drawer, only when one is on the board', () => {
-    const loose = openDatabase(':memory:');
-    applyGraphSchema(loose);
-    const looseDrawers = toDrawers([{ label: 'Knowledge', folder: 'Knowledge' }]);
-    replaceGraph(
-      loose,
-      buildGraph(
-        [
-          { relativePath: 'Knowledge/A.md', raw: '[[Loose]]', mtimeMs: 1, birthtimeMs: 1 },
-          { relativePath: 'Loose.md', raw: '', mtimeMs: 1, birthtimeMs: 1 },
-          { relativePath: 'Knowledge/B.md', raw: '[[A]]', mtimeMs: 1, birthtimeMs: 1 },
-        ],
-        looseDrawers,
-      ),
-    );
-    expect(corkboardView(loose, looseDrawers, 'Knowledge/A.md', 1)?.legend).toEqual([
-      { label: 'Knowledge', key: 'K', color: 'var(--color-drawer-1)' },
-      { label: null, key: '', color: 'var(--color-line)' },
-    ]);
-    expect(corkboardView(loose, looseDrawers, 'Knowledge/B.md', 1)?.legend).toHaveLength(1);
+    expect(view(CQRS, LINKS)?.legend.map((entry) => entry.label)).toEqual(['Knowledge', null]);
   });
 
   it('a note without links is alone, an unknown note has no board', () => {
-    expect(corkboardView(db, drawers, 'Inbox/idea.md', 2)?.nodes).toHaveLength(1);
-    expect(corkboardView(db, drawers, 'Nowhere.md', 1)).toBeNull();
+    expect(view('Inbox/idea.md', { by: 'links', depth: 2 })?.nodes).toHaveLength(1);
+    expect(view('Nowhere.md', LINKS)).toBeNull();
+    expect(view('Nowhere.md', FOLDERS)).toBeNull();
+  });
+});
+
+describe('a board of folders', () => {
+  it("holds the centre's folder: its notes, linked or not, and the links between them", () => {
+    const board = view(CQRS, FOLDERS);
+    expect(titles(board)).toEqual(['CQRS', 'Repository', 'Event']);
+    expect(board?.links).toHaveLength(1);
+    expect(board?.nodes.every((note) => note.distance === null)).toBe(true);
+    expect(board?.level).toEqual({ by: 'folders', folder: 'Knowledge/Architecture' });
+  });
+
+  it('goes up one folder at a time, to the vault root, which holds every note', () => {
+    expect(view(CQRS, FOLDERS)?.wider).toBe('/corkboard/Knowledge/Architecture/CQRS?by=folders&depth=2');
+    const parent = view(CQRS, { by: 'folders', depth: 2 });
+    expect(parent?.level).toEqual({ by: 'folders', folder: 'Knowledge' });
+    expect(titles(parent)).toHaveLength(5);
+    expect(parent?.narrower).toBe('/corkboard/Knowledge/Architecture/CQRS?by=folders');
+    const root = view(CQRS, { by: 'folders', depth: 3 });
+    expect(root?.level).toEqual({ by: 'vault' });
+    expect(root?.nodes).toHaveLength(8);
+    expect(root?.wider).toBeNull();
+    expect(view(CQRS, { by: 'folders', depth: 9 })?.level).toEqual({ by: 'vault' });
+  });
+
+  it('keeps its folder when it recentres on another of its notes', () => {
+    const parent = view(CQRS, { by: 'folders', depth: 2 });
+    expect(parent?.nodes.find((note) => note.title === 'Far')?.boardHref).toBe('/corkboard/Knowledge/Far?by=folders');
+    expect(parent?.nodes.find((note) => note.title === 'Repository')?.boardHref).toBe(
+      '/corkboard/Knowledge/Architecture/Repository?by=folders&depth=2',
+    );
+  });
+
+  it('a note at the root of the vault starts on the whole vault', () => {
+    expect(view('Loose.md', FOLDERS)?.level).toEqual({ by: 'vault' });
+  });
+});
+
+describe('the whole vault', () => {
+  it('holds every note from either mode, and offers no way wider', () => {
+    for (const by of ['links', 'folders'] as const) {
+      const board = view(CQRS, { by, depth: 'all' });
+      expect(board?.level).toEqual({ by: 'vault' });
+      expect(board?.nodes).toHaveLength(8);
+      expect(board?.centre.path).toBe(CQRS);
+      expect(board?.vault).toBeNull();
+      expect(board?.wider).toBeNull();
+      expect(board?.narrower).toBe(
+        by === 'folders' ? '/corkboard/Knowledge/Architecture/CQRS?by=folders&depth=2' : null,
+      );
+      expect(board?.nodes.find((note) => note.title === 'Far')?.boardHref).toBe(
+        `/corkboard/Knowledge/Far?${by === 'folders' ? 'by=folders&' : ''}depth=all`,
+      );
+    }
+  });
+
+  it('is one step away from any narrower board, which offers both modes', () => {
+    expect(view(CQRS, LINKS)?.vault).toBe('/corkboard/Knowledge/Architecture/CQRS?depth=all');
+    expect(view(CQRS, FOLDERS)?.vault).toBe('/corkboard/Knowledge/Architecture/CQRS?by=folders&depth=all');
+    expect(view(CQRS, LINKS)?.modes).toEqual({
+      links: '/corkboard/Knowledge/Architecture/CQRS',
+      folders: '/corkboard/Knowledge/Architecture/CQRS?by=folders',
+    });
+  });
+
+  it('keeps the centre and the most linked notes past the cap, and counts the others', async () => {
+    const crowd = await indexVault(
+      Object.fromEntries(
+        Array.from({ length: MAX_NOTES + 5 }, (_, at) => [`Crowd/Note ${at}.md`, at === 0 ? '' : '[[Note 0]]']),
+      ),
+    );
+    const board = corkboardView(crowd, 'Crowd/Note 7.md', { by: 'links', depth: 'all' });
+    expect(board?.nodes).toHaveLength(MAX_NOTES);
+    expect(board?.hidden).toBe(5);
+    expect(titles(board)?.slice(0, 2)).toEqual(['Note 7', 'Note 0']);
+  }, 60_000);
+});
+
+describe('the address of a board', () => {
+  it('reads the mode and the depth, links at depth 1 for anything else', () => {
+    expect(parseScope(undefined, undefined)).toEqual({ by: 'links', depth: 1 });
+    expect(parseScope('folders', '3')).toEqual({ by: 'folders', depth: 3 });
+    expect(parseScope(undefined, 'all')).toEqual({ by: 'links', depth: 'all' });
+    for (const depth of ['0', '-1', 'x', '1.5', '1000', ['2', '1']])
+      expect(parseScope(undefined, depth)).toEqual({ by: 'links', depth: 1 });
+    expect(parseScope('tags', '2')).toEqual({ by: 'links', depth: 2 });
   });
 });
 
 describe('defaultCentre', () => {
-  it('is the most cited note, or nothing in a vault without links', () => {
-    expect(defaultCentre(db)).toBe(CQRS);
-    const empty = openDatabase(':memory:');
-    applyGraphSchema(empty);
-    expect(defaultCentre(empty)).toBeNull();
+  it('is the most cited note, or nothing in a vault without links', async () => {
+    expect(defaultCentre(vault.db)).toBe(CQRS);
+    expect(defaultCentre((await indexVault({ 'A.md': 'No links.' })).db)).toBeNull();
   });
 });
