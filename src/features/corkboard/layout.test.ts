@@ -119,6 +119,16 @@ describe('a board too large for cards', () => {
     expect(within).toBeLessThan(0.3);
   });
 
+  it('is the same board, from the cache, whatever order its notes and links come in', () => {
+    const first = cachedLayout(large);
+    const reordered = {
+      nodes: large.nodes.toReversed(),
+      links: large.links.toReversed().map((link) => ({ source: link.target, target: link.source })),
+    };
+    expect(cachedLayout(reordered)).toBe(first);
+    expect(layoutBoard(reordered)).toEqual(layoutBoard(large));
+  });
+
   it('is laid out once for the same notes and links, and again when a link changes', () => {
     const first = cachedLayout(large);
     expect(cachedLayout({ nodes: [...large.nodes], links: [...large.links] })).toBe(first);

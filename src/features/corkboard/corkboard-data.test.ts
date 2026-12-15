@@ -133,6 +133,14 @@ describe('the whole vault', () => {
     }
   });
 
+  it('is the same board whichever note is its centre', () => {
+    const at = (centre: string) =>
+      Object.fromEntries(
+        view(centre, { by: 'links', depth: 'all' })!.nodes.map((note) => [note.path, [note.x, note.y]]),
+      );
+    expect(at('Loose.md')).toEqual(at(CQRS));
+  });
+
   it('is one step away from any narrower board, which offers both modes', () => {
     expect(view(CQRS, LINKS)?.vault).toBe('/corkboard/Knowledge/Architecture/CQRS?depth=all');
     expect(view(CQRS, FOLDERS)?.vault).toBe('/corkboard/Knowledge/Architecture/CQRS?by=folders&depth=all');

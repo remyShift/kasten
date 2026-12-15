@@ -79,7 +79,7 @@ const cache = new Map<string, Board>();
  * its layout only changes when its notes or links do.
  */
 export function cachedLayout(input: BoardInput): Board {
-  const key = signature(input);
+  const key = signature(canonical(input));
   const board = cache.get(key) ?? layoutBoard(input);
   cache.delete(key);
   cache.set(key, board);
@@ -93,12 +93,11 @@ export function cachedLayout(input: BoardInput): Board {
 /**
  * Lays out notes as cards pinned on a board, or as pins past `CARD_LAYOUT_MAX` notes; on a board of
  * links the centre is pinned in the middle. Pure and deterministic: the simulation runs synchronously
- * for a fixed number of ticks from a fixed seed, over the notes in the order of their paths.
+ * for a fixed number of ticks from a fixed seed, over the notes and links in a fixed order.
  */
-export function layoutBoard({ nodes, links }: BoardInput): Board {
-  const simNodes: Node[] = nodes
-    .map((node) => (node.distance === 0 ? { ...node, fx: 0, fy: 0 } : { ...node }))
-    .toSorted((left, right) => compare(left.id, right.id));
+export function layoutBoard(input: BoardInput): Board {
+  const { nodes, links } = canonical(input);
+  const simNodes: Node[] = nodes.map((node) => (node.distance === 0 ? { ...node, fx: 0, fy: 0 } : { ...node }));
   const simLinks = links.map((link) => ({ ...link }));
   const simulation = forceSimulation(simNodes).randomSource(seeded(SEED)).stop();
   const strings = forceLink<Node, (typeof simLinks)[number]>(simLinks).id((node) => node.id);
@@ -111,6 +110,20 @@ export function layoutBoard({ nodes, links }: BoardInput): Board {
   simulation.tick(PINS.ticks);
   const board = framed(simNodes, { width: 0, height: 0 }, PINS.spacing);
   return { ...board, spacing: closeSpacing([...board.positions.values()]) };
+}
+
+/**
+ * The notes in the order of their paths, each string from the lesser path to the other, strings in
+ * that order too: the same board whichever note is its centre, so a recentre finds it in the cache.
+ */
+function canonical({ nodes, links }: BoardInput): BoardInput {
+  const strings = links.map(({ source, target }) =>
+    compare(source, target) <= 0 ? { source, target } : { source: target, target: source },
+  );
+  return {
+    nodes: nodes.toSorted((left, right) => compare(left.id, right.id)),
+    links: strings.toSorted((left, right) => compare(left.source, right.source) || compare(left.target, right.target)),
+  };
 }
 
 function signature({ nodes, links }: BoardInput): string {
