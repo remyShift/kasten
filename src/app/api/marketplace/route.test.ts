@@ -64,7 +64,11 @@ const params = (id: string) => ({ params: Promise.resolve({ id }) });
 const request = (method: string) => new Request('http://127.0.0.1:3000/api/marketplace/jobs', { method });
 const install = (id = 'jobs') => plugin.PUT(request('PUT'), params(id));
 const remove = (id = 'jobs') => plugin.DELETE(request('DELETE'), params(id));
-const listed = async () => (await (await listing.GET()).json()) as { state: string; plugins?: { state: string }[] };
+const listed = async () =>
+  (await (await listing.GET(new Request('http://127.0.0.1:3000/api/marketplace'))).json()) as {
+    state: string;
+    plugins?: { state: string }[];
+  };
 
 describe('GET /api/marketplace', () => {
   it("lists the plugins of the config's registry, each with whether it is installed", async () => {
@@ -73,6 +77,15 @@ describe('GET /api/marketplace', () => {
       registry: `${registry.url}/plugins.json`,
       plugins: [{ entry: entry(), state: 'available', installedVersion: null }],
     });
+  });
+
+  it("refuses a request another site's page sent, and fetches nothing for it", async () => {
+    const fromElsewhere = (site: string) =>
+      listing.GET(new Request('http://127.0.0.1:3000/api/marketplace', { headers: { 'sec-fetch-site': site } }));
+    expect((await fromElsewhere('cross-site')).status).toBe(403);
+    expect((await fromElsewhere('same-site')).status).toBe(403);
+    expect(registry.requested).toEqual([]);
+    expect((await fromElsewhere('same-origin')).status).toBe(200);
   });
 
   it('says when the registry cannot be reached', async () => {

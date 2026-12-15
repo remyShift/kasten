@@ -28,3 +28,12 @@ export function isAllowedOrigin(origin: string | null, host: string | null): boo
     return false;
   }
 }
+
+/**
+ * Whether a GET may make Kasten reach out to the network on its behalf: a page from another site can
+ * send a GET with no Origin (an image, a link), so only Kasten's own pages, or the user typing the
+ * address, count. A browser too old to send `Sec-Fetch-Site` is let through.
+ */
+export function isOwnPageRequest(secFetchSite: string | null): boolean {
+  return secFetchSite === null || secFetchSite === 'same-origin' || secFetchSite === 'none';
+}
