@@ -15,17 +15,20 @@ interface SaveBarProps {
   elsewhere: ConfigIssue[];
 }
 
-/** Framed while it floats over the sheet, bare once the reader is at the sheet's foot, where it rests. */
+/**
+ * Framed while it floats over the sheet, bare once the reader is at the sheet's foot, where it rests.
+ * Its paper stays, unseen on the sheet's own: the frame fades, and the fields never show through meanwhile.
+ */
 export function SaveBar({ outcome, canSave, reload, restartNeeded, elsewhere }: SaveBarProps) {
   const messages = useMessages();
   const { footRef, floating } = useFloating();
   return (
     <>
-      <div className="sticky bottom-4 -mx-4.5 px-4.5 py-3.5">
+      <div className="card sticky bottom-4 -mx-4.5 px-4.5 py-3.5">
         <div
           aria-hidden
           data-floating={floating || undefined}
-          className="card raised absolute inset-0 opacity-0 transition-opacity duration-300 ease-out data-floating:opacity-100 motion-reduce:transition-none"
+          className="raised absolute inset-0 opacity-0 transition-opacity duration-300 ease-out data-floating:opacity-100 motion-reduce:transition-none"
         />
         <div className="relative flex flex-wrap items-center gap-3">
           <button type="submit" className="btn btn-primary" disabled={!canSave}>

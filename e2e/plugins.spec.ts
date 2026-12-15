@@ -93,6 +93,8 @@ test("the header's settings button comes back to the settings' first tab", async
 test("the settings' save bar is framed while it floats over the sheet, and bare once at its foot", async ({ page }) => {
   await page.goto('/settings?tab=advanced');
   const frame = page.locator('form .raised');
+  // Opaque whatever the frame's opacity: the fields do not show through while it fades.
+  await expect(frame.locator('..')).toHaveCSS('background-color', 'rgb(251, 248, 241)');
   await expect(frame).toHaveCSS('opacity', '1');
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await expect(frame).toHaveCSS('opacity', '0');
