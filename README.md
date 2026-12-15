@@ -2,7 +2,7 @@
 
 **Your Obsidian vault, filed like an old library card catalogue.**
 
-Kasten is a local companion to an Obsidian vault. It reads the vault, shows it as a drawer of index cards (a morning desk, folders, a corkboard of links, project boards, statistics) and answers questions about it through an archivist backed by a local model or Claude. It runs on your machine, for you alone, and only writes to the vault when you ask it to.
+Kasten is a local companion to an Obsidian vault. It reads the vault, shows it as a drawer of index cards (a morning desk, folders, a corkboard of links, project boards, statistics) and answers questions about it through an archivist backed by a local model or Claude. Plugins add tabs of their own, such as a job search to follow or a typical week. It runs on your machine, for you alone, and only writes to the vault when you ask it to.
 
 https://github.com/user-attachments/assets/893d354c-aa9d-4a93-9431-5dbdee25953c
 
@@ -50,9 +50,22 @@ A project is a folder, a task is a note with a `status` property: no database, n
   </tr>
 </table>
 
-Any folder can also be pinned as a header tab of its own, a drawer of just that folder. What you follow over time (job offers, clients, leads) gets more from a plugin: its notes by arrival day, their history and the ones due for a follow-up. See [Pinned projects](#pinned-projects) and [Plugins](#plugins).
+Any folder can also be pinned as a header tab of its own, a drawer of just that folder. See [Pinned projects](#pinned-projects).
 
-<img src="docs/media/pinned-light.png" alt="A folder seen by day of arrival, as the Tracking plugin shows it">
+### Plugins and their marketplace
+
+A plugin adds a tab of its own over one folder of the vault, the only one it can read or change. Pick one at the marketplace on the settings page, where every version is read through before it is listed, give it a folder, and its tab joins the header. Two official ones to start with: Tracking follows what arrives and needs a follow-up (job offers, clients, leads), by arrival day, with its history and who to chase; Timetable draws your typical week as an hour grid and keeps it as a markdown table in one note. You can write your own too: see [Plugins](#plugins).
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/media/pinned-light.png" alt="The Tracking plugin: a job search, by day of arrival">
+    </td>
+    <td width="50%">
+      <img src="docs/media/timetable-light.png" alt="The Timetable plugin: a typical week as an hour grid">
+    </td>
+  </tr>
+</table>
 
 ### The archivist
 
