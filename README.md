@@ -6,7 +6,7 @@ Kasten is a local companion to an Obsidian vault. It reads the vault, shows it a
 
 https://github.com/user-attachments/assets/aa34b818-18f5-4921-93e9-d172d2899650
 
-<p align="center"><sub>52 seconds on a demo vault: the desk, a search for a card, the corkboard, a task dragged across a project board and a question answered by the archivist. <a href="docs/media/demo.mp4">Download the video</a>.</sub></p>
+<p align="center"><sub>82 seconds on a demo vault: the desk, a search for a card, the corkboard, a task dragged across a project board, a plugin installed from the marketplace, the Tracking and Timetable tabs, and a question answered by the archivist. <a href="docs/media/demo.mp4">Download the video</a>.</sub></p>
 
 The app knows nothing about a specific vault: everything vault-specific lives in a config file outside the repository, or is read from Obsidian's own settings.
 
