@@ -49,7 +49,10 @@
     --press-depth: 2px;
   }
 
-  .pressable:hover {
+  /* A link that holds a pressable and text beside it (a timeline bar too short for its title,
+     `press-group`) presses the card when the text is hovered or pressed too. */
+  .pressable:hover,
+  .press-group:hover .pressable {
     translate: 1px 1px;
     text-decoration: none;
     box-shadow: calc(var(--press-depth) - 1px) calc(var(--press-depth) - 1px) 0
@@ -58,7 +61,8 @@
 
   /* Pressed anywhere but on a part that opens nothing (`press-still`: a board card's chips, there for
      their tooltip), it sinks flat. */
-  .pressable:active:not(:has(.press-still:active)) {
+  .pressable:active:not(:has(.press-still:active)),
+  .press-group:active .pressable {
     translate: var(--press-depth) var(--press-depth);
     box-shadow: none;
   }

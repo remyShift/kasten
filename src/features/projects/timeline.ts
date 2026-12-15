@@ -51,34 +51,33 @@ const ISO_DAY_LENGTH = 'YYYY-MM-DD'.length;
 const ISO_MONTH_LENGTH = 'YYYY-MM'.length;
 const isoDay = (day: number) => new Date(day * DAY).toISOString().slice(0, ISO_DAY_LENGTH);
 
-/** Days of margin before the first day and after the last one, tasks and today included. */
+/** Days of margin before the first task and after the last one. */
 const MARGIN_DAYS = 7;
+/**
+ * Days the timeline always runs before and after today, tasks or not: wider than the screen at the
+ * month scale, so it can always be dragged along, as Notion's runs on without an end.
+ */
+const BEHIND_DAYS = 90;
+const AHEAD_DAYS = 180;
 /**
  * Days the timeline reaches on either side of today. It draws one element per day, so a date a
  * typo puts decades away would make it thousands of days wide; a task past this is listed apart.
  */
 const REACH_DAYS = 365;
-/** Days a timeline without any dated task runs before and after today: enough to scroll along, as on a full one. */
-const EMPTY_BEHIND_DAYS = 30;
-const EMPTY_AHEAD_DAYS = 90;
 const SUNDAY = 0;
 const SATURDAY = 6;
 
 /**
  * The tasks of a board placed by their dates, read-only: a task with one date is a one-day bar. The
- * timeline runs from a week before the first task, or today, to a week after the last one, or today,
- * and reaches a year at most on either side of today. Without any dated task it still runs around
- * today, from a month before to three months after.
+ * timeline runs from three months before today to six months after, further to a week past a task
+ * dated beyond, and reaches a year at most on either side of today.
  */
 export function timelineView(tasks: TimelineTask[], dates: { start: string; end: string }, today: Date): TimelineView {
   const { placed, unscheduled } = placeTasks(tasks, dates);
   const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / DAY;
   const { shown, farOff } = withinReach(placed, todayDay);
-  const empty = placed.length === 0;
-  const first = empty
-    ? todayDay - EMPTY_BEHIND_DAYS
-    : Math.min(todayDay, ...shown.map((bar) => bar.start)) - MARGIN_DAYS;
-  const last = empty ? todayDay + EMPTY_AHEAD_DAYS : Math.max(todayDay, ...shown.map((bar) => bar.end)) + MARGIN_DAYS;
+  const first = Math.min(todayDay - BEHIND_DAYS, ...shown.map((bar) => bar.start - MARGIN_DAYS));
+  const last = Math.max(todayDay + AHEAD_DAYS, ...shown.map((bar) => bar.end + MARGIN_DAYS));
   return {
     start: isoDay(first),
     end: isoDay(last),

@@ -12,7 +12,7 @@ const dates = { start: 'start', end: 'due' };
 const today = new Date(2026, 11, 12);
 
 describe('the timeline', () => {
-  it('places each task by its start and end dates, a day being one step, a week of margin around the tasks and today', () => {
+  it('places each task by its start and end dates, a day being one step, on three months before today and six after', () => {
     const view = timelineView(
       [
         task('Design', { start: '2026-12-01', due: '2026-12-20' }),
@@ -21,14 +21,24 @@ describe('the timeline', () => {
       dates,
       today,
     );
-    expect(view.start).toBe('2026-11-13');
-    expect(view.end).toBe('2026-12-27');
-    expect(view.days).toBe(45);
+    expect(view.start).toBe('2026-09-13');
+    expect(view.end).toBe('2027-06-10');
+    expect(view.days).toBe(271);
     expect(view.rows.map((row) => [row.title, row.offset, row.length])).toEqual([
-      ['Launch', 7, 9],
-      ['Design', 18, 20],
+      ['Launch', 68, 9],
+      ['Design', 79, 20],
     ]);
-    expect(view.today).toBe(29);
+    expect(view.today).toBe(90);
+  });
+
+  it('runs a week past a task dated beyond its three months before today or six after', () => {
+    const view = timelineView(
+      [task('Early', { start: '2026-06-01' }), task('Late', { due: '2027-08-01' })],
+      dates,
+      today,
+    );
+    expect([view.start, view.end]).toEqual(['2026-05-25', '2027-08-08']);
+    expect(view.rows.map((row) => row.offset)).toEqual([7, 433]);
   });
 
   it('marks a task with one date on that day, and orders a reversed pair', () => {
@@ -42,9 +52,9 @@ describe('the timeline', () => {
       today,
     );
     expect(view.rows.map((row) => [row.title, row.offset, row.length, row.from, row.to])).toEqual([
-      ['Start only', 7, 1, '2026-12-01', '2026-12-01'],
-      ['Reversed', 8, 3, '2026-12-02', '2026-12-04'],
-      ['Due only', 11, 1, '2026-12-05', '2026-12-05'],
+      ['Start only', 79, 1, '2026-12-01', '2026-12-01'],
+      ['Reversed', 80, 3, '2026-12-02', '2026-12-04'],
+      ['Due only', 83, 1, '2026-12-05', '2026-12-05'],
     ]);
   });
 
@@ -60,7 +70,7 @@ describe('the timeline', () => {
     );
     expect(view.rows.map((row) => row.title)).toEqual(['Dated']);
     expect(view.unscheduled.map((task) => task.title)).toEqual(['None', 'Vague']);
-    expect([view.start, view.end, view.today]).toEqual(['2026-11-24', '2026-12-19', 18]);
+    expect([view.start, view.end, view.today]).toEqual(['2026-09-13', '2027-06-10', 90]);
   });
 
   it('reads the date properties the config names', () => {
@@ -73,26 +83,27 @@ describe('the timeline', () => {
   });
 
   it('starts a new month where it falls', () => {
-    const view = timelineView([task('A', { start: '2026-11-28', due: '2027-01-02' })], dates, today);
-    expect(view.months).toEqual([
-      { month: '2026-11', offset: 0, length: 10 },
-      { month: '2026-12', offset: 10, length: 31 },
-      { month: '2027-01', offset: 41, length: 9 },
+    const view = timelineView([task('A', { start: '2026-12-02' })], dates, today);
+    expect(view.months.slice(0, 3)).toEqual([
+      { month: '2026-09', offset: 0, length: 18 },
+      { month: '2026-10', offset: 18, length: 31 },
+      { month: '2026-11', offset: 49, length: 30 },
     ]);
+    expect(view.months.at(-1)).toEqual({ month: '2027-06', offset: 261, length: 10 });
   });
 
   it('numbers each day of its axis and marks the weekends', () => {
-    const view = timelineView([task('Monday', { start: '2026-12-07' })], dates, today);
-    expect(view.start).toBe('2026-11-30');
+    const view = timelineView([task('Monday', { start: '2026-06-08' })], dates, today);
+    expect(view.start).toBe('2026-06-01');
     expect(view.axis.slice(0, 8)).toEqual([
-      { day: 30, weekend: false },
       { day: 1, weekend: false },
       { day: 2, weekend: false },
       { day: 3, weekend: false },
       { day: 4, weekend: false },
-      { day: 5, weekend: true },
+      { day: 5, weekend: false },
       { day: 6, weekend: true },
-      { day: 7, weekend: false },
+      { day: 7, weekend: true },
+      { day: 8, weekend: false },
     ]);
     expect(view.axis).toHaveLength(view.days);
   });
@@ -108,7 +119,7 @@ describe('the timeline', () => {
       today,
     );
     expect(view.farOff.map((far) => far.title)).toEqual(['Typo']);
-    expect([view.start, view.end, view.days]).toEqual(['2025-12-05', '2026-12-27', 388]);
+    expect([view.start, view.end, view.days]).toEqual(['2025-12-05', '2027-06-10', 553]);
     expect(view.rows.map((row) => [row.title, row.from, row.to, row.offset, row.length])).toEqual([
       ['Long', '2024-01-01', '2026-12-20', 7, 374],
       ['Near', '2026-12-10', '2026-12-10', 370, 1],
@@ -120,17 +131,27 @@ describe('the timeline', () => {
     expect(view.rows).toEqual([]);
     expect(view.farOff.map((far) => far.title)).toEqual(['Typo']);
     expect(view.days).toBeGreaterThan(0);
-    expect(view.today).toBe(7);
+    expect(view.today).toBe(90);
   });
 
-  it('runs from a month before today to three months after when no task has a date, its days there to scroll', () => {
+  it('runs on the same months around today when no task has a date, its days there to scroll', () => {
     const view = timelineView([task('None', {})], dates, today);
     expect(view.rows).toEqual([]);
-    expect([view.start, view.end]).toEqual(['2026-11-12', '2027-03-12']);
-    expect(view.days).toBe(121);
-    expect(view.axis).toHaveLength(121);
-    expect(view.today).toBe(30);
-    expect(view.months.map((month) => month.month)).toEqual(['2026-11', '2026-12', '2027-01', '2027-02', '2027-03']);
+    expect([view.start, view.end]).toEqual(['2026-09-13', '2027-06-10']);
+    expect(view.axis).toHaveLength(271);
+    expect(view.today).toBe(90);
+    expect(view.months.map((month) => month.month)).toEqual([
+      '2026-09',
+      '2026-10',
+      '2026-11',
+      '2026-12',
+      '2027-01',
+      '2027-02',
+      '2027-03',
+      '2027-04',
+      '2027-05',
+      '2027-06',
+    ]);
     expect(view.farOff).toEqual([]);
     expect(view.unscheduled).toHaveLength(1);
   });

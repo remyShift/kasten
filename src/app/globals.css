@@ -133,8 +133,6 @@
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --text-shadow-*: initial;
-  --shadow-pile: 4px 4px 0 var(--color-solid-shadow);
-  --shadow-pile-hover: 3px 3px 0 var(--color-solid-shadow);
   --shadow-raised: 4px 4px 0 var(--color-solid-shadow);
   --shadow-dialog: 8px 8px 0 var(--color-solid-shadow);
   --shadow-plate: inset 0 1px 0 var(--color-metal-shine), 4px 4px 0 var(--color-solid-shadow);
