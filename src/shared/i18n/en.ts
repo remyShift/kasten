@@ -556,6 +556,8 @@ export const en: Messages = {
         unreadable: 'The registry’s index no longer reads. Nothing was written.',
         'unreadable-archive': 'Its archive doesn’t read as a plugin archive. Nothing was written.',
         'hash-mismatch': 'Its files aren’t the ones the registry pinned. Nothing was written.',
+        'needs-newer-kasten':
+          'This plugin speaks a newer API than this Kasten: update Kasten to install it. Nothing was written.',
         'manifest-mismatch': 'Its manifest doesn’t match what the registry lists. Nothing was written.',
         'not-installed-here': 'That folder isn’t the one I installed: I leave it be.',
         active: 'It’s still active: deactivate it and save before removing it.',

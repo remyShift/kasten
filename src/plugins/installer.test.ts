@@ -81,6 +81,27 @@ describe('installPlugin', () => {
     expect(existsSync(folder())).toBe(false);
   });
 
+  it('says a plugin speaking an API this Kasten does not know needs a newer Kasten', async () => {
+    const entries: TarEntry[] = [
+      {
+        path: 'manifest.json',
+        content: JSON.stringify({
+          id: 'jobs',
+          name: 'Jobs',
+          version: '2.0.0',
+          apiVersion: 99,
+          contributions: [{ type: 'tab', entry: 'index.html' }],
+        }),
+      },
+      { path: 'index.html', content: '<p>2</p>' },
+    ];
+    expect(await installPlugin(plugins, published('2.0.0', entries))).toEqual({
+      ok: false,
+      reason: 'needs-newer-kasten',
+    });
+    expect(existsSync(folder())).toBe(false);
+  });
+
   it('refuses an archive that does not read, and one it cannot download', async () => {
     const entry = published('1.0.0');
     server.serve('/jobs-1.0.0.tar.gz', { body: '<html>Release not found</html>' });

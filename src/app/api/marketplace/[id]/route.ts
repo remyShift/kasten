@@ -15,6 +15,7 @@ const STATUS_OF: Record<Refusal, number> = {
   'unreadable-archive': HTTP_UNPROCESSABLE,
   'hash-mismatch': HTTP_UNPROCESSABLE,
   'manifest-mismatch': HTTP_UNPROCESSABLE,
+  'needs-newer-kasten': HTTP_UNPROCESSABLE,
   'not-installed-here': HTTP_CONFLICT,
   active: HTTP_CONFLICT,
   'write-failed': HTTP_INTERNAL_ERROR,

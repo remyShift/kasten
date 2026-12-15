@@ -561,6 +561,8 @@ export const fr = {
         unreadable: 'L’index du registre ne se lit plus. Rien n’a été écrit.',
         'unreadable-archive': 'Son archive ne se lit pas comme une archive de plugin. Rien n’a été écrit.',
         'hash-mismatch': 'Ses fichiers ne sont pas ceux que le registre a figés. Rien n’a été écrit.',
+        'needs-newer-kasten':
+          'Ce plugin parle une version de l’API plus récente que ce Kasten : mets Kasten à jour pour l’installer. Rien n’a été écrit.',
         'manifest-mismatch': 'Son manifest ne correspond pas à ce que liste le registre. Rien n’a été écrit.',
         'not-installed-here': 'Ce dossier n’est pas celui que j’ai installé : je n’y touche pas.',
         active: 'Il est encore actif : désactive-le et enregistre avant de le retirer.',

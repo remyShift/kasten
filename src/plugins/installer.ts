@@ -17,6 +17,7 @@ export type InstallRefusal =
   | 'unreadable-archive'
   | 'hash-mismatch'
   | 'manifest-mismatch'
+  | 'needs-newer-kasten'
   | 'not-installed-here'
   | 'active'
   | 'write-failed';
@@ -101,6 +102,8 @@ async function verifiedFiles(
   if (hashOfFiles(files) !== entry.hash) return { reason: 'hash-mismatch' };
   const manifest = files.get('manifest.json');
   const read = readManifest(manifest ? new TextDecoder().decode(manifest) : '', entry.id);
+  // A plugin written for an API this Kasten does not speak is no fault of the registry's: Kasten is too old.
+  if (!read.ok && read.reason === 'unknown-api-version') return { reason: 'needs-newer-kasten' };
   if (!read.ok || read.manifest.version !== entry.version) return { reason: 'manifest-mismatch' };
   return { files };
 }
