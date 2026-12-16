@@ -1,6 +1,9 @@
 import type { VaultSettings } from '@/settings/settings';
+import { noteFileName } from './note-name';
+import { siteVault } from './site-vault';
 import { readTemplate, renderTemplate, withTemplate } from './templates';
-import { createNote, InvalidNotePathError, noteFileName } from './writer';
+import { InvalidNotePathError } from './vault-access';
+import { createNote } from './writer';
 
 export type CaptureSettings = Pick<
   VaultSettings,
@@ -15,7 +18,7 @@ export async function captureNote(
 ): Promise<string> {
   const fileName = noteFileName(capture.title);
   if (!fileName) throw new InvalidNotePathError(capture.title);
-  const template = await readTemplate(settings.vaultDir, settings.captureTemplate);
+  const template = await readTemplate(siteVault(settings.vaultDir), settings.captureTemplate);
   const title = fileName.replace(/\.md$/, '');
   const rendered = template
     ? renderTemplate(template, { title, now, locale: settings.locale, formats: settings.templateFormats })

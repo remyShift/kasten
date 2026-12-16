@@ -1,7 +1,6 @@
 import dayjs, { type ManipulateType } from 'dayjs';
-import { readFile } from 'node:fs/promises';
 import { formatDate } from '@/shared/dates';
-import { resolveVaultPath } from '@/shared/vault-path';
+import type { VaultAccess } from './vault-access';
 
 /** Default formats of `{{date}}` and `{{time}}`, from Obsidian's Templates settings. */
 export interface TemplateFormats {
@@ -81,11 +80,8 @@ export function withTemplate(rendered: string | null, text: string): string {
   return `${rendered.replace(/\s+$/, '')}\n\n${text}`;
 }
 
-/** A byte order mark is left out: it belongs to the template's file, not to the note it starts. */
-export async function readTemplate(vaultDir: string, path: string | null): Promise<string | null> {
+/** By its vault path, with or without `.md`. */
+export async function readTemplate(vault: Pick<VaultAccess, 'readNote'>, path: string | null): Promise<string | null> {
   if (!path) return null;
-  const file = resolveVaultPath(vaultDir, path.toLowerCase().endsWith('.md') ? path : `${path}.md`);
-  if (!file) return null;
-  const content = await readFile(file, 'utf8').catch(() => null);
-  return content?.replace(/^\uFEFF/, '') ?? null;
+  return vault.readNote(path.toLowerCase().endsWith('.md') ? path : `${path}.md`);
 }

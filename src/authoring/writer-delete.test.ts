@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkS
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { contentVersion, deleteNote, InvalidNotePathError, NoteConflictError, NoteNotFoundError } from './writer';
+import { InvalidNotePathError, NoteNotFoundError } from './vault-access';
+import { contentVersion, deleteNote, NoteConflictError } from './writer';
 
 // The system trash of the machine running the tests is left alone: the call is recorded instead.
 const toSystemTrash = vi.hoisted(() => vi.fn<(paths: string[], options: { glob: boolean }) => Promise<void>>());

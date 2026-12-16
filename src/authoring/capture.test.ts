@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { captureNote, type CaptureSettings } from './capture';
-import { InvalidNotePathError, NoteExistsError } from './writer';
+import { InvalidNotePathError, NoteExistsError } from './vault-access';
 
 const now = new Date(2026, 11, 11, 14, 2);
 let vault: string;

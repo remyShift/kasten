@@ -14,14 +14,17 @@ import {
   resolveTaskTemplates,
   updateProjectNote,
   writeObsidianView,
+  type ProjectAuthoring,
   type ProjectAuthoringSettings,
   type ProjectRef,
 } from './projects';
-import { InvalidNotePathError, NoteExistsError } from './writer';
+import { siteVault } from './site-vault';
+import { InvalidNotePathError, NoteExistsError } from './vault-access';
 
 const now = new Date(2026, 11, 12, 9, 30);
 let vault: string;
 let settings: ProjectAuthoringSettings;
+let authoring: ProjectAuthoring;
 
 const read = (path: string) => readFileSync(join(vault, path), 'utf8');
 const site = (properties: ProjectRef['properties'] = {}, notes = ['Projects/Site/Plan.md']): ProjectRef => ({
@@ -38,7 +41,6 @@ beforeEach(() => {
     'Models/Offer.md': '---\nstatus: Draft\ncompany:\nreceived: "{{date}}"\n---\n# {{title}}\n',
   });
   settings = {
-    vaultDir: vault,
     locale: 'en',
     templateFormats: { dateFormat: 'DD-MM-YYYY', timeFormat: 'HH:mm' },
     templatesFolder: null,
@@ -52,11 +54,12 @@ beforeEach(() => {
       pinned: [],
     },
   };
+  authoring = { vault: siteVault(vault), settings };
 });
 
 describe('creating a project', () => {
   it('creates its folder, an empty project note and its Bases file, with the default columns', async () => {
-    expect(await createProject(settings, 'Projects', 'New site')).toEqual({
+    expect(await createProject(authoring, 'Projects', 'New site')).toEqual({
       name: 'New site',
       folder: 'Projects/New site',
       note: 'Projects/New site/New site.md',
@@ -71,30 +74,30 @@ describe('creating a project', () => {
 
   it("creates the projects folder too, and takes the config's columns", async () => {
     settings.projects.columns = ['Backlog', 'Shipped'];
-    await createProject(settings, 'Projets', 'Jardin');
+    await createProject(authoring, 'Projets', 'Jardin');
     expect(read('Projets/Jardin/Jardin.base')).toContain('groupOrder:\n      - "Backlog"\n      - "Shipped"\n');
   });
 
   it('cleans the name as a note title is cleaned', async () => {
-    expect((await createProject(settings, 'Projects', '  Q4: launch / v2?  ')).folder).toBe('Projects/Q4 launch v2');
+    expect((await createProject(authoring, 'Projects', '  Q4: launch / v2?  ')).folder).toBe('Projects/Q4 launch v2');
   });
 
   it('refuses a name already taken in the projects folder, whatever its case, and changes nothing', async () => {
-    await expect(createProject(settings, 'Projects', 'site')).rejects.toBeInstanceOf(ProjectExistsError);
+    await expect(createProject(authoring, 'Projects', 'site')).rejects.toBeInstanceOf(ProjectExistsError);
     expect(readdirSync(join(vault, 'Projects', 'Site'))).toEqual(['Plan.md']);
   });
 
   it('refuses a name that leaves nothing usable', async () => {
-    await expect(createProject(settings, 'Projects', ' ?/: ')).rejects.toBeInstanceOf(InvalidNotePathError);
+    await expect(createProject(authoring, 'Projects', ' ?/: ')).rejects.toBeInstanceOf(InvalidNotePathError);
   });
 });
 
 describe("a project's Obsidian view", () => {
   it('is written next to the project note with the columns given, never over an existing one', async () => {
-    expect(await writeObsidianView(settings, site(), ['To do', 'Blocked'])).toBe('Projects/Site/Site.base');
+    expect(await writeObsidianView(authoring, site(), ['To do', 'Blocked'])).toBe('Projects/Site/Site.base');
     expect(read('Projects/Site/Site.base')).toContain('groupOrder:\n      - "To do"\n      - "Blocked"\n');
     expect(read('Projects/Site/Site.base')).toContain('file.path != "Projects/Site/Site.md"');
-    await expect(writeObsidianView(settings, site(), ['Other'])).rejects.toBeInstanceOf(NoteExistsError);
+    await expect(writeObsidianView(authoring, site(), ['Other'])).rejects.toBeInstanceOf(NoteExistsError);
     expect(read('Projects/Site/Site.base')).toContain('"Blocked"');
   });
 });
@@ -102,27 +105,27 @@ describe("a project's Obsidian view", () => {
 describe("a project note's settings", () => {
   it('changes the properties of an existing project note, checked against what the user saw', async () => {
     tempVault({ 'Projects/Site/Site.md': '---\ncolumns: [A, B]\n---\nAbout the site.\n' }, vault);
-    await updateProjectNote(settings, site(), { set: { columns: ['A', 'B', 'C'] }, expect: { columns: ['A', 'B'] } });
+    await updateProjectNote(authoring, site(), { set: { columns: ['A', 'B', 'C'] }, expect: { columns: ['A', 'B'] } });
     expect(read('Projects/Site/Site.md')).toBe('---\ncolumns:\n  - A\n  - B\n  - C\n---\nAbout the site.\n');
     await expect(
-      updateProjectNote(settings, site(), { set: { columns: ['X'] }, expect: { columns: ['A', 'B'] } }),
+      updateProjectNote(authoring, site(), { set: { columns: ['X'] }, expect: { columns: ['A', 'B'] } }),
     ).rejects.toBeInstanceOf(PropertyConflictError);
   });
 
   it('writes the colours with the columns, removes them when none is left, and refuses colours changed meanwhile', async () => {
     tempVault({ 'Projects/Site/Site.md': '---\ncolumns: [A, B]\n---\n' }, vault);
-    await updateProjectNote(settings, site(), {
+    await updateProjectNote(authoring, site(), {
       set: { columns: ['B', 'A'], colors: ['A: green'] },
       expect: { columns: ['A', 'B'], colors: null },
     });
     expect(read('Projects/Site/Site.md')).toBe('---\ncolumns:\n  - B\n  - A\ncolors:\n  - "A: green"\n---\n');
     await expect(
-      updateProjectNote(settings, site(), {
+      updateProjectNote(authoring, site(), {
         set: { columns: ['B', 'A'], colors: ['A: red'] },
         expect: { columns: ['B', 'A'], colors: ['A: blue'] },
       }),
     ).rejects.toBeInstanceOf(PropertyConflictError);
-    await updateProjectNote(settings, site(), {
+    await updateProjectNote(authoring, site(), {
       set: { columns: ['B', 'A'], colors: null },
       expect: { columns: ['B', 'A'], colors: ['A: green'] },
     });
@@ -130,19 +133,19 @@ describe("a project note's settings", () => {
   });
 
   it('creates the project note when there is none yet', async () => {
-    await updateProjectNote(settings, site(), { set: { columns: ['A', 'B'] }, expect: { columns: null } });
+    await updateProjectNote(authoring, site(), { set: { columns: ['A', 'B'] }, expect: { columns: null } });
     expect(read('Projects/Site/Site.md')).toBe('---\ncolumns:\n  - A\n  - B\n---\n');
   });
 
   it('never creates a project note for a change made against values the note was supposed to have', async () => {
     await expect(
-      updateProjectNote(settings, site(), { set: { columns: ['A'] }, expect: { columns: ['X'] } }),
+      updateProjectNote(authoring, site(), { set: { columns: ['A'] }, expect: { columns: ['X'] } }),
     ).rejects.toBeInstanceOf(PropertyConflictError);
     expect(existsSync(join(vault, 'Projects/Site/Site.md'))).toBe(false);
   });
 });
 
-const own = async (project: ProjectRef) => (await resolveTaskTemplates(settings, project)).own;
+const own = async (project: ProjectRef) => (await resolveTaskTemplates(authoring, project)).own;
 
 describe('the task template', () => {
   it("is the one the project note links to, and the config's general one, which may be the same note", async () => {
@@ -151,41 +154,41 @@ describe('the task template', () => {
       content: expect.stringContaining('status: Draft'),
     });
     settings.projects.template = 'Models/Offer';
-    expect(await resolveTaskTemplates(settings, site())).toEqual({
+    expect(await resolveTaskTemplates(authoring, site())).toEqual({
       mode: 'merged',
       own: null,
       general: { path: 'Models/Offer.md', content: expect.any(String) },
       generalDefault: 'Projects/Task template.md',
     });
-    expect(await resolveTaskTemplates(settings, site({ template: '[[Models/Offer]]' }))).toMatchObject({
+    expect(await resolveTaskTemplates(authoring, site({ template: '[[Models/Offer]]' }))).toMatchObject({
       own: { path: 'Models/Offer.md' },
       general: { path: 'Models/Offer.md' },
     });
     settings.projects.template = null;
-    expect(await resolveTaskTemplates(settings, site())).toMatchObject({ own: null, general: null });
+    expect(await resolveTaskTemplates(authoring, site())).toMatchObject({ own: null, general: null });
   });
 
   it('is by default the note named after the task template, in the language of the vault, at the root of the projects folder (ADR 0022)', async () => {
-    expect((await resolveTaskTemplates(settings, site())).general).toBeNull();
+    expect((await resolveTaskTemplates(authoring, site())).general).toBeNull();
     tempVault({ 'Projects/Task template.md': '---\nstatus:\nstart:\n---\n' }, vault);
-    expect((await resolveTaskTemplates(settings, site())).general).toEqual({
+    expect((await resolveTaskTemplates(authoring, site())).general).toEqual({
       path: 'Projects/Task template.md',
       content: expect.stringContaining('start:'),
     });
     settings.locale = 'fr-FR';
-    expect(await resolveTaskTemplates(settings, site())).toMatchObject({
+    expect(await resolveTaskTemplates(authoring, site())).toMatchObject({
       general: null,
       generalDefault: 'Projects/Modèle de tâche.md',
     });
     // A template the config names wins, even one that cannot be found.
     settings.locale = 'en';
     settings.projects.template = 'Models/Gone';
-    expect((await resolveTaskTemplates(settings, site())).general).toEqual({ path: 'Models/Gone.md', content: null });
+    expect((await resolveTaskTemplates(authoring, site())).general).toEqual({ path: 'Models/Gone.md', content: null });
   });
 
   it("still names the project's own template in single mode, which only tells a new task not to use it", async () => {
     settings.projects.templateMode = 'single';
-    expect(await resolveTaskTemplates(settings, site({ template: '[[Models/Offer]]' }))).toMatchObject({
+    expect(await resolveTaskTemplates(authoring, site({ template: '[[Models/Offer]]' }))).toMatchObject({
       mode: 'single',
       own: { path: 'Models/Offer.md' },
     });
@@ -216,7 +219,7 @@ describe('the task template', () => {
   it('is none for an empty list property, which a new template then fills', async () => {
     expect(await own(site({ template: [] }))).toBeNull();
     tempVault({ 'Projects/Site/Site.md': '---\ntemplate: []\n---\n' }, vault);
-    expect(await createTaskTemplate(settings, site({ template: [] }))).toBe('Projects/Task template - Site.md');
+    expect(await createTaskTemplate(authoring, site({ template: [] }))).toBe('Projects/Task template - Site.md');
     expect(readProperties(read('Projects/Site/Site.md'))).toEqual({ template: '[[Projects/Task template - Site]]' });
   });
 
@@ -229,7 +232,7 @@ describe('the task template', () => {
 
   it("is written into Obsidian's templates folder and linked from the project note", async () => {
     settings.templatesFolder = 'Models';
-    expect(await createTaskTemplate(settings, site())).toBe('Models/Task template - Site.md');
+    expect(await createTaskTemplate(authoring, site())).toBe('Models/Task template - Site.md');
     expect(read('Models/Task template - Site.md')).toBe('---\nstatus:\ncreated: "{{date}}"\nstart:\ndue:\n---\n');
     expect(readProperties(read('Projects/Site/Site.md'))).toEqual({ template: '[[Models/Task template - Site]]' });
   });
@@ -237,7 +240,7 @@ describe('the task template', () => {
   it('is written at the root of the projects folder without a templates folder, named in the language of the vault, with its date properties', async () => {
     settings.locale = 'fr';
     settings.projects.timeline = { start: 'début', end: 'échéance' };
-    expect(await createTaskTemplate(settings, site())).toBe('Projects/Modèle de tâche - Site.md');
+    expect(await createTaskTemplate(authoring, site())).toBe('Projects/Modèle de tâche - Site.md');
     expect(read('Projects/Modèle de tâche - Site.md')).toBe(
       '---\nstatus:\ncreated: "{{date}}"\ndébut:\néchéance:\n---\n',
     );
@@ -245,19 +248,19 @@ describe('the task template', () => {
 
   it('writes nothing when the project note got a template in Obsidian since the board was read', async () => {
     tempVault({ 'Projects/Site/Site.md': '---\ntemplate: "[[Mine]]"\n---\n' }, vault);
-    await expect(createTaskTemplate(settings, site())).rejects.toBeInstanceOf(PropertyConflictError);
+    await expect(createTaskTemplate(authoring, site())).rejects.toBeInstanceOf(PropertyConflictError);
     expect(existsSync(join(vault, 'Projects/Task template - Site.md'))).toBe(false);
   });
 
   it('links nothing when its name is taken', async () => {
     tempVault({ 'Projects/Task template - Site.md': 'someone else' }, vault);
-    await expect(createTaskTemplate(settings, site())).rejects.toBeInstanceOf(NoteExistsError);
+    await expect(createTaskTemplate(authoring, site())).rejects.toBeInstanceOf(NoteExistsError);
     expect(existsSync(join(vault, 'Projects/Site/Site.md'))).toBe(false);
     expect(read('Projects/Task template - Site.md')).toBe('someone else');
   });
 
   it('is not written when the project already has one', async () => {
-    await expect(createTaskTemplate(settings, site({ template: '[[Models/Offer]]' }))).rejects.toBeInstanceOf(
+    await expect(createTaskTemplate(authoring, site({ template: '[[Models/Offer]]' }))).rejects.toBeInstanceOf(
       PropertyConflictError,
     );
     expect(existsSync(join(vault, 'Projects/Task template - Site.md'))).toBe(false);
@@ -267,23 +270,23 @@ describe('the task template', () => {
 describe('the general template', () => {
   it('is written at its default place, named in the language of the vault, with the properties of a task template', async () => {
     settings.locale = 'fr';
-    expect(await createGeneralTemplate(settings, 'Projects')).toBe('Projects/Modèle de tâche.md');
+    expect(await createGeneralTemplate(authoring, 'Projects')).toBe('Projects/Modèle de tâche.md');
     expect(read('Projects/Modèle de tâche.md')).toBe('---\nstatus:\ncreated: "{{date}}"\nstart:\ndue:\n---\n');
   });
 
   it('is never written over a note, nor when the config names one', async () => {
     tempVault({ 'Projects/Task template.md': 'mine' }, vault);
-    await expect(createGeneralTemplate(settings, 'Projects')).rejects.toBeInstanceOf(NoteExistsError);
+    await expect(createGeneralTemplate(authoring, 'Projects')).rejects.toBeInstanceOf(NoteExistsError);
     expect(read('Projects/Task template.md')).toBe('mine');
     settings.projects.template = 'Models/Offer';
-    await expect(createGeneralTemplate(settings, 'Elsewhere')).rejects.toBeInstanceOf(GeneralTemplateSetError);
+    await expect(createGeneralTemplate(authoring, 'Elsewhere')).rejects.toBeInstanceOf(GeneralTemplateSetError);
     expect(existsSync(join(vault, 'Elsewhere'))).toBe(false);
   });
 });
 
 describe('creating a task', () => {
   it('fills the template, sets the status of the column it was created in and dates it in its history', async () => {
-    const path = await createTask(settings, site({ template: '[[Models/Offer]]' }), {
+    const path = await createTask(authoring, site({ template: '[[Models/Offer]]' }), {
       title: 'Acme: frontend',
       status: 'Found',
       createdAt: now,
@@ -300,7 +303,7 @@ describe('creating a task', () => {
       vault,
     );
     settings.projects.template = 'Models/Base';
-    const path = await createTask(settings, site({ template: '[[Models/Offer]]' }), {
+    const path = await createTask(authoring, site({ template: '[[Models/Offer]]' }), {
       title: 'Acme: frontend',
       status: 'Found',
       createdAt: now,
@@ -312,7 +315,7 @@ describe('creating a task', () => {
 
   it('uses a template once when the project links to the general one', async () => {
     settings.projects.template = 'Models/Offer';
-    const path = await createTask(settings, site({ template: '[[Models/Offer]]' }), {
+    const path = await createTask(authoring, site({ template: '[[Models/Offer]]' }), {
       title: 'Job',
       status: 'To do',
       createdAt: now,
@@ -323,7 +326,7 @@ describe('creating a task', () => {
     settings.projects.templateMode = 'single';
     expect(
       read(
-        await createTask(settings, site({ template: '[[Models/Offer]]' }), {
+        await createTask(authoring, site({ template: '[[Models/Offer]]' }), {
           title: 'Two',
           status: 'To do',
           createdAt: now,
@@ -335,7 +338,7 @@ describe('creating a task', () => {
   it("starts from the general template alone in single mode, the project's own left out (ADR 0022)", async () => {
     tempVault({ 'Projects/Task template.md': '---\nstatus:\nstart:\n---\n## Plan\n' }, vault);
     settings.projects.templateMode = 'single';
-    const path = await createTask(settings, site({ template: '[[Models/Offer]]' }), {
+    const path = await createTask(authoring, site({ template: '[[Models/Offer]]' }), {
       title: 'Ship',
       status: 'To do',
       createdAt: now,
@@ -346,7 +349,7 @@ describe('creating a task', () => {
   it("refuses the general template when its properties cannot be read, though the project's own can", async () => {
     tempVault({ 'Models/Broken.md': '---\ntitle: Offer: frontend\n---\n' }, vault);
     settings.projects.template = 'Models/Broken';
-    const refused = await createTask(settings, site({ template: '[[Models/Offer]]' }), {
+    const refused = await createTask(authoring, site({ template: '[[Models/Offer]]' }), {
       title: 'X',
       status: 'To do',
       createdAt: now,
@@ -358,7 +361,7 @@ describe('creating a task', () => {
 
   it('starts from a template saved with a byte order mark as from any other', async () => {
     tempVault({ 'Models/Bom.md': '\uFEFF---\nstatus:\ncompany: Acme\n---\n# {{title}}\n' }, vault);
-    const path = await createTask(settings, site({ template: '[[Models/Bom]]' }), {
+    const path = await createTask(authoring, site({ template: '[[Models/Bom]]' }), {
       title: 'Job',
       status: 'To do',
       createdAt: now,
@@ -367,12 +370,12 @@ describe('creating a task', () => {
   });
 
   it('is a bare note with its status without a template', async () => {
-    const path = await createTask(settings, site(), { title: 'Ship', status: 'To do', createdAt: now });
+    const path = await createTask(authoring, site(), { title: 'Ship', status: 'To do', createdAt: now });
     expect(read(path)).toBe('---\nstatus: To do\nhistory:\n  - 2026-12-12 To do\n---\n');
   });
 
   it('links a sub-task to its parent', async () => {
-    const path = await createTask(settings, site(), {
+    const path = await createTask(authoring, site(), {
       title: 'Write docs',
       status: 'To do',
       parent: 'Projects/Site/Plan.md',
@@ -382,10 +385,10 @@ describe('creating a task', () => {
   });
 
   it("goes into the project's tasks folder, created with the first task, or into the project when the folder is empty", async () => {
-    expect(await createTask(settings, site(), { title: 'Ship', status: 'To do', createdAt: now })).toBe(
+    expect(await createTask(authoring, site(), { title: 'Ship', status: 'To do', createdAt: now })).toBe(
       'Projects/Site/Tasks/Ship.md',
     );
-    const atRoot = { ...settings, projects: { ...settings.projects, tasksFolder: '' } };
+    const atRoot = { ...authoring, settings: { ...settings, projects: { ...settings.projects, tasksFolder: '' } } };
     expect(await createTask(atRoot, site(), { title: 'Launch', status: 'To do', createdAt: now })).toBe(
       'Projects/Site/Launch.md',
     );
@@ -393,18 +396,18 @@ describe('creating a task', () => {
 
   it("keeps the project note's name for the project note, even before it exists", async () => {
     await expect(
-      createTask(settings, site(), { title: 'site', status: 'To do', createdAt: now }),
+      createTask(authoring, site(), { title: 'site', status: 'To do', createdAt: now }),
     ).rejects.toBeInstanceOf(NoteExistsError);
     expect(readdirSync(join(vault, 'Projects', 'Site'))).toEqual(['Plan.md']);
   });
 
   it('refuses a title a note of the project already has, wherever it sits, so no link to it becomes ambiguous', async () => {
     await expect(
-      createTask(settings, site(), { title: 'plan', status: 'Done', createdAt: now }),
+      createTask(authoring, site(), { title: 'plan', status: 'Done', createdAt: now }),
     ).rejects.toBeInstanceOf(NoteExistsError);
     expect(existsSync(join(vault, 'Projects/Site/Tasks'))).toBe(false);
     expect(
-      await createTask(settings, site({}, ['Projects/Site/Planning.md']), {
+      await createTask(authoring, site({}, ['Projects/Site/Planning.md']), {
         title: 'Plan',
         status: 'Done',
         createdAt: now,
@@ -415,18 +418,18 @@ describe('creating a task', () => {
   it('never overwrites a note, and refuses a title that leaves nothing usable', async () => {
     tempVault({ 'Projects/Site/Tasks/Ship.md': 'mine' }, vault);
     await expect(
-      createTask(settings, site({}, []), { title: 'ship', status: 'Done', createdAt: now }),
+      createTask(authoring, site({}, []), { title: 'ship', status: 'Done', createdAt: now }),
     ).rejects.toBeInstanceOf(NoteExistsError);
     expect(read('Projects/Site/Tasks/Ship.md')).toBe('mine');
-    await expect(createTask(settings, site(), { title: '???', status: 'Done', createdAt: now })).rejects.toBeInstanceOf(
-      InvalidNotePathError,
-    );
+    await expect(
+      createTask(authoring, site(), { title: '???', status: 'Done', createdAt: now }),
+    ).rejects.toBeInstanceOf(InvalidNotePathError);
   });
 
   it('refuses a template whose properties cannot be read, rather than write a task without a status', async () => {
     tempVault({ 'Models/Broken.md': '---\ntitle: Offer: frontend\n---\n' }, vault);
     await expect(
-      createTask(settings, site({ template: '[[Models/Broken]]' }), { title: 'X', status: 'To do', createdAt: now }),
+      createTask(authoring, site({ template: '[[Models/Broken]]' }), { title: 'X', status: 'To do', createdAt: now }),
     ).rejects.toBeInstanceOf(UnreadablePropertiesError);
     expect(existsSync(join(vault, 'Projects/Site/Tasks/X.md'))).toBe(false);
   });

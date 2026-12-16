@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tempVault } from '@/testing/temp-vault';
+import { siteVault } from './site-vault';
 import { readTemplate, renderDailyTemplate, renderTemplate } from './templates';
 
 const now = new Date(2026, 11, 11, 9, 5);
@@ -72,7 +73,9 @@ describe('renderDailyTemplate', () => {
 
 describe('readTemplate', () => {
   it('reads a template by its vault path, with or without .md, and leaves out a byte order mark', async () => {
-    const vault = tempVault({ 'Models/Task.md': '\uFEFF---\nstatus:\n---\n', 'Models/Plain.md': '# {{title}}\n' });
+    const vault = siteVault(
+      tempVault({ 'Models/Task.md': '\uFEFF---\nstatus:\n---\n', 'Models/Plain.md': '# {{title}}\n' }),
+    );
     expect(await readTemplate(vault, 'Models/Task')).toBe('---\nstatus:\n---\n');
     expect(await readTemplate(vault, 'Models/Plain.md')).toBe('# {{title}}\n');
     expect(await readTemplate(vault, 'Models/Missing')).toBeNull();

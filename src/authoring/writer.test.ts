@@ -2,7 +2,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createBase, createNote, InvalidNotePathError, NoteExistsError } from './writer';
+import { InvalidNotePathError, NoteExistsError } from './vault-access';
+import { createBase, createNote } from './writer';
 
 let vault: string;
 beforeEach(() => {

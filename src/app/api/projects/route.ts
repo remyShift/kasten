@@ -8,7 +8,7 @@ import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder, listProjects, projectsFolderName } from '@/vault-index/projects';
 import { refreshAfterWrite } from '../refresh-after-write';
 import { propertyText } from '../property-text';
-import { findProject, projectWriteError } from './project-ref';
+import { findProject, projectAuthoring, projectWriteError } from './project-ref';
 import { vaultNotOpen } from '../vault-guard';
 
 /** Items of `colors`: one per column, and those the board cannot read, carried over as written. */
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
   if (listProjects(db, settings).some((project) => project.name.normalize('NFC').toLowerCase() === wanted))
     return Response.json({ error: 'exists' }, { status: 409 });
   try {
-    const project = await createProject(settings, root, parsed.data.name);
+    const project = await createProject(projectAuthoring(settings), root, parsed.data.name);
     await refreshAfterWrite();
     return Response.json(
       { name: project.name, folder: project.folder, href: projectHref(project.name) },
@@ -79,7 +79,7 @@ export async function PATCH(request: Request) {
   const { set, expect } = parsed.data;
   try {
     const { settings } = getIndex();
-    await updateProjectNote(settings, found.ref, { set, expect: expect as PropertyChanges });
+    await updateProjectNote(projectAuthoring(settings), found.ref, { set, expect: expect as PropertyChanges });
     await refreshAfterWrite();
     return Response.json({});
   } catch (error) {

@@ -13,15 +13,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  contentVersion,
-  InvalidNotePathError,
-  NoteConflictError,
-  NoteEncodingError,
-  NoteNotFoundError,
-  readForEdit,
-  updateNote,
-} from './writer';
+import { InvalidNotePathError, NoteEncodingError, NoteNotFoundError } from './vault-access';
+import { contentVersion, NoteConflictError, readForEdit, updateNote } from './writer';
 
 let vault: string;
 beforeEach(() => {

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { bodyChange, bodyVersion, editableBody } from '@/authoring/body-version';
+import { noteFileName } from '@/authoring/note-name';
 import {
   BodyConflictError,
   BodyReadsAsPropertiesError,
@@ -7,23 +9,13 @@ import {
   UnexpectedChangeError,
   UnreadablePropertiesError,
   bodyOf,
-  bodyVersion,
-  editableBody,
   updateTask,
   type PropertyChanges,
   type TaskUpdate,
 } from '@/authoring/properties';
-import {
-  createNote as writeNewNote,
-  findExistingNote,
-  InvalidNotePathError,
-  NoteConflictError,
-  NoteEncodingError,
-  NoteExistsError,
-  noteFileName,
-  NoteNotFoundError,
-  readForEdit,
-} from '@/authoring/writer';
+import { siteVault } from '@/authoring/site-vault';
+import { InvalidNotePathError, NoteEncodingError, NoteExistsError, NoteNotFoundError } from '@/authoring/vault-access';
+import { createNote as writeNewNote, findExistingNote, NoteConflictError, readForEdit } from '@/authoring/writer';
 import type { VaultSettings } from '@/settings/settings';
 import { MAX_NOTE_LENGTH, MAX_TITLE_LENGTH } from '@/shared/limits';
 import { vaultSegments } from '@/shared/vault-path';
@@ -174,7 +166,7 @@ async function readNoteToWrite(vaultDir: string, path: string): Promise<PluginAn
 
 async function setProperties(vaultDir: string, path: string, change: TaskUpdate): Promise<PluginAnswer> {
   try {
-    await updateTask(vaultDir, path.normalize('NFC'), change);
+    await updateTask(siteVault(vaultDir), path.normalize('NFC'), change);
     return { status: 200, body: { ok: true } };
   } catch (error) {
     if (error instanceof PropertyConflictError) return { status: 409, body: { properties: error.current } };
@@ -191,7 +183,11 @@ async function setProperties(vaultDir: string, path: string, change: TaskUpdate)
 /** The version is the body's own: a property changed meanwhile is no conflict (ADR 0015). */
 async function setBody(vaultDir: string, { path, text, version }: RequestOf<'setBody'>): Promise<PluginAnswer> {
   try {
-    await updateTask(vaultDir, path.normalize('NFC'), { set: {}, expect: {}, body: { text, version } });
+    await updateTask(siteVault(vaultDir), path.normalize('NFC'), {
+      set: {},
+      expect: {},
+      body: bodyChange({ text, version }),
+    });
     return { status: 200, body: { version: bodyVersion(text) } };
   } catch (error) {
     if (error instanceof BodyConflictError) return { status: 409, body: error.current };
