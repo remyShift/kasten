@@ -36,6 +36,38 @@ test('the loan card fits its stamps: nothing scrolls down inside it', async ({ p
   expect(scrollHeight).toBeLessThanOrEqual(clientHeight);
 });
 
+for (const width of [1440, 1201, 900, 761, 760, 640, 600, 400]) {
+  test(`the loan card shows its twelve months without scrolling, ${width}px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await expectTwelveMonthsInside(page.locator('section').filter({ hasText: 'FICHE DE PRÊT' }));
+  });
+}
+
+test('beside the orphans, the loan card holds twelve stamps of three figures', async ({ page }) => {
+  await page.setViewportSize({ width: 1201, height: 900 });
+  await page.goto('/');
+  const card = page.locator('section').filter({ hasText: 'FICHE DE PRÊT' });
+  // The fixture vault holds too few notes for such counts.
+  await card.locator('td > span').evaluateAll((stamps) => {
+    for (const stamp of stamps) stamp.textContent = '888';
+  });
+  await expectTwelveMonthsInside(card);
+});
+
+test('on a narrow desk, each stamp of the loan card stands under its own month', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 900 });
+  await page.goto('/');
+  const card = page.locator('section').filter({ hasText: 'FICHE DE PRÊT' });
+  const months = await Promise.all((await card.getByRole('columnheader').all()).map(boxOf));
+  const stamps = await Promise.all((await card.getByRole('cell').all()).map(boxOf));
+  expect(stamps).toHaveLength(months.length);
+  for (const [index, month] of months.entries()) {
+    expect(stamps[index]?.x).toBeCloseTo(month.x, 0);
+    expect(stamps[index]?.y).toBeCloseTo(month.y + month.height, 0);
+  }
+});
+
 test('what cannot be clicked lies flat, with no border and no shadow', async ({ page }) => {
   await page.goto('/');
   for (const card of [
@@ -116,9 +148,26 @@ test('a header control pressed on its top left corner still gets the click, thou
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 
-async function pressCorner(page: Page, target: Locator) {
+async function expectTwelveMonthsInside(card: Locator) {
+  const frame = await boxOf(card);
+  const months = await card.getByRole('columnheader').all();
+  const stamps = await card.locator('td > span').all();
+  expect([months.length, stamps.length]).toEqual([12, 12]);
+  for (const part of [...months, ...stamps]) {
+    const box = await boxOf(part);
+    expect(box.x, 'starts in the card').toBeGreaterThanOrEqual(frame.x);
+    expect(box.x + box.width, 'ends in the card').toBeLessThanOrEqual(frame.x + frame.width);
+  }
+}
+
+async function boxOf(target: Locator) {
   const box = await target.boundingBox();
   if (!box) throw new Error('the target is not on screen');
+  return box;
+}
+
+async function pressCorner(page: Page, target: Locator) {
+  const box = await boxOf(target);
   await page.mouse.move(box.x + 1, box.y + 1);
   await page.mouse.down();
   await page.mouse.up();
