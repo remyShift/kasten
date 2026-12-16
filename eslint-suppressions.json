@@ -612,16 +612,13 @@
   },
   "src/vault-index/activity.ts": {
     "@typescript-eslint/no-magic-numbers": {
-      "count": 6
+      "count": 3
     },
     "id-length": {
-      "count": 4
+      "count": 1
     },
     "max-depth": {
       "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "src/vault-index/drawers.ts": {

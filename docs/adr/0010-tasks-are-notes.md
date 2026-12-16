@@ -17,5 +17,5 @@ Changing a task goes through the single writer (ADR 0002) and rewrites only the 
 - A cache built by an older version has no properties column and is dropped at startup; the index is rebuilt anyway.
 - A status changed in Obsidian (a drag in a Bases view, an edit) is not dated in `history`: a day-by-day view falls back on the note's modification time for it.
 - A note of the projects folder that is not inside a project subfolder is not a task, and the project note itself never is.
-- Properties are read with the YAML parser gray-matter ships (YAML 1.1): an unquoted `10:30` written by hand reads as a number and a timestamp with a zone is shown in UTC. Values the app writes are quoted so they read back as written.
+- Properties are read with YAML 1.1's numbers and dates (ADR 0039): an unquoted `10:30` written by hand reads as a number and a timestamp with a zone is shown in UTC. Values the app writes are quoted so they read back as written.
 - A link in a property (`parent: "[[Ship v1]]"`) is not counted as a **Link** or a **Backlink**, unlike in Obsidian.

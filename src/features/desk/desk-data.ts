@@ -1,5 +1,5 @@
 import { pluck, type Database, selectAll, selectOne } from '@/vault-index/sqlite';
-import { monthlyTotals } from '@/vault-index/activity';
+import { monthlyTotals } from '@/vault-index/day-counts';
 import { dailyNotePath, findDailyNotes, findTodaysDaily, hasDailyNamedNote } from '@/vault-index/daily';
 import { parseLeadingDate } from '@/shared/dates';
 import type { Drawer } from '@/vault-index/drawers';

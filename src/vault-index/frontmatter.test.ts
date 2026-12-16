@@ -51,7 +51,7 @@ describe('splitNote', () => {
     expect(splitNote('---  \r\ntags: [unclosed\r\n---\r\nBody')).toEqual({ frontmatter: null, body: 'Body' });
   });
 
-  it('cannot read a frontmatter holding a line that only starts with ---, which gray-matter would take as its end', () => {
+  it('cannot read a frontmatter holding a line that only starts with ---, which could be its end', () => {
     expect(splitNote('---\ntitle: x\n---draft\nstatus: Done\n---\nBody')).toEqual({ frontmatter: null, body: 'Body' });
     expect(splitNote('---\ntitle: x\n---  \nBody')).toEqual({ frontmatter: { title: 'x' }, body: 'Body' });
   });
@@ -70,7 +70,7 @@ describe('splitNote', () => {
     });
   });
 
-  it('never runs the code of a `---js` block, which gray-matter would, nor reads any language but YAML', () => {
+  it('never runs the code of a `---js` block, nor reads any language but YAML', () => {
     const scope = globalThis as { frontmatterRan?: boolean };
     const script = '---js\n{ title: (globalThis.frontmatterRan = true, "run") }\n---\nBody';
     expect(splitNote(script)).toEqual({ frontmatter: {}, body: script });
@@ -83,7 +83,115 @@ describe('splitNote', () => {
     expect(splitNote('\uFEFFJust a body')).toEqual({ frontmatter: {}, body: 'Just a body' });
   });
 
-  it('reads a note the same way every time (gray-matter, called without options, caches a failed read as the whole note)', () => {
+  it('reads a note the same way every time', () => {
     expect(splitNote(BROKEN)).toEqual(splitNote(BROKEN));
+  });
+});
+
+describe('the YAML of a frontmatter', () => {
+  const valueOf = (yaml: string) => readProperties(`---\nvalue: ${yaml}\n---\n`).value;
+
+  it.each([
+    ['2026-12-16', '2026-12-16'],
+    ['2026-12-16 10:30:00', '2026-12-16T10:30:00'],
+    ['2026-12-16T10:30:00+02:00', '2026-12-16T08:30:00'],
+    ['2026-12-16T10:30', '2026-12-16T10:30'],
+    ['2026-2-3', '2026-2-3'],
+    ['2026-02-30', '2026-03-02'],
+    ['"2026-02-30"', '2026-02-30'],
+  ])('reads the date %s as %s', (yaml, date) => {
+    expect(valueOf(yaml)).toBe(date);
+  });
+
+  it.each([
+    ['12:30', 750],
+    ['08:30', '08:30'],
+    ['1:02:03', 3723],
+    ['-1:30', -90],
+    ['1:30.5', 90.5],
+    ['12:60', '12:60'],
+    ['"12:30"', '12:30'],
+  ])('reads %s in base 60 when it can be, as YAML 1.1 does: %s', (yaml, value) => {
+    expect(valueOf(yaml)).toBe(value);
+  });
+
+  it.each([
+    ['017', 15],
+    ['018', '018'],
+    ['0o17', '0o17'],
+    ['0x1F', 31],
+    ['-0b101', -5],
+    ['1_000', 1000],
+    ['1_000_', '1_000_'],
+    ['+5', 5],
+    ['007.5', '007.5'],
+    ['1.50', 1.5],
+    ['-.5', '-.5'],
+    ['1e3', 1000],
+    ['-.INF', -Infinity],
+    ['.nan', NaN],
+    ['1,000', '1,000'],
+  ])('reads the number %s as YAML 1.1 does: %s', (yaml, value) => {
+    expect(valueOf(yaml)).toBe(value);
+  });
+
+  it('takes only true and false for a checkbox, not the other words of YAML 1.1', () => {
+    expect(valueOf('[true, False, yes, no, on, off, y, n]')).toEqual([true, false, 'yes', 'no', 'on', 'off', 'y', 'n']);
+  });
+
+  it('cannot read a frontmatter that names a property twice', () => {
+    expect(splitNote('---\nstatus: Todo\nstatus: Done\n---\nBody')).toEqual({ frontmatter: null, body: 'Body' });
+  });
+
+  it.each([
+    'title: a: b',
+    'title: "unclosed',
+    'title: [unclosed',
+    '  a: 1\n b: 2',
+    'title: *nowhere',
+    'tags:\n\t- a\n\t- b',
+  ])('cannot read YAML that is not valid: %j', (yaml) => {
+    expect(parseProperties(`---\n${yaml}\n---\n`)).toBeNull();
+  });
+
+  it.each([
+    '---\n---\nBody',
+    '---\n\n---\nBody',
+    '---\n# a comment\n---\nBody',
+    '---\r\n \r\n---\r\nBody',
+    '---\n~\n---\nBody',
+  ])('reads no property from an empty block: %j', (raw) => {
+    expect(splitNote(raw)).toEqual({ frontmatter: {}, body: 'Body' });
+  });
+
+  it.each(['12', '2026-12-16', '"text"', '[a, b]', '- a: 1'])('cannot read %s alone as properties', (yaml) => {
+    expect(parseProperties(`---\n${yaml}\n---\n`)).toBeNull();
+  });
+
+  it('reads a template whose variables are not filled in yet', () => {
+    expect(Object.keys(splitNote('---\ntitle: {{title}}\ndate: {{date}}\n---\n').frontmatter ?? {})).toEqual([
+      'title',
+      'date',
+    ]);
+  });
+
+  it('reads blocks of text, quoted text over several lines and lists written inline', () => {
+    const raw =
+      '---\nkept: |\n  one\n  two\nfolded: >-\n  one\n  two\nquoted: "one\n  two"\ninline: [a, \'b\',\n]\n---\n';
+    expect(readProperties(raw)).toEqual({
+      kept: 'one\ntwo\n',
+      folded: 'one two',
+      quoted: 'one two',
+      inline: ['a', 'b'],
+    });
+  });
+
+  it('follows anchors, aliases and merged keys', () => {
+    const { frontmatter } = splitNote('---\nbase: &base { a: 1, b: 2 }\nown:\n  <<: *base\n  b: 3\nsame: *base\n---\n');
+    expect(frontmatter).toEqual({ base: { a: 1, b: 2 }, own: { a: 1, b: 3 }, same: { a: 1, b: 2 } });
+  });
+
+  it('never runs the code a YAML tag holds', () => {
+    expect(parseProperties('---\nvalue: !!js/function "function () { return 1 }"\n---\n')).toBeNull();
   });
 });
