@@ -1,4 +1,4 @@
-import { getMessages } from '@/shared/i18n/server';
+import type { Messages } from '@/shared/i18n/fr';
 
 interface PileNote {
   path: string;
@@ -10,11 +10,10 @@ interface PileNote {
 
 const TILTS = ['-1.2deg', '0.9deg', '-0.5deg', '1.1deg'];
 
-export async function PileCard({ notes }: { notes: PileNote[] }) {
-  const t = await getMessages();
+export function PileCard({ notes, messages }: { notes: PileNote[]; messages: Messages }) {
   return (
     <section className="relative pt-1">
-      <div className="eyebrow mb-3">{t.desk.pile}</div>
+      <div className="eyebrow mb-3">{messages.desk.pile}</div>
       {notes.map((n, i) => (
         <a
           key={n.path}

@@ -263,25 +263,9 @@
       "count": 1
     }
   },
-  "src/features/desk/DailyCard.tsx": {
-    "id-length": {
-      "count": 1
-    }
-  },
-  "src/features/desk/DeskPage.tsx": {
-    "id-length": {
-      "count": 5
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/features/desk/HubsCard.tsx": {
     "id-length": {
-      "count": 2
+      "count": 1
     }
   },
   "src/features/desk/LoanCard.test.tsx": {
@@ -294,17 +278,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 3
-    }
-  },
-  "src/features/desk/OnThisDayCard.tsx": {
-    "id-length": {
-      "count": 1
-    }
-  },
-  "src/features/desk/OrphansCard.tsx": {
-    "id-length": {
-      "count": 1
+      "count": 2
     }
   },
   "src/features/desk/PileCard.tsx": {
@@ -312,12 +286,12 @@
       "count": 1
     },
     "id-length": {
-      "count": 3
+      "count": 2
     }
   },
   "src/features/desk/ShelfCard.tsx": {
     "id-length": {
-      "count": 3
+      "count": 2
     }
   },
   "src/features/desk/TodaysDailyButton.tsx": {

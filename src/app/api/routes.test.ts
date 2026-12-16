@@ -16,7 +16,7 @@ import { bodyVersion } from '@/authoring/properties';
 import { contentVersion } from '@/authoring/writer';
 import type { VaultSettings } from '@/settings/settings';
 import type { RebuildResult } from '@/vault-index/index-service';
-import { testVault } from './test-vault';
+import { testVault } from '@/testing/test-vault';
 
 // A disk that fails on demand: reading a note named after an error code (`EIO.md`, `EACCES.md`...) fails with that code.
 vi.mock('node:fs/promises', async (importOriginal) => {

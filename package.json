@@ -28,7 +28,11 @@
   "files": [
     "bin/kasten.mjs",
     "bin/cli.mjs",
-    ".next/standalone"
+    ".next/standalone",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
+    "!src/testing"
   ],
   "scripts": {
     "dev": "next dev -H 127.0.0.1",
