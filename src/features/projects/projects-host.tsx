@@ -1,7 +1,6 @@
 'use client';
 
-import { createContext, useContext, type ComponentType } from 'react';
-import type { LinkComponent } from '@/shared/ui/link';
+import { createContext, useContext, type AnchorHTMLAttributes, type ComponentType } from 'react';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 import type { TextEditorProps } from './panel-text';
 
@@ -12,7 +11,7 @@ export type ProjectView = 'board' | 'timeline';
  * or the Obsidian plugin, which has neither Next nor routes to call.
  */
 export interface ProjectsHost {
-  Link: LinkComponent;
+  Link: ComponentType<LinkProps>;
   links: ProjectLinks;
   /** Goes to one of the links; `scroll` as on a `Link`. */
   open: (href: string, options?: { scroll: boolean }) => void;
@@ -25,6 +24,14 @@ export interface ProjectsHost {
   followDialog?: () => () => void;
   /** Edits a note's text in the panel; without it, the panel links to the note instead. */
   TextEditor?: ComponentType<TextEditorProps>;
+}
+
+type AnchorProps = 'className' | 'style' | 'draggable' | 'children' | 'aria-label' | 'aria-current';
+
+export interface LinkProps extends Pick<AnchorHTMLAttributes<HTMLAnchorElement>, AnchorProps> {
+  href: string;
+  /** False where the page stays as far down as it was: the link opens or closes something beside what is read. */
+  scroll?: boolean;
 }
 
 export interface ProjectLinks {

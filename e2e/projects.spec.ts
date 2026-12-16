@@ -93,8 +93,8 @@ test('on a narrow page the panel takes the place of the board or the timeline, w
   await page.setViewportSize({ width: 900, height: 700 });
   await page.goto('/projects/Website');
   const board = page.getByRole('group', { name: 'Tableau du projet Website' });
-  await page.getByRole('link', { name: 'Détails de Launch' }).click();
   const panel = page.getByRole('complementary', { name: 'Tâche Launch' });
+  await page.getByRole('link', { name: 'Détails de Launch' }).click();
   await expect(panel).toBeVisible();
   await expect(board).toBeHidden();
   await page.keyboard.press('Escape');
@@ -108,7 +108,18 @@ test('on a narrow page the panel takes the place of the board or the timeline, w
   await expect(scroller).toBeHidden();
   await panel.getByRole('link', { name: 'Fermer le panneau' }).click();
   await expect(scroller).toBeVisible();
-  await expect.poll(() => scroller.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  const scrolled = () => scroller.evaluate((element) => element.scrollLeft);
+  await expect.poll(scrolled).toBeGreaterThan(0);
+
+  // Left somewhere else by the user, it is found there again: a hidden box keeps how far it was scrolled.
+  const bar = page.getByRole('link', { name: /^Launch, / });
+  await bar.scrollIntoViewIfNeeded();
+  const left = await scrolled();
+  await bar.click();
+  await expect(scroller).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(scroller).toBeVisible();
+  expect(await scrolled()).toBe(left);
 });
 
 test('leaving a panel with changes not saved asks first, and stays when the answer is no', async ({ page }) => {

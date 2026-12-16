@@ -1,4 +1,4 @@
-import type { LinkComponent } from '@/shared/ui/link';
+import type { LinkComponent } from './link';
 
 export interface Tab {
   href: string;

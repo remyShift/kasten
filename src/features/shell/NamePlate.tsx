@@ -1,5 +1,5 @@
 import type { Messages } from '@/shared/i18n/fr';
-import type { LinkComponent } from '@/shared/ui/link';
+import type { LinkComponent } from './link';
 
 /** The cabinet's plate and how many notes it holds: drawn by the site's header, and by the Obsidian plugin (ADR 0041). */
 export function NamePlate({

@@ -2,7 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
-import type { LinkProps } from '@/shared/ui/link';
+import type { LinkProps } from './link';
 import { NamePlate } from './NamePlate';
 
 afterEach(cleanup);

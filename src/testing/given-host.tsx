@@ -2,12 +2,12 @@ import type { ReactNode } from 'react';
 import { vi } from 'vitest';
 import {
   ProjectsHostProvider,
+  type LinkProps,
   type OpenPanel,
   type ProjectActions,
   type ProjectLinks,
   type ProjectsHost,
 } from '@/features/projects/projects-host';
-import type { LinkProps } from '@/shared/ui/link';
 
 type Given = Partial<Omit<ProjectsHost, 'actions'>> & { actions?: Partial<ProjectActions> };
 
