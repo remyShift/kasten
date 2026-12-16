@@ -48,9 +48,10 @@ test('beside the orphans, the loan card holds twelve stamps of three figures', a
   await page.setViewportSize({ width: 1201, height: 900 });
   await page.goto('/');
   const card = page.locator('section').filter({ hasText: 'FICHE DE PRÊT' });
-  // The fixture vault holds too few notes for such counts.
-  await card.locator('td > span').evaluateAll((stamps) => {
-    for (const stamp of stamps) stamp.textContent = '888';
+  // The fixture vault holds too few notes for such counts. Drawn by a stylesheet: React, still starting, would put
+  // back a text changed in the page.
+  await page.addStyleTag({
+    content: 'td > span { font-size: 0 } td > span::after { content: "888"; font-size: 14px }',
   });
   await expectTwelveMonthsInside(card);
 });
