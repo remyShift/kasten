@@ -1,5 +1,7 @@
 import { inTransaction, pluck, type Database } from './sqlite';
-import type { Graph } from './graph-builder';
+import type { Graph, LinkRecord, NoteRecord } from './graph-builder';
+
+export type RowId = number | bigint;
 
 export function applyGraphSchema(db: Database): void {
   db.exec('PRAGMA journal_mode = WAL');
@@ -33,28 +35,44 @@ export function applyGraphSchema(db: Database): void {
 
 /** Replaces the whole index in one transaction: readers never see a half-built graph. */
 export function replaceGraph(db: Database, graph: Graph): void {
-  const insertNote = db.prepare(
-    'INSERT INTO notes (path, title, folder, drawer, words, mtime_ms, birthtime_ms, properties) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-  );
-  const insertText = db.prepare('INSERT INTO notes_fts (path, title, body) VALUES (?, ?, ?)');
-  const insertLink = db.prepare('INSERT INTO links (src, target, target_path, embed) VALUES (?, ?, ?, ?)');
+  const insertNote = prepareNoteInsert(db);
+  const insertLinks = prepareLinksInsert(db);
   inTransaction(db, () => {
     db.exec('DELETE FROM links; DELETE FROM notes; DELETE FROM notes_fts;');
-    for (const n of graph.notes) {
-      insertNote.run(
-        n.path,
-        n.title,
-        n.folder,
-        n.drawer,
-        n.words,
-        Math.round(n.mtimeMs),
-        Math.round(n.birthtimeMs),
-        JSON.stringify(n.properties),
-      );
-      insertText.run(n.path, n.title, n.body);
-    }
-    for (const [src, links] of graph.links) {
-      for (const l of links) insertLink.run(src, l.target, l.targetPath, l.embed ? 1 : 0);
-    }
+    for (const note of graph.notes) insertNote(note);
+    for (const [src, links] of graph.links) insertLinks(src, links);
   });
+}
+
+/**
+ * A note's rows in `notes` and `notes_fts` share their rowid: the full-text table cannot be searched
+ * by path without reading it whole. Without a rowid given, the note goes after all the others.
+ */
+export function prepareNoteInsert(db: Database): (note: NoteRecord, rowid?: RowId | null) => void {
+  const insertNote = db.prepare(
+    `INSERT INTO notes (rowid, path, title, folder, drawer, words, mtime_ms, birthtime_ms, properties)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const insertText = db.prepare('INSERT INTO notes_fts (rowid, path, title, body) VALUES (?, ?, ?, ?)');
+  return (note, rowid = null) => {
+    const { lastInsertRowid } = insertNote.run(
+      rowid,
+      note.path,
+      note.title,
+      note.folder,
+      note.drawer,
+      note.words,
+      Math.round(note.mtimeMs),
+      Math.round(note.birthtimeMs),
+      JSON.stringify(note.properties),
+    );
+    insertText.run(lastInsertRowid, note.path, note.title, note.body);
+  };
+}
+
+export function prepareLinksInsert(db: Database): (src: string, links: LinkRecord[]) => void {
+  const insertLink = db.prepare('INSERT INTO links (src, target, target_path, embed) VALUES (?, ?, ?, ?)');
+  return (src, links) => {
+    for (const link of links) insertLink.run(src, link.target, link.targetPath, link.embed ? 1 : 0);
+  };
 }

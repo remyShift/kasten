@@ -1,5 +1,5 @@
 import { drawerOf, type Drawer } from './drawers';
-import { createLinkResolver } from './link-resolver';
+import { createLinkResolver, type LinkResolver } from './link-resolver';
 import { countWords, folderOf, titleOf } from './note-meta';
 import { extractWikilinks } from './wikilinks';
 import { propertiesOf, splitNote, type Properties } from './frontmatter';
@@ -36,31 +36,32 @@ export interface Graph {
 }
 
 export function buildGraph(files: SourceFile[], drawers: Drawer[]): Graph {
-  const resolve = createLinkResolver(files.map((f) => f.relativePath));
-  const notes: NoteRecord[] = [];
-  const links = new Map<string, LinkRecord[]>();
-  for (const file of files) {
-    const { frontmatter, body } = splitNote(file.raw);
-    notes.push({
-      path: file.relativePath,
-      title: titleOf(file.relativePath),
-      folder: folderOf(file.relativePath),
-      drawer: drawerOf(file.relativePath, drawers),
-      words: countWords(body),
-      mtimeMs: file.mtimeMs,
-      birthtimeMs: file.birthtimeMs,
-      body,
-      // A frontmatter that cannot be read gives no properties.
-      properties: propertiesOf(frontmatter ?? {}),
-    });
-    links.set(
-      file.relativePath,
-      extractWikilinks(body).map((l) => ({
-        target: l.target,
-        targetPath: resolve(l.target, file.relativePath),
-        embed: l.embed,
-      })),
-    );
-  }
+  const resolve = createLinkResolver(files.map((file) => file.relativePath));
+  const notes = files.map((file) => noteOf(file, drawers));
+  const links = new Map(notes.map((note) => [note.path, linksOf(note, resolve)]));
   return { notes, links };
+}
+
+export function noteOf(file: SourceFile, drawers: Drawer[]): NoteRecord {
+  const { frontmatter, body } = splitNote(file.raw);
+  return {
+    path: file.relativePath,
+    title: titleOf(file.relativePath),
+    folder: folderOf(file.relativePath),
+    drawer: drawerOf(file.relativePath, drawers),
+    words: countWords(body),
+    mtimeMs: file.mtimeMs,
+    birthtimeMs: file.birthtimeMs,
+    body,
+    // A frontmatter that cannot be read gives no properties.
+    properties: propertiesOf(frontmatter ?? {}),
+  };
+}
+
+export function linksOf(note: NoteRecord, resolve: LinkResolver): LinkRecord[] {
+  return extractWikilinks(note.body).map((link) => ({
+    target: link.target,
+    targetPath: resolve(link.target, note.path),
+    embed: link.embed,
+  }));
 }

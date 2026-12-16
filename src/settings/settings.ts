@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { prettifyError } from 'zod';
 import type { TemplateFormats } from '@/authoring/templates';
 import type { DailySettings } from '@/vault-index/daily';
-import type { DrawerInput } from '@/vault-index/drawers';
+import type { DrawerSetting } from '@/vault-index/drawers';
 import type { TemplateMode } from './config-values';
 import type { TabsLayout } from './header-tabs';
 import { readObsidianSettings, type ObsidianSettings } from './obsidian-settings';
@@ -21,7 +21,7 @@ export interface VaultSettings {
   vaultDir: string;
   owner: string;
   locale: string;
-  drawers: DrawerInput[] | 'auto';
+  drawers: DrawerSetting;
   exclude: string[];
   daily: DailySettings | null;
   /** Obsidian's templates folder, where a new task template is written. */

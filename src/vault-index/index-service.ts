@@ -2,7 +2,7 @@ import { openDatabase, type Database } from './sqlite';
 import { watch } from 'chokidar';
 import { mkdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { autoDrawers, toDrawers, type Drawer } from './drawers';
+import { drawersFor, type Drawer } from './drawers';
 import { buildGraph } from './graph-builder';
 import { applyGraphSchema, replaceGraph } from './graph-store';
 import { cacheDir, defaultConfigPath, loadSettings, type VaultSettings } from '@/settings/settings';
@@ -55,8 +55,8 @@ export async function rebuildIndex(db: Database, settings: VaultSettings): Promi
     scanAttachments(settings.vaultDir, settings.exclude),
     scanExcludedNotes(settings.vaultDir, settings.exclude),
   ]);
-  const drawers =
-    settings.drawers === 'auto' ? autoDrawers(files.map((f) => f.relativePath)) : toDrawers(settings.drawers);
+  const paths = files.map((file) => file.relativePath);
+  const drawers = drawersFor(settings.drawers, paths);
   replaceGraph(db, buildGraph(files, drawers));
   return { count: files.length, drawers, attachments, excludedNotes };
 }

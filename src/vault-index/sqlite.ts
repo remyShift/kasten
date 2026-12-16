@@ -32,11 +32,12 @@ export function pluck(statement: StatementSync) {
 }
 
 /** Readers see all of `work` or none of it; an error rolls it back and is passed on. */
-export function inTransaction(db: Database, work: () => void): void {
+export function inTransaction<Result>(db: Database, work: () => Result): Result {
   db.exec('BEGIN');
   try {
-    work();
+    const result = work();
     db.exec('COMMIT');
+    return result;
   } catch (error) {
     db.exec('ROLLBACK');
     throw error;
