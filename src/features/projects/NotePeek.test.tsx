@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EditorView } from '@codemirror/view';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditableBody } from '@/authoring/properties';
 import { fr } from '@/shared/i18n/fr';
+import { renderOnSite } from '@/testing/on-site';
 import { NotePeek } from './NotePeek';
 
 const refresh = vi.fn();
@@ -34,10 +35,13 @@ const hosting = {
 const written: EditableBody = { body: 'Where it runs.\n', version: 'b1' };
 
 function show({ projectNote = false }: { projectNote?: boolean } = {}) {
-  render(
-    <NotePeek note={hosting} projectNote={projectNote} body={written} closeHref="/projects/Site">
-      <p>Rendered body</p>
-    </NotePeek>,
+  renderOnSite(
+    <NotePeek
+      place={{ project: 'Site', view: 'board' }}
+      note={hosting}
+      projectNote={projectNote}
+      text={{ rendered: <p>Rendered body</p>, blank: false, editable: written }}
+    />,
   );
   return screen.getByRole('complementary', { name: fr.projects.notePanel('Hosting') });
 }

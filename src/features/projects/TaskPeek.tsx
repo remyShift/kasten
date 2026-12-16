@@ -1,14 +1,14 @@
 'use client';
 
 import { useRef } from 'react';
-import type { EditableBody } from '@/authoring/properties';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { DeleteTask } from './DeleteTask';
 import { Foldable } from './Foldable';
 import { NewTaskForm } from './NewTaskForm';
 import { ParentLabel } from './ParentLabel';
 import { usePanelForm } from './panel-form';
-import type { TaskDeletion } from './peek-data';
+import type { PanelPlace } from './panel-keys';
+import type { PanelText } from './panel-text';
 import { PeekPanel, SaveActions } from './PeekPanel';
 import type { CardView } from './projects-data';
 import { TaskContent } from './TaskContent';
@@ -16,60 +16,49 @@ import { NewPropertyFieldset, PropertyFields, StatusField } from './task-propert
 
 /** One save writes the properties and the body together (ADR 0015); deleting follows ADR 0019. */
 export function TaskPeek({
-  project,
+  place,
   card,
   columns,
-  body,
-  deletion,
-  closeHref,
-  children,
+  text,
 }: {
-  project: string;
+  place: PanelPlace;
   card: CardView;
   columns: string[];
-  body: EditableBody | null;
-  /** Null when the note could not be read as text. */
-  deletion: TaskDeletion | null;
-  closeHref: string;
-  /** The body rendered on the server. */
-  children: React.ReactNode;
+  text: PanelText | null;
 }) {
   const copy = useMessages().projects;
   const panel = useRef<HTMLElement>(null);
   const heading = {
     title: card.title,
-    href: card.href,
+    path: card.path,
     eyebrow: card.parent ? <ParentLabel title={card.parent.title} /> : null,
   };
   return (
-    <PeekPanel panel={panel} label={copy.taskPanel(card.title)} heading={heading} closeHref={closeHref}>
-      <TaskForm card={card} columns={columns} body={body} closeHref={closeHref} panel={panel}>
-        {children}
-      </TaskForm>
+    <PeekPanel panel={panel} label={copy.taskPanel(card.title)} heading={heading} place={place}>
+      <TaskForm panel={panel} place={place} card={card} columns={columns} text={text} />
       <NewTaskForm
-        project={project}
+        project={place.project}
         status={card.status}
         parent={card.path}
         openLabel={copy.addSubtask}
         fieldLabel={copy.subtaskTitle}
       />
-      {deletion && <DeleteTask path={card.path} title={card.title} deletion={deletion} closeHref={closeHref} />}
+      <DeleteTask path={card.path} title={card.title} place={place} />
     </PeekPanel>
   );
 }
 
 interface TaskFormProps {
   panel: React.RefObject<HTMLElement | null>;
+  place: PanelPlace;
   card: CardView;
   columns: string[];
-  body: EditableBody | null;
-  closeHref: string;
-  children: React.ReactNode;
+  text: PanelText | null;
 }
 
-function TaskForm({ panel, card, columns, body, closeHref, children }: TaskFormProps) {
+function TaskForm({ panel, place, card, columns, text }: TaskFormProps) {
   const copy = useMessages().projects;
-  const form = usePanelForm(card, body, { panel, closeHref, gone: copy.taskGone });
+  const form = usePanelForm(card, text, { panel, place, gone: copy.taskGone });
   return (
     <form
       className="flex flex-col gap-3"
@@ -89,13 +78,12 @@ function TaskForm({ panel, card, columns, body, closeHref, children }: TaskFormP
         />
       </Foldable>
       <TaskContent
-        body={body}
-        content={form.content}
+        path={card.path}
+        text={text}
+        draft={form.draft}
         saving={form.saving.state === 'saving'}
-        onContent={form.setContent}
-      >
-        {children}
-      </TaskContent>
+        onDraft={form.setDraft}
+      />
       <TaskHistory history={Array.isArray(form.seen.history) ? form.seen.history.map(String) : []} />
       <SaveActions saving={form.saving} />
     </form>

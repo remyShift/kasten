@@ -1,45 +1,37 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { HTTP_CONFLICT, sendJson } from './responses';
+import type { CreationRefusal, Outcome } from './projects-host';
 
 export function ActionButton({
-  url,
-  body,
+  act,
   label,
-  conflict,
+  exists,
   failed,
 }: {
-  url: string;
-  body: unknown;
+  act: () => Promise<Outcome<CreationRefusal>>;
   label: string;
-  conflict: string;
+  /** Said when the file is already there. */
+  exists: string;
   failed: string;
 }) {
-  const router = useRouter();
-  const [state, setState] = useState<'idle' | 'sending' | 'conflict' | 'failed'>('idle');
+  const [state, setState] = useState<'idle' | 'sending' | CreationRefusal>('idle');
 
-  async function act() {
+  async function send() {
     if (state === 'sending') return;
     setState('sending');
-    const response = await sendJson(url, 'POST', body);
-    if (response?.ok) {
-      setState('idle');
-      router.refresh();
-    } else {
-      setState(response?.status === HTTP_CONFLICT ? 'conflict' : 'failed');
-    }
+    const outcome = await act();
+    setState(outcome.ok ? 'idle' : outcome.refused);
   }
 
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <button type="button" className="btn btn-sm" disabled={state === 'sending'} onClick={act}>
+      <button type="button" className="btn btn-sm" disabled={state === 'sending'} onClick={send}>
         {label}
       </button>
-      {(state === 'conflict' || state === 'failed') && (
+      {(state === 'exists' || state === 'failed') && (
         <span role="alert" className="text-13">
-          {state === 'conflict' ? conflict : failed}
+          {state === 'exists' ? exists : failed}
         </span>
       )}
     </span>

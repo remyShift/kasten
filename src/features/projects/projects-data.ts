@@ -1,12 +1,8 @@
 import { pluck, type Database } from '@/vault-index/sqlite';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import { resolveGeneralTemplate, resolveTaskTemplates, type TaskTemplate } from '@/authoring/projects';
-import { siteVault } from '@/authoring/site-vault';
+import type { VaultAccess } from '@/authoring/vault-access';
 import type { StatusColor, TemplateMode } from '@/settings/config-values';
 import type { VaultSettings } from '@/settings/settings';
-import { obsidianOpenUri } from '@/shared/obsidian-uri';
-import { noteHref, projectHref } from '@/shared/routes';
 import { columnColorsOf } from '@/vault-index/column-colors';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 import { createLinkResolver } from '@/vault-index/link-resolver';
@@ -19,39 +15,46 @@ import {
   type ProjectBoard,
 } from '@/vault-index/projects';
 
+/** What the pages are worked out from: the index, and the vault for what it does not hold (ADR 0041). */
+export interface ProjectsSource {
+  db: Database;
+  settings: VaultSettings;
+  vault: VaultAccess;
+  /** Whether a file is there, its case as written: a project's Bases file is not in the index. */
+  hasFile: (path: string) => boolean;
+}
+
 export interface ProjectsOverview {
   root: string | null;
   /** Where a new project goes: the projects folder, or the one its creation will make. */
   createIn: string;
-  projects: { name: string; folder: string; href: string; tasks: number; done: number }[];
+  projects: { name: string; folder: string; tasks: number; done: number }[];
   /** Notes at the root of the projects folder (ADR 0022). */
-  notes: { path: string; title: string; href: string; generalTemplate: boolean }[];
+  notes: { path: string; title: string; generalTemplate: boolean }[];
 }
 
-export async function projectsOverview(db: Database, settings: VaultSettings): Promise<ProjectsOverview> {
+export async function projectsOverview(source: ProjectsSource): Promise<ProjectsOverview> {
+  const { db, settings } = source;
   const root = findProjectsFolder(db, settings);
   const projects = listProjects(db, settings).map((project) => {
     const board = projectBoard(db, settings, project.folder);
     const done = board ? board.tasks.filter((task) => task.status === board.doneColumn).length : 0;
-    return { name: project.name, folder: project.folder, href: projectHref(project.name), tasks: project.tasks, done };
+    return { name: project.name, folder: project.folder, tasks: project.tasks, done };
   });
   return {
     root,
     createIn: root ?? projectsFolderName(settings.locale),
     projects,
-    notes: root ? await rootNotesOf(db, settings, root) : [],
+    notes: root ? await rootNotesOf(source, root) : [],
   };
 }
 
-async function rootNotesOf(db: Database, settings: VaultSettings, root: string): Promise<ProjectsOverview['notes']> {
-  const general = await resolveGeneralTemplate(
-    { vault: siteVault(settings.vaultDir), settings },
-    { root, folder: root, findNote: linkResolverOf(db, root) },
-  );
+async function rootNotesOf(source: ProjectsSource, root: string): Promise<ProjectsOverview['notes']> {
+  const { db, settings } = source;
+  const general = await resolveGeneralTemplate(source, { root, folder: root, findNote: linkResolverOf(db, root) });
   const generalPath = general?.content === null ? null : general?.path.normalize('NFC');
   return rootNotes(db, settings).map((note) => ({
     ...note,
-    href: noteHref(note.path),
     generalTemplate: note.path.normalize('NFC') === generalPath,
   }));
 }
@@ -64,7 +67,6 @@ function linkResolverOf(db: Database, from: string) {
 export interface CardView {
   path: string;
   title: string;
-  href: string;
   /** Trimmed: the card's column. */
   status: string;
   /** The status as the note has it, which a move sends back as the value the user saw. */
@@ -88,8 +90,8 @@ export interface BoardView {
   /** The project note's `colors` as written, null when it sets none: what a change of colours expects. */
   colorsSetting: PropertyValue | null;
   templates: TemplatesView;
-  /** Its Bases file (ADR 0013). */
-  obsidianView: { path: string; uri: string } | null;
+  /** The path of its Bases file (ADR 0013). */
+  obsidianView: string | null;
   hidden: ProjectBoard['hidden'];
   /** The tasks the board shows, for the timeline: none of a column past `MAX_COLUMNS` (ADR 0027). */
   tasks: ProjectBoard['tasks'];
@@ -101,7 +103,6 @@ export interface TemplateView {
   path: string;
   name: string;
   missing: boolean;
-  uri: string;
 }
 
 /** What a new task of a project starts from (ADR 0014, 0022). */
@@ -119,12 +120,11 @@ export interface TemplatesView {
 
 const noteName = (path: string) => path.split('/').pop()!.replace(/\.md$/, '');
 
-const templateView = (vaultDir: string, template: TaskTemplate | null): TemplateView | null =>
+const templateView = (template: TaskTemplate | null): TemplateView | null =>
   template && {
     path: template.path,
     name: noteName(template.path),
     missing: template.content === null,
-    uri: obsidianOpenUri(vaultDir, template.path),
   };
 
 function cardOf(
@@ -137,7 +137,6 @@ function cardOf(
   return {
     path: task.path,
     title: task.title,
-    href: noteHref(task.path),
     status: task.status,
     rawStatus: task.rawStatus,
     properties: task.properties,
@@ -150,31 +149,29 @@ function cardOf(
 }
 
 async function templatesOf(
-  db: Database,
-  settings: VaultSettings,
+  source: ProjectsSource,
   { root, board }: { root: string; board: ProjectBoard },
 ): Promise<TemplatesView> {
+  const { db, settings } = source;
   const { project } = board;
-  const templates = await resolveTaskTemplates(
-    { vault: siteVault(settings.vaultDir), settings },
-    {
-      name: project.name,
-      folder: project.folder,
-      root,
-      properties: board.properties,
-      findNote: linkResolverOf(db, project.folder),
-    },
-  );
+  const templates = await resolveTaskTemplates(source, {
+    name: project.name,
+    folder: project.folder,
+    root,
+    properties: board.properties,
+    findNote: linkResolverOf(db, project.folder),
+  });
   return {
     mode: templates.mode,
-    general: templateView(settings.vaultDir, templates.general),
+    general: templateView(templates.general),
     generalSet: settings.projects.template !== null,
     generalDefault: { path: templates.generalDefault, name: noteName(templates.generalDefault), folder: root },
-    own: templateView(settings.vaultDir, templates.own),
+    own: templateView(templates.own),
   };
 }
 
-export async function boardView(db: Database, settings: VaultSettings, name: string): Promise<BoardView | null> {
+export async function boardView(source: ProjectsSource, name: string): Promise<BoardView | null> {
+  const { db, settings, hasFile } = source;
   const root = findProjectsFolder(db, settings);
   if (!root || !name || name.includes('/') || name.startsWith('.')) return null;
   const board = projectBoard(db, settings, `${root}/${name}`);
@@ -184,7 +181,7 @@ export async function boardView(db: Database, settings: VaultSettings, name: str
   const byPath = new Map(tasks.map((task) => [task.path, task]));
   const cards = tasks.map((task) => cardOf(task, byPath, doneColumn));
 
-  const templates = await templatesOf(db, settings, { root, board });
+  const templates = await templatesOf(source, { root, board });
   const viewPath = `${project.folder}/${project.name}.base`;
 
   return {
@@ -197,9 +194,7 @@ export async function boardView(db: Database, settings: VaultSettings, name: str
     columnColors: columnColorsOf(board.properties.colors),
     colorsSetting: board.properties.colors ?? null,
     templates,
-    obsidianView: existsSync(join(settings.vaultDir, viewPath))
-      ? { path: viewPath, uri: obsidianOpenUri(settings.vaultDir, viewPath) }
-      : null,
+    obsidianView: hasFile(viewPath) ? viewPath : null,
     hidden: board.hidden,
     tasks: tasks.filter((task) => board.columns.includes(task.status)),
     notes: board.notes,

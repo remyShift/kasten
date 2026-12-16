@@ -1,40 +1,34 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Messages } from '@/shared/i18n/fr';
 import { useMessages } from '@/shared/i18n/I18nProvider';
-import type { TaskDeletion } from './peek-data';
-import { HTTP_CONFLICT, HTTP_NOT_FOUND, refusal, sendJson } from './responses';
+import type { PanelPlace } from './panel-keys';
+import { useProjectsHost } from './projects-host';
 
-/** Codes the server refuses a deletion with. */
-const HAS_SUBTASKS = 'has-subtasks';
-const TRASH_CHANGED = 'trash-changed';
+const whyNotDeleted = (copy: Messages['projects']) => ({
+  cancelled: null,
+  conflict: copy.deleteConflict,
+  gone: copy.taskGone,
+  'has-subtasks': copy.deleteHasSubtasks,
+  'trash-changed': copy.deleteTrashChanged,
+  failed: copy.deleteFailed,
+});
 
-/** Deletes where Obsidian would put a deleted note (ADR 0019), from the version the panel read. */
-export function DeleteTask({
-  path,
-  title,
-  deletion,
-  closeHref,
-}: {
-  path: string;
-  title: string;
-  deletion: TaskDeletion;
-  closeHref: string;
-}) {
+/** Deletes where Obsidian would put a deleted note (ADR 0019), once the host has asked the user. */
+export function DeleteTask({ path, title, place }: { path: string; title: string; place: PanelPlace }) {
   const copy = useMessages().projects;
-  const router = useRouter();
+  const { actions, links, open } = useProjectsHost();
   const [state, setState] = useState<{ deleting: boolean; refused: string | null }>({ deleting: false, refused: null });
+  const { deleteTask } = actions;
+  if (!deleteTask) return null;
 
-  async function remove() {
-    if (state.deleting || !window.confirm(copy.deleteConfirm[deletion.trash](title))) return;
+  async function remove(deletion: NonNullable<typeof deleteTask>) {
+    if (state.deleting) return;
     setState({ deleting: true, refused: null });
-    // The trash named in the confirmation goes along: the server refuses if Obsidian now sends notes elsewhere.
-    const response = await sendJson('/api/tasks', 'DELETE', { path, version: deletion.version, trash: deletion.trash });
-    if (response?.ok) return router.push(closeHref, { scroll: false });
-    setState({ deleting: false, refused: await whyNotDeleted(response, copy) });
-    if (response?.status === HTTP_CONFLICT || response?.status === HTTP_NOT_FOUND) router.refresh();
+    const outcome = await deletion({ path, title });
+    if (outcome.ok) return open(links.project(place.project, place.view), { scroll: false });
+    setState({ deleting: false, refused: whyNotDeleted(copy)[outcome.refused] });
   }
 
   return (
@@ -43,7 +37,7 @@ export function DeleteTask({
         type="button"
         className="btn btn-sm border-stamp text-stamp"
         disabled={state.deleting}
-        onClick={() => void remove()}
+        onClick={() => void remove(deleteTask)}
       >
         {state.deleting ? copy.deleting : copy.deleteTask}
       </button>
@@ -53,16 +47,5 @@ export function DeleteTask({
         </p>
       )}
     </div>
-  );
-}
-
-async function whyNotDeleted(response: Response | null, copy: Messages['projects']): Promise<string> {
-  const { code } = ((await response?.json().catch(() => null)) ?? {}) as { code?: string };
-  if (code === HAS_SUBTASKS) return copy.deleteHasSubtasks;
-  if (code === TRASH_CHANGED) return copy.deleteTrashChanged;
-  return refusal(
-    response?.status,
-    { [HTTP_CONFLICT]: copy.deleteConflict, [HTTP_NOT_FOUND]: copy.taskGone },
-    copy.deleteFailed,
   );
 }

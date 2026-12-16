@@ -3,14 +3,30 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
+import { givenHost, otherWindowDocument, shadowContainer } from '@/testing/given-host';
+import { renderOnSite } from '@/testing/on-site';
 import { TimelineChart, type ChartBar, type ChartView } from './TimelineChart';
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), prefetch: vi.fn() }) }));
 const scrollTo = vi.fn();
+/** Tells the observers that something changed size: jsdom lays nothing out, and has no ResizeObserver. */
+let resize = () => {};
 beforeEach(() => {
+  const watching = new Set<() => void>();
+  resize = () => watching.forEach((changed) => changed());
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private changed: () => void) {}
+      observe = () => void watching.add(this.changed);
+      disconnect = () => void watching.delete(this.changed);
+    },
+  );
   Element.prototype.scrollTo = scrollTo as unknown as Element['scrollTo'];
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   scrollTo.mockReset();
 });
 
@@ -69,7 +85,7 @@ function show(
   bars: ChartBar[],
   extra: { opened?: string; unscheduled?: number; farOff?: number; view?: ChartView; empty?: string | null } = {},
 ) {
-  render(chart(bars, extra));
+  renderOnSite(chart(bars, extra));
   return screen.getByRole('region', { name: 'Frise du projet Site' });
 }
 
@@ -169,12 +185,25 @@ describe('TimelineChart', () => {
 
   it('opens on today and goes back there on a new scale, but stays put when a save moves the first day', async () => {
     const user = userEvent.setup();
-    const { rerender } = render(chart([bar('Design', [2, 12])]));
+    const { rerender } = renderOnSite(chart([bar('Design', [2, 12])]));
     expect(scrollTo).toHaveBeenCalledTimes(1);
     rerender(chart([bar('Design', [5, 12])], { view: { ...thirtyDays, today: 13 } }));
     expect(scrollTo).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole('button', { name: 'Mois' }));
     expect(scrollTo).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens on today once it shows, when a panel had taken its place on a narrow page', () => {
+    const chart = show([bar('Design', [2, 12])]);
+    const scroller = chart.querySelector('[data-scroller]')!;
+    scrollTo.mockReset();
+    resize();
+    expect(scrollTo).not.toHaveBeenCalled();
+    Object.defineProperty(scroller, 'clientWidth', { value: 400 });
+    resize();
+    expect(scrollTo).toHaveBeenCalledWith({ left: 10 * 44 - 400 * 0.3, behavior: 'instant' });
+    resize();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 
   it('keeps its days, today and scales without a dated task, and says how a task gets on it', () => {
@@ -200,6 +229,16 @@ describe('TimelineChart', () => {
     expect(scrollTo).toHaveBeenCalledTimes(1);
 
     fireEvent.pointerDown(within(chart).getByRole('link', { name: 'Design, du 1 au 2' }), { button: 0, clientX: 500 });
+    expect(scroller.hasAttribute('data-dragging')).toBe(false);
+  });
+
+  it('leaves a press on a bar alone in a window of its own, whose elements are of another kind', () => {
+    const elsewhere = otherWindowDocument();
+    (elsewhere.defaultView as unknown as typeof globalThis).Element.prototype.scrollTo = vi.fn();
+    const container = shadowContainer(elsewhere);
+    render(chart([bar('Design', [2, 12])]), { wrapper: givenHost().wrapper, container, baseElement: container });
+    const scroller = laidOut(container.querySelector<HTMLElement>('[data-scroller]')!);
+    fireEvent.pointerDown(within(container).getByRole('link', { name: /^Design/ }), { button: 0, clientX: 500 });
     expect(scroller.hasAttribute('data-dragging')).toBe(false);
   });
 

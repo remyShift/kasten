@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useProjectsHost } from './projects-host';
 import type { ChartBar } from './TimelineChart';
 
 /** Below this width, in pixels, a bar's title shows beside it rather than inside. */
@@ -20,6 +20,7 @@ const COLOURED_BAR_FACE =
   'card pressable [--press-shadow:var(--status)] flex h-full min-w-2 flex-none items-center data-inside:px-2.5 group-aria-[current=true]:outline-2 group-aria-[current=true]:outline-offset-2 group-aria-[current=true]:outline-accent';
 
 export function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; opened: boolean }) {
+  const { Link } = useProjectsHost();
   const barWidth = bar.length * width;
   const inside = barWidth >= LABEL_MIN_WIDTH;
   // On the link, not the face: the status beside a bar too short to hold it takes the colour too.

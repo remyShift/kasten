@@ -1,54 +1,50 @@
 'use client';
 
 import { useRef } from 'react';
-import type { EditableBody } from '@/authoring/properties';
 import { useMessages } from '@/shared/i18n/I18nProvider';
-import { noteHref } from '@/shared/routes';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 import type { ProjectNote } from '@/vault-index/projects';
 import { usePanelForm } from './panel-form';
+import type { PanelPlace } from './panel-keys';
+import type { PanelText } from './panel-text';
 import { PeekPanel, SaveActions } from './PeekPanel';
+import { useProjectsHost } from './projects-host';
 import { TaskContent } from './TaskContent';
 
 /** Only the body is edited here (ADR 0015): properties are changed in Obsidian or on the note's full page. */
 export function NotePeek({
+  place,
   note,
   projectNote,
-  body,
-  closeHref,
-  children,
+  text,
 }: {
+  place: PanelPlace;
   note: ProjectNote;
   /** The project note holds the project's own settings. */
   projectNote: boolean;
-  body: EditableBody | null;
-  closeHref: string;
-  /** The body rendered on the server. */
-  children: React.ReactNode;
+  text: PanelText | null;
 }) {
   const copy = useMessages().projects;
   const panel = useRef<HTMLElement>(null);
-  const heading = { title: note.title, href: noteHref(note.path), eyebrow: projectNote ? copy.projectNote : null };
+  const heading = { title: note.title, path: note.path, eyebrow: projectNote ? copy.projectNote : null };
   return (
-    <PeekPanel panel={panel} label={copy.notePanel(note.title)} heading={heading} closeHref={closeHref}>
-      <NoteForm note={note} body={body} closeHref={closeHref} panel={panel}>
-        {children}
-      </NoteForm>
+    <PeekPanel panel={panel} label={copy.notePanel(note.title)} heading={heading} place={place}>
+      <NoteForm panel={panel} place={place} note={note} text={text} />
     </PeekPanel>
   );
 }
 
 interface NoteFormProps {
   panel: React.RefObject<HTMLElement | null>;
+  place: PanelPlace;
   note: ProjectNote;
-  body: EditableBody | null;
-  closeHref: string;
-  children: React.ReactNode;
+  text: PanelText | null;
 }
 
-function NoteForm({ panel, note, body, closeHref, children }: NoteFormProps) {
+function NoteForm({ panel, place, note, text }: NoteFormProps) {
   const copy = useMessages().projects;
-  const form = usePanelForm(note, body, { panel, closeHref, gone: copy.noteGone });
+  const { TextEditor } = useProjectsHost();
+  const form = usePanelForm(note, text, { panel, place, gone: copy.noteGone });
   return (
     <form
       className="flex flex-col gap-3"
@@ -59,14 +55,14 @@ function NoteForm({ panel, note, body, closeHref, children }: NoteFormProps) {
     >
       <NoteProperties properties={note.properties} />
       <TaskContent
-        body={body}
-        content={form.content}
+        path={note.path}
+        text={text}
+        draft={form.draft}
         saving={form.saving.state === 'saving'}
-        onContent={form.setContent}
-      >
-        {children}
-      </TaskContent>
-      <SaveActions saving={form.saving} />
+        onDraft={form.setDraft}
+      />
+      {/* Its properties are only read here: without an editor, nothing on it can change. */}
+      {TextEditor && <SaveActions saving={form.saving} />}
     </form>
   );
 }

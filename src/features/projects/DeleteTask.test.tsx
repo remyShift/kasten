@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
+import { renderOnSite } from '@/testing/on-site';
 import { DeleteTask } from './DeleteTask';
 
 const refresh = vi.fn();
@@ -28,14 +29,9 @@ const answer = (status: number, body: unknown = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 function show(trash: 'system' | 'local' | 'none' = 'system') {
-  render(
-    <DeleteTask
-      path="Projects/Site/Draft.md"
-      title="Draft"
-      deletion={{ version: 'v1', trash }}
-      closeHref="/projects/Site"
-    />,
-  );
+  renderOnSite(<DeleteTask path="Projects/Site/Draft.md" title="Draft" place={{ project: 'Site', view: 'board' }} />, {
+    deletion: { version: 'v1', trash },
+  });
   return { user: userEvent.setup(), button: screen.getByRole('button', { name: fr.projects.deleteTask }) };
 }
 

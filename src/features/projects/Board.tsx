@@ -1,19 +1,16 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState, type CSSProperties } from 'react';
 import type { StatusColor } from '@/settings/config-values';
 import type { Messages } from '@/shared/i18n/fr';
 import { useMessages } from '@/shared/i18n/I18nProvider';
-import { projectHref } from '@/shared/routes';
 import { statusColorToken } from '@/shared/ui/status-colors';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 import { byTitle } from '@/vault-index/task-order';
 import { NewTaskForm } from './NewTaskForm';
 import { ParentLabel } from './ParentLabel';
 import type { CardView } from './projects-data';
-import { HTTP_CONFLICT, HTTP_NOT_FOUND, HTTP_UNPROCESSABLE, refusal, sendJson } from './responses';
+import { useProjectsHost } from './projects-host';
 
 export interface BoardColumn {
   name: string;
@@ -37,67 +34,39 @@ const chipsOf = (properties: Properties) =>
     .filter((entry): entry is readonly [string, string] => entry[1] !== null)
     .slice(0, MAX_ON_CARD);
 
-const whyNotMoved = (status: number | undefined, copy: Messages['projects']) =>
-  refusal(
-    status,
-    { [HTTP_CONFLICT]: copy.moveConflict, [HTTP_NOT_FOUND]: copy.taskGone, [HTTP_UNPROCESSABLE]: copy.unreadable },
-    copy.moveFailed,
-  );
+const whyNotMoved = (copy: Messages['projects']) => ({
+  conflict: copy.moveConflict,
+  gone: copy.taskGone,
+  unreadable: copy.unreadable,
+  failed: copy.moveFailed,
+});
 
 /**
- * Moves shown before the server confirms them, and cards held until the board the server sends back
- * carries their new status (a second move must expect that one). A new board lets go of the moves it
- * shows and of those already written; a move still under way stays, as when a card opens in the panel.
+ * Moves shown while they are written. A card is held until its move is answered, which is once the
+ * board has its new status (ADR 0041): a second move must expect that one.
  */
 function useMoves(columns: BoardColumn[]) {
   const copy = useMessages().projects;
-  const router = useRouter();
-  const { moves, setMoves, pending, setPending, setWritten } = useHeldMoves(columns);
+  const { actions } = useProjectsHost();
+  const [moves, setMoves] = useState<Record<string, string>>({});
   const [alert, setAlert] = useState<string | null>(null);
   const cards = columns.flatMap((column) => column.cards);
-  const columnOf = (card: CardView) => moves[card.path] ?? card.status;
+  const held = (path: string) => Object.hasOwn(moves, path);
 
   async function move(path: string, to: string) {
     const card = cards.find((candidate) => candidate.path === path);
-    if (!card || columnOf(card) === to || pending.has(path)) return;
+    if (!card || card.status === to || held(path)) return;
     setMoves((current) => ({ ...current, [path]: to }));
-    setPending((current) => new Set(current).add(path));
     setAlert(null);
-    const response = await sendJson('/api/tasks', 'PATCH', {
-      path,
-      set: { status: to },
-      expect: { status: card.rawStatus },
-    });
-    if (response?.ok) {
-      setWritten((current) => new Set(current).add(path));
-      return router.refresh();
-    }
-    setPending((current) => new Set([...current].filter((held) => held !== path)));
+    const outcome = await actions.moveTask({ path, from: card.rawStatus, to });
     setMoves((current) => Object.fromEntries(Object.entries(current).filter(([moved]) => moved !== path)));
-    setAlert(whyNotMoved(response?.status, copy));
-    if (response?.status === HTTP_CONFLICT || response?.status === HTTP_NOT_FOUND) router.refresh();
+    if (!outcome.ok) setAlert(whyNotMoved(copy)[outcome.refused]);
   }
 
-  const cardsIn = (column: string) => cards.filter((card) => columnOf(card) === column).toSorted(byTitle);
+  const cardsIn = (column: string) =>
+    cards.filter((card) => (moves[card.path] ?? card.status) === column).toSorted(byTitle);
 
-  return { cardsIn, pending, alert, move };
-}
-
-/** The moves shown and the cards held, kept across a new board only while their write is under way. */
-function useHeldMoves(columns: BoardColumn[]) {
-  const [seen, setSeen] = useState(columns);
-  const [moves, setMoves] = useState<Record<string, string>>({});
-  const [pending, setPending] = useState<Set<string>>(new Set());
-  const [written, setWritten] = useState<Set<string>>(new Set());
-  if (seen !== columns) {
-    const statuses = new Map(columns.flatMap((column) => column.cards).map((card) => [card.path, card.status]));
-    const underWay = (path: string) => !written.has(path) && statuses.get(path) !== moves[path];
-    setSeen(columns);
-    setMoves(Object.fromEntries(Object.entries(moves).filter(([path]) => underWay(path))));
-    setPending(new Set([...pending].filter(underWay)));
-    setWritten(new Set());
-  }
-  return { moves, setMoves, pending, setPending, setWritten };
+  return { cardsIn, held, alert, move };
 }
 
 /**
@@ -105,7 +74,8 @@ function useHeldMoves(columns: BoardColumn[]) {
  * is edged with it, and its cards cast their shadow in it (ADR 0020).
  */
 export function Board({ project, columns, colors = {}, opened = null }: BoardProps) {
-  const { cardsIn, pending, alert, move } = useMoves(columns);
+  const { links } = useProjectsHost();
+  const { cardsIn, held, alert, move } = useMoves(columns);
   const { setDragged, drop } = useDrop(move);
   return (
     <>
@@ -123,9 +93,9 @@ export function Board({ project, columns, colors = {}, opened = null }: BoardPro
                 <Card
                   key={card.path}
                   card={card}
-                  href={`${projectHref(project)}?peek=${encodeURIComponent(card.path)}`}
+                  href={links.peek(project, 'board', card.path)}
                   opened={card.path === opened}
-                  pending={pending.has(card.path)}
+                  pending={held(card.path)}
                   coloured={color !== undefined}
                   onDrag={setDragged}
                 />
@@ -144,6 +114,9 @@ interface BoardProps {
   colors?: Record<string, StatusColor>;
   opened?: string | null;
 }
+
+/** A type of the board's own: as plain text, a card dropped on a note open beside the board writes its path there. */
+const CARD_TYPE = 'application/x-kasten-card';
 
 function useDrop(move: (path: string, to: string) => Promise<void>) {
   const [dragged, setDragged] = useState<string | null>(null);
@@ -185,7 +158,7 @@ function ColumnView({ project, name, color, onDrop, children }: ColumnProps) {
       onDrop={(event) => {
         event.preventDefault();
         setOver(false);
-        onDrop(name, event.dataTransfer?.getData('text/plain'));
+        onDrop(name, event.dataTransfer?.getData(CARD_TYPE));
       }}
     >
       <h2 className="flex items-baseline justify-between gap-2 px-0.5 font-grotesk text-15 font-bold">
@@ -216,7 +189,7 @@ function Card({ card, href, opened, pending, coloured, onDrag }: CardProps) {
     <li
       draggable={!pending}
       onDragStart={(event) => {
-        event.dataTransfer?.setData('text/plain', card.path);
+        event.dataTransfer?.setData(CARD_TYPE, card.path);
         onDrag(card.path);
       }}
       onDragEnd={() => onDrag(null)}
@@ -239,6 +212,7 @@ const COLOURED_CARD_FACE =
 
 function CardFace({ card, href, opened, coloured }: Pick<CardProps, 'card' | 'href' | 'opened' | 'coloured'>) {
   const copy = useMessages().projects;
+  const { Link } = useProjectsHost();
   return (
     <article
       aria-label={card.title}

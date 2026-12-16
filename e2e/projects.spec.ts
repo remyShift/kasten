@@ -87,6 +87,41 @@ test('a board card shows it can be dragged, and its chips are there to read, not
   await expect(page).toHaveURL('/projects/Job%20search');
 });
 
+test('on a narrow page the panel takes the place of the board or the timeline, which come back as they were', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 700 });
+  await page.goto('/projects/Website');
+  const board = page.getByRole('group', { name: 'Tableau du projet Website' });
+  const panel = page.getByRole('complementary', { name: 'Tâche Launch' });
+  await page.getByRole('link', { name: 'Détails de Launch' }).click();
+  await expect(panel).toBeVisible();
+  await expect(board).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(board).toBeVisible();
+
+  // Opened straight on a task, the timeline has never been seen: it still opens on today.
+  await page.goto('/projects/Website/timeline?peek=Projects%2FWebsite%2FLaunch.md');
+  const scroller = page.locator('[data-scroller]');
+  await expect(panel).toBeVisible();
+  await expect(scroller).toBeHidden();
+  await panel.getByRole('link', { name: 'Fermer le panneau' }).click();
+  await expect(scroller).toBeVisible();
+  const scrolled = () => scroller.evaluate((element) => element.scrollLeft);
+  await expect.poll(scrolled).toBeGreaterThan(0);
+
+  // Left somewhere else by the user, it is found there again: a hidden box keeps how far it was scrolled.
+  const bar = page.getByRole('link', { name: /^Launch, / });
+  await bar.scrollIntoViewIfNeeded();
+  const left = await scrolled();
+  await bar.click();
+  await expect(scroller).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(scroller).toBeVisible();
+  expect(await scrolled()).toBe(left);
+});
+
 test('leaving a panel with changes not saved asks first, and stays when the answer is no', async ({ page }) => {
   await page.goto('/projects/Website?peek=Projects%2FWebsite%2FDesign%20the%20homepage.md');
   const panel = page.getByRole('complementary', { name: 'Tâche Design the homepage' });
