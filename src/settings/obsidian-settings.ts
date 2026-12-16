@@ -34,7 +34,8 @@ async function readJson(path: string): Promise<Json | null> {
 
 /** Every file is optional. Obsidian can keep them in a folder of another name, which only a caller inside it knows. */
 export async function readObsidianSettings(vaultDir: string, configDir = '.obsidian'): Promise<ObsidianSettings> {
-  const dir = join(vaultDir, configDir);
+  // Without the comment, Next's tracer takes a path with no fixed part for the whole repository, and packs it.
+  const dir = join(/* turbopackIgnore: true */ vaultDir, configDir);
   const periodic = object((await readJson(join(dir, 'plugins', 'periodic-notes', 'data.json')))?.daily);
   const core = await readJson(join(dir, 'daily-notes.json'));
   const templates = await readJson(join(dir, 'templates.json'));
