@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useProjectsHost } from './projects-host';
 import { BarLink } from './TimelineBar';
 
 export interface ChartBar {
@@ -98,8 +98,23 @@ export function TimelineChart({ label, view, bars, unscheduled, farOff, opened, 
  */
 function useShowToday(scroller: React.RefObject<HTMLDivElement | null>, today: number, width: number) {
   const showNow = useEffectEvent(() => scrollToToday(scroller.current, { today, width, behavior: 'instant' }));
-  useEffect(() => showNow(), [width]);
+  useEffect(() => {
+    showNow();
+    return onceShown(scroller.current, showNow);
+  }, [scroller, width]);
   return () => scrollToToday(scroller.current, { today, width, behavior: 'smooth' });
+}
+
+/** On a narrow page an open panel takes the timeline's place: what is not shown does not scroll, and waits until it is. */
+function onceShown(element: HTMLElement | null, show: () => void): (() => void) | undefined {
+  if (!element || element.clientWidth > 0) return undefined;
+  const observer = new ResizeObserver(() => {
+    if (element.clientWidth === 0) return;
+    observer.disconnect();
+    show();
+  });
+  observer.observe(element);
+  return () => observer.disconnect();
 }
 
 function scrollToToday(
@@ -143,7 +158,8 @@ function Rows({
  */
 function startDrag(event: React.PointerEvent<HTMLDivElement>) {
   if (event.button !== 0 || event.pointerType === 'touch') return;
-  if (event.target instanceof Element && event.target.closest('a, button')) return;
+  // Not `instanceof Element`: a detached window of Obsidian has an `Element` of its own.
+  if ((event.target as Element).closest('a, button')) return;
   const scroller = event.currentTarget;
   if (onScrollbar(scroller, event.clientY)) return;
   // Chromium hit-tests the spot the press began at once the pointer moves: a bar slid under it
@@ -220,6 +236,7 @@ function ScaleControls({
 }
 
 function TaskListMenu({ label, tasks }: { label: string; tasks: ListedTask[] }) {
+  const { Link } = useProjectsHost();
   if (tasks.length === 0) return null;
   return (
     <details className="relative">

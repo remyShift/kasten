@@ -1,3 +1,4 @@
+import { basename } from 'node:path';
 import { connection } from 'next/server';
 import { getMessages } from '@/shared/i18n/server';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
@@ -19,7 +20,7 @@ export async function DeskPage() {
       today={today}
       messages={await getMessages()}
       noteHref={noteHref}
-      obsidianHref={(path) => obsidianOpenUri(settings.vaultDir, path)}
+      obsidianHref={(path) => obsidianOpenUri(basename(settings.vaultDir), path)}
       DailyButton={TodaysDailyButton}
       questionCard={<AskCard />}
     />

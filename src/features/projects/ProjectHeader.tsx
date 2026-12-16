@@ -1,41 +1,38 @@
-import Link from 'next/link';
+'use client';
+
 import type { ReactNode } from 'react';
 import type { Messages } from '@/shared/i18n/fr';
+import { useMessages } from '@/shared/i18n/I18nProvider';
 import { MAX_COLUMNS } from '@/shared/limits';
-import { projectHref, projectTimelineHref } from '@/shared/routes';
 import { ActionButton } from './ActionButton';
 import { ColumnsEditor } from './ColumnsEditor';
 import type { BoardView } from './projects-data';
+import { useProjectsHost, type ProjectView } from './projects-host';
 
 export function ProjectHeader({
-  messages,
   board,
   view,
   opened = null,
 }: {
-  messages: Messages;
   board: BoardView;
-  view: 'board' | 'timeline';
+  view: ProjectView;
+  /** The note of the project open in the panel. */
   opened?: string | null;
 }) {
-  const copy = messages.projects;
+  const copy = useMessages().projects;
+  const { Link, links } = useProjectsHost();
   return (
     <header>
-      <Link href="/projects" className="text-14">
+      <Link href={links.projects} className="text-14">
         {copy.allProjects}
       </Link>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <h1 className="font-grotesk text-32 font-bold tracking-tight">{board.name}</h1>
-        <NotesMenu
-          messages={messages}
-          board={board}
-          opened={opened}
-          here={view === 'board' ? projectHref(board.name) : projectTimelineHref(board.name)}
-        />
-        <ViewLinks messages={messages} name={board.name} view={view} />
+        <NotesMenu board={board} view={view} opened={opened} />
+        <ViewLinks name={board.name} view={view} />
       </div>
-      <ProjectSettings messages={messages} board={board} />
-      <TemplatesBlock messages={messages} board={board} />
+      <ProjectSettings board={board} />
+      <TemplatesBlock board={board} />
       {board.hidden.columns > 0 && (
         <p role="status" className="kraft mt-3.5 px-3.5 py-2.5 text-14">
           {copy.hiddenColumns(MAX_COLUMNS, board.hidden.columns, board.hidden.tasks)}
@@ -45,19 +42,20 @@ export function ProjectHeader({
   );
 }
 
-function ViewLinks({ messages, name, view }: { messages: Messages; name: string; view: 'board' | 'timeline' }) {
-  const copy = messages.projects;
+function ViewLinks({ name, view }: { name: string; view: ProjectView }) {
+  const copy = useMessages().projects;
+  const { Link, links } = useProjectsHost();
   return (
     <nav aria-label={copy.viewsLabel} className="flex gap-1.5">
       <Link
-        href={projectHref(name)}
+        href={links.project(name, 'board')}
         aria-current={view === 'board' ? 'page' : undefined}
         className="btn btn-sm hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent"
       >
         {copy.boardView}
       </Link>
       <Link
-        href={projectTimelineHref(name)}
+        href={links.project(name, 'timeline')}
         aria-current={view === 'timeline' ? 'page' : undefined}
         className="btn btn-sm hover:no-underline aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=page]:text-on-accent"
       >
@@ -67,18 +65,9 @@ function ViewLinks({ messages, name, view }: { messages: Messages; name: string;
   );
 }
 
-function NotesMenu({
-  messages,
-  board,
-  opened,
-  here,
-}: {
-  messages: Messages;
-  board: BoardView;
-  opened: string | null;
-  here: string;
-}) {
-  const copy = messages.projects;
+function NotesMenu({ board, view, opened }: { board: BoardView; view: ProjectView; opened: string | null }) {
+  const copy = useMessages().projects;
+  const { Link, links } = useProjectsHost();
   return (
     <details aria-label={copy.notesLabel} className="relative mr-auto">
       <summary className="btn btn-sm cursor-pointer list-none">{copy.notes(board.notes.length)}</summary>
@@ -90,7 +79,7 @@ function NotesMenu({
             {board.notes.map((note) => (
               <li key={note.path} className="py-1.5">
                 <Link
-                  href={`${here}?peek=${encodeURIComponent(note.path)}`}
+                  href={links.peek(board.name, view, note.path)}
                   scroll={false}
                   aria-current={note.path === opened || undefined}
                   className="block truncate text-14 aria-[current=true]:font-bold"
@@ -106,8 +95,9 @@ function NotesMenu({
   );
 }
 
-function ProjectSettings({ messages, board }: { messages: Messages; board: BoardView }) {
-  const copy = messages.projects;
+function ProjectSettings({ board }: { board: BoardView }) {
+  const copy = useMessages().projects;
+  const { links, actions } = useProjectsHost();
   return (
     <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-y border-line py-2.5 text-13">
       <ColumnsEditor
@@ -118,15 +108,14 @@ function ProjectSettings({ messages, board }: { messages: Messages; board: Board
         colorsSetting={board.colorsSetting}
       />
       {board.obsidianView ? (
-        <a href={board.obsidianView.uri} className="font-grotesk font-bold">
+        <a href={links.obsidian(board.obsidianView)} className="font-grotesk font-bold">
           {copy.openObsidianView}
         </a>
       ) : (
         <ActionButton
-          url="/api/projects/obsidian-view"
-          body={{ project: board.name }}
+          act={() => actions.createObsidianView(board.name)}
           label={copy.createObsidianView}
-          conflict={copy.obsidianViewExists}
+          exists={copy.obsidianViewExists}
           failed={copy.actionFailed}
         />
       )}
@@ -135,8 +124,9 @@ function ProjectSettings({ messages, board }: { messages: Messages; board: Board
 }
 
 /** What a new task of the project starts from (ADR 0014, 0022). */
-function TemplatesBlock({ messages, board }: { messages: Messages; board: BoardView }) {
-  const copy = messages.projects;
+function TemplatesBlock({ board }: { board: BoardView }) {
+  const copy = useMessages().projects;
+  const { Link, links } = useProjectsHost();
   const { templates } = board;
   const own = usedOwnTemplate(templates);
   return (
@@ -145,13 +135,13 @@ function TemplatesBlock({ messages, board }: { messages: Messages; board: BoardV
         {copy.templatesTitle}
       </h2>
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
-        <GeneralSlot messages={messages} templates={templates} />
+        <GeneralSlot templates={templates} />
         {own !== undefined && (
           <>
             <span aria-hidden className="font-grotesk text-15 font-bold">
               +
             </span>
-            <OwnSlot messages={messages} board={board} own={own} />
+            <OwnSlot project={board.name} own={own} />
           </>
         )}
       </div>
@@ -161,7 +151,7 @@ function TemplatesBlock({ messages, board }: { messages: Messages; board: BoardV
       )}
       <p className="text-muted">
         {copy.templateModes[templates.mode]} ·{' '}
-        <Link href="/settings" className="font-grotesk font-bold">
+        <Link href={links.settings} className="font-grotesk font-bold">
           {copy.changeTemplateMode}
         </Link>
       </p>
@@ -194,26 +184,26 @@ function templatesOutcome(
   return readable(templates.general) || readable(own) ? copy.templateUsed : copy.noTemplateUsed;
 }
 
-function GeneralSlot({ messages, templates }: { messages: Messages; templates: TemplatesView }) {
-  const copy = messages.projects;
+function GeneralSlot({ templates }: { templates: TemplatesView }) {
+  const copy = useMessages().projects;
+  const { Link, links, actions } = useProjectsHost();
   const { general } = templates;
   return (
-    <TemplateSlot label={copy.generalSlot} template={general} messages={messages}>
+    <TemplateSlot label={copy.generalSlot} template={general}>
       {general?.missing && (
-        <Link href="/settings" className="font-grotesk font-bold">
+        <Link href={links.settings} className="font-grotesk font-bold">
           {copy.fixGeneralTemplate}
         </Link>
       )}
       {!general && !templates.generalSet && (
         <>
           <ActionButton
-            url="/api/projects/general-template"
-            body={{}}
+            act={actions.createGeneralTemplate}
             label={copy.createGeneralTemplate(templates.generalDefault.name, templates.generalDefault.folder)}
-            conflict={copy.generalTemplateExists}
+            exists={copy.generalTemplateExists}
             failed={copy.actionFailed}
           />
-          <Link href="/settings" className="font-grotesk font-bold">
+          <Link href={links.settings} className="font-grotesk font-bold">
             {copy.chooseGeneralTemplate}
           </Link>
         </>
@@ -222,17 +212,17 @@ function GeneralSlot({ messages, templates }: { messages: Messages; templates: T
   );
 }
 
-function OwnSlot({ messages, board, own }: { messages: Messages; board: BoardView; own: TemplatesView['own'] }) {
-  const copy = messages.projects;
+function OwnSlot({ project, own }: { project: string; own: TemplatesView['own'] }) {
+  const copy = useMessages().projects;
+  const { actions } = useProjectsHost();
   return (
-    <TemplateSlot label={copy.ownSlot} template={own} messages={messages}>
+    <TemplateSlot label={copy.ownSlot} template={own}>
       {own?.missing && <span>{copy.fixOwnTemplate}</span>}
       {!own && (
         <ActionButton
-          url="/api/projects/template"
-          body={{ project: board.name }}
+          act={() => actions.createTaskTemplate(project)}
           label={copy.createOwnTemplate}
-          conflict={copy.templateExists}
+          exists={copy.templateExists}
           failed={copy.actionFailed}
         />
       )}
@@ -243,21 +233,20 @@ function OwnSlot({ messages, board, own }: { messages: Messages; board: BoardVie
 function TemplateSlot({
   label,
   template,
-  messages,
   children,
 }: {
   label: string;
   template: TemplatesView['own'];
-  messages: Messages;
   children: ReactNode;
 }) {
-  const copy = messages.projects;
+  const copy = useMessages().projects;
+  const { links } = useProjectsHost();
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <span className={template && !template.missing ? FILLED_SLOT : EMPTY_SLOT}>
         <span className="text-muted">{label} ·</span>
         {template && !template.missing && (
-          <a href={template.uri} className="font-grotesk font-bold">
+          <a href={links.obsidian(template.path)} className="font-grotesk font-bold">
             {template.name}
           </a>
         )}

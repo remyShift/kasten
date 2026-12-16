@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
 import type { StatusColor } from '@/settings/config-values';
 import type { PropertyValue } from '@/vault-index/frontmatter';
+import { renderOnSite } from '@/testing/on-site';
 import { ColumnsEditor } from './ColumnsEditor';
 
 const refresh = vi.fn();
@@ -35,7 +36,7 @@ async function openEditor(
   colors: { picked: Record<string, StatusColor>; setting: PropertyValue[] | null } = { picked: {}, setting: null },
 ) {
   const user = userEvent.setup();
-  render(
+  renderOnSite(
     <ColumnsEditor
       project="Site"
       columns={['To do', 'Doing', 'Done']}
@@ -231,7 +232,7 @@ describe('ColumnsEditor', () => {
   it('lists every column of a note that names more than ten, and saves only once ten are left', async () => {
     const user = userEvent.setup();
     const names = Array.from({ length: 12 }, (_, at) => `C${at + 1}`);
-    render(<ColumnsEditor project="Site" columns={names} setting={names} colors={{}} colorsSetting={null} />);
+    renderOnSite(<ColumnsEditor project="Site" columns={names} setting={names} colors={{}} colorsSetting={null} />);
     await user.click(screen.getByRole('button', { name: fr.projects.editColumns }));
     const dialog = screen.getByRole('dialog', { name: fr.projects.columnsDialog });
     expect(within(dialog).getAllByRole('textbox')).toHaveLength(12);

@@ -75,7 +75,7 @@ The **Notes** of a **Project** that are not **Tasks**, its **Project note** firs
 _Avoid_: docs, pages
 
 **Panel**:
-The side of a **Board** where one of its **Tasks** or **Project notes** opens, its address in the page's URL, to be read and edited without leaving the **Board**.
+The side of a **Board** where one of its **Tasks** or **Project notes** opens, its address in the page's URL, to be read and edited without leaving the **Board**; on a narrow page it takes the **Board**'s place until it is closed.
 _Avoid_: modal, dialog, side peek
 
 **Timeline**:

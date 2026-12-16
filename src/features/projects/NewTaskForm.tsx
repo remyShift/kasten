@@ -1,17 +1,12 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 import type { Messages } from '@/shared/i18n/fr';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { MAX_TITLE_LENGTH } from '@/shared/limits';
-import { HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_CREATED, HTTP_UNPROCESSABLE, refusal, sendJson } from './responses';
+import { useProjectsHost, type NewTask } from './projects-host';
 
-interface NewTask {
-  project: string;
-  status: string;
-  parent?: string;
-}
+type TaskPlace = Omit<NewTask, 'title'>;
 
 export function NewTaskForm({
   openLabel,
@@ -19,8 +14,8 @@ export function NewTaskForm({
   project,
   status,
   parent,
-}: NewTask & { openLabel: string; fieldLabel: string }) {
-  const task: NewTask = parent ? { project, status, parent } : { project, status };
+}: TaskPlace & { openLabel: string; fieldLabel: string }) {
+  const place: TaskPlace = parent ? { project, status, parent } : { project, status };
   const [open, setOpen] = useState(false);
   if (!open) {
     return (
@@ -29,25 +24,21 @@ export function NewTaskForm({
       </button>
     );
   }
-  return <TaskTitleForm task={task} fieldLabel={fieldLabel} onClose={() => setOpen(false)} />;
+  return <TaskTitleForm place={place} fieldLabel={fieldLabel} onClose={() => setOpen(false)} />;
 }
 
 type Sending = { state: 'idle' } | { state: 'sending' } | { state: 'failed'; message: string };
 
-const whyNotCreated = (status: number | undefined, copy: Messages['projects']) =>
-  refusal(
-    status,
-    {
-      [HTTP_CONFLICT]: copy.taskExists,
-      [HTTP_BAD_REQUEST]: copy.invalidTaskTitle,
-      [HTTP_UNPROCESSABLE]: copy.templateBroken,
-    },
-    copy.createTaskFailed,
-  );
+const whyNotCreated = (copy: Messages['projects']) => ({
+  exists: copy.taskExists,
+  invalid: copy.invalidTaskTitle,
+  'template-broken': copy.templateBroken,
+  failed: copy.createTaskFailed,
+});
 
-function TaskTitleForm({ task, fieldLabel, onClose }: { task: NewTask; fieldLabel: string; onClose: () => void }) {
+function TaskTitleForm({ place, fieldLabel, onClose }: { place: TaskPlace; fieldLabel: string; onClose: () => void }) {
   const copy = useMessages().projects;
-  const router = useRouter();
+  const { actions } = useProjectsHost();
   const id = useId();
   const [title, setTitle] = useState('');
   const [sending, setSending] = useState<Sending>({ state: 'idle' });
@@ -56,13 +47,9 @@ function TaskTitleForm({ task, fieldLabel, onClose }: { task: NewTask; fieldLabe
     event.preventDefault();
     if (sending.state === 'sending' || !title.trim()) return;
     setSending({ state: 'sending' });
-    const response = await sendJson('/api/tasks', 'POST', { ...task, title });
-    if (response?.status === HTTP_CREATED) {
-      onClose();
-      router.refresh();
-      return;
-    }
-    setSending({ state: 'failed', message: whyNotCreated(response?.status, copy) });
+    const outcome = await actions.createTask({ ...place, title });
+    if (outcome.ok) return onClose();
+    setSending({ state: 'failed', message: whyNotCreated(copy)[outcome.refused] });
   }
 
   return (

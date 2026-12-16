@@ -1,3 +1,4 @@
+import { basename } from 'node:path';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
@@ -63,7 +64,7 @@ export async function NotePage({ segments }: { segments: string[] }) {
     note.drawer,
   );
   const crumbs = note.folder ? note.folder.split('/') : [];
-  const obsidianHref = obsidianOpenUri(settings.vaultDir, note.path);
+  const obsidianHref = obsidianOpenUri(basename(settings.vaultDir), note.path);
 
   return (
     <main className="mx-auto max-w-page px-gutter pt-5 pb-16">

@@ -7,13 +7,16 @@ import { wikilinksToMarkdown } from '@/features/note/wikilink-markdown';
 import { readTrashOption } from '@/settings/obsidian-settings';
 import type { VaultSettings } from '@/settings/settings';
 import { createLinkResolver } from '@/vault-index/link-resolver';
-import type { ProjectNote } from '@/vault-index/projects';
-import type { BoardView, CardView } from './projects-data';
+import { openedNote, type OpenedNote } from './opened-note';
+import type { BoardView } from './projects-data';
 
-interface PeekBody {
+export interface PeekView {
+  opened: OpenedNote;
   /** Null when the note is not text the editor can keep intact (ADR 0015). */
   body: EditableBody | null;
   markdown: string | null;
+  /** Null for a note that is not a task, or not read as text: neither is deleted here. */
+  deletion: TaskDeletion | null;
 }
 
 /** ADR 0019: `trash` is where Obsidian sends a deleted note. */
@@ -22,10 +25,6 @@ export interface TaskDeletion {
   trash: TrashOption;
 }
 
-export type PeekView =
-  | ({ kind: 'task'; card: CardView; deletion: TaskDeletion | null } & PeekBody)
-  | ({ kind: 'note'; note: ProjectNote; projectNote: boolean } & PeekBody);
-
 interface PeekIndex {
   db: Database;
   settings: VaultSettings;
@@ -33,17 +32,19 @@ interface PeekIndex {
 }
 
 export async function peekView(index: PeekIndex, board: BoardView, path: string): Promise<PeekView | null> {
-  const card = board.columns.flatMap((column) => column.cards).find((candidate) => candidate.path === path);
-  const other = board.notes.find((candidate) => candidate.path === path);
-  if (!card && !other) return null;
+  const opened = openedNote(board, path);
+  if (!opened) return null;
   const note = await readNote(index.settings.vaultDir, path);
   const body = note ? editableBody(note.body) : null;
-  const read = { body, markdown: body ? linkedMarkdown(index, path, body.body) : null };
-  if (card) return { kind: 'task', card, ...read, deletion: note && (await deletionOf(index.settings, note.version)) };
-  return { kind: 'note', note: other!, projectNote: path === `${board.folder}/${board.name}.md`, ...read };
+  return {
+    opened,
+    body,
+    markdown: body ? linkedMarkdown(index, path, body.body) : null,
+    deletion: opened.kind === 'task' && note ? await deletionOf(index.settings, note.version) : null,
+  };
 }
 
-/** A task is deleted only from the version the panel shows: one not read as text offers no deletion. */
+/** A task is deleted only from the version the panel shows. */
 async function deletionOf(settings: VaultSettings, version: string): Promise<TaskDeletion> {
   return { version, trash: await readTrashOption(settings.vaultDir) };
 }

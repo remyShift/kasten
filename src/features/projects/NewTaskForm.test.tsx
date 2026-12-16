@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fr } from '@/shared/i18n/fr';
+import { renderOnSite } from '@/testing/on-site';
 import { NewTaskForm } from './NewTaskForm';
 
 const refresh = vi.fn();
@@ -22,7 +23,7 @@ describe('NewTaskForm', () => {
   it('opens on demand, sends the status and the parent it was given, then closes and reloads', async () => {
     fetchMock.mockResolvedValueOnce(answer(201));
     const user = userEvent.setup();
-    render(
+    renderOnSite(
       <NewTaskForm
         project="Site"
         status="Doing"
@@ -41,13 +42,13 @@ describe('NewTaskForm', () => {
       status: 'Doing',
       parent: 'Projects/Site/Ship.md',
     });
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
-    expect(screen.queryByLabelText('Sub title')).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByLabelText('Sub title')).toBeNull());
+    expect(refresh).toHaveBeenCalled();
   });
 
   it('forgets what was typed when cancelled, and sends nothing', async () => {
     const user = userEvent.setup();
-    render(<NewTaskForm project="Site" status="Doing" openLabel="+ task" fieldLabel="Title" />);
+    renderOnSite(<NewTaskForm project="Site" status="Doing" openLabel="+ task" fieldLabel="Title" />);
     await user.click(screen.getByRole('button', { name: '+ task' }));
     await user.type(screen.getByLabelText('Title'), 'Draft');
     await user.click(screen.getByRole('button', { name: fr.projects.cancel }));

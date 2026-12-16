@@ -1,24 +1,42 @@
-import Link from 'next/link';
-import type { Messages } from '@/shared/i18n/fr';
+'use client';
+
+import { useMessages } from '@/shared/i18n/I18nProvider';
 import { NewProjectForm } from './NewProjectForm';
 import type { ProjectsOverview } from './projects-data';
+import { useProjectsHost } from './projects-host';
 
-export function ProjectsView({ messages, overview }: { messages: Messages; overview: ProjectsOverview }) {
-  if (overview.root === null) return <Invitation messages={messages} folder={overview.createIn} />;
+/** The projects page: the site's, and the one the Obsidian plugin draws (ADR 0041). */
+export function ProjectsView({ overview }: { overview: ProjectsOverview }) {
+  const copy = useMessages().projects;
+  return (
+    <main className="mx-auto max-w-page px-gutter pt-6 pb-16">
+      <h1 className="font-grotesk text-32 font-bold tracking-tight">{copy.title}</h1>
+      <p className="mt-1 text-15 text-muted">{copy.subtitle}</p>
+      {overview.root === null ? (
+        <Invitation folder={overview.createIn} />
+      ) : (
+        <ProjectsFolder root={overview.root} overview={overview} />
+      )}
+    </main>
+  );
+}
+
+function ProjectsFolder({ root, overview }: { root: string; overview: ProjectsOverview }) {
+  const copy = useMessages().projects;
   return (
     <>
       {overview.projects.length === 0 ? (
-        <p className="mt-6 text-15 text-muted">{messages.projects.noProjects(overview.root)}</p>
+        <p className="mt-6 text-15 text-muted">{copy.noProjects(root)}</p>
       ) : (
         <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
           {overview.projects.map((project) => (
             <li key={project.folder}>
-              <ProjectFolder messages={messages} project={project} />
+              <ProjectCard project={project} />
             </li>
           ))}
         </ul>
       )}
-      {overview.notes.length > 0 && <RootNotes messages={messages} notes={overview.notes} />}
+      {overview.notes.length > 0 && <RootNotes notes={overview.notes} />}
       <div className="mt-8">
         <NewProjectForm />
       </div>
@@ -27,8 +45,9 @@ export function ProjectsView({ messages, overview }: { messages: Messages; overv
 }
 
 /** Notes at the root of the projects folder, the general template stamped as such (ADR 0022). */
-function RootNotes({ messages, notes }: { messages: Messages; notes: ProjectsOverview['notes'] }) {
-  const copy = messages.projects;
+function RootNotes({ notes }: { notes: ProjectsOverview['notes'] }) {
+  const copy = useMessages().projects;
+  const { Link, links } = useProjectsHost();
   return (
     <section aria-labelledby={ROOT_NOTES_TITLE_ID} className="mt-8">
       <h2 id={ROOT_NOTES_TITLE_ID} className="font-grotesk text-20 font-bold">
@@ -39,7 +58,7 @@ function RootNotes({ messages, notes }: { messages: Messages; notes: ProjectsOve
         {notes.map((note) => (
           <li key={note.path}>
             <Link
-              href={note.href}
+              href={links.note(note.path)}
               className="card pressable flex min-h-24 flex-col gap-1.5 border-t-6 border-t-accent px-4 pt-3 pb-3.5 [--edge-top:6px]"
             >
               <span className="eyebrow">{copy.rootNoteKind}</span>
@@ -58,11 +77,12 @@ function RootNotes({ messages, notes }: { messages: Messages; notes: ProjectsOve
 /** The section is once on the page: its title names it. */
 const ROOT_NOTES_TITLE_ID = 'projects-root-notes';
 
-function Invitation({ messages, folder }: { messages: Messages; folder: string }) {
+function Invitation({ folder }: { folder: string }) {
+  const copy = useMessages().projects;
   return (
     <section className="paper ruled margin-rule mt-6 max-w-[46em] bg-position-[0_14px] py-6 pr-8 pl-18 leading-rule">
-      <h2 className="font-grotesk text-24 font-bold">{messages.projects.inviteTitle}</h2>
-      <p className="mt-2 text-15">{messages.projects.inviteBody(folder)}</p>
+      <h2 className="font-grotesk text-24 font-bold">{copy.inviteTitle}</h2>
+      <p className="mt-2 text-15">{copy.inviteBody(folder)}</p>
       <div className="mt-5">
         <NewProjectForm />
       </div>
@@ -70,11 +90,12 @@ function Invitation({ messages, folder }: { messages: Messages; folder: string }
   );
 }
 
-function ProjectFolder({ messages, project }: { messages: Messages; project: ProjectsOverview['projects'][number] }) {
-  const copy = messages.projects;
+function ProjectCard({ project }: { project: ProjectsOverview['projects'][number] }) {
+  const copy = useMessages().projects;
+  const { Link, links } = useProjectsHost();
   const share = project.tasks === 0 ? 0 : (project.done / project.tasks) * 100;
   return (
-    <Link href={project.href} className="kraft pressable flex flex-col gap-2 px-4 pt-3.5 pb-4">
+    <Link href={links.project(project.name, 'board')} className="kraft pressable flex flex-col gap-2 px-4 pt-3.5 pb-4">
       <span className="font-grotesk text-20 font-bold">{project.name}</span>
       <span className="flex items-baseline justify-between gap-3 text-13">
         <span>{copy.tasks(project.tasks)}</span>

@@ -1,54 +1,62 @@
 'use client';
 
-import Link from 'next/link';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import type { Saving } from './panel-form';
+import type { PanelPlace } from './panel-keys';
+import { useProjectsHost } from './projects-host';
 
+interface Heading {
+  title: string;
+  path: string;
+  eyebrow: React.ReactNode;
+}
+
+/** As tall as what scrolls: the site's window, or the height a host that draws in less sets as `--view-height`. */
 export function PeekPanel({
   panel,
   label,
   heading,
-  closeHref,
+  place,
   children,
 }: {
   panel: React.RefObject<HTMLElement | null>;
   label: string;
-  heading: { title: string; href: string; eyebrow: React.ReactNode };
-  closeHref: string;
+  heading: Heading;
+  place: PanelPlace;
   children: React.ReactNode;
 }) {
   return (
     <aside
       ref={panel}
       aria-label={label}
-      className="paper sticky top-4 flex max-h-[calc(100vh-2rem)] flex-col overflow-y-auto border-t-8 border-t-accent"
+      className="paper sticky top-4 flex max-h-[calc(var(--view-height,100vh)-2rem)] flex-col overflow-y-auto border-t-8 border-t-accent"
     >
       <div className="flex flex-col gap-3 px-6 pt-4.5 pb-5.5">
-        <PeekHeader heading={heading} closeHref={closeHref} />
+        <PeekHeader heading={heading} place={place} />
         {children}
       </div>
     </aside>
   );
 }
 
-function PeekHeader({
-  heading,
-  closeHref,
-}: {
-  heading: { title: string; href: string; eyebrow: React.ReactNode };
-  closeHref: string;
-}) {
+function PeekHeader({ heading, place }: { heading: Heading; place: PanelPlace }) {
   const copy = useMessages().projects;
+  const { Link, links } = useProjectsHost();
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
         {heading.eyebrow && <p className="text-12 text-muted">{heading.eyebrow}</p>}
         <h2 className="font-grotesk text-22 font-bold wrap-anywhere">{heading.title}</h2>
-        <Link href={heading.href} className="text-14">
+        <Link href={links.note(heading.path)} className="text-14">
           {copy.openNote}
         </Link>
       </div>
-      <Link href={closeHref} scroll={false} className="btn btn-sm flex-none px-2.5" aria-label={copy.closePanel}>
+      <Link
+        href={links.project(place.project, place.view)}
+        scroll={false}
+        className="btn btn-sm flex-none px-2.5"
+        aria-label={copy.closePanel}
+      >
         ✕
       </Link>
     </div>

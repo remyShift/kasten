@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EditorView } from '@codemirror/view';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditableBody } from '@/authoring/properties';
 import { fr } from '@/shared/i18n/fr';
+import { renderOnSite } from '@/testing/on-site';
 import type { CardView } from './projects-data';
 import { TaskPeek } from './TaskPeek';
 
@@ -34,7 +35,6 @@ const answer = (status: number, body: unknown = {}) =>
 const task: CardView = {
   path: 'Projects/Site/Design.md',
   title: 'Design',
-  href: '/notes/Projects/Site/Design',
   status: 'In progress',
   rawStatus: 'In progress',
   properties: {
@@ -56,21 +56,17 @@ const written: EditableBody = { body: 'Draft the hero.\n', version: 'b1' };
 const panel = (card: CardView, body: EditableBody | null) => (
   <TaskPeek
     key={card.path}
-    project="Site"
+    place={{ project: 'Site', view: 'board' }}
     card={card}
     columns={['To do', 'In progress', 'Done']}
-    body={body}
-    deletion={{ version: 'v1', trash: 'system' }}
-    closeHref="/projects/Site"
-  >
-    <p>Rendered body</p>
-  </TaskPeek>
+    text={body && { rendered: <p>Rendered body</p>, blank: false, editable: body }}
+  />
 );
 
 let rerender: (ui: React.ReactNode) => void;
 
 function show(card: CardView = task, body: EditableBody | null = written) {
-  ({ rerender } = render(panel(card, body)));
+  ({ rerender } = renderOnSite(panel(card, body)));
   return screen.getByRole('complementary', { name: fr.projects.taskPanel(card.title) });
 }
 
@@ -463,8 +459,9 @@ describe('TaskPeek', () => {
     await user.click(within(dialog).getByRole('button', { name: fr.projects.editContent }));
     await typeAtEnd('More.');
     await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
-    expect((within(dialog).getByRole('button', { name: fr.projects.save }) as HTMLButtonElement).disabled).toBe(false);
+    const save = await within(dialog).findByRole<HTMLButtonElement>('button', { name: fr.projects.save });
+    expect(refresh).toHaveBeenCalled();
+    expect(save.disabled).toBe(false);
     refreshedWith({ ...task.properties, priority: 'low' }, { body: 'Draft the hero.\nMore.', version: 'b2' });
     expect(field('priority').value).toBe('low');
     expect(within(dialog).queryByRole('textbox', { name: fr.projects.contentLabel })).toBeNull();

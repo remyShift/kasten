@@ -1,17 +1,23 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
+import type { Messages } from '@/shared/i18n/fr';
 import { useMessages } from '@/shared/i18n/I18nProvider';
 import { MAX_NAME_LENGTH } from '@/shared/limits';
-import { HTTP_BAD_REQUEST, HTTP_CONFLICT, HTTP_CREATED, refusal, sendJson } from './responses';
+import { useProjectsHost } from './projects-host';
 
 type Creating = { state: 'idle' } | { state: 'sending' } | { state: 'failed'; message: string };
+
+const whyNotCreated = (copy: Messages['projects']) => ({
+  exists: copy.projectExists,
+  invalid: copy.invalidProjectName,
+  failed: copy.createProjectFailed,
+});
 
 /** Names a new project: its folder, its project note and its Obsidian view are created, the projects folder too if needed. */
 export function NewProjectForm() {
   const copy = useMessages().projects;
-  const router = useRouter();
+  const { actions, links, open } = useProjectsHost();
   const id = useId();
   const [name, setName] = useState('');
   const [creating, setCreating] = useState<Creating>({ state: 'idle' });
@@ -20,14 +26,9 @@ export function NewProjectForm() {
     event.preventDefault();
     if (creating.state === 'sending' || !name.trim()) return;
     setCreating({ state: 'sending' });
-    const response = await sendJson('/api/projects', 'POST', { name });
-    if (response?.status === HTTP_CREATED) {
-      const { href } = (await response.json()) as { href: string };
-      router.push(href);
-      return;
-    }
-    const reasons = { [HTTP_CONFLICT]: copy.projectExists, [HTTP_BAD_REQUEST]: copy.invalidProjectName };
-    setCreating({ state: 'failed', message: refusal(response?.status, reasons, copy.createProjectFailed) });
+    const outcome = await actions.createProject(name);
+    if (outcome.ok) return open(links.project(outcome.name, 'board'));
+    setCreating({ state: 'failed', message: whyNotCreated(copy)[outcome.refused] });
   }
 
   return (

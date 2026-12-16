@@ -413,11 +413,6 @@
       "count": 1
     }
   },
-  "src/features/projects/ColumnsEditor.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/features/projects/NewProjectForm.tsx": {
     "max-lines-per-function": {
       "count": 1
@@ -514,16 +509,6 @@
     }
   },
   "src/features/shell/LanguageToggle.tsx": {
-    "id-length": {
-      "count": 1
-    }
-  },
-  "src/features/shell/SectionTabs.tsx": {
-    "id-length": {
-      "count": 3
-    }
-  },
-  "src/features/shell/SiteHeader.tsx": {
     "id-length": {
       "count": 1
     }

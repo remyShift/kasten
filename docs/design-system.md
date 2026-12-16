@@ -33,7 +33,8 @@ Tailwind's default palette, type scale, shadows, radii, tracking, leading and br
 - **Sizes**: `max-w-page` (1376px), `px-gutter` (32px), `min-h-control-sm|control|control-lg|control-xl` (36, 40, 42, 48px), `--spacing-rule` (32px).
 - **Radii**: none (see Neo-brutalism).
 - **Shadows** (Tailwind's default box, inset and text shadows are removed), all solid `solid-shadow` offsets: `shadow-raised` (what floats: a popover, the save bar), `shadow-dialog` (8px), `shadow-button` and `shadow-button-hover` (3px and 2px, a control at rest and hovered), `shadow-plate`, `shadow-plate-hover` and `shadow-plate-pressed` (the header's plate at rest, hovered and pressed), `shadow-frame` (cork frame); `shadow-selected` (selected search result, an accent inset edge); `drop-shadow-pinned` (pinned cards, SVG).
-- **Breakpoints** are max-width cut-offs, used as `max-*`: `max-sm` (640px and narrower), `max-md` (760), `max-lg` (900), `max-xl` (1000), `max-2xl` (1200). The site is desktop first; there is no mobile layout.
+- **Breakpoints** are max-width cut-offs, used as `max-*`: `max-sm` (640px and narrower), `max-md` (760), `max-lg` (900), `max-xl` (1000), `max-2xl` (1200). The site is desktop first; there is no mobile layout. A panel open beside a board or a timeline takes its place from `max-lg` down (ADR 0041).
+- **Height of the view**: `var(--view-height, 100vh)` for what is as tall as the window, such as a project's panel: the Obsidian plugin draws in a pane lower than its window, and sets the variable (ADR 0041).
 - **Z-index**: only `z-1` (a card raised on hover). Dialogs use the browser's top layer.
 
 ## Dark mode
