@@ -6,14 +6,6 @@ import { BodyConflictError, bodyOf, type BodyChange, type EditableBody } from '.
  * the Obsidian plugin, which takes `properties.ts`, does not ask Node for `crypto` (ADR 0040).
  */
 
-/** The sha-256 of the body's text, so any change to it, from anyone, gives a new one. */
-export const bodyVersion = (body: string) => createHash('sha256').update(body).digest('hex');
-
-export function editableBody(raw: string): EditableBody {
-  const body = bodyOf(raw);
-  return { body, version: bodyVersion(body) };
-}
-
 /** A body's new text, refused when the body it replaces is no longer at the version the user started from. */
 export function bodyChange({ text, version }: { text: string; version: string }): BodyChange {
   return {
@@ -24,3 +16,11 @@ export function bodyChange({ text, version }: { text: string; version: string })
     },
   };
 }
+
+export function editableBody(raw: string): EditableBody {
+  const body = bodyOf(raw);
+  return { body, version: bodyVersion(body) };
+}
+
+/** The sha-256 of the body's text, so any change to it, from anyone, gives a new one. */
+export const bodyVersion = (body: string) => createHash('sha256').update(body).digest('hex');
