@@ -1,11 +1,18 @@
 import { PropertyConflictError, PropertyWriteError, UnreadablePropertiesError } from '@/authoring/properties';
-import { ProjectExistsError, type ProjectRef } from '@/authoring/projects';
-import { InvalidNotePathError, NoteExistsError } from '@/authoring/writer';
+import { ProjectExistsError, type ProjectAuthoring, type ProjectRef } from '@/authoring/projects';
+import { siteVault } from '@/authoring/site-vault';
+import { InvalidNotePathError, NoteExistsError } from '@/authoring/vault-access';
+import type { VaultSettings } from '@/settings/settings';
 import { getIndex } from '@/vault-index/index-service';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { findProjectsFolder, projectBoard, type ProjectBoard } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
 import { pluck } from '@/vault-index/sqlite';
+
+export const projectAuthoring = (settings: VaultSettings): ProjectAuthoring => ({
+  vault: siteVault(settings.vaultDir),
+  settings,
+});
 
 export interface FoundProject {
   ref: ProjectRef;

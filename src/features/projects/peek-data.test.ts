@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodyVersion } from '@/authoring/properties';
+import { bodyVersion } from '@/authoring/body-version';
 import { contentVersion } from '@/authoring/writer';
 import { indexVault } from '@/testing/temp-vault';
 import { peekView } from './peek-data';

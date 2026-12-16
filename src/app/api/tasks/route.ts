@@ -1,5 +1,6 @@
 import type { Database } from '@/vault-index/sqlite';
 import { z } from 'zod';
+import { bodyChange } from '@/authoring/body-version';
 import {
   BodyConflictError,
   BodyReadsAsPropertiesError,
@@ -11,6 +12,7 @@ import {
   type PropertyChanges,
 } from '@/authoring/properties';
 import { createTask } from '@/authoring/projects';
+import { siteVault } from '@/authoring/site-vault';
 import { deleteNote, NoteConflictError } from '@/authoring/writer';
 import { readTrashOption } from '@/settings/obsidian-settings';
 import { noteHref } from '@/shared/routes';
@@ -19,7 +21,7 @@ import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
 import { MAX_NAME_LENGTH, MAX_NOTE_LENGTH, MAX_TITLE_LENGTH } from '@/shared/limits';
-import { findProject, projectWriteError } from '../projects/project-ref';
+import { findProject, projectAuthoring, projectWriteError } from '../projects/project-ref';
 import { propertyText as text } from '../property-text';
 import { refreshAfterWrite } from '../refresh-after-write';
 import { vaultNotOpen } from '../vault-guard';
@@ -55,9 +57,13 @@ export async function PATCH(request: Request) {
   if (!inProject) return Response.json({ error: 'not a note of a project' }, { status: 400 });
   if (!isIndexed(db, path)) return Response.json({ error: 'not a note of the vault index' }, { status: 404 });
   try {
-    const saved = await updateTask(settings.vaultDir, path, { set, expect: expect as PropertyChanges, body });
+    await updateTask(siteVault(settings.vaultDir), path, {
+      set,
+      expect: expect as PropertyChanges,
+      body: body && bodyChange(body),
+    });
     await refreshAfterWrite();
-    return Response.json(saved);
+    return Response.json({});
   } catch (error) {
     return taskWriteFailure(error);
   }
@@ -104,7 +110,12 @@ export async function POST(request: Request) {
     return Response.json({ error: 'not a task of this project' }, { status: 400 });
   try {
     const { settings } = getIndex();
-    const path = await createTask(settings, found.ref, { title, status, parent, createdAt: new Date() });
+    const path = await createTask(projectAuthoring(settings), found.ref, {
+      title,
+      status,
+      parent,
+      createdAt: new Date(),
+    });
     await refreshAfterWrite();
     return Response.json({ path, href: noteHref(path) }, { status: 201 });
   } catch (error) {

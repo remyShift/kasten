@@ -1,7 +1,9 @@
 import type { VaultSettings } from '@/settings/settings';
 import { dailyNotePath, findTodaysDaily } from '@/vault-index/daily';
+import { siteVault } from './site-vault';
 import { readTemplate, renderDailyTemplate } from './templates';
-import { createNote, findExistingNote, NoteExistsError } from './writer';
+import { NoteExistsError } from './vault-access';
+import { createNote, findExistingNote } from './writer';
 
 export type DailyAuthoringSettings = Pick<VaultSettings, 'vaultDir' | 'daily' | 'dailyTemplate'>;
 
@@ -29,7 +31,7 @@ export async function openTodaysDaily(
   const existing = await findExistingNote(settings.vaultDir, path);
   if (existing) return { path: existing, created: false };
 
-  const template = await readTemplate(settings.vaultDir, settings.dailyTemplate);
+  const template = await readTemplate(siteVault(settings.vaultDir), settings.dailyTemplate);
   // The daily template follows Obsidian's Daily notes semantics, not the Templates plugin's (see README).
   const format = settings.daily.pathFormat.split('/').pop() as string;
   const body = template ? renderDailyTemplate(template, { date: now, now, format, locale: settings.daily.locale }) : '';

@@ -1,6 +1,8 @@
 import { pluck, type Database } from '@/vault-index/sqlite';
-import { editableBody, type EditableBody } from '@/authoring/properties';
-import { NoteEncodingError, NoteNotFoundError, readForEdit, type TrashOption } from '@/authoring/writer';
+import { editableBody } from '@/authoring/body-version';
+import type { EditableBody } from '@/authoring/properties';
+import { NoteEncodingError, NoteNotFoundError } from '@/authoring/vault-access';
+import { readForEdit, type TrashOption } from '@/authoring/writer';
 import { wikilinksToMarkdown } from '@/features/note/wikilink-markdown';
 import { readTrashOption } from '@/settings/obsidian-settings';
 import type { VaultSettings } from '@/settings/settings';

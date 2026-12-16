@@ -1,5 +1,5 @@
 import { captureNote } from '@/authoring/capture';
-import { InvalidNotePathError, NoteExistsError } from '@/authoring/writer';
+import { InvalidNotePathError, NoteExistsError } from '@/authoring/vault-access';
 import { noteHref } from '@/shared/routes';
 import { getIndex } from '@/vault-index/index-service';
 import { refreshAfterWrite } from '../refresh-after-write';

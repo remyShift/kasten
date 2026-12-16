@@ -4,7 +4,7 @@ import { createTaskTemplate } from '@/authoring/projects';
 import { getIndex } from '@/vault-index/index-service';
 import { refreshAfterWrite } from '../../refresh-after-write';
 import { MAX_NAME_LENGTH } from '@/shared/limits';
-import { findProject, projectWriteError } from '../project-ref';
+import { findProject, projectAuthoring, projectWriteError } from '../project-ref';
 import { vaultNotOpen } from '../../vault-guard';
 
 /** For a project that has none; links it from the project note (ADR 0014). */
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const found = findProject(parsed.data.project);
   if (!found) return Response.json({ error: 'no such project' }, { status: 404 });
   try {
-    const path = await createTaskTemplate(getIndex().settings, found.ref);
+    const path = await createTaskTemplate(projectAuthoring(getIndex().settings), found.ref);
     await refreshAfterWrite();
     return Response.json({ path }, { status: 201 });
   } catch (error) {

@@ -16,6 +16,7 @@ import {
 import { basename, dirname, join, relative, sep } from 'node:path';
 import toSystemTrash from 'trash';
 import { isInsideVault, vaultSegments } from '@/shared/vault-path';
+import { InvalidNotePathError, NoteEncodingError, NoteExistsError, NoteNotFoundError } from './vault-access';
 
 /**
  * The single writer of the vault (ADR 0002). It never writes outside the vault or into a hidden
@@ -24,24 +25,6 @@ import { isInsideVault, vaultSegments } from '@/shared/vault-path';
  * it only creates Obsidian Bases files, on the same terms (ADR 0013). It deletes a note the way
  * Obsidian would, into its `.trash` folder at most (ADR 0019).
  */
-
-export class InvalidNotePathError extends Error {
-  constructor(path: string) {
-    super(`Not a note path inside the vault: ${path}`);
-  }
-}
-
-export class NoteExistsError extends Error {
-  constructor(path: string) {
-    super(`A note already exists at ${path}`);
-  }
-}
-
-export class NoteNotFoundError extends Error {
-  constructor(path: string) {
-    super(`No note at ${path}`);
-  }
-}
 
 export interface EditableNote {
   body: string;
@@ -55,13 +38,6 @@ export class NoteConflictError extends Error {
     readonly current: EditableNote,
   ) {
     super(`The note changed on disk since it was read: ${path}`);
-  }
-}
-
-/** The note is not valid UTF-8: editing it as text would silently damage it. */
-export class NoteEncodingError extends Error {
-  constructor(path: string) {
-    super(`Not a UTF-8 text note: ${path}`);
   }
 }
 
@@ -96,36 +72,7 @@ async function withLock<T>(key: string, task: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Characters Obsidian refuses in file names, or that break its links, and control characters. */
-const FORBIDDEN = /[\\/:*?"<>|#^[\]\p{Cc}]/gu;
-/** File systems cap a name at 255 bytes: keep room for `.md` and a margin. */
-const MAX_NAME_BYTES = 240;
 const MAX_SEGMENT_BYTES = 255;
-
-/** Cuts between characters, never inside a multi-byte one. */
-function fitBytes(text: string, budget: number): string {
-  let bytes = 0;
-  let out = '';
-  for (const char of text) {
-    bytes += Buffer.byteLength(char, 'utf8');
-    if (bytes > budget) break;
-    out += char;
-  }
-  return out;
-}
-
-/** Accents and case are kept. */
-export function noteFileName(title: string): string | null {
-  const cleaned = title
-    .normalize('NFC')
-    .replace(FORBIDDEN, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/\.md$/i, '')
-    .replace(/^\.+/, '');
-  const name = fitBytes(cleaned, MAX_NAME_BYTES).trim();
-  return name ? `${name}.md` : null;
-}
 
 const sameName = (a: string, b: string) => a.normalize('NFC').toLowerCase() === b.normalize('NFC').toLowerCase();
 

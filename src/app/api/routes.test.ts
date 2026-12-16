@@ -12,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { bodyVersion } from '@/authoring/properties';
+import { bodyVersion } from '@/authoring/body-version';
 import { contentVersion } from '@/authoring/writer';
 import type { VaultSettings } from '@/settings/settings';
 import type { RebuildResult } from '@/vault-index/index-service';

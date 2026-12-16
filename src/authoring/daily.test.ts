@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { NoDailyNotesError, openTodaysDaily, type DailyAuthoringSettings } from './daily';
-import { InvalidNotePathError } from './writer';
+import { InvalidNotePathError } from './vault-access';
 
 const now = new Date(2026, 11, 11, 8, 30);
 let vault: string;

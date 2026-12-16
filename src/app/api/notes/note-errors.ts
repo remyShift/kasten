@@ -1,5 +1,5 @@
 import { NotACheckboxError } from '@/authoring/checkboxes';
-import { InvalidNotePathError, NoteEncodingError, NoteNotFoundError } from '@/authoring/writer';
+import { InvalidNotePathError, NoteEncodingError, NoteNotFoundError } from '@/authoring/vault-access';
 
 /** Null for a server failure. */
 export function noteErrorStatus(error: unknown): number | null {

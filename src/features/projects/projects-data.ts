@@ -2,6 +2,7 @@ import { pluck, type Database } from '@/vault-index/sqlite';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { resolveGeneralTemplate, resolveTaskTemplates, type TaskTemplate } from '@/authoring/projects';
+import { siteVault } from '@/authoring/site-vault';
 import type { StatusColor, TemplateMode } from '@/settings/config-values';
 import type { VaultSettings } from '@/settings/settings';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
@@ -43,7 +44,10 @@ export async function projectsOverview(db: Database, settings: VaultSettings): P
 }
 
 async function rootNotesOf(db: Database, settings: VaultSettings, root: string): Promise<ProjectsOverview['notes']> {
-  const general = await resolveGeneralTemplate(settings, { root, folder: root, findNote: linkResolverOf(db, root) });
+  const general = await resolveGeneralTemplate(
+    { vault: siteVault(settings.vaultDir), settings },
+    { root, folder: root, findNote: linkResolverOf(db, root) },
+  );
   const generalPath = general?.content === null ? null : general?.path.normalize('NFC');
   return rootNotes(db, settings).map((note) => ({
     ...note,
@@ -151,13 +155,16 @@ async function templatesOf(
   { root, board }: { root: string; board: ProjectBoard },
 ): Promise<TemplatesView> {
   const { project } = board;
-  const templates = await resolveTaskTemplates(settings, {
-    name: project.name,
-    folder: project.folder,
-    root,
-    properties: board.properties,
-    findNote: linkResolverOf(db, project.folder),
-  });
+  const templates = await resolveTaskTemplates(
+    { vault: siteVault(settings.vaultDir), settings },
+    {
+      name: project.name,
+      folder: project.folder,
+      root,
+      properties: board.properties,
+      findNote: linkResolverOf(db, project.folder),
+    },
+  );
   return {
     mode: templates.mode,
     general: templateView(settings.vaultDir, templates.general),

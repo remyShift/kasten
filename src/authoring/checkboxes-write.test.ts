@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setCheckbox } from './checkboxes';
-import { contentVersion, NoteConflictError, NoteNotFoundError, readForEdit } from './writer';
+import { NoteNotFoundError } from './vault-access';
+import { contentVersion, NoteConflictError, readForEdit } from './writer';
 
 let vault: string;
 const file = () => join(vault, 'TODO.md');

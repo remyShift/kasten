@@ -19,12 +19,13 @@ vi.mock('./writer', async (importOriginal) => {
   };
 });
 const { updateTask } = await import('./properties');
+const { siteVault } = await import('./site-vault');
 
 it('reads the note again and retries once when it changed during the write', async () => {
   const vault = mkdtempSync(join(tmpdir(), 'kasten-retry-'));
   mkdirSync(join(vault, 'Projects', 'Site'), { recursive: true });
   writeFileSync(join(vault, 'Projects', 'Site', 'Plan.md'), '---\nstatus: To do\n---\nBody');
-  await updateTask(vault, 'Projects/Site/Plan.md', { set: { owner: 'me' }, expect: { owner: null } });
+  await updateTask(siteVault(vault), 'Projects/Site/Plan.md', { set: { owner: 'me' }, expect: { owner: null } });
   expect(readFileSync(join(vault, 'Projects', 'Site', 'Plan.md'), 'utf8')).toBe(
     '---\nstatus: To do\nowner: me\n---\nBody edited meanwhile',
   );
