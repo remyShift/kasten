@@ -663,11 +663,6 @@
       "count": 5
     }
   },
-  "src/vault-index/graph-builder.ts": {
-    "id-length": {
-      "count": 2
-    }
-  },
   "src/vault-index/graph-queries.test.ts": {
     "id-length": {
       "count": 23
@@ -690,11 +685,6 @@
       "count": 2
     }
   },
-  "src/vault-index/graph-store.ts": {
-    "id-length": {
-      "count": 2
-    }
-  },
   "src/vault-index/index-service.test.ts": {
     "id-length": {
       "count": 4
@@ -705,7 +695,7 @@
       "count": 1
     },
     "id-length": {
-      "count": 3
+      "count": 2
     }
   },
   "src/vault-index/indexing.test.ts": {
