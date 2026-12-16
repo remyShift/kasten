@@ -1,4 +1,4 @@
-import { getMessages } from '@/shared/i18n/server';
+import type { Messages } from '@/shared/i18n/fr';
 
 interface Item {
   path: string;
@@ -7,14 +7,13 @@ interface Item {
   href: string;
 }
 
-export async function ShelfCard({ label, items }: { label: string; items: Item[] }) {
-  const t = await getMessages();
+export function ShelfCard({ label, items, messages }: { label: string; items: Item[]; messages: Messages }) {
   const anyOverdue = items.some((i) => i.overdue);
   return (
     <section className="card relative flex flex-col px-5.5 py-5">
       <div className="eyebrow">{label.toUpperCase()}</div>
       {items.length === 0 ? (
-        <p className="mt-3.5 text-15 leading-normal">{t.desk.emptyShelf}</p>
+        <p className="mt-3.5 text-15 leading-normal">{messages.desk.emptyShelf}</p>
       ) : (
         <ul className="mt-3 flex flex-col gap-2">
           {items.map((i) => (
@@ -27,7 +26,7 @@ export async function ShelfCard({ label, items }: { label: string; items: Item[]
         </ul>
       )}
       {anyOverdue && (
-        <p className="mt-auto pt-2 font-hand text-23 leading-tight text-accent-text">{t.desk.overdueNote}</p>
+        <p className="mt-auto pt-2 font-hand text-23 leading-tight text-accent-text">{messages.desk.overdueNote}</p>
       )}
     </section>
   );

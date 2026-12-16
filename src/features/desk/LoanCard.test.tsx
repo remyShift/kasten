@@ -1,25 +1,16 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LANGUAGE_COOKIE, type Language } from '@/shared/i18n/language';
+import { afterEach, describe, expect, it } from 'vitest';
+import { en } from '@/shared/i18n/en';
+import { fr, type Messages } from '@/shared/i18n/fr';
 import { LoanCard } from './LoanCard';
 
-// The language cookie the request carries, read by the real `getMessages`.
-let language: Language = 'fr';
-vi.mock('next/headers', () => ({
-  cookies: async () => ({ get: (name: string) => (name === LANGUAGE_COOKIE ? { value: language } : undefined) }),
-  headers: async () => new Headers(),
-}));
-
-afterEach(() => {
-  cleanup();
-  language = 'fr';
-});
+afterEach(cleanup);
 
 const today = new Date(2026, 11, 11);
 
-async function stamps(months: { month: string; files: number }[]) {
-  render(await LoanCard({ months, today }));
+function stamps(months: { month: string; files: number }[], messages: Messages = fr) {
+  render(<LoanCard months={months} today={today} messages={messages} />);
   const table = screen.getByRole('table');
   const labels = within(table)
     .getAllByRole('columnheader')
@@ -36,8 +27,8 @@ async function stamps(months: { month: string; files: number }[]) {
 }
 
 describe('LoanCard', () => {
-  it('stamps the twelve calendar months ending this month, oldest first, with empty months at 0', async () => {
-    const card = await stamps([
+  it('stamps the twelve calendar months ending this month, oldest first, with empty months at 0', () => {
+    const card = stamps([
       { month: '2026-01', files: 40 },
       { month: '2026-12', files: 118 },
     ]);
@@ -58,8 +49,8 @@ describe('LoanCard', () => {
     expect(card.map((s) => s.files)).toEqual(['40', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '118']);
   });
 
-  it('leaves out the activity older than twelve months', async () => {
-    const card = await stamps([
+  it('leaves out the activity older than twelve months', () => {
+    const card = stamps([
       { month: '2025-12', files: 900 },
       { month: '2026-12', files: 5 },
     ]);
@@ -67,8 +58,8 @@ describe('LoanCard', () => {
     expect(card.map((s) => s.files)).not.toContain('900');
   });
 
-  it('marks as quiet the months under a tenth of the busiest one', async () => {
-    const card = await stamps([
+  it('marks as quiet the months under a tenth of the busiest one', () => {
+    const card = stamps([
       { month: '2026-10', files: 9 },
       { month: '2026-11', files: 10 },
       { month: '2026-12', files: 100 },
@@ -77,8 +68,8 @@ describe('LoanCard', () => {
     expect(card[0]?.quiet).toBe(true);
   });
 
-  it('says on each stamp how many notes were created in its month', async () => {
-    const card = await stamps([
+  it('says on each stamp how many notes were created in its month', () => {
+    const card = stamps([
       { month: '2026-11', files: 1 },
       { month: '2026-12', files: 118 },
     ]);
@@ -89,25 +80,20 @@ describe('LoanCard', () => {
     ]);
   });
 
-  it('says it in English too', async () => {
-    language = 'en';
-    expect((await stamps([{ month: '2026-12', files: 1 }])).at(-1)?.title).toBe('1 note created in December 2026');
+  it('says it in English too', () => {
+    expect(stamps([{ month: '2026-12', files: 1 }], en).at(-1)?.title).toBe('1 note created in December 2026');
   });
 
-  it('writes the count in the tooltip as on the stamp', async () => {
-    language = 'en';
-    expect((await stamps([{ month: '2026-12', files: 2345 }])).at(-1)?.title).toBe(
-      '2,345 notes created in December 2026',
-    );
+  it('writes the count in the tooltip as on the stamp', () => {
+    expect(stamps([{ month: '2026-12', files: 2345 }], en).at(-1)?.title).toBe('2,345 notes created in December 2026');
   });
 
-  it('marks every month as quiet when nothing moved all year', async () => {
-    expect((await stamps([])).every((s) => s.quiet)).toBe(true);
+  it('marks every month as quiet when nothing moved all year', () => {
+    expect(stamps([]).every((s) => s.quiet)).toBe(true);
   });
 
-  it('names the months and writes the figures in the interface language', async () => {
-    language = 'en';
-    const card = await stamps([{ month: '2026-12', files: 1234 }]);
+  it('names the months and writes the figures in the interface language', () => {
+    const card = stamps([{ month: '2026-12', files: 1234 }], en);
     expect(card.map((s) => s.label)).toEqual([
       'Jan',
       'Feb',

@@ -11,7 +11,7 @@ import { closeMcpClients } from '@/archivist/semantic-search';
 import { readEvents } from '@/features/archivist/events';
 import type { VaultSettings } from '@/settings/settings';
 import { rebuildIndex } from '@/vault-index/index-service';
-import { testVault } from '../test-vault';
+import { testVault } from '@/testing/test-vault';
 
 const FAKE_CLAUDE = fileURLToPath(new URL('../../../../test/fixtures/archivist/fake-claude.mjs', import.meta.url));
 const FAKE_MCP = fileURLToPath(new URL('../../../../test/fixtures/mcp/fake-search-server.mjs', import.meta.url));

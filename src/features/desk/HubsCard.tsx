@@ -1,4 +1,4 @@
-import { getMessages } from '@/shared/i18n/server';
+import type { Messages } from '@/shared/i18n/fr';
 
 interface Hub {
   path: string;
@@ -9,11 +9,10 @@ interface Hub {
   key: string;
 }
 
-export async function HubsCard({ hubs }: { hubs: Hub[] }) {
-  const t = await getMessages();
+export function HubsCard({ hubs, messages }: { hubs: Hub[]; messages: Messages }) {
   return (
     <section className="card relative flex flex-col px-5.5 py-5">
-      <div className="eyebrow">{t.desk.mostCited}</div>
+      <div className="eyebrow">{messages.desk.mostCited}</div>
       <ol className="mt-3 flex flex-1 flex-col justify-between gap-2">
         {hubs.map((h) => (
           <li key={h.path} className="flex items-baseline gap-2.5 border-b border-dotted border-line pb-1.75 text-15">
@@ -21,7 +20,7 @@ export async function HubsCard({ hubs }: { hubs: Hub[] }) {
             <a href={h.href} className="flex-1">
               {h.title}
             </a>
-            <span className="text-13 text-muted">{t.desk.citations(h.count)}</span>
+            <span className="text-13 text-muted">{messages.desk.citations(h.count)}</span>
           </li>
         ))}
       </ol>

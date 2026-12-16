@@ -1,7 +1,15 @@
+import type { ComponentType } from 'react';
 import { formatDate } from '@/shared/dates';
 import type { Messages } from '@/shared/i18n/fr';
-import { getMessages } from '@/shared/i18n/server';
-import { TodaysDailyButton } from './TodaysDailyButton';
+
+export interface DailyButtonProps {
+  className: string;
+  /** The vault holds no daily yet: this one starts them. */
+  first: boolean;
+}
+
+/** Writes today's daily, each caller its own way. */
+export type DailyButton = ComponentType<DailyButtonProps>;
 
 interface Props {
   today: Date;
@@ -10,25 +18,26 @@ interface Props {
    * or, in a vault-root setup, some note is named like one even where dailies are not looked for.
    */
   daily: { exists: boolean; lastDate: Date | null; started: boolean; href: string } | null;
+  messages: Messages;
+  DailyButton: DailyButton;
 }
 
-export async function DailyCard({ today, daily }: Props) {
-  const t = await getMessages();
+export function DailyCard({ today, daily, messages, DailyButton }: Props) {
   const first = isFirstDaily(daily);
   const openable = daily !== null && (daily.exists || daily.lastDate !== null);
-  const title = dailyTitle(t, daily);
-  const hint = dailyHint(t, daily);
+  const title = dailyTitle(messages, daily);
+  const hint = dailyHint(messages, daily);
   return (
     <section className="card relative border-t-6 border-t-daily px-5.5 py-5">
-      <div className="eyebrow">{t.desk.dailyLabel(formatDate(today, 'L', t.locale))}</div>
+      <div className="eyebrow">{messages.desk.dailyLabel(formatDate(today, 'L', messages.locale))}</div>
       <div className="mt-2.5 font-grotesk text-24 font-bold">{title}</div>
       {hint && <p className="mt-2 font-hand text-23 leading-tight text-accent-text">{hint}</p>}
       {daily && (
         <div className="flex flex-wrap gap-x-2.5">
-          <TodaysDailyButton className="btn btn-primary btn-lg mt-3.5" first={first} />
+          <DailyButton className="btn btn-primary btn-lg mt-3.5" first={first} />
           {openable && (
             <a className="btn btn-lg mt-3.5" href={daily.href}>
-              {t.desk.dailyOpen}
+              {messages.desk.dailyOpen}
             </a>
           )}
         </div>
