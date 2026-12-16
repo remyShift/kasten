@@ -5,6 +5,7 @@ export type LinkResolver = (target: string, fromPath?: string) => string | null;
 const nfc = (value: string) => value.normalize('NFC');
 const normalize = (value: string) => nfc(value).trim().toLowerCase().replace(/\.md$/, '');
 const basename = (path: string) => path.split('/').pop() ?? path;
+const shortestFirst = (path: string, other: string) => path.length - other.length || path.localeCompare(other);
 
 /**
  * Resolves a wikilink target the way Obsidian does: by file name, shortest path wins on
@@ -18,7 +19,9 @@ export function createLinkResolver(paths: string[]): LinkResolver {
     const canonical = nfc(path);
     const key = normalize(basename(canonical));
     byName.set(key, [...(byName.get(key) ?? []), canonical]);
-    byPath.set(normalize(canonical), canonical);
+    // Two paths may differ only by case: which one wins must not depend on the order the files are listed in.
+    const twin = byPath.get(normalize(canonical));
+    if (twin === undefined || shortestFirst(canonical, twin) < 0) byPath.set(normalize(canonical), canonical);
   }
   return (target, fromPath) => {
     const wanted = normalize(target);
@@ -33,6 +36,6 @@ export function createLinkResolver(paths: string[]): LinkResolver {
     const matching = wanted.includes('/')
       ? candidates.filter((p) => `/${normalize(p)}`.endsWith(`/${wanted}`))
       : candidates;
-    return [...matching].sort((a, b) => a.length - b.length || a.localeCompare(b))[0] ?? null;
+    return matching.toSorted(shortestFirst)[0] ?? null;
   };
 }

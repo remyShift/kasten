@@ -705,9 +705,6 @@
   },
   "src/vault-index/link-resolver.ts": {
     "id-length": {
-      "count": 3
-    },
-    "no-restricted-syntax": {
       "count": 1
     }
   },

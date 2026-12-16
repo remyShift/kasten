@@ -35,7 +35,6 @@ export function applyNoteChanges(db: Database, changes: NoteChange[], drawerSett
   });
 }
 
-/** In the order a rebuild would read them: two paths that differ only by case are told apart by it. */
 function indexedPaths(db: Database): string[] {
   return selectAll<{ path: string }>(db.prepare('SELECT path FROM notes ORDER BY rowid')).map(({ path }) => path);
 }

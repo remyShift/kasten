@@ -53,10 +53,12 @@ function contentOf(db: Database) {
   return {
     notes: selectAll(db.prepare('SELECT * FROM notes ORDER BY rowid')),
     texts: selectAll(db.prepare('SELECT path, title, body FROM notes_fts ORDER BY rowid')),
-    links: selectAll(db.prepare('SELECT * FROM links ORDER BY src, rowid')),
+    links: linksIn(db),
     searches: SEARCHED_WORDS.map((word) => selectAll(search, word)),
   };
 }
+
+const linksIn = (db: Database) => selectAll(db.prepare('SELECT * FROM links ORDER BY src, rowid'));
 
 const pathsOf = (notes: { path: string }[]) => notes.map(({ path }) => path);
 
@@ -244,6 +246,8 @@ describe('after any series of changes, the index is the one a full rebuild gives
         const drawers = applyNoteChanges(db, changes, setting);
         const step = `round ${round}: ${JSON.stringify(changes)}`;
         expect(contentOf(db), step).toEqual(contentOf(rebuilt(files, setting)));
+        // A scan may list the files in another order, which must not change what a link reaches.
+        expect(linksIn(db), step).toEqual(linksIn(rebuilt(files.toReversed(), setting)));
         expect(drawers, step).toEqual(drawersFor(setting, relativePaths(files)));
       }
     },

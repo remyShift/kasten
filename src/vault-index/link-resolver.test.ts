@@ -48,6 +48,13 @@ describe('a relative link resolves from the linking note', () => {
     expect(resolve('/Logs/Repository', from)).toBe('Logs/Repository.md');
   });
 
+  it('to the same note in whatever order the files are listed, when two paths differ only by case', () => {
+    const twins = ['Logs/Day.md', 'Logs/day.md'];
+    const targets = [twins, twins.toReversed()].map((listed) => createLinkResolver(listed)('./DAY', 'Logs/Index.md'));
+    expect(targets[0]).not.toBeNull();
+    expect(targets[0]).toBe(targets[1]);
+  });
+
   it('to nothing when it leaves the vault or misses', () => {
     expect(resolve('../../../Outside', from)).toBeNull();
     expect(resolve('./Missing', from)).toBeNull();
