@@ -29,9 +29,9 @@ describe('changing a note', () => {
   });
 
   it('gives the text without its byte order mark, and keeps the mark on disk', async () => {
-    writeFileSync(join(dir, NOTE), '﻿Body');
+    writeFileSync(join(dir, NOTE), '\uFEFFBody');
     await vault.changeNote(NOTE, (text) => `<${text}>`);
-    expect(onDisk(NOTE)).toBe('﻿<Body>');
+    expect(onDisk(NOTE)).toBe('\uFEFF<Body>');
   });
 
   it('writes nothing when the change fails, and throws that very error', async () => {
@@ -73,7 +73,7 @@ describe('changing a note', () => {
 
 describe('reading a note', () => {
   it('gives its text without its byte order mark, null when there is none or it is outside the vault', async () => {
-    writeFileSync(join(dir, NOTE), '﻿Body');
+    writeFileSync(join(dir, NOTE), '\uFEFFBody');
     expect(await vault.readNote(NOTE)).toBe('Body');
     expect(await vault.readNote('Gone.md')).toBeNull();
     expect(await vault.readNote('../Plan.md')).toBeNull();

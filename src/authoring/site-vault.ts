@@ -18,7 +18,7 @@ async function readNote(vaultDir: string, path: string): Promise<string | null> 
   const file = resolveVaultPath(vaultDir, path);
   if (!file) return null;
   const content = await readFile(file, 'utf8').catch(() => null);
-  return content?.replace(/^﻿/, '') ?? null;
+  return content?.replace(/^\uFEFF/, '') ?? null;
 }
 
 type Change = (text: string) => string;
