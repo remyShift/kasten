@@ -1,9 +1,14 @@
-import matter from 'gray-matter';
 import { describe, expect, it } from 'vitest';
+import { readYaml } from '@/vault-index/yaml';
 import { obsidianView } from './obsidian-view';
 
+interface BasesFile {
+  filters: { and: string[] };
+  views: { type: string; name: string; order: string[]; groupOrder?: string[] }[];
+}
+
 /** The YAML of a Bases file as data, read with the same parser as note properties. */
-const read = (yaml: string) => matter(`---\n${yaml}---\n`, {}).data;
+const read = (yaml: string) => readYaml(yaml) as BasesFile;
 
 const website = {
   folder: 'Projects/Website',
@@ -40,8 +45,8 @@ describe('a project as an Obsidian Bases file', () => {
 
   it('names the views in the language of the vault and uses the configured date properties', () => {
     const view = read(obsidianView({ ...website, locale: 'fr-FR', timeline: { start: 'début', end: 'échéance' } }));
-    expect(view.views.map((viewOf: { name: string }) => viewOf.name)).toEqual(['Tableau', 'Tâches']);
-    expect(view.views[1].order).toEqual(['file.name', 'note.status', 'note.début', 'note.échéance', 'note.parent']);
+    expect(view.views.map((viewOf) => viewOf.name)).toEqual(['Tableau', 'Tâches']);
+    expect(view.views[1]?.order).toEqual(['file.name', 'note.status', 'note.début', 'note.échéance', 'note.parent']);
   });
 
   it('quotes folder and column names so any of them reads back as written', () => {
@@ -57,6 +62,6 @@ describe('a project as an Obsidian Bases file', () => {
       'file.ext == "md"',
       '!note.status.isEmpty()',
     ]);
-    expect(view.views[0].groupOrder).toEqual(['À faire: vite', "l'an 2000", 'yes', '- dash']);
+    expect(view.views[0]?.groupOrder).toEqual(['À faire: vite', "l'an 2000", 'yes', '- dash']);
   });
 });

@@ -1,4 +1,4 @@
-import matter from 'gray-matter';
+import { readYaml } from './yaml';
 
 /** A note property as Obsidian shows it: text (dates included, as written), a number, a checkbox or a list. */
 export type PropertyValue = string | number | boolean | PropertyValue[];
@@ -49,28 +49,22 @@ export interface NoteParts {
 }
 
 const BYTE_ORDER_MARK = /^\uFEFF/;
-/**
- * The block Obsidian reads as properties: a first line `---`, up to the next line `---`. Only this block goes to
- * gray-matter, which on a whole note would also read `---json`, run `---js` as code, and take a note opened by a
- * rule and never closed as nothing but frontmatter.
- */
-const FRONTMATTER_BLOCK = /^---[ \t]*\r?\n(?:[\s\S]*?\r?\n)?---[ \t]*(?:\r?\n|$)/;
+/** The block Obsidian reads as properties, its YAML captured: a first line `---`, up to the next line `---`. */
+const FRONTMATTER_BLOCK = /^---([ \t]*(?:\r?\n[\s\S]*?)?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
 /** Never throws, whatever the frontmatter holds. */
 export function splitNote(raw: string): NoteParts {
   const text = raw.replace(BYTE_ORDER_MARK, '');
-  const block = FRONTMATTER_BLOCK.exec(text)?.[0];
-  if (!block) return { frontmatter: {}, body: text };
-  return { frontmatter: readFrontmatter(block), body: text.slice(block.length) };
+  const [block, yaml] = FRONTMATTER_BLOCK.exec(text) ?? [];
+  if (block === undefined || yaml === undefined) return { frontmatter: {}, body: text };
+  return { frontmatter: readFrontmatter(yaml), body: text.slice(block.length) };
 }
 
-function readFrontmatter(block: string): Record<string, unknown> | null {
+function readFrontmatter(yaml: string): Record<string, unknown> | null {
+  // A line that only starts with `---` reads as the end of the block for some, as the rest of a value for YAML.
+  if (yaml.includes('\n---')) return null;
   try {
-    // A fresh options object: without one, gray-matter caches results by input, shares the parsed objects,
-    // and after a failure hands back the whole note, frontmatter included, as if it had none.
-    const parsed = matter(block, {});
-    // gray-matter ends the block at the first line that only starts with `---`: anything left means it stopped short.
-    return parsed.content.trim() === '' ? asProperties(parsed.data) : null;
+    return asProperties(readYaml(yaml));
   } catch {
     return null;
   }

@@ -1,9 +1,10 @@
-import { pluck, type Database } from './sqlite';
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import type { VaultSettings } from '@/settings/settings';
+import { activityByFileDate, creationsByFileDate } from './day-counts';
+import type { Database } from './sqlite';
 
 const DAY_MARKER = /^@\d{4}-\d{2}-\d{2}$/;
 
@@ -26,26 +27,6 @@ export function parseGitLog(output: string): Map<string, number> {
   const days = new Map<string, number>();
   for (const [d, set] of files) if (set.size > 0) days.set(d, set.size);
   return days;
-}
-
-/** Fallback when the vault has no usable history: one per note, on the local day of its time in the index. */
-function countPerLocalDay(timesMs: number[]): Map<string, number> {
-  const days = new Map<string, number>();
-  for (const ms of timesMs) {
-    const d = new Date(ms);
-    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    days.set(day, (days.get(day) ?? 0) + 1);
-  }
-  return days;
-}
-
-export function monthlyTotals(days: Map<string, number>): { month: string; files: number }[] {
-  const months = new Map<string, number>();
-  for (const [day, count] of days) {
-    const month = day.slice(0, 7);
-    months.set(month, (months.get(month) ?? 0) + count);
-  }
-  return [...months].sort(([a], [b]) => a.localeCompare(b)).map(([month, files]) => ({ month, files }));
 }
 
 const run = promisify(execFile);
@@ -105,8 +86,11 @@ const SYSTEM_GIT_CREATIONS: GitReaders = { head: readGitHead, log: (dir) => read
 /** What is counted per day: the notes touched, or the notes created. */
 type Count = 'activity' | 'creations';
 
-/** Without a usable history, each count falls back to a time the index keeps for every note. */
-const FALLBACK_COLUMN: Record<Count, string> = { activity: 'mtime_ms', creations: 'birthtime_ms' };
+/** Without a usable history, each count falls back to the dates the index keeps for every file. */
+const COUNT_BY_FILE_DATE: Record<Count, (db: Database) => Map<string, number>> = {
+  activity: activityByFileDate,
+  creations: creationsByFileDate,
+};
 
 // A vault with auto-commits can hold tens of thousands of commits: read the history once per commit, not per page.
 // The read itself is kept, not only its result: pages asked together share it, and a history too slow to read
@@ -158,5 +142,5 @@ async function readVaultDays(
       // Not a usable git repository after all, or its history is too slow to read: fall back to the index's times.
     }
   }
-  return countPerLocalDay(pluck(db.prepare(`SELECT ${FALLBACK_COLUMN[count]} FROM notes`)).all() as number[]);
+  return COUNT_BY_FILE_DATE[count](db);
 }

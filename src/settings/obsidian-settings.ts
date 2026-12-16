@@ -20,28 +20,41 @@ type Json = Record<string, unknown>;
 const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
 const object = (value: unknown): Json | null => (value && typeof value === 'object' ? (value as Json) : null);
 
-async function readJsonValue(path: string): Promise<unknown> {
+/** Gives a file's text, null when there is none; its path is relative to Obsidian's config folder, with `/` between folders. */
+export type ConfigFileReader = (path: string) => Promise<string | null>;
+
+async function readJsonValue(read: ConfigFileReader, path: string): Promise<unknown> {
   try {
-    return JSON.parse(await readFile(path, 'utf8'));
+    return JSON.parse((await read(path)) ?? 'null');
   } catch {
     return null;
   }
 }
 
-async function readJson(path: string): Promise<Json | null> {
-  return object(await readJsonValue(path));
+async function readJson(read: ConfigFileReader, path: string): Promise<Json | null> {
+  return object(await readJsonValue(read, path));
 }
 
-/** Every file is optional. Obsidian can keep them in a folder of another name, which only a caller inside it knows. */
-export async function readObsidianSettings(vaultDir: string, configDir = '.obsidian'): Promise<ObsidianSettings> {
+const OBSIDIAN_FOLDER = '.obsidian';
+
+function filesOf(vaultDir: string, configDir: string): ConfigFileReader {
   // Without the comment, Next's tracer takes a path with no fixed part for the whole repository, and packs it.
-  const dir = join(/* turbopackIgnore: true */ vaultDir, configDir);
-  const periodic = object((await readJson(join(dir, 'plugins', 'periodic-notes', 'data.json')))?.daily);
-  const core = await readJson(join(dir, 'daily-notes.json'));
-  const templates = await readJson(join(dir, 'templates.json'));
-  const app = await readJson(join(dir, 'app.json'));
-  const corePlugins = await readJsonValue(join(dir, 'core-plugins.json'));
-  const dataview = await readJson(join(dir, 'plugins', 'dataview', 'data.json'));
+  return (path) => readFile(join(/* turbopackIgnore: true */ vaultDir, configDir, path), 'utf8');
+}
+
+/** Obsidian can keep its settings in a folder of another name, which only a caller inside it knows. */
+export function readObsidianSettings(vaultDir: string, configDir = OBSIDIAN_FOLDER): Promise<ObsidianSettings> {
+  return obsidianSettingsFrom(filesOf(vaultDir, configDir));
+}
+
+/** Every file is optional. The Obsidian plugin reads them through Obsidian, not from the disk (ADR 0039). */
+export async function obsidianSettingsFrom(read: ConfigFileReader): Promise<ObsidianSettings> {
+  const periodic = object((await readJson(read, 'plugins/periodic-notes/data.json'))?.daily);
+  const core = await readJson(read, 'daily-notes.json');
+  const templates = await readJson(read, 'templates.json');
+  const app = await readJson(read, 'app.json');
+  const corePlugins = await readJsonValue(read, 'core-plugins.json');
+  const dataview = await readJson(read, 'plugins/dataview/data.json');
   // Current Obsidian stores `{ "daily-notes": true }`, older versions a list of enabled plugin ids.
   const dailyEnabled = Array.isArray(corePlugins)
     ? corePlugins.includes('daily-notes')
@@ -79,6 +92,6 @@ const TRASH_OPTIONS: readonly TrashOption[] = ['system', 'local', 'none'];
  * an absent or unknown value is its default, the system trash.
  */
 export async function readTrashOption(vaultDir: string): Promise<TrashOption> {
-  const option = (await readJson(join(vaultDir, '.obsidian', 'app.json')))?.trashOption;
+  const option = (await readJson(filesOf(vaultDir, OBSIDIAN_FOLDER), 'app.json'))?.trashOption;
   return TRASH_OPTIONS.find((known) => known === option) ?? 'system';
 }
