@@ -186,6 +186,22 @@ describe('the task template', () => {
     expect((await resolveTaskTemplates(authoring, site())).general).toEqual({ path: 'Models/Gone.md', content: null });
   });
 
+  it('is the note at the vault path the config names, one of that name elsewhere only when none is there', async () => {
+    tempVault({ 'Task.md': 'root', 'Models/Task.md': 'models', 'Projects/Task.md': 'projects' }, vault);
+    settings.templatesFolder = 'Models';
+    const findNote = () => 'Models/Task.md';
+    settings.projects.template = 'Task';
+    expect((await resolveTaskTemplates(authoring, { ...site(), findNote })).general).toEqual({
+      path: 'Task.md',
+      content: 'root',
+    });
+    settings.projects.template = 'Offer.md';
+    expect((await resolveTaskTemplates(authoring, site())).general).toEqual({
+      path: 'Models/Offer.md',
+      content: expect.stringContaining('status: Draft'),
+    });
+  });
+
   it("still names the project's own template in single mode, which only tells a new task not to use it", async () => {
     settings.projects.templateMode = 'single';
     expect(await resolveTaskTemplates(authoring, site({ template: '[[Models/Offer]]' }))).toMatchObject({
@@ -246,6 +262,15 @@ describe('the task template', () => {
     );
   });
 
+  it('holds `created` once when the timeline reads it, so a task can start from it', async () => {
+    settings.projects.timeline = { start: 'created', end: 'due' };
+    const template = await createTaskTemplate(authoring, site());
+    expect(read(template)).toBe('---\nstatus:\ncreated: "{{date}}"\ndue:\n---\n');
+    const project = site({ template: `[[${template}]]` });
+    const task = await createTask(authoring, project, { title: 'Ship', status: 'To do', createdAt: now });
+    expect(readProperties(read(task))).toMatchObject({ status: 'To do', created: '12-12-2026' });
+  });
+
   it('writes nothing when the project note got a template in Obsidian since the board was read', async () => {
     tempVault({ 'Projects/Site/Site.md': '---\ntemplate: "[[Mine]]"\n---\n' }, vault);
     await expect(createTaskTemplate(authoring, site())).rejects.toBeInstanceOf(PropertyConflictError);
@@ -272,6 +297,18 @@ describe('the general template', () => {
     settings.locale = 'fr';
     expect(await createGeneralTemplate(authoring, 'Projects')).toBe('Projects/Modèle de tâche.md');
     expect(read('Projects/Modèle de tâche.md')).toBe('---\nstatus:\ncreated: "{{date}}"\nstart:\ndue:\n---\n');
+  });
+
+  it.each([
+    ['created', { start: 'created', end: 'due' }, 'status:\ncreated: "{{date}}"\ndue:'],
+    ['created, as the end', { start: 'start', end: 'created' }, 'status:\ncreated: "{{date}}"\nstart:'],
+    ['status', { start: 'status', end: 'due' }, 'status:\ncreated: "{{date}}"\ndue:'],
+    ['one property for both dates', { start: 'day', end: 'day' }, 'status:\ncreated: "{{date}}"\nday:'],
+  ])('holds each property once when the timeline reads %s, so a task can start from it', async (_, timeline, body) => {
+    settings.projects.timeline = timeline;
+    expect(read(await createGeneralTemplate(authoring, 'Projects'))).toBe(`---\n${body}\n---\n`);
+    const task = await createTask(authoring, site(), { title: 'Ship', status: 'To do', createdAt: now });
+    expect(readProperties(read(task))).toMatchObject({ status: 'To do', created: '12-12-2026' });
   });
 
   it('is never written over a note, nor when the config names one', async () => {
