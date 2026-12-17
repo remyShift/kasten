@@ -1,5 +1,6 @@
 import { pluck, type Database } from '@/vault-index/sqlite';
-import { resolveGeneralTemplate, resolveTaskTemplates, type TaskTemplate } from '@/authoring/projects';
+import { findProject } from '@/authoring/find-project';
+import { resolveGeneralTemplate, resolveTaskTemplates, type ProjectRef, type TaskTemplate } from '@/authoring/projects';
 import type { VaultAccess } from '@/authoring/vault-access';
 import type { StatusColor, TemplateMode } from '@/settings/config-values';
 import type { VaultSettings } from '@/settings/settings';
@@ -148,40 +149,28 @@ function cardOf(
   };
 }
 
-async function templatesOf(
-  source: ProjectsSource,
-  { root, board }: { root: string; board: ProjectBoard },
-): Promise<TemplatesView> {
-  const { db, settings } = source;
-  const { project } = board;
-  const templates = await resolveTaskTemplates(source, {
-    name: project.name,
-    folder: project.folder,
-    root,
-    properties: board.properties,
-    findNote: linkResolverOf(db, project.folder),
-  });
+async function templatesOf(source: ProjectsSource, ref: ProjectRef): Promise<TemplatesView> {
+  const { settings } = source;
+  const templates = await resolveTaskTemplates(source, ref);
   return {
     mode: templates.mode,
     general: templateView(templates.general),
     generalSet: settings.projects.template !== null,
-    generalDefault: { path: templates.generalDefault, name: noteName(templates.generalDefault), folder: root },
+    generalDefault: { path: templates.generalDefault, name: noteName(templates.generalDefault), folder: ref.root },
     own: templateView(templates.own),
   };
 }
 
 export async function boardView(source: ProjectsSource, name: string): Promise<BoardView | null> {
-  const { db, settings, hasFile } = source;
-  const root = findProjectsFolder(db, settings);
-  if (!root || !name || name.includes('/') || name.startsWith('.')) return null;
-  const board = projectBoard(db, settings, `${root}/${name}`);
-  if (!board) return null;
+  const found = findProject(source, name);
+  if (!found) return null;
+  const { ref, board } = found;
   const { project, tasks, doneColumn } = board;
 
   const byPath = new Map(tasks.map((task) => [task.path, task]));
   const cards = tasks.map((task) => cardOf(task, byPath, doneColumn));
 
-  const templates = await templatesOf(source, { root, board });
+  const templates = await templatesOf(source, ref);
   const viewPath = `${project.folder}/${project.name}.base`;
 
   return {
@@ -194,7 +183,7 @@ export async function boardView(source: ProjectsSource, name: string): Promise<B
     columnColors: columnColorsOf(board.properties.colors),
     colorsSetting: board.properties.colors ?? null,
     templates,
-    obsidianView: hasFile(viewPath) ? viewPath : null,
+    obsidianView: source.hasFile(viewPath) ? viewPath : null,
     hidden: board.hidden,
     tasks: tasks.filter((task) => board.columns.includes(task.status)),
     notes: board.notes,

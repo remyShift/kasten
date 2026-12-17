@@ -15,7 +15,7 @@ const DRAWS_ANYWHERE = /^(react|dayjs)(\/| )/;
 /** What the project pages are worked out from. */
 const PROJECTS_DATA = ['features/projects/projects-data.ts', 'features/projects/opened-note.ts'];
 /** The modules the plugin changes a vault with, through the access it gives them (ADR 0040). */
-const AUTHORING = ['authoring/projects.ts', 'authoring/properties.ts'];
+const AUTHORING = ['authoring/projects.ts', 'authoring/properties.ts', 'authoring/find-project.ts'];
 /** What the plugin's bundle may hold or ask Node for. */
 const BUNDLED = /^(dayjs(\/\S+)?|js-yaml|node:path|node:sqlite) /;
 
