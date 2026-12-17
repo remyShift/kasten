@@ -8,11 +8,19 @@ on:
 
 jobs:
   install:
+    # The branch protection of main requires these names: they stay when a runner changes.
+    name: install (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+        include:
+          - os: ubuntu-latest
+            runner: ubuntu-latest
+          # Intel: GitHub often fails to start its arm64 Macs and cancels the job after 15 minutes
+          # (https://github.com/actions/runner-images/issues/15291). Back to macos-latest once that is fixed.
+          - os: macos-latest
+            runner: macos-26-intel
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
