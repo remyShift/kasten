@@ -14,7 +14,7 @@ import {
   type TaskUpdate,
 } from './properties';
 import { formatDate } from '@/shared/dates';
-import { mergeTemplates } from './template-merge';
+import { mergeTemplates, nameKey } from './template-merge';
 import { readTemplate, renderTemplate, type TemplateContext } from './templates';
 import { InvalidNotePathError, NoteExistsError, NoteNotFoundError, type VaultAccess } from './vault-access';
 
@@ -283,10 +283,11 @@ export async function createGeneralTemplate({ vault, settings }: ProjectAuthorin
 
 function templateBody(settings: ProjectAuthoringSettings): string {
   const { start, end } = settings.projects.timeline;
-  // A set: the timeline may read `created`, and a property written twice makes the frontmatter unreadable.
-  const names = [...new Set(['status', 'created', start, end])];
+  // The timeline may read `created`: a property written twice makes the frontmatter unreadable. The last spelling of a
+  // name is kept: the timeline's, which it reads exactly, except for `status`, which the board does.
+  const names = new Map(['status', 'created', start, end, 'status'].map((name) => [nameKey(name), name]));
   // Empty properties read as absent, so the template itself is not a task; `{{date}}` is quoted to stay text.
-  const properties = names.map((name) => (name === 'created' ? 'created: "{{date}}"' : `${name}:`));
+  const properties = [...names].map(([key, name]) => (key === 'created' ? `${name}: "{{date}}"` : `${name}:`));
   return ['---', ...properties, '---', ''].join('\n');
 }
 

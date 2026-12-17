@@ -311,6 +311,17 @@ describe('the general template', () => {
     expect(readProperties(read(task))).toMatchObject({ status: 'To do', created: '12-12-2026' });
   });
 
+  it.each([
+    ['Created', 'status:\nCreated: "{{date}}"\ndue:'],
+    ['Status', 'status:\ncreated: "{{date}}"\ndue:'],
+  ])(
+    'holds one property when the timeline reads %s, whose name differs only by case (ADR 0014)',
+    async (start, body) => {
+      settings.projects.timeline = { start, end: 'due' };
+      expect(read(await createGeneralTemplate(authoring, 'Projects'))).toBe(`---\n${body}\n---\n`);
+    },
+  );
+
   it('is never written over a note, nor when the config names one', async () => {
     tempVault({ 'Projects/Task template.md': 'mine' }, vault);
     await expect(createGeneralTemplate(authoring, 'Projects')).rejects.toBeInstanceOf(NoteExistsError);
