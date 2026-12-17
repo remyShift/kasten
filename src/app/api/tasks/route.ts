@@ -1,6 +1,7 @@
 import type { Database } from '@/vault-index/sqlite';
 import { z } from 'zod';
 import { bodyChange } from '@/authoring/body-version';
+import { findProject } from '@/authoring/find-project';
 import {
   BodyConflictError,
   BodyReadsAsPropertiesError,
@@ -21,7 +22,7 @@ import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
 import { MAX_NAME_LENGTH, MAX_NOTE_LENGTH, MAX_TITLE_LENGTH } from '@/shared/limits';
-import { findProject, projectAuthoring, projectWriteError } from '../projects/project-ref';
+import { projectAuthoring, projectWriteError } from '../projects/project-writes';
 import { propertyText as text } from '../property-text';
 import { refreshAfterWrite } from '../refresh-after-write';
 import { vaultNotOpen } from '../vault-guard';
@@ -104,7 +105,7 @@ export async function POST(request: Request) {
   const parsed = newTaskSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid task' }, { status: 400 });
   const { project, title, status, parent } = parsed.data;
-  const found = findProject(project);
+  const found = findProject(getIndex(), project);
   if (!found) return Response.json({ error: 'no such project' }, { status: 404 });
   if (parent !== undefined && !found.board.tasks.some((task) => task.path === parent))
     return Response.json({ error: 'not a task of this project' }, { status: 400 });
@@ -164,7 +165,7 @@ function boardTask(path: string) {
   const projects = findProjectsFolder(db, settings);
   if (projects === null || !isInProject(path, projects)) return null;
   const [project = ''] = path.slice(projects.length + 1).split('/');
-  return findProject(project)?.board.tasks.find((task) => task.path === path) ?? null;
+  return findProject({ db, settings }, project)?.board.tasks.find((task) => task.path === path) ?? null;
 }
 
 async function deletionFailure(error: unknown): Promise<Response> {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { findProject } from '@/authoring/find-project';
 import { PropertyConflictError, type PropertyChanges } from '@/authoring/properties';
 import { createProject, updateProjectNote } from '@/authoring/projects';
 import { MAX_COLUMNS, MAX_NAME_LENGTH } from '@/shared/limits';
@@ -8,7 +9,7 @@ import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder, listProjects, projectsFolderName } from '@/vault-index/projects';
 import { refreshAfterWrite } from '../refresh-after-write';
 import { propertyText } from '../property-text';
-import { findProject, projectAuthoring, projectWriteError } from './project-ref';
+import { projectAuthoring, projectWriteError } from './project-writes';
 import { vaultNotOpen } from '../vault-guard';
 
 /** Items of `colors`: one per column, and those the board cannot read, carried over as written. */
@@ -74,7 +75,7 @@ export async function PATCH(request: Request) {
   if (notOpen) return notOpen;
   const parsed = patchSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid project settings' }, { status: 400 });
-  const found = findProject(parsed.data.project);
+  const found = findProject(getIndex(), parsed.data.project);
   if (!found) return Response.json({ error: 'no such project' }, { status: 404 });
   const { set, expect } = parsed.data;
   try {

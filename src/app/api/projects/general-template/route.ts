@@ -3,7 +3,7 @@ import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder } from '@/vault-index/projects';
 import { refreshAfterWrite } from '../../refresh-after-write';
 import { vaultNotOpen } from '../../vault-guard';
-import { projectAuthoring, projectWriteError } from '../project-ref';
+import { projectAuthoring, projectWriteError } from '../project-writes';
 
 /** At its default place, when the config names none (ADR 0022). */
 export async function POST() {
