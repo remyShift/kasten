@@ -2,7 +2,7 @@ import { parseProperties, splitNote, type PropertyValue } from '@/vault-index/fr
 import { bodyOf, setProperties, withBody, withPropertyFrom } from './properties';
 
 /** Two property names Obsidian would show side by side as one: same letters, whatever their case. */
-const nameKey = (name: string) => name.normalize('NFC').toLowerCase();
+export const nameKey = (name: string) => name.normalize('NFC').toLowerCase();
 
 /**
  * A project's task template completed by the general one, both already rendered (ADR 0014): a

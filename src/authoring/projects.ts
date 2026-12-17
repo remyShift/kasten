@@ -14,7 +14,7 @@ import {
   type TaskUpdate,
 } from './properties';
 import { formatDate } from '@/shared/dates';
-import { mergeTemplates } from './template-merge';
+import { mergeTemplates, nameKey } from './template-merge';
 import { readTemplate, renderTemplate, type TemplateContext } from './templates';
 import { InvalidNotePathError, NoteExistsError, NoteNotFoundError, type VaultAccess } from './vault-access';
 
@@ -189,16 +189,25 @@ const templateName = (locale: string) => TEMPLATE_NAMES[language(locale)] ?? ENG
 /** Where a template's link is looked for from: a project, or the projects folder itself. */
 type TemplatePlace = Pick<ProjectRef, 'root' | 'folder' | 'findNote'>;
 
-/** The general template: the one the config names, found as a link is; else the default note, only when it exists. */
+/** The general template: the one the config names, else the default note, only when it exists. */
 export async function resolveGeneralTemplate(
   authoring: ProjectAuthoring,
   place: TemplatePlace,
 ): Promise<TaskTemplate | null> {
   const { vault, settings } = authoring;
-  if (settings.projects.template) return findTemplate(authoring, place, settings.projects.template);
-  const path = generalTemplateDefault(settings, place.root);
-  const content = await readTemplate(vault, path);
-  return content === null ? null : { path, content };
+  if (settings.projects.template) return configuredTemplate(authoring, place, settings.projects.template);
+  const template = await templateAt(vault, generalTemplateDefault(settings, place.root));
+  return template.content === null ? null : template;
+}
+
+/** The config names a vault path; one that leads to no note is looked for by name, as a link is. */
+async function configuredTemplate(
+  authoring: ProjectAuthoring,
+  place: TemplatePlace,
+  path: string,
+): Promise<TaskTemplate> {
+  const template = await templateAt(authoring.vault, path);
+  return template.content === null ? findTemplate(authoring, place, path) : template;
 }
 
 /** The template the project note links to, missing when the link makes no sense, null when it names none. */
@@ -229,10 +238,14 @@ async function findTemplate(
       ];
   for (const candidate of candidates) {
     if (!candidate) continue;
-    const content = await readTemplate(vault, candidate);
-    if (content !== null) return { path: `${withoutMd(candidate)}.md`, content };
+    const template = await templateAt(vault, candidate);
+    if (template.content !== null) return template;
   }
   return { path: `${withoutMd(target)}.md`, content: null };
+}
+
+async function templateAt(vault: VaultAccess, path: string): Promise<TaskTemplate> {
+  return { path: `${withoutMd(path)}.md`, content: await readTemplate(vault, path) };
 }
 
 /**
@@ -270,8 +283,12 @@ export async function createGeneralTemplate({ vault, settings }: ProjectAuthorin
 
 function templateBody(settings: ProjectAuthoringSettings): string {
   const { start, end } = settings.projects.timeline;
+  // The timeline may read `created`: a property written twice makes the frontmatter unreadable. The last spelling of a
+  // name is kept: the timeline's, which it reads exactly, except for `status`, which the board does.
+  const names = new Map(['status', 'created', start, end, 'status'].map((name) => [nameKey(name), name]));
   // Empty properties read as absent, so the template itself is not a task; `{{date}}` is quoted to stay text.
-  return ['---', 'status:', 'created: "{{date}}"', `${start}:`, `${end}:`, '---', ''].join('\n');
+  const properties = [...names].map(([key, name]) => (key === 'created' ? `${name}: "{{date}}"` : `${name}:`));
+  return ['---', ...properties, '---', ''].join('\n');
 }
 
 export interface NewTask {

@@ -59,7 +59,7 @@ export interface ProjectsSettings {
   /** null: looked for by name. */
   folder: string | null;
   columns: string[] | null;
-  /** Vault path or name of the general task template the config names; null for the default note (ADR 0022). */
+  /** Vault path of the general task template the config names, or its name; null for the default note (ADR 0022). */
   template: string | null;
   /** Whether a project's own template completes the general one, or the general one is used alone (ADR 0022). */
   templateMode: TemplateMode;
