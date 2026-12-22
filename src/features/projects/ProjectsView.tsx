@@ -1,13 +1,13 @@
 'use client';
 
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { NewProjectForm } from './NewProjectForm';
 import type { ProjectsOverview } from './projects-data';
 import { useProjectsHost } from './projects-host';
 
 /** The projects page: the site's, and the one the Obsidian plugin draws (ADR 0041). */
 export function ProjectsView({ overview }: { overview: ProjectsOverview }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   return (
     <main className="mx-auto max-w-page px-gutter pt-6 pb-16">
       <h1 className="font-grotesk text-32 font-bold tracking-tight">{copy.title}</h1>
@@ -22,7 +22,7 @@ export function ProjectsView({ overview }: { overview: ProjectsOverview }) {
 }
 
 function ProjectsFolder({ root, overview }: { root: string; overview: ProjectsOverview }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   return (
     <>
       {overview.projects.length === 0 ? (
@@ -46,7 +46,7 @@ function ProjectsFolder({ root, overview }: { root: string; overview: ProjectsOv
 
 /** Notes at the root of the projects folder, the general template stamped as such (ADR 0022). */
 function RootNotes({ notes }: { notes: ProjectsOverview['notes'] }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { Link, links } = useProjectsHost();
   return (
     <section aria-labelledby={ROOT_NOTES_TITLE_ID} className="mt-8">
@@ -78,7 +78,7 @@ function RootNotes({ notes }: { notes: ProjectsOverview['notes'] }) {
 const ROOT_NOTES_TITLE_ID = 'projects-root-notes';
 
 function Invitation({ folder }: { folder: string }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   return (
     <section className="paper ruled margin-rule mt-6 max-w-[46em] bg-position-[0_14px] py-6 pr-8 pl-18 leading-rule">
       <h2 className="font-grotesk text-24 font-bold">{copy.inviteTitle}</h2>
@@ -91,7 +91,7 @@ function Invitation({ folder }: { folder: string }) {
 }
 
 function ProjectCard({ project }: { project: ProjectsOverview['projects'][number] }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { Link, links } = useProjectsHost();
   const share = project.tasks === 0 ? 0 : (project.done / project.tasks) * 100;
   return (

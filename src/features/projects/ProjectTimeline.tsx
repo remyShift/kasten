@@ -1,8 +1,8 @@
 'use client';
 
 import { formatDate, parseDate } from '@/shared/dates';
-import type { Messages } from '@/shared/i18n/fr';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { statusColorToken } from '@/shared/ui/status-colors';
 import { ProjectPage, type ProjectPageProps } from './ProjectPage';
 import type { BoardView } from './projects-data';
@@ -18,7 +18,7 @@ interface ProjectTimelineProps extends ProjectPageProps {
 
 /** A project's timeline and its panel: the site's page, and the one the Obsidian plugin draws (ADR 0041). */
 export function ProjectTimeline({ board, dates, today, opened, text }: ProjectTimelineProps) {
-  const messages = useMessages();
+  const messages = useSharedMessages();
   const { links } = useProjectsHost();
   const view = timelineView(board.tasks, dates, today);
   const peekHref = (path: string) => links.peek(board.name, 'timeline', path);
@@ -42,7 +42,7 @@ export function ProjectTimeline({ board, dates, today, opened, text }: ProjectTi
 const isoDate = (iso: string) =>
   parseDate(iso, iso.length === 'YYYY-MM'.length ? 'YYYY-MM' : 'YYYY-MM-DD') ?? new Date(iso);
 
-function chartView(view: TimelineView, messages: Messages): ChartView {
+function chartView(view: TimelineView, messages: SharedMessages): ChartView {
   return {
     days: view.days,
     today: view.today,
@@ -58,7 +58,7 @@ function chartView(view: TimelineView, messages: Messages): ChartView {
 function barsOf(
   view: TimelineView,
   board: BoardView,
-  { messages, peekHref }: { messages: Messages; peekHref: (path: string) => string },
+  { messages, peekHref }: { messages: SharedMessages; peekHref: (path: string) => string },
 ): ChartBar[] {
   const cards = new Map(board.columns.flatMap((column) => column.cards).map((card) => [card.path, card]));
   const day = (iso: string) => formatDate(isoDate(iso), messages.dates.day, messages.locale);

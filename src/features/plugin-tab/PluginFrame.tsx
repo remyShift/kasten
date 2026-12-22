@@ -2,7 +2,8 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, type SyntheticEvent } from 'react';
-import { useLanguage, useMessages } from '@/shared/i18n/I18nProvider';
+import { useLanguage } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { noteHref } from '@/shared/routes';
 import { readDesignTokens } from './design-tokens';
 import { answerFrameMessage, type BridgeDeps } from './plugin-bridge';

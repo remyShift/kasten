@@ -1,4 +1,4 @@
-import type { Messages } from '@/shared/i18n/fr';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
 
 interface Hub {
   path: string;
@@ -9,7 +9,7 @@ interface Hub {
   key: string;
 }
 
-export function HubsCard({ hubs, messages }: { hubs: Hub[]; messages: Messages }) {
+export function HubsCard({ hubs, messages }: { hubs: Hub[]; messages: SharedMessages }) {
   return (
     <section className="card relative flex flex-col px-5.5 py-5">
       <div className="eyebrow">{messages.desk.mostCited}</div>

@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { editSession } from './edit-session';
 import { lineSeparatorOf } from './line-separator';
 

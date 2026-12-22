@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { lineSeparatorOf } from '@/features/editor/line-separator';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { draftOf, type TextEditorProps } from './panel-text';
 
 const MarkdownEditor = dynamic(() => import('@/features/editor/MarkdownEditor'), { ssr: false });

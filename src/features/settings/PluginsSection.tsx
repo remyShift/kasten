@@ -1,6 +1,7 @@
 'use client';
 
-import { useLanguage, useMessages } from '@/shared/i18n/I18nProvider';
+import { useLanguage } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { issuesAt, valueAt, type ConfigIssue, type RawConfig } from './config-fields';
 import { Issues, Labelled } from './fields';
 import type { PluginListing } from './settings-data';

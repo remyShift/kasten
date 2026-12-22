@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 
 const HTTP_CONFLICT = 409;
 const HTTP_NOT_FOUND = 404;

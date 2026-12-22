@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { issuesExactlyAt, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
 import { Issues } from './fields';
 

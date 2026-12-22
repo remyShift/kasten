@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { packagesReachedFrom } from '@/testing/imports';
+import { modulesReachedFrom, packagesReachedFrom } from '@/testing/imports';
 
 const FILES_AND_PROGRAMS = /^(node:)?(fs|child_process)(\/| )/;
 /** What draws the header and the projects for a host that is not the site (ADR 0041); the desk has `desk-imports.test.ts`. */
@@ -11,6 +11,10 @@ const DRAWN = [
   'features/projects/ProjectTimeline.tsx',
   'features/projects/projects-host.tsx',
 ];
+/** Where those pages, and the plugin itself, take their texts from. */
+const TEXTS = 'shared/i18n/shared-messages.ts';
+/** The site's two dictionaries, and the texts of the pages the plugin does not have (ADR 0008). */
+const TEXTS_OF_THE_SITE = /^src\/shared\/i18n\/(fr|en)(\.ts|\/(?!shell|desk|projects|numbers).*)$/;
 const DRAWS_ANYWHERE = /^(react|dayjs)(\/| )/;
 /** What the project pages are worked out from. */
 const PROJECTS_DATA = ['features/projects/projects-data.ts', 'features/projects/opened-note.ts'];
@@ -54,5 +58,17 @@ describe('what the Obsidian plugin draws', () => {
     expect(reached).toContain('@codemirror/view (src/features/editor/');
     expect(reached).toContain('react-markdown (src/features/note/');
     expect(reached).toContain('next/link (src/features/projects/SiteProjectsHost.tsx)');
+  });
+
+  it.each([...DRAWN, 'features/desk/Desk.tsx', TEXTS])(
+    'brings no text of a page only the site has, which would weigh on the plugin: %s (ADR 0008)',
+    (entry) => {
+      expect(modulesReachedFrom(entry).filter((file) => TEXTS_OF_THE_SITE.test(file))).toEqual([]);
+    },
+  );
+
+  it("takes its texts from the shared ones, where the site's settings reach theirs", () => {
+    expect(modulesReachedFrom('features/projects/ProjectBoard.tsx')).toContain('src/shared/i18n/fr/projects.ts');
+    expect(modulesReachedFrom('features/settings/SettingsForm.tsx')).toContain('src/shared/i18n/fr/settings.ts');
   });
 });

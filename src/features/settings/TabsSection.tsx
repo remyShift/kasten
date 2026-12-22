@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { arrangedTabs, pinnedTabId, pluginTabId, SECTION_TABS, type TabsLayout } from '@/settings/header-tabs';
 import type { Messages } from '@/shared/i18n/fr';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { ownValue } from '@/shared/own-value';
 import { issuesAt, valueAt, type ConfigIssue, type RawConfig } from './config-fields';
 import { Issues } from './fields';

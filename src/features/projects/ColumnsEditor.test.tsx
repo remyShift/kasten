@@ -149,7 +149,7 @@ describe('ColumnsEditor', () => {
       picked: { Done: 'green' },
       setting: ['Done: green', 'Lost: pink', 3],
     });
-    await user.selectOptions(colour('Done'), fr.settings.colors.blue);
+    await user.selectOptions(colour('Done'), fr.projects.colors.blue);
     await save();
     expect(sent()).toEqual({
       project: 'Site',
@@ -162,7 +162,7 @@ describe('ColumnsEditor', () => {
     fetchMock.mockResolvedValueOnce(answer(200));
     const { user, colour, sent, save } = await openEditor(['To do', 'Doing', 'Done']);
     expect((colour('Done') as HTMLSelectElement).value).toBe('');
-    await user.selectOptions(colour('Done'), fr.settings.colors.green);
+    await user.selectOptions(colour('Done'), fr.projects.colors.green);
     await save();
     expect(sent()).toEqual({
       project: 'Site',

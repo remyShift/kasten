@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 
 /** Opens today's daily note in the app, creating it from the daily template when it is missing. */
 export function TodaysDailyButton({ className, first = false }: { className: string; first?: boolean }) {

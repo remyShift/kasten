@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import type { ArchivistMode } from '@/settings/config-values';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { issuesAt, valueAt, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
 import { JsonField, LinesField, LongTextField, SelectField, TextField, type FieldKey } from './fields';
 import { FoldSection } from './FoldSection';

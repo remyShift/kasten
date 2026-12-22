@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Messages } from '@/shared/i18n/fr';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import { DailyCard, type DailyButton } from './DailyCard';
 import type { DeskData } from './desk-data';
@@ -13,7 +13,7 @@ import { ShelfCard } from './ShelfCard';
 export interface DeskProps {
   desk: DeskData;
   today: Date;
-  messages: Messages;
+  messages: SharedMessages;
   noteHref: (path: string) => string;
   /** Where the daily card opens a daily note in Obsidian. */
   obsidianHref: (path: string) => string;

@@ -1,7 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { useProjectsHost } from './projects-host';
 import type { ChartBar } from './TimelineChart';
 
@@ -82,7 +82,7 @@ const RING_DIAMETER = 12;
 const RING_LENGTH = Math.PI * RING_DIAMETER;
 
 function ProgressRing({ done, total }: { done: number; total: number }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const share = done / total;
   return (
     <span title={copy.subtasks(done, total)} className="flex flex-none items-center gap-1.5 text-11 whitespace-nowrap">

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { STATUS_COLORS, type StatusColor } from '@/settings/config-values';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { MAX_COLUMNS, MAX_NAME_LENGTH } from '@/shared/limits';
 import { statusColorToken } from '@/shared/ui/status-colors';
 import { ownValue } from '@/shared/own-value';
@@ -22,7 +22,7 @@ export function moved<T>(items: T[], from: number, to: number): T[] {
 
 /** A column moves by its handle: dragged onto another row, or with the up and down arrows. */
 export function ColumnList({ rows, onChange }: { rows: ColumnRow[]; onChange: (rows: ColumnRow[]) => void }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const hint = useId();
   const reorder = useReorder(rows, onChange);
   return (
@@ -46,7 +46,7 @@ export function ColumnList({ rows, onChange }: { rows: ColumnRow[]; onChange: (r
 }
 
 function AddColumn({ full, onAdd }: { full: boolean; onAdd: () => void }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const why = useId();
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
@@ -79,7 +79,7 @@ function ColumnFields({
   rows: ColumnRow[];
   onChange: (rows: ColumnRow[]) => void;
 }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const update = (id: number, change: Partial<ColumnRow>) =>
     onChange(rows.map((other) => (other.id === id ? { ...other, ...change } : other)));
   return (
@@ -118,7 +118,7 @@ type Reorder = ReturnType<typeof useReorder>;
  * arrows keeps the focus on the handle it was made from and is spoken.
  */
 function useReorder(rows: ColumnRow[], onChange: (rows: ColumnRow[]) => void) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const [armed, setArmed] = useState<number | null>(null);
   const [dragged, setDragged] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
@@ -197,7 +197,7 @@ function dragHandlers(row: ColumnRow, index: number, reorder: Reorder) {
 }
 
 function Handle({ row, index, reorder, hint }: { row: ColumnRow; index: number; reorder: Reorder; hint: string }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const step: Record<string, number> = { ArrowUp: -1, ArrowDown: 1 };
   return (
     <button
@@ -235,7 +235,7 @@ function ColorSelect({
   value: StatusColor | null;
   onChange: (color: StatusColor | null) => void;
 }) {
-  const messages = useMessages();
+  const messages = useSharedMessages();
   return (
     <select
       aria-label={messages.projects.columnColor(name)}
@@ -247,7 +247,7 @@ function ColorSelect({
       <option value="">{messages.projects.noColor}</option>
       {STATUS_COLORS.map((color) => (
         <option key={color} value={color}>
-          {messages.settings.colors[color]}
+          {messages.projects.colors[color]}
         </option>
       ))}
     </select>

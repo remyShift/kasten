@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { BoardNote } from './BoardNote';
 import { CARD, CARD_LAYOUT_MAX } from './card';
 import type { BoardCard } from './corkboard-data';

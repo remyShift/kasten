@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { DeleteTask } from './DeleteTask';
 import { Foldable } from './Foldable';
 import { NewTaskForm } from './NewTaskForm';
@@ -26,7 +26,7 @@ export function TaskPeek({
   columns: string[];
   text: PanelText | null;
 }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const panel = useRef<HTMLElement>(null);
   const heading = {
     title: card.title,
@@ -57,7 +57,7 @@ interface TaskFormProps {
 }
 
 function TaskForm({ panel, place, card, columns, text }: TaskFormProps) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const form = usePanelForm(card, text, { panel, place, gone: copy.taskGone });
   return (
     <form
@@ -91,7 +91,7 @@ function TaskForm({ panel, place, card, columns, text }: TaskFormProps) {
 }
 
 function TaskHistory({ history }: { history: string[] }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   if (history.length === 0) return null;
   return (
     <section>

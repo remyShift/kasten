@@ -1,8 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { Messages } from '@/shared/i18n/fr';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { MAX_COLUMNS } from '@/shared/limits';
 import { ActionButton } from './ActionButton';
 import { ColumnsEditor } from './ColumnsEditor';
@@ -19,7 +19,7 @@ export function ProjectHeader({
   /** The note of the project open in the panel. */
   opened?: string | null;
 }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { Link, links } = useProjectsHost();
   return (
     <header>
@@ -43,7 +43,7 @@ export function ProjectHeader({
 }
 
 function ViewLinks({ name, view }: { name: string; view: ProjectView }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { Link, links } = useProjectsHost();
   return (
     <nav aria-label={copy.viewsLabel} className="flex gap-1.5">
@@ -66,7 +66,7 @@ function ViewLinks({ name, view }: { name: string; view: ProjectView }) {
 }
 
 function NotesMenu({ board, view, opened }: { board: BoardView; view: ProjectView; opened: string | null }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { Link, links } = useProjectsHost();
   return (
     <details aria-label={copy.notesLabel} className="relative mr-auto">
@@ -96,7 +96,7 @@ function NotesMenu({ board, view, opened }: { board: BoardView; view: ProjectVie
 }
 
 function ProjectSettings({ board }: { board: BoardView }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { links, actions } = useProjectsHost();
   return (
     <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2.5 border-y border-line py-2.5 text-13">
@@ -125,7 +125,7 @@ function ProjectSettings({ board }: { board: BoardView }) {
 
 /** What a new task of the project starts from (ADR 0014, 0022). */
 function TemplatesBlock({ board }: { board: BoardView }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { Link, links } = useProjectsHost();
   const { templates } = board;
   const own = usedOwnTemplate(templates);
@@ -175,7 +175,7 @@ function usedOwnTemplate(templates: TemplatesView): TemplatesView['own'] | undef
 }
 
 function templatesOutcome(
-  copy: Messages['projects'],
+  copy: SharedMessages['projects'],
   templates: TemplatesView,
   own: TemplatesView['own'] | undefined,
 ): string {
@@ -185,7 +185,7 @@ function templatesOutcome(
 }
 
 function GeneralSlot({ templates }: { templates: TemplatesView }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { Link, links, actions } = useProjectsHost();
   const { general } = templates;
   return (
@@ -213,7 +213,7 @@ function GeneralSlot({ templates }: { templates: TemplatesView }) {
 }
 
 function OwnSlot({ project, own }: { project: string; own: TemplatesView['own'] }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { actions } = useProjectsHost();
   return (
     <TemplateSlot label={copy.ownSlot} template={own}>
@@ -239,7 +239,7 @@ function TemplateSlot({
   template: TemplatesView['own'];
   children: ReactNode;
 }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { links } = useProjectsHost();
   return (
     <span className="inline-flex flex-wrap items-center gap-2">

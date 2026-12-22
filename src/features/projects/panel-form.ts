@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import type { Messages } from '@/shared/i18n/fr';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import type { Properties } from '@/vault-index/frontmatter';
 import { useLeaveGuard, usePanelKeys, type PanelPlace } from './panel-keys';
 import { draftOf, editedBody, type PanelText, type TextDraft } from './panel-text';
@@ -37,7 +37,7 @@ export function usePanelForm(subject: PanelSubject, text: PanelText | null, { pa
   return form;
 }
 
-const whyNotSaved = (copy: Messages['projects'], gone: string) => ({
+const whyNotSaved = (copy: SharedMessages['projects'], gone: string) => ({
   gone,
   unreadable: copy.unreadable,
   'body-reads-as-properties': copy.bodyReadsAsProperties,
@@ -50,7 +50,7 @@ const whyNotSaved = (copy: Messages['projects'], gone: string) => ({
  * conflict shows what changed as it is now.
  */
 function useSaveForm(subject: PanelSubject, text: PanelText | null, gone: string) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { actions } = useProjectsHost();
   const properties = usePropertyForm(subject.properties);
   const [draft, setDraft] = useState<TextDraft | null>(null);

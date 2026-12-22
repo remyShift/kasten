@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { formatDate } from '@/shared/dates';
-import type { Messages } from '@/shared/i18n/fr';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
 
 export interface DailyButtonProps {
   className: string;
@@ -18,7 +18,7 @@ interface Props {
    * or, in a vault-root setup, some note is named like one even where dailies are not looked for.
    */
   daily: { exists: boolean; lastDate: Date | null; started: boolean; href: string } | null;
-  messages: Messages;
+  messages: SharedMessages;
   DailyButton: DailyButton;
 }
 
@@ -46,13 +46,13 @@ export function DailyCard({ today, daily, messages, DailyButton }: Props) {
   );
 }
 
-function dailyTitle(messages: Messages, daily: Props['daily']) {
+function dailyTitle(messages: SharedMessages, daily: Props['daily']) {
   if (!daily) return messages.desk.dailyOffTitle;
   if (isFirstDaily(daily)) return messages.desk.dailyFirstTitle;
   return daily.exists ? messages.desk.dailyDone : messages.desk.dailyMissing;
 }
 
-function dailyHint(messages: Messages, daily: Props['daily']) {
+function dailyHint(messages: SharedMessages, daily: Props['daily']) {
   if (!daily) return messages.desk.dailyOffHint;
   if (isFirstDaily(daily)) return messages.desk.dailyFirstHint;
   if (daily.exists || !daily.lastDate) return null;

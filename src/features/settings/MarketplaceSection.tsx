@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { MarketplacePlugin } from '@/plugins/marketplace';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import type { MarketplaceChange, MarketplaceData } from './marketplace-data';
 
 /** `failed`: an answer that gives no reason, or no answer from Kasten's own server. */

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import type { Messages } from '@/shared/i18n/fr';
 import { arrangedTabs, type SectionTab, type TabsLayout } from '@/settings/header-tabs';
 import { decodeSegments } from '@/shared/routes';

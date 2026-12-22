@@ -1,4 +1,4 @@
-import type { Messages } from '@/shared/i18n/fr';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
 
 interface Item {
   path: string;
@@ -7,7 +7,7 @@ interface Item {
   href: string;
 }
 
-export function ShelfCard({ label, items, messages }: { label: string; items: Item[]; messages: Messages }) {
+export function ShelfCard({ label, items, messages }: { label: string; items: Item[]; messages: SharedMessages }) {
   const anyOverdue = items.some((i) => i.overdue);
   return (
     <section className="card relative flex flex-col px-5.5 py-5">

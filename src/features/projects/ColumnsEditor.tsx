@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { StatusColor } from '@/settings/config-values';
-import type { Messages } from '@/shared/i18n/fr';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { MAX_COLUMNS } from '@/shared/limits';
 import { ownValue } from '@/shared/own-value';
 import { columnColorEntries, columnColorsOf, unreadColorItems } from '@/vault-index/column-colors';
@@ -19,7 +19,7 @@ function validColumns(names: string[]): string[] | null {
   return valid ? trimmed : null;
 }
 
-const whyNotSaved = (copy: Messages['projects']) => ({
+const whyNotSaved = (copy: SharedMessages['projects']) => ({
   conflict: copy.columnsConflict,
   invalid: copy.columnsInvalid,
   unreadable: copy.unreadable,
@@ -80,7 +80,7 @@ function sameColors(before: Record<string, string>, after: Record<string, string
 }
 
 function useSaveColumns(project: string, setting: Settings, onSaved: () => void) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { actions } = useProjectsHost();
   const [saving, setSaving] = useState<Saving>({ state: 'idle' });
   async function save(rows: ColumnRow[]) {
@@ -117,7 +117,7 @@ interface ColumnsEditorProps {
 
 /** Columns and their colours are kept in the project note (ADR 0010, 0020). */
 export function ColumnsEditor({ project, columns, setting, colors, colorsSetting }: ColumnsEditorProps) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const dialog = useRef<HTMLDialogElement>(null);
   const setIsOpen = useFollowedDialog();
   const [rows, setRows] = useState(() => rowsOf(columns, colors));
@@ -161,7 +161,7 @@ function useFollowedDialog() {
 }
 
 function ColumnsForm({ onSave, children }: { onSave: () => void; children: React.ReactNode }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   return (
     <form
       className="flex flex-col gap-3 px-6 pt-4.5 pb-5.5"
@@ -178,7 +178,7 @@ function ColumnsForm({ onSave, children }: { onSave: () => void; children: React
 }
 
 function SaveActions({ saving, onCancel }: { saving: Saving; onCancel: () => void }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   return (
     <>
       {saving.state === 'failed' && (

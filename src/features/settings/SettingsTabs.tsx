@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { ownValue } from '@/shared/own-value';
 import { SETTINGS_TABS, type SettingsTab } from './settings-places';
 

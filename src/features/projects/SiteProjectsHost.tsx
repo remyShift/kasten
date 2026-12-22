@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useTransition, type ReactNode } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
 import { noteHref, projectHref, projectTimelineHref } from '@/shared/routes';
 import type { TaskDeletion } from './peek-data';

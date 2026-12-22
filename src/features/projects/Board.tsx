@@ -2,8 +2,8 @@
 
 import { useState, type CSSProperties } from 'react';
 import type { StatusColor } from '@/settings/config-values';
-import type { Messages } from '@/shared/i18n/fr';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { statusColorToken } from '@/shared/ui/status-colors';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 import { byTitle } from '@/vault-index/task-order';
@@ -34,7 +34,7 @@ const chipsOf = (properties: Properties) =>
     .filter((entry): entry is readonly [string, string] => entry[1] !== null)
     .slice(0, MAX_ON_CARD);
 
-const whyNotMoved = (copy: Messages['projects']) => ({
+const whyNotMoved = (copy: SharedMessages['projects']) => ({
   conflict: copy.moveConflict,
   gone: copy.taskGone,
   unreadable: copy.unreadable,
@@ -46,7 +46,7 @@ const whyNotMoved = (copy: Messages['projects']) => ({
  * board has its new status (ADR 0041): a second move must expect that one.
  */
 function useMoves(columns: BoardColumn[]) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { actions } = useProjectsHost();
   const [moves, setMoves] = useState<Record<string, string>>({});
   const [alert, setAlert] = useState<string | null>(null);
@@ -141,7 +141,7 @@ const COLOURED_COLUMN =
   'drop-target kraft flex min-h-40 flex-col gap-2.5 border-t-8 border-t-(--status) px-2.5 pt-2.5 pb-3';
 
 function ColumnView({ project, name, color, onDrop, children }: ColumnProps) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const [over, setOver] = useState(false);
   return (
     <section
@@ -211,7 +211,7 @@ const COLOURED_CARD_FACE =
   'card pressable [--press-shadow:var(--status)] flex flex-col gap-1.5 px-3 py-2.5 aria-[current=true]:outline-2 aria-[current=true]:outline-accent';
 
 function CardFace({ card, href, opened, coloured }: Pick<CardProps, 'card' | 'href' | 'opened' | 'coloured'>) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { Link } = useProjectsHost();
   return (
     <article
@@ -263,7 +263,7 @@ function CardChips({ properties }: { properties: Properties }) {
 }
 
 function SubtaskProgress({ done, total }: { done: number; total: number }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   return (
     <p className="flex items-center gap-2 text-12 text-muted">
       <span aria-hidden="true" className="block h-1.5 w-16 bg-line">
