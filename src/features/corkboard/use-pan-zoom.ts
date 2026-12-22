@@ -81,8 +81,10 @@ function useScreen(svgRef: RefObject<SVGSVGElement | null>): Size | null {
   const [screen, setScreen] = useState<Size | null>(null);
   useEffect(() => {
     const svg = svgRef.current;
-    if (!svg || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(([entry]) => {
+    // Its own window's: an observer hears of sizes only when its window renders, and Obsidian moves tabs between windows.
+    const OwnObserver = svg?.ownerDocument.defaultView?.ResizeObserver;
+    if (!svg || !OwnObserver) return;
+    const observer = new OwnObserver(([entry]) => {
       if (entry && entry.contentRect.width > 0)
         setScreen({ width: entry.contentRect.width, height: entry.contentRect.height });
     });
