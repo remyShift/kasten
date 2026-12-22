@@ -19,4 +19,4 @@ The corkboard showed one note's neighbours at depth 1 or 2, at most 40 cards, be
 - The page sends every note shown, about 560 KB of props for 2,000 notes, which the server's compression shrinks on the way.
 - On the whole vault reached by links, no narrower step is offered: the depth that first reached every linked note is not kept.
 - A touch screen drags the board with one finger; pinching on it is not handled, the buttons zoom.
-- The Obsidian plugin has no server: it lays the same board out in steps, on its own thread (ADR 0043).
+- The Obsidian plugin has no server: it lays the same board out in steps, between frames on the thread of Obsidian's interface (ADR 0043).
