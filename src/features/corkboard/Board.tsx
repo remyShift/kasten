@@ -1,8 +1,7 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { memo, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { useMessages } from '@/shared/i18n/use-messages';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { BoardNote } from './BoardNote';
 import { CARD, CARD_LAYOUT_MAX } from './card';
 import type { BoardCard } from './corkboard-data';
@@ -26,10 +25,11 @@ interface BoardProps {
   board: Size & { spacing: number };
   centre: string;
   label: string;
+  open: (href: string) => void;
 }
 
-export function Board({ cards, links, board, centre, label }: BoardProps) {
-  const copy = useMessages();
+export function Board({ cards, links, board, centre, label, open }: BoardProps) {
+  const copy = useSharedMessages();
   const svgRef = useRef<SVGSVGElement>(null);
   const keys = useId();
   const panZoom = usePanZoom(svgRef, board);
@@ -41,7 +41,7 @@ export function Board({ cards, links, board, centre, label }: BoardProps) {
     <div className="relative">
       <svg
         ref={svgRef}
-        className="block h-[78vh] w-full cursor-grab touch-none select-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ink data-dragging:cursor-grabbing"
+        className="block h-(--board-height,78vh) w-full cursor-grab touch-none select-none focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ink data-dragging:cursor-grabbing"
         viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}
         role="group"
         aria-label={label}
@@ -57,6 +57,7 @@ export function Board({ cards, links, board, centre, label }: BoardProps) {
           shown={shownNotes(cards, panZoom, { detail, focused })}
           centre={centre}
           detail={detail}
+          open={open}
           onFocusChange={setFocused}
         />
       </svg>
@@ -94,16 +95,18 @@ const Notes = memo(
     shown,
     centre,
     detail,
+    open,
     onFocusChange,
   }: {
     cards: BoardCard[];
     shown: BoardCard[];
     centre: string;
     detail: Detail;
+    open: BoardProps['open'];
     onFocusChange: (path: string | null) => void;
   }) {
-    const copy = useMessages();
-    const clicks = useCardClicks();
+    const copy = useSharedMessages();
+    const clicks = useCardClicks(open);
     const indexOf = useMemo(() => new Map(cards.map((card, index) => [card.path, index])), [cards]);
     const crowded = cards.length > CARD_LAYOUT_MAX;
     // The centre last, so no other note covers it.
@@ -130,6 +133,7 @@ const Notes = memo(
     before.cards === after.cards &&
     before.centre === after.centre &&
     before.detail === after.detail &&
+    before.open === after.open &&
     sameNotes(before.shown, after.shown),
 );
 
@@ -137,8 +141,7 @@ function sameNotes(before: BoardCard[], after: BoardCard[]): boolean {
   return before.length === after.length && before.every((card, index) => card === after[index]);
 }
 
-function useCardClicks() {
-  const router = useRouter();
+function useCardClicks(open: BoardProps['open']) {
   const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(pending.current), []);
   return {
@@ -148,12 +151,12 @@ function useCardClicks() {
       event.preventDefault();
       clearTimeout(pending.current);
       // A keyboard activation has no click count: recentre at once.
-      if (event.detail === 0) router.push(card.boardHref);
-      else if (event.detail === 1) pending.current = setTimeout(() => router.push(card.boardHref), DOUBLE_CLICK_MS);
+      if (event.detail === 0) open(card.boardHref);
+      else if (event.detail === 1) pending.current = setTimeout(() => open(card.boardHref), DOUBLE_CLICK_MS);
     },
     onDoubleClick(card: BoardCard) {
       clearTimeout(pending.current);
-      router.push(card.noteHref);
+      open(card.noteHref);
     },
   };
 }
@@ -196,7 +199,7 @@ const Strings = memo(function Strings({ cards, links, detail }: { cards: BoardCa
 });
 
 function ZoomControls({ panZoom }: { panZoom: PanZoom }) {
-  const copy = useMessages();
+  const copy = useSharedMessages();
   const buttons = [
     { label: copy.corkboard.zoomIn, act: () => panZoom.zoomBy(ZOOM_STEP), icon: 'M5 12h14M12 5v14' },
     { label: copy.corkboard.zoomOut, act: () => panZoom.zoomBy(1 / ZOOM_STEP), icon: 'M5 12h14' },

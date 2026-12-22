@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { corkboardHref, noteHref } from '@/shared/routes';
 import { indexVault, type IndexedVault } from '@/testing/temp-vault';
 import { corkboardView, defaultCentre, MAX_NOTES, parseScope, type Scope } from './corkboard-data';
+import { layoutBoard } from './layout';
 
 const CQRS = 'Knowledge/Architecture/CQRS.md';
 const LINKS: Scope = { by: 'links', depth: 1 };
@@ -20,7 +22,8 @@ beforeAll(async () => {
   });
 });
 
-const view = (path: string, scope: Scope) => corkboardView(vault, path, scope);
+const SITE = { noteHref, boardHref: corkboardHref, layout: layoutBoard };
+const view = (path: string, scope: Scope, index = vault) => corkboardView(index, { path, scope }, SITE);
 const titles = (board: ReturnType<typeof view>) => board?.nodes.map((note) => note.title);
 
 describe('a board of links', () => {
@@ -40,7 +43,28 @@ describe('a board of links', () => {
     expect(board?.level).toEqual({ by: 'links', depth: 1 });
   });
 
-  it('lays the cards out on the server, every card on the board', () => {
+  it('takes its links and its layout from its caller', () => {
+    const board = corkboardView(
+      vault,
+      { path: CQRS, scope: { by: 'links', depth: 2 } },
+      {
+        noteHref: (path) => `note:${path}`,
+        boardHref: (path, { by, depth }) => `board:${path}:${by}:${depth}`,
+        layout: ({ nodes }) => ({
+          width: 10,
+          height: 20,
+          spacing: 3,
+          positions: new Map(nodes.map((node, at) => [node.id, { x: at, y: 0 }])),
+        }),
+      },
+    );
+    expect(board?.centre).toMatchObject({ x: 0, noteHref: `note:${CQRS}`, boardHref: `board:${CQRS}:links:2` });
+    expect(board?.board).toEqual({ width: 10, height: 20, spacing: 3 });
+    expect(board?.narrower).toBe(`board:${CQRS}:links:1`);
+    expect(board?.modes.folders).toBe(`board:${CQRS}:folders:1`);
+  });
+
+  it('lays the cards out, every card on the board', () => {
     const board = view(CQRS, LINKS)!;
     for (const note of board.nodes) {
       expect(note.x).toBeGreaterThanOrEqual(0);
@@ -66,8 +90,8 @@ describe('a board of links', () => {
         Array.from({ length: 1003 }, (_, at) => [`Day ${at}.md`, at === 0 ? '' : `[[Day ${at - 1}]]`]),
       ),
     );
-    expect(corkboardView(chain, 'Day 0.md', { by: 'links', depth: 999 })?.wider).toBe('/corkboard/Day%200?depth=all');
-    expect(corkboardView(chain, 'Day 0.md', { by: 'links', depth: 998 })?.wider).toBe('/corkboard/Day%200?depth=999');
+    expect(view('Day 0.md', { by: 'links', depth: 999 }, chain)?.wider).toBe('/corkboard/Day%200?depth=all');
+    expect(view('Day 0.md', { by: 'links', depth: 998 }, chain)?.wider).toBe('/corkboard/Day%200?depth=999');
   }, 60_000);
 
   it('keeps its depth in the links to other boards', () => {
@@ -166,7 +190,7 @@ describe('the whole vault', () => {
         Array.from({ length: MAX_NOTES + 5 }, (_, at) => [`Crowd/Note ${at}.md`, at === 0 ? '' : '[[Note 0]]']),
       ),
     );
-    const board = corkboardView(crowd, 'Crowd/Note 7.md', { by: 'links', depth: 'all' });
+    const board = view('Crowd/Note 7.md', { by: 'links', depth: 'all' }, crowd);
     expect(board?.nodes).toHaveLength(MAX_NOTES);
     expect(board?.hidden).toBe(5);
     expect(titles(board)?.slice(0, 2)).toEqual(['Note 7', 'Note 0']);

@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import {
   forceCollide,
   forceLink,
@@ -10,7 +9,6 @@ import {
   type Simulation,
   type SimulationNodeDatum,
 } from 'd3-force';
-
 import { CARD, CARD_LAYOUT_MAX } from './card';
 
 export { CARD, CARD_LAYOUT_MAX };
@@ -49,8 +47,6 @@ const PINS = { spacing: 36, ticks: 150, linkStrength: 0.5, charge: -60, gravity:
  * notes in four stand at least this far from their nearest neighbour.
  */
 const CLOSE_SHARE = 0.25;
-/** Boards kept laid out, the most recently asked for last. */
-const CACHED_BOARDS = 8;
 
 export interface BoardInput {
   /** `distance` from the centre in links, or null when the board is a folder's. */
@@ -71,24 +67,6 @@ type Point = { x: number; y: number };
 interface Node extends SimulationNodeDatum {
   id: string;
   distance: number | null;
-}
-
-const cache = new Map<string, Board>();
-
-/**
- * Lays out a board once per set of notes and links: a large board takes seconds to lay out, and
- * its layout only changes when its notes or links do.
- */
-export function cachedLayout(input: BoardInput): Board {
-  const key = signature(canonical(input));
-  const board = cache.get(key) ?? layoutBoard(input);
-  cache.delete(key);
-  cache.set(key, board);
-  for (const old of cache.keys()) {
-    if (cache.size <= CACHED_BOARDS) break;
-    cache.delete(old);
-  }
-  return board;
 }
 
 /**
@@ -117,7 +95,7 @@ export function layoutBoard(input: BoardInput): Board {
  * The notes in the order of their paths, each string from the lesser path to the other, strings in
  * that order too: the same board whichever note is its centre, so a recentre finds it in the cache.
  */
-function canonical({ nodes, links }: BoardInput): BoardInput {
+export function canonical({ nodes, links }: BoardInput): BoardInput {
   const strings = links.map(({ source, target }) =>
     compare(source, target) <= 0 ? { source, target } : { source: target, target: source },
   );
@@ -125,14 +103,6 @@ function canonical({ nodes, links }: BoardInput): BoardInput {
     nodes: nodes.toSorted((left, right) => compare(left.id, right.id)),
     links: strings.toSorted((left, right) => compare(left.source, right.source) || compare(left.target, right.target)),
   };
-}
-
-function signature({ nodes, links }: BoardInput): string {
-  const hash = createHash('sha1');
-  for (const node of nodes) hash.update(`${node.id}\0${node.distance ?? ''}\n`);
-  hash.update('\u0001');
-  for (const link of links) hash.update(`${link.source}\0${link.target}\n`);
-  return hash.digest('hex');
 }
 
 function arrangeCards(simulation: Simulation<Node, undefined>, nodes: Node[]): void {

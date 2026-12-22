@@ -156,6 +156,42 @@ test('a single click recentres once no double click can follow it', async ({ pag
   await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/Repository');
 });
 
+test('on a narrow page what steers the board sits above it and the drawers under it, beside it on a wider one', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.goto('/corkboard/Knowledge/Architecture/CQRS');
+  const board = page.getByRole('group', { name: 'Liège centré sur CQRS' });
+  const title = page.getByRole('heading', { level: 1, name: 'CQRS' });
+  const reach = page.getByRole('navigation', { name: 'Étendue' });
+  const drawers = page.getByText('K · Knowledge');
+  const hint = page.getByText('Clic : recentrer sur la fiche.');
+  expect((await edges(title)).bottom).toBeLessThan((await edges(reach)).top);
+  expect((await edges(reach)).bottom).toBeLessThan((await edges(board)).top);
+  expect((await edges(drawers)).top).toBeGreaterThan((await edges(board)).bottom);
+  await expect(hint).toBeHidden();
+
+  await page.setViewportSize({ width: 901, height: 900 });
+  await expect(hint).toBeVisible();
+  for (const beside of [title, reach, drawers])
+    expect((await edges(beside)).left).toBeGreaterThan((await edges(board)).right);
+});
+
+test('the board is as tall as its host says, or most of the window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto('/corkboard/Knowledge/Architecture/CQRS');
+  const board = page.getByRole('group', { name: 'Liège centré sur CQRS' });
+  const height = () => edges(board).then(({ top, bottom }) => Math.round(bottom - top));
+  expect(await height()).toBe(780);
+  await page.addStyleTag({ content: 'main { --board-height: 420px; }' });
+  expect(await height()).toBe(420);
+});
+
+async function edges(target: Locator) {
+  const { x, y, width, height } = (await target.boundingBox())!;
+  return { left: x, right: x + width, top: y, bottom: y + height };
+}
+
 /**
  * The requests a recentre on this board sends, from now on. A recentre asks the server for the
  * board even when a navigation to the note replaces it before it shows, which the URL alone would

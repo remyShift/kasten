@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARD, CARD_LAYOUT_MAX, cachedLayout, layoutBoard, type BoardInput } from './layout';
+import { CARD, CARD_LAYOUT_MAX, layoutBoard, type BoardInput } from './layout';
 
 function star(around: number, second = 0): BoardInput {
   const nodes = [{ id: 'centre', distance: 0 }];
@@ -119,19 +119,11 @@ describe('a board too large for cards', () => {
     expect(within).toBeLessThan(0.3);
   });
 
-  it('is the same board, from the cache, whatever order its notes and links come in', () => {
-    const first = cachedLayout(large);
+  it('is the same board whatever order its notes and links come in', () => {
     const reordered = {
       nodes: large.nodes.toReversed(),
       links: large.links.toReversed().map((link) => ({ source: link.target, target: link.source })),
     };
-    expect(cachedLayout(reordered)).toBe(first);
     expect(layoutBoard(reordered)).toEqual(layoutBoard(large));
-  });
-
-  it('is laid out once for the same notes and links, and again when a link changes', () => {
-    const first = cachedLayout(large);
-    expect(cachedLayout({ nodes: [...large.nodes], links: [...large.links] })).toBe(first);
-    expect(cachedLayout({ ...large, links: large.links.slice(1) })).not.toBe(first);
   });
 });
