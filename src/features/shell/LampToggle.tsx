@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 
 function subscribe(onChange: () => void) {
   const observer = new MutationObserver(onChange);

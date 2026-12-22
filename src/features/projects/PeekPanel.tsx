@@ -1,6 +1,6 @@
 'use client';
 
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import type { Saving } from './panel-form';
 import type { PanelPlace } from './panel-keys';
 import { useProjectsHost } from './projects-host';
@@ -40,7 +40,7 @@ export function PeekPanel({
 }
 
 function PeekHeader({ heading, place }: { heading: Heading; place: PanelPlace }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { Link, links } = useProjectsHost();
   return (
     <div className="flex items-start justify-between gap-4">
@@ -64,7 +64,7 @@ function PeekHeader({ heading, place }: { heading: Heading; place: PanelPlace })
 }
 
 export function SaveActions({ saving }: { saving: Saving }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   return (
     <>
       {saving.state === 'nothing' && (

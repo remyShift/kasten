@@ -21,7 +21,7 @@ CQRS with vertical slices, no tactical DDD (0004). Vault files are the write mod
 
 ## Interface text and styling
 
-- Every string the site shows lives in both `src/shared/i18n/fr.ts` and `en.ts`; `en` is typed against `fr`, so a key added to one only compiles once added to the other. Server components use `getMessages()`, client components `useMessages()`, a component rendered on both sides takes its strings as props (0008). Write the English in the same playful tone, adapted rather than translated.
+- Every string the site shows lives in its page's module, in both `src/shared/i18n/fr/` and `en/`; the English one is typed against the French, so a key added to one only compiles once added to the other. Server components use `getMessages()`, client components `useMessages()`, those the Obsidian plugin draws too `useSharedMessages()`, which has the texts of the shared pages only; a component rendered on both sides takes its strings as props (0008). Write the English in the same playful tone, adapted rather than translated.
 - Styling is Tailwind v4 with the "Le Fichier" design system: read `docs/design-system.md` before styling anything. Tokens and primitives only, class strings as complete literals.
 
 ## Clean code

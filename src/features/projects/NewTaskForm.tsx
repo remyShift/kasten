@@ -1,8 +1,8 @@
 'use client';
 
 import { useId, useState } from 'react';
-import type { Messages } from '@/shared/i18n/fr';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { MAX_TITLE_LENGTH } from '@/shared/limits';
 import { useProjectsHost, type NewTask } from './projects-host';
 
@@ -29,7 +29,7 @@ export function NewTaskForm({
 
 type Sending = { state: 'idle' } | { state: 'sending' } | { state: 'failed'; message: string };
 
-const whyNotCreated = (copy: Messages['projects']) => ({
+const whyNotCreated = (copy: SharedMessages['projects']) => ({
   exists: copy.taskExists,
   invalid: copy.invalidTaskTitle,
   'template-broken': copy.templateBroken,
@@ -37,7 +37,7 @@ const whyNotCreated = (copy: Messages['projects']) => ({
 });
 
 function TaskTitleForm({ place, fieldLabel, onClose }: { place: TaskPlace; fieldLabel: string; onClose: () => void }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { actions } = useProjectsHost();
   const id = useId();
   const [title, setTitle] = useState('');

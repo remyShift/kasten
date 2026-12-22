@@ -2,7 +2,8 @@
 
 import { useTransition } from 'react';
 import { setLanguage } from '@/shared/i18n/actions';
-import { useLanguage, useMessages } from '@/shared/i18n/I18nProvider';
+import { useLanguage } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { LANGUAGES, type Language } from '@/shared/i18n/language';
 
 // Each language is named in itself, so it can be found whatever the current one.

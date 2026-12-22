@@ -1,9 +1,9 @@
-import type { Messages } from '@/shared/i18n/fr';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
 
 interface Props {
   orphans: number;
   captured: number | null;
-  messages: Messages;
+  messages: SharedMessages;
 }
 
 export function OrphansCard({ orphans, captured, messages }: Props) {

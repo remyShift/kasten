@@ -1,6 +1,6 @@
 'use client';
 
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { issuesAt, valueAt, type ConfigIssue, type RawConfig } from './config-fields';
 import { Issues, ItemTextField } from './fields';
 import { ListEditor } from './ListEditor';

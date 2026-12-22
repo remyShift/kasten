@@ -1,7 +1,7 @@
 'use client';
 
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { draftOf, type PanelText, type TextDraft } from './panel-text';
 import { useProjectsHost } from './projects-host';
 
@@ -15,7 +15,7 @@ interface TaskContentProps {
 
 /** The note's text, read on its ruled sheet or edited by the host's editor (ADR 0041). */
 export function TaskContent({ path, text, draft, saving, onDraft }: TaskContentProps) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { TextEditor } = useProjectsHost();
   if (!text) {
     return (
@@ -47,7 +47,7 @@ export function TaskContent({ path, text, draft, saving, onDraft }: TaskContentP
 
 /** Where the host has no editor, the note itself is where its text is edited. */
 function EditText({ path, text, onEdit }: { path: string; text: PanelText; onEdit: (draft: TextDraft) => void }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { Link, links, TextEditor } = useProjectsHost();
   const { editable } = text;
   if (!TextEditor || !editable) {
@@ -72,7 +72,7 @@ const READING_SHEET =
   'ruled margin-rule relative -mx-6 min-h-48 bg-position-[0_14px] pt-3.5 pr-6 pb-8 pl-14 [--margin-rule:40px]';
 
 function ContentSection({ children }: { children: ReactNode }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   return (
     <section className="flex flex-col gap-2">
       <h3 className="eyebrow">{copy.content}</h3>

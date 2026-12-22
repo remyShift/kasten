@@ -25,15 +25,24 @@ function importsOf(file: string): Import[] {
   });
 }
 
+/** Every module of Kasten's reached from a module of `src`, itself included, by its path from the root. */
+export function modulesReachedFrom(entry: string): string[] {
+  return filesReachedFrom(entry).map((file) => relative(ROOT, file));
+}
+
 /** Every package or module of Node reached from a module of `src`, through any number of Kasten's own. */
 export function packagesReachedFrom(entry: string): string[] {
-  const modules = new Set([`${ROOT}src/${entry}`]);
-  for (const file of modules) {
-    importsOf(file).forEach(({ ownFile }) => ownFile && modules.add(ownFile));
-  }
-  return [...modules].flatMap((file) =>
+  return filesReachedFrom(entry).flatMap((file) =>
     importsOf(file)
       .filter(({ ownFile }) => ownFile === null)
       .map(({ name }) => `${name} (${relative(ROOT, file)})`),
   );
+}
+
+function filesReachedFrom(entry: string): string[] {
+  const modules = new Set([`${ROOT}src/${entry}`]);
+  for (const file of modules) {
+    importsOf(file).forEach(({ ownFile }) => ownFile && modules.add(ownFile));
+  }
+  return [...modules];
 }

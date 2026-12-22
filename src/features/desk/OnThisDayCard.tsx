@@ -1,6 +1,6 @@
-import type { Messages } from '@/shared/i18n/fr';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
 
-export function OnThisDayCard({ title, href, messages }: { title: string; href: string; messages: Messages }) {
+export function OnThisDayCard({ title, href, messages }: { title: string; href: string; messages: SharedMessages }) {
   return (
     <section className="card relative flex flex-wrap items-baseline gap-x-5 gap-y-2 py-5 pr-16 pl-5.5">
       <svg

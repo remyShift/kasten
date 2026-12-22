@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 import type { ProjectNote } from '@/vault-index/projects';
 import { usePanelForm } from './panel-form';
@@ -24,7 +24,7 @@ export function NotePeek({
   projectNote: boolean;
   text: PanelText | null;
 }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const panel = useRef<HTMLElement>(null);
   const heading = { title: note.title, path: note.path, eyebrow: projectNote ? copy.projectNote : null };
   return (
@@ -42,7 +42,7 @@ interface NoteFormProps {
 }
 
 function NoteForm({ panel, place, note, text }: NoteFormProps) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { TextEditor } = useProjectsHost();
   const form = usePanelForm(note, text, { panel, place, gone: copy.noteGone });
   return (
@@ -70,7 +70,7 @@ function NoteForm({ panel, place, note, text }: NoteFormProps) {
 const shown = (value: PropertyValue): string => (Array.isArray(value) ? value.map(shown).join(', ') : String(value));
 
 function NoteProperties({ properties }: { properties: Properties }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const entries = Object.entries(properties);
   if (entries.length === 0) return null;
   return (

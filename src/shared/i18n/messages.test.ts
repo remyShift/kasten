@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { en } from './en';
 import { fr } from './fr';
+import { LANGUAGES } from './language';
 import { messagesFor } from './messages';
+import { sharedMessagesFor } from './shared-messages';
 
 /** Functions noted with their arity, so both languages can be compared. */
 function shape(value: unknown, path = ''): string[] {
@@ -29,6 +31,10 @@ describe('dictionaries', () => {
   it('pick the dictionary of a language', () => {
     expect(messagesFor('fr')).toBe(fr);
     expect(messagesFor('en')).toBe(en);
+  });
+
+  it.each(LANGUAGES)('give the pages shared with the Obsidian plugin the same texts as on the site: %s', (language) => {
+    expect(messagesFor(language)).toMatchObject(sharedMessagesFor(language));
   });
 });
 

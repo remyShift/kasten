@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { Messages } from '@/shared/i18n/fr';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { valueAt, withoutNewEmptyObjects, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
 
 const HTTP_FORBIDDEN = 403;

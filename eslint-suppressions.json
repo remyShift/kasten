@@ -542,22 +542,6 @@
       "count": 4
     }
   },
-  "src/shared/i18n/en.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 21
-    }
-  },
-  "src/shared/i18n/fr.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 19
-    }
-  },
   "src/shared/i18n/language.ts": {
     "@typescript-eslint/no-magic-numbers": {
       "count": 1

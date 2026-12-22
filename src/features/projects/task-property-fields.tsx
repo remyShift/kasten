@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { MAX_PROPERTY_TEXT_LENGTH } from '@/shared/limits';
 import { isPropertyName, PROPERTY_KINDS, type PropertyKind } from './property-types';
 import { APART, type Field } from './task-fields';
@@ -18,7 +18,7 @@ export function StatusField({
   columns: string[];
   onChange: (status: string) => void;
 }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const id = useId();
   // A status no column names is still offered, so the field never shows another one.
   const statuses = columns.includes(status) || !status ? columns : [...columns, status];
@@ -44,7 +44,7 @@ export function StatusField({
 }
 
 export function PropertyFields({ fields, onChange }: { fields: Field[]; onChange: (fields: Field[]) => void }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   return (
     <>
       {fields.length === 0 ? (
@@ -76,7 +76,7 @@ function PropertyRow({
   onInput: (input: string | boolean) => void;
   onRemove: () => void;
 }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const id = useId();
   return (
     <li className="grid grid-cols-[minmax(90px,140px)_minmax(0,1fr)_auto] items-center gap-2.5">
@@ -133,7 +133,7 @@ function PropertyInput({ id, field, onInput }: InputProps) {
 }
 
 function ListInput({ id, field, onInput }: InputProps) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const text = String(field.input);
   return (
     <textarea
@@ -149,7 +149,7 @@ function ListInput({ id, field, onInput }: InputProps) {
 
 /** Added once the name is one YAML reads back and no field has. */
 function useNewProperty(taken: string[], onAdd: (field: Field) => void) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const [name, setName] = useState('');
   const [kind, setKind] = useState<PropertyKind>('text');
   const [error, setError] = useState<string | null>(null);
@@ -165,7 +165,7 @@ function useNewProperty(taken: string[], onAdd: (field: Field) => void) {
 }
 
 export function NewPropertyFieldset({ taken, onAdd }: { taken: string[]; onAdd: (field: Field) => void }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const id = useId();
   const { name, setName, kind, setKind, error, add } = useNewProperty(taken, onAdd);
   return (
@@ -201,7 +201,7 @@ export function NewPropertyFieldset({ taken, onAdd }: { taken: string[]; onAdd: 
 }
 
 function KindSelect({ kind, onChange }: { kind: PropertyKind; onChange: (kind: PropertyKind) => void }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const id = useId();
   return (
     <div className="flex flex-col gap-1 text-12">

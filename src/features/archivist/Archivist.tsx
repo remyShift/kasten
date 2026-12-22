@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import type { Source } from '@/archivist/sources';
 import { NoteBody } from '@/features/note/NoteBody';
 import { wikilinksToMarkdown } from '@/features/note/wikilink-markdown';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { MAX_CAPTURE_LENGTH, MAX_QUESTION_LENGTH, MAX_TITLE_LENGTH } from '@/shared/limits';
 import { noteHref } from '@/shared/routes';
 import { draftFrom, type Draft } from './draft';

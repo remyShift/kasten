@@ -1,4 +1,4 @@
-import type { Messages } from '@/shared/i18n/fr';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
 
 interface PileNote {
   path: string;
@@ -10,7 +10,7 @@ interface PileNote {
 
 const TILTS = ['-1.2deg', '0.9deg', '-0.5deg', '1.1deg'];
 
-export function PileCard({ notes, messages }: { notes: PileNote[]; messages: Messages }) {
+export function PileCard({ notes, messages }: { notes: PileNote[]; messages: SharedMessages }) {
   return (
     <section className="relative pt-1">
       <div className="eyebrow mb-3">{messages.desk.pile}</div>

@@ -2,7 +2,7 @@
 
 import { useId, useState, type ReactNode } from 'react';
 import type { Messages } from '@/shared/i18n/fr';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import { linesOf, parseJsonObject } from './config-fields';
 
 export type FieldKey = keyof Messages['settings']['fields'];

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { MissingVault } from '@/settings/vault-folder';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useMessages } from '@/shared/i18n/use-messages';
 import type { Messages } from '@/shared/i18n/fr';
 import { MAX_FOLDER_PATH_LENGTH } from '@/shared/limits';
 

@@ -1,10 +1,10 @@
-import type { Messages } from '@/shared/i18n/fr';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
 import { loanStamps, type LoanStamp } from './loan-card';
 
 interface Props {
   months: { month: string; files: number }[];
   today: Date;
-  messages: Messages;
+  messages: SharedMessages;
 }
 
 const TILTS = ['-4deg', '3deg', '-2deg', '5deg', '-3deg', '2deg', '-5deg', '4deg', '-1deg', '3deg', '-3deg', '1deg'];
@@ -49,7 +49,7 @@ export function LoanCard({ months, today, messages }: Props) {
   );
 }
 
-function StampsTable({ stamps, messages }: { stamps: LoanStamp[]; messages: Messages }) {
+function StampsTable({ stamps, messages }: { stamps: LoanStamp[]; messages: SharedMessages }) {
   return (
     <table role="table" className={`${TABLE} ${FOLDED_TABLE}`}>
       <thead className={FOLDED_AWAY}>

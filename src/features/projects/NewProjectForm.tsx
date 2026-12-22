@@ -1,14 +1,14 @@
 'use client';
 
 import { useId, useState } from 'react';
-import type { Messages } from '@/shared/i18n/fr';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { MAX_NAME_LENGTH } from '@/shared/limits';
 import { useProjectsHost } from './projects-host';
 
 type Creating = { state: 'idle' } | { state: 'sending' } | { state: 'failed'; message: string };
 
-const whyNotCreated = (copy: Messages['projects']) => ({
+const whyNotCreated = (copy: SharedMessages['projects']) => ({
   exists: copy.projectExists,
   invalid: copy.invalidProjectName,
   failed: copy.createProjectFailed,
@@ -16,7 +16,7 @@ const whyNotCreated = (copy: Messages['projects']) => ({
 
 /** Names a new project: its folder, its project note and its Obsidian view are created, the projects folder too if needed. */
 export function NewProjectForm() {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const { actions, links, open } = useProjectsHost();
   const id = useId();
   const [name, setName] = useState('');

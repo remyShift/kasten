@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { useProjectsHost } from './projects-host';
 import { BarLink } from './TimelineBar';
 
@@ -61,7 +61,7 @@ interface TimelineChartProps {
 
 /** Modelled on Notion's timeline. */
 export function TimelineChart({ label, view, bars, unscheduled, farOff, opened, empty }: TimelineChartProps) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   const [scale, setScale] = useState<Scale>('week');
   const scroller = useRef<HTMLDivElement>(null);
   const width = DAY_WIDTH[scale];
@@ -191,7 +191,7 @@ function onScrollbar(scroller: HTMLElement, clientY: number): boolean {
 }
 
 function EmptyNote({ hint }: { hint: string }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   return (
     // The pointer goes through it, so the timeline under it scrolls and drags like the rest.
     <div className="pointer-events-none absolute inset-x-0 top-14 bottom-0 flex items-center justify-center p-4">
@@ -212,7 +212,7 @@ function ScaleControls({
   onScale: (scale: Scale) => void;
   onToday: () => void;
 }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   return (
     <>
       <div role="group" aria-label={copy.scaleLabel} className="ml-auto flex gap-1.5">
@@ -257,7 +257,7 @@ function TaskListMenu({ label, tasks }: { label: string; tasks: ListedTask[] }) 
 }
 
 function Axis({ view, width }: { view: ChartView; width: number }) {
-  const copy = useMessages().projects;
+  const copy = useSharedMessages().projects;
   return (
     <div className="border-b border-line">
       <div className="relative h-7">

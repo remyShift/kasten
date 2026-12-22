@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent } from 'react';
-import { useMessages } from '@/shared/i18n/I18nProvider';
+import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { useProjectsHost, type ProjectView } from './projects-host';
 
 /** The panel's place: the page it goes back to once closed. */
@@ -26,7 +26,7 @@ const KEEPS_ESCAPE = 'input, textarea, select, dialog, [contenteditable="true"]'
  * keys of a detached window again without the path they took.
  */
 export function usePanelKeys({ panel, place, unsaved, save }: OpenForm) {
-  const question = useMessages().projects.leaveUnsaved;
+  const question = useSharedMessages().projects.leaveUnsaved;
   const { followPanel, confirm, open, links } = useProjectsHost();
   const onSave = useEffectEvent(() => {
     const focused = focusedBeside(panel.current);
@@ -49,7 +49,7 @@ const focusedBeside = (element: Element | null) => rootOf(element)?.activeElemen
 
 /** A link that would leave changes not saved yet (another card, the close button, a tab) asks first. */
 export function useLeaveGuard({ panel, unsaved }: Pick<OpenForm, 'panel' | 'unsaved'>) {
-  const question = useMessages().projects.leaveUnsaved;
+  const question = useSharedMessages().projects.leaveUnsaved;
   const { confirm } = useProjectsHost();
   useEffect(() => {
     const root = rootOf(panel.current);
