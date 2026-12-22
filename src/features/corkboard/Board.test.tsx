@@ -6,8 +6,7 @@ import { Board } from './Board';
 import { CARD_LAYOUT_MAX } from './card';
 import type { BoardCard } from './corkboard-data';
 
-const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push, prefetch: vi.fn() }) }));
+const open = vi.fn();
 
 const SCREEN = { width: 1000, height: 500 };
 
@@ -29,7 +28,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  push.mockReset();
+  open.mockReset();
 });
 
 function note(title: string, at: { x: number; y: number }, backlinks = 1): BoardCard {
@@ -68,6 +67,7 @@ function board(cards: BoardCard[], size = smallBoard) {
       board={size}
       centre={cards[0]!.path}
       label="Liège centré sur CQRS"
+      open={open}
     />,
   );
   return screen.getByRole('group', { name: 'Liège centré sur CQRS' });
@@ -156,7 +156,7 @@ describe('zooming and panning', () => {
     fireEvent.pointerUp(svg, { pointerId: 1 });
     fireEvent.click(card, { detail: 1 });
     act(() => vi.runAllTimers());
-    expect(push).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
     expect(box(svg)[0]).toBeLessThan(before[0]!);
     expect(svg.hasAttribute('data-dragging')).toBe(false);
   });
@@ -173,7 +173,7 @@ describe('zooming and panning', () => {
     act(() => vi.runAllTimers());
     fireEvent.click(card, { detail: 1 });
     act(() => vi.runAllTimers());
-    expect(push).toHaveBeenCalledWith('/corkboard/Knowledge/Repository');
+    expect(open).toHaveBeenCalledWith('/corkboard/Knowledge/Repository');
   });
 
   it('keeps a press that barely moves a click, which recentres', () => {
@@ -185,13 +185,13 @@ describe('zooming and panning', () => {
     act(() => vi.runAllTimers());
     fireEvent.click(card, { detail: 1 });
     act(() => vi.runAllTimers());
-    expect(push).toHaveBeenCalledWith('/corkboard/Knowledge/Repository');
+    expect(open).toHaveBeenCalledWith('/corkboard/Knowledge/Repository');
   });
 
   it('opens a note on a double click', () => {
     const svg = board(small);
     fireEvent.doubleClick(within(svg).getByRole('link', { name: 'Blind spots, 1 renvoi' }));
-    expect(push).toHaveBeenCalledWith('/notes/Knowledge/Blind spots');
+    expect(open).toHaveBeenCalledWith('/notes/Knowledge/Blind spots');
   });
 });
 

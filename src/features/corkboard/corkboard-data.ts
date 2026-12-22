@@ -1,5 +1,4 @@
 import type { Database } from '@/vault-index/sqlite';
-import { corkboardHref, noteHref } from '@/shared/routes';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import type { Drawer } from '@/vault-index/drawers';
 import {
@@ -10,7 +9,7 @@ import {
   type NeighbourhoodLink,
   type NoteRef,
 } from '@/vault-index/graph-queries';
-import { cachedLayout } from './layout';
+import type { Board, BoardInput } from './layout';
 
 /**
  * What the board holds around its centre: the notes `depth` links away, or the notes of its folder
@@ -46,21 +45,31 @@ export function defaultCentre(db: Database): string | null {
   return hubs(db, 1)[0]?.path ?? null;
 }
 
-export function corkboardView(index: { db: Database; drawers: Drawer[] }, path: string, scope: Scope) {
+/** What the caller of `corkboardView` decides: where its links lead, and how a board is laid out (ADR 0042). */
+export interface CorkboardHost {
+  noteHref: (path: string) => string;
+  boardHref: (path: string, scope: Scope) => string;
+  layout: (input: BoardInput) => Board;
+}
+
+export function corkboardView(
+  index: { db: Database; drawers: Drawer[] },
+  { path, scope }: { path: string; scope: Scope },
+  host: CorkboardHost,
+) {
   const gathered =
     scope.by === 'links' && scope.depth !== ALL
       ? linksOf(index.db, path, scope.depth)
       : folderOf(index.db, path, scope);
   if (!gathered) return null;
-  // Laid out here, on the server: the client only draws, and never loads d3.
-  const board = cachedLayout({
+  const board = host.layout({
     nodes: gathered.nodes.map((note) => ({ id: note.path, distance: note.distance })),
     links: gathered.links,
   });
-  const nodes = dressed(gathered.nodes, { drawers: index.drawers, board, boardScope: gathered.boardScope });
+  const nodes = dressed(gathered.nodes, { drawers: index.drawers, board, boardScope: gathered.boardScope, host });
   const [centre] = nodes;
   if (!centre) return null;
-  const to = (target: Scope | null) => (target ? corkboardHref(path, target) : null);
+  const to = (target: Scope | null) => (target ? host.boardHref(path, target) : null);
   return {
     centre,
     nodes,
@@ -73,8 +82,8 @@ export function corkboardView(index: { db: Database; drawers: Drawer[] }, path: 
     narrower: to(gathered.narrower),
     vault: gathered.level.by === 'vault' ? null : to({ by: scope.by, depth: ALL }),
     modes: {
-      links: corkboardHref(path, { by: 'links', depth: 1 }),
-      folders: corkboardHref(path, { by: 'folders', depth: 1 }),
+      links: host.boardHref(path, { by: 'links', depth: 1 }),
+      folders: host.boardHref(path, { by: 'folders', depth: 1 }),
     },
     legend: legendOf(index.drawers, nodes),
   };
@@ -143,7 +152,7 @@ function foldersAbove(path: string): string[] {
 
 function dressed(
   nodes: Gathered['nodes'],
-  context: { drawers: Drawer[]; board: ReturnType<typeof cachedLayout>; boardScope: Gathered['boardScope'] },
+  context: { drawers: Drawer[]; board: Board; boardScope: Gathered['boardScope']; host: CorkboardHost },
 ) {
   const ids = context.drawers.map((drawer) => drawer.id);
   const byId = new Map(context.drawers.map((drawer) => [drawer.id, drawer]));
@@ -152,8 +161,8 @@ function dressed(
     ...(context.board.positions.get(note.path) ?? { x: 0, y: 0 }),
     key: note.drawer ? (byId.get(note.drawer)?.key ?? '') : '',
     color: drawerColor(ids, note.drawer),
-    noteHref: noteHref(note.path),
-    boardHref: corkboardHref(note.path, context.boardScope(note.path)),
+    noteHref: context.host.noteHref(note.path),
+    boardHref: context.host.boardHref(note.path, context.boardScope(note.path)),
   }));
 }
 
