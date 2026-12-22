@@ -83,7 +83,7 @@ export function layoutBoard(input: BoardInput): Board {
 
 /**
  * The same layout, a few milliseconds at a time: a caller that shares its thread with an interface asks for
- * the next step when it has the time, and drops the layout by asking no more (ADR 0034).
+ * the next step when it has the time, and drops the layout by asking no more (ADR 0043).
  */
 export function* layoutInSteps(input: BoardInput): Generator<undefined, Board, undefined> {
   const { nodes, links } = canonical(input);
