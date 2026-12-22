@@ -248,6 +248,26 @@ describe('the notes of a folder and below', () => {
     expect(titles(folderBoard(vault, { folder: '', centre: 'Logs/Day.md' }, 0)!)).toEqual(['Day']);
   });
 
+  it('counts a note linking twice once, and neither a link to itself nor to a missing note', async () => {
+    const { db } = await indexVault({
+      'Box/One.md': '[[Two]] [[Two]] [[One]] [[Nowhere]] [[Three]]',
+      'Box/Two.md': '[[Three]] [[One]]',
+      'Box/Three.md': '[[Outside]]',
+      'Outside.md': '[[Three]] [[Three]]',
+    });
+    const board = folderBoard(db, { folder: 'Box', centre: 'Box/One.md' }, 40)!;
+    expect(board.nodes.map((note) => [note.title, note.backlinks])).toEqual([
+      ['One', 1],
+      ['Three', 3],
+      ['Two', 1],
+    ]);
+    expect(board.links).toEqual([
+      { source: 'Box/One.md', target: 'Box/Two.md', mutual: true },
+      { source: 'Box/One.md', target: 'Box/Three.md', mutual: false },
+      { source: 'Box/Two.md', target: 'Box/Three.md', mutual: false },
+    ]);
+  });
+
   it('a centre outside the folder, or unknown, has no board', () => {
     expect(folderBoard(vault, { folder: 'Knowledge', centre: 'Logs/Day.md' }, 40)).toBeNull();
     expect(folderBoard(vault, { folder: '', centre: 'Nowhere.md' }, 40)).toBeNull();
