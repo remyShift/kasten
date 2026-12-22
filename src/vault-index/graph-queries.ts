@@ -169,8 +169,8 @@ export function neighbourhood(db: Database, path: string, depth: number, limit: 
         a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
     );
   const nodes = [{ ...centre, distance: 0 }, ...around.slice(0, Math.max(0, limit - 1))];
-
-  return { nodes, links: linksAmong(db, nodes), hidden: around.length - (nodes.length - 1), deeper };
+  const links = linksAmong(nodes, targetsOfEach(db, nodes));
+  return { nodes, links, hidden: around.length - (nodes.length - 1), deeper };
 }
 
 export interface FolderBoard {
@@ -189,44 +189,76 @@ export function folderBoard(
   limit: number,
 ): FolderBoard | null {
   const prefix = folder === '' ? '' : `${folder}/`;
-  const inFolder = selectAll<NoteRef & { backlinks: number }>(
+  const targetsOf = targetsAround(db, prefix);
+  const backlinksOf = citationsIn(targetsOf);
+  const inFolder = selectAll<NoteRef>(
     db.prepare(
-      `SELECT ${REF}, ${BACKLINK_COUNT} AS backlinks FROM notes n WHERE substr(n.path, 1, length(@prefix)) = @prefix
-       ORDER BY backlinks DESC, ${BY_TITLE}, n.path`,
+      `SELECT ${REF} FROM notes n WHERE substr(n.path, 1, length(@prefix)) = @prefix ORDER BY ${BY_TITLE}, n.path`,
     ),
     { prefix },
-  );
+  )
+    .map((note) => ({ ...note, backlinks: backlinksOf.get(note.path) ?? 0 }))
+    .sort((left, right) => right.backlinks - left.backlinks);
   const first = inFolder.find((note) => note.path === centre);
   if (!first) return null;
   const others = inFolder.filter((note) => note !== first).slice(0, Math.max(0, limit - 1));
   const nodes = [first, ...others];
-  return { nodes, links: linksAmong(db, nodes), hidden: inFolder.length - nodes.length };
+  return { nodes, links: linksAmong(nodes, targetsOf), hidden: inFolder.length - nodes.length };
+}
+
+/** The notes each note links to, itself left out, in the order it first names them. */
+type Targets = Map<string, Set<string>>;
+
+/** The links from or to the notes under `prefix`, read at once: a query per note takes twice as long on a vault. */
+function targetsAround(db: Database, prefix: string): Targets {
+  const links = selectAll<{ source: string; target: string }>(
+    db.prepare(
+      `SELECT src AS source, target_path AS target FROM links
+       WHERE target_path <> src
+         AND (substr(src, 1, length(@prefix)) = @prefix OR substr(target_path, 1, length(@prefix)) = @prefix)
+       ORDER BY rowid`,
+    ),
+    { prefix },
+  );
+  const targetsOf: Targets = new Map();
+  for (const { source, target } of links) {
+    const targets = targetsOf.get(source);
+    if (targets) targets.add(target);
+    else targetsOf.set(source, new Set([target]));
+  }
+  return targetsOf;
+}
+
+/** How many notes link to each note. */
+function citationsIn(targetsOf: Targets): Map<string, number> {
+  const citations = new Map<string, number>();
+  for (const targets of targetsOf.values())
+    for (const target of targets) citations.set(target, (citations.get(target) ?? 0) + 1);
+  return citations;
 }
 
 export function noteCount(db: Database): number {
   return selectOne<{ count: number }>(db.prepare('SELECT COUNT(*) AS count FROM notes'))?.count ?? 0;
 }
 
-/** Resolved links between these notes, one per pair whatever its direction. */
-function linksAmong(db: Database, nodes: NoteRef[]): NeighbourhoodLink[] {
-  const shown = new Set(nodes.map((note) => note.path));
-  const directed = new Set<string>();
+/** Resolved links between these notes, one per pair whatever its direction: from the note that comes first. */
+function linksAmong(nodes: NoteRef[], targetsOf: Targets): NeighbourhoodLink[] {
+  const placeOf = new Map(nodes.map((note, place) => [note.path, place]));
+  return nodes.flatMap(({ path: source }, place) =>
+    [...(targetsOf.get(source) ?? [])].flatMap((target) => {
+      const targetPlace = placeOf.get(target);
+      if (targetPlace === undefined) return [];
+      const mutual = targetsOf.get(target)?.has(source) ?? false;
+      return mutual && targetPlace < place ? [] : [{ source, target, mutual }];
+    }),
+  );
+}
+
+function targetsOfEach(db: Database, nodes: NoteRef[]): Targets {
   const outgoingOf = pluck(
     db.prepare(
       'SELECT DISTINCT target_path FROM links WHERE src = ? AND target_path IS NOT NULL AND target_path <> src',
     ),
   );
-  for (const { path: src } of nodes) {
-    for (const target of outgoingOf.all(src) as string[]) if (shown.has(target)) directed.add(`${src}\0${target}`);
-  }
-  const links: NeighbourhoodLink[] = [];
-  const paired = new Set<string>();
-  for (const key of directed) {
-    const [source = '', target = ''] = key.split('\0');
-    const pair = [source, target].sort().join('\0');
-    if (paired.has(pair)) continue;
-    paired.add(pair);
-    links.push({ source, target, mutual: directed.has(`${target}\0${source}`) });
-  }
-  return links;
+  return new Map(nodes.map(({ path }) => [path, new Set(outgoingOf.all(path) as string[])]));
 }

@@ -75,6 +75,17 @@ interface Node extends SimulationNodeDatum {
  * for a fixed number of ticks from a fixed seed, over the notes and links in a fixed order.
  */
 export function layoutBoard(input: BoardInput): Board {
+  const layout = layoutInSteps(input);
+  let step = layout.next();
+  while (!step.done) step = layout.next();
+  return step.value;
+}
+
+/**
+ * The same layout, a few milliseconds at a time: a caller that shares its thread with an interface asks for
+ * the next step when it has the time, and drops the layout by asking no more (ADR 0043).
+ */
+export function* layoutInSteps(input: BoardInput): Generator<undefined, Board, undefined> {
   const { nodes, links } = canonical(input);
   const simNodes: Node[] = nodes.map((node) => (node.distance === 0 ? { ...node, fx: 0, fy: 0 } : { ...node }));
   const simLinks = links.map((link) => ({ ...link }));
@@ -82,13 +93,21 @@ export function layoutBoard(input: BoardInput): Board {
   const strings = forceLink<Node, (typeof simLinks)[number]>(simLinks).id((node) => node.id);
   if (nodes.length <= CARD_LAYOUT_MAX) {
     arrangeCards(simulation.force('link', strings.distance(CARDS.ring).strength(CARDS.linkStrength)), simNodes);
-    simulation.tick(CARDS.ticks);
+    yield* ticks(simulation, CARDS.ticks);
     return framed(simNodes, CARD, CARDS.spacing);
   }
   arrangePins(simulation.force('link', strings.distance(PINS.spacing).strength(PINS.linkStrength)));
-  simulation.tick(PINS.ticks);
+  yield* ticks(simulation, PINS.ticks);
   const board = framed(simNodes, { width: 0, height: 0 }, PINS.spacing);
   return { ...board, spacing: closeSpacing([...board.positions.values()]) };
+}
+
+function* ticks(simulation: Simulation<Node, undefined>, count: number): Generator<undefined, void, undefined> {
+  for (let tick = 0; tick < count; tick++) {
+    yield;
+    simulation.tick();
+  }
+  yield;
 }
 
 /**
@@ -142,13 +161,23 @@ function framed(nodes: Node[], item: { width: number; height: number }, spacing:
 
 /** The distance to its nearest neighbour that a share `CLOSE_SHARE` of the notes stand within. */
 function closeSpacing(nodes: Point[]): number {
-  const sorted = nodes.map((node) => nearestTo(node, nodes)).toSorted((left, right) => left - right);
+  const sideways = nodes.toSorted((left, right) => left.x - right.x);
+  const sorted = sideways.map(nearestTo).toSorted((left, right) => left - right);
   return round(sorted[Math.floor(sorted.length * CLOSE_SHARE)] ?? PINS.spacing);
 }
 
-function nearestTo(node: Point, nodes: Point[]): number {
+/** Looks to each side of a note, among notes sorted from left to right, no further than the nearest one found. */
+function nearestTo(node: Point, at: number, sideways: Point[]): number {
   let nearest = Infinity;
-  for (const other of nodes) if (other !== node) nearest = Math.min(nearest, distance(node, other));
+  for (const side of [-1, 1]) {
+    let next = at + side;
+    let other = sideways[next];
+    while (other && Math.abs(other.x - node.x) < nearest) {
+      nearest = Math.min(nearest, distance(node, other));
+      next += side;
+      other = sideways[next];
+    }
+  }
   return nearest;
 }
 
