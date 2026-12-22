@@ -59,17 +59,19 @@ const crowd = Array.from({ length: (CARD_LAYOUT_MAX + 1) * 2 }, (_, at) =>
 );
 const crowdBoard = { width: 2000, height: 2000, spacing: 36 };
 
+const boardOf = (cards: BoardCard[], size = smallBoard) => (
+  <Board
+    cards={cards}
+    links={[{ source: cards[0]!.path, target: cards[1]!.path, mutual: false }]}
+    board={size}
+    centre={cards[0]!.path}
+    label="Liège centré sur CQRS"
+    open={open}
+  />
+);
+
 function board(cards: BoardCard[], size = smallBoard) {
-  render(
-    <Board
-      cards={cards}
-      links={[{ source: cards[0]!.path, target: cards[1]!.path, mutual: false }]}
-      board={size}
-      centre={cards[0]!.path}
-      label="Liège centré sur CQRS"
-      open={open}
-    />,
-  );
+  render(boardOf(cards, size));
   return screen.getByRole('group', { name: 'Liège centré sur CQRS' });
 }
 
@@ -91,6 +93,24 @@ describe('a small board', () => {
     expect(left).toBeLessThanOrEqual(0);
     expect(top).toBeLessThanOrEqual(0);
   });
+});
+
+it('is measured by its own window, since that of another one hears nothing while it does not render', () => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const own = frame.contentWindow!;
+  Object.assign(own, { ResizeObserver: FixedScreen });
+  const container = own.document.body.appendChild(own.document.createElement('div'));
+  render(boardOf(small), { container });
+  const [, , width = 0, height = 0] = box(within(container).getByRole('group'));
+  expect(width / height).toBeCloseTo(SCREEN.width / SCREEN.height);
+  frame.remove();
 });
 
 describe('zooming and panning', () => {
