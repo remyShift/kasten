@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, type AnchorHTMLAttributes, type ComponentType } from 'react';
+import type { DateNotation } from '@/shared/dates';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 import type { TextEditorProps } from './panel-text';
 
@@ -13,6 +14,8 @@ export type ProjectView = 'board' | 'timeline';
 export interface ProjectsHost {
   Link: ComponentType<LinkProps>;
   links: ProjectLinks;
+  /** How the vault writes its dates (ADR 0048): the timeline reads them so, and the panel writes a new one so. */
+  dateNotation: DateNotation;
   /** Goes to one of the links; `scroll` as on a `Link`. */
   open: (href: string, options?: { scroll: boolean }) => void;
   actions: ProjectActions;

@@ -6,7 +6,7 @@ import type { FieldKey } from './fields';
 export const SETTINGS_TABS = ['general', 'plugins', 'advanced'] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
-export type Kind = 'text' | 'folder' | 'long' | 'lines' | 'json' | 'mode' | 'activity' | 'templateMode';
+export type Kind = 'text' | 'folder' | 'long' | 'lines' | 'json' | 'mode' | 'activity' | 'templateMode' | 'dateFormat';
 type FieldSection = 'projects' | 'archivist' | 'vault';
 export type Section = FieldSection | 'cabinet' | 'tabs';
 
@@ -42,6 +42,7 @@ export const GENERAL_FIELDS: { section: FieldSection; fields: [FieldKey, Kind][]
     fields: [
       ['owner', 'text'],
       ['locale', 'text'],
+      ['dateFormat', 'dateFormat'],
       ['captureFolder', 'text'],
       ['captureTemplate', 'text'],
       ['daily.folder', 'text'],

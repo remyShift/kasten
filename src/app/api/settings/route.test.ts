@@ -17,7 +17,7 @@ const reloadSettings = vi.fn(async () => {
 vi.mock('@/vault-index/index-service', () => ({
   getIndex: () => {
     if (!indexStarted || vaultMissing) throw new Error('Index not started yet');
-    return { settings: { vaultDir: join(configDir, 'vault') } };
+    return { settings: { vaultDir: join(configDir, 'vault') }, dateFormat: { format: 'DD-MM-YYYY', found: true } };
   },
   isIndexReady: () => indexStarted && !vaultMissing,
   getStartupError: () => (indexStarted ? null : 'config file invalid'),
@@ -66,6 +66,7 @@ describe('GET /api/settings', () => {
       configPath,
       plugins: [],
       pluginsDir: join(configDir, 'data', 'plugins'),
+      deducedDateFormat: { format: 'DD-MM-YYYY', found: true },
     });
   });
 });
@@ -73,7 +74,7 @@ describe('GET /api/settings', () => {
 describe('a config the app could not start on', () => {
   it('is still read and saved, a restart being due to apply it', async () => {
     indexStarted = false;
-    expect((await (await route.GET()).json()).restartNeeded).toBe(true);
+    expect(await (await route.GET()).json()).toMatchObject({ restartNeeded: true, deducedDateFormat: null });
     const response = await put({ config: { ...JSON.parse(written), vaultDir: './found' }, version });
     expect(response.status).toBe(200);
     expect((await response.json()).restartNeeded).toBe(true);

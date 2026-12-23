@@ -15,7 +15,7 @@ export const settings = {
   summaries: {
     projects: 'dossiers, modèles de tâche, colonnes, onglets épinglés',
     archivist: 'qui répond, sur quel ton, avec quel modèle',
-    vault: 'nom sur la plaque, langue, captures, journaliers',
+    vault: 'nom sur la plaque, langue, dates, captures, journaliers',
     cabinet: 'tiroirs et étagères',
     tabs: 'leur ordre, et ceux que tu caches',
   },
@@ -102,6 +102,13 @@ export const settings = {
     },
   },
   advancedHint: 'Les fondations du meuble. À manier avec des gants.',
+  /** Under the field of the date format: what the value comes to. */
+  dateFormatNotes: {
+    chosen: (example: string) => `Le 24 décembre 2026 s’écrit ${example}.`,
+    found: (format: string, example: string) => `Lu dans tes fiches : ${format}, comme ${example}.`,
+    none: (format: string, example: string) =>
+      `Aucune date dans tes fiches, je pars donc sur ${format}, comme ${example}.`,
+  },
   fields: {
     'projects.folder': {
       label: 'Dossier des projets',
@@ -158,6 +165,10 @@ export const settings = {
     locale: {
       label: 'Langue du vault',
       hint: 'La langue des noms de fichiers du vault : les mois dans le chemin des journaliers, les dossiers par défaut. Pas celle du site. Ex. : fr. Vide : en.',
+    },
+    dateFormat: {
+      label: 'Format des dates',
+      hint: 'Comment tes fiches écrivent une date dans leurs propriétés, en tokens de date. La frise les lit comme ça, et une nouvelle date s’écrit comme ça ; YYYY-MM-DD est compris quoi qu’il arrive. Ex. : DD/MM/YYYY. Vide : je le déduis de tes fiches.',
     },
     captureFolder: {
       label: 'Dossier des captures',

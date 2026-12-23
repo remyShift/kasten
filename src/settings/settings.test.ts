@@ -443,6 +443,20 @@ describe('a broken config', () => {
   });
 });
 
+describe('the date format of the vault (ADR 0048)', () => {
+  it('is the one the config names, none otherwise, which leaves it to the notes', async () => {
+    expect((await loadSettings(setup({ config: { dateFormat: ' DD-MM-YYYY ' } }))).dateFormat).toBe('DD-MM-YYYY');
+    expect((await loadSettings(setup())).dateFormat).toBeNull();
+  });
+
+  it('is refused when it does not write one day, with the reason', async () => {
+    for (const dateFormat of ['', 'MM-YYYY', 'JJ-MM-AAAA', 'DD-MM-YYYY HH:mm'])
+      await expect(loadSettings(setup({ config: { dateFormat } }))).rejects.toThrow(
+        /dateFormat must write a whole day/,
+      );
+  });
+});
+
 describe('a config written by another version (ADR 0030)', () => {
   it('loads with the keys this version does not know left alone, at the top and inside a block', async () => {
     const configPath = setup({

@@ -19,8 +19,8 @@ interface ProjectTimelineProps extends ProjectPageProps {
 /** A project's timeline and its panel: the site's page, and the one the Obsidian plugin draws (ADR 0041). */
 export function ProjectTimeline({ board, dates, today, opened, text }: ProjectTimelineProps) {
   const messages = useSharedMessages();
-  const { links } = useProjectsHost();
-  const view = timelineView(board.tasks, dates, today);
+  const { links, dateNotation } = useProjectsHost();
+  const view = timelineView(board.tasks, { ...dates, notation: dateNotation }, today);
   const peekHref = (path: string) => links.peek(board.name, 'timeline', path);
   // Tasks dated only beyond the timeline's reach are listed apart: the timeline is not empty, only far.
   const noDatedTask = view.rows.length === 0 && view.farOff.length === 0;
@@ -33,7 +33,7 @@ export function ProjectTimeline({ board, dates, today, opened, text }: ProjectTi
         unscheduled={view.unscheduled.map((task): ListedTask => ({ ...task, href: peekHref(task.path) }))}
         farOff={view.farOff.map((task): ListedTask => ({ ...task, href: peekHref(task.path) }))}
         opened={opened?.kind === 'task' ? opened.card.path : null}
-        empty={noDatedTask ? messages.projects.emptyTimelineHint(dates.start, dates.end) : null}
+        empty={noDatedTask ? messages.projects.emptyTimelineHint(dates.start, dates.end, dateNotation.format) : null}
       />
     </ProjectPage>
   );

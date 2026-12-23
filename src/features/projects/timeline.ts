@@ -1,4 +1,4 @@
-import { parseDate } from '@/shared/dates';
+import { ISO_DAY_FORMAT, ISO_NOTATION, parseDate, startsWithDate, type DateNotation } from '@/shared/dates';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 
 export interface TimelineTask {
@@ -9,8 +9,15 @@ export interface TimelineTask {
   parent: string | null;
 }
 
+/** The date properties a bar runs between, and how the vault writes them. */
+interface TimelineDates {
+  start: string;
+  end: string;
+  notation: DateNotation;
+}
+
 export interface TimelineRow extends TimelineTask {
-  /** `YYYY-MM-DD`, as the task's dates say. */
+  /** `YYYY-MM-DD`, whatever the format of the task's dates. */
   from: string;
   to: string;
   /** In days from the start of the timeline, cut to the year around today. */
@@ -35,19 +42,14 @@ export interface TimelineView {
 }
 
 const DAY = 86_400_000;
-/** Days since 1970-01-01, or null when the value does not start with a real `YYYY-MM-DD`. */
-function dayOf(value: PropertyValue | undefined): number | null {
-  if (typeof value !== 'string') return null;
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-  if (!match) return null;
-  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const time = Date.UTC(year, month - 1, day);
-  const date = new Date(time);
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
-    ? time / DAY
-    : null;
+/** Days since 1970-01-01, or null when the value does not start with a real date (ADR 0048). */
+function dayOf(value: PropertyValue | undefined, notation: DateNotation): number | null {
+  // A format of digits alone, `YYYYMMDD`, reads as a number.
+  if (typeof value !== 'string' && typeof value !== 'number') return null;
+  const date = startsWithDate(String(value), ISO_NOTATION) ?? startsWithDate(String(value), notation);
+  return date && Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY;
 }
-const ISO_DAY_LENGTH = 'YYYY-MM-DD'.length;
+const ISO_DAY_LENGTH = ISO_DAY_FORMAT.length;
 const ISO_MONTH_LENGTH = 'YYYY-MM'.length;
 const isoDay = (day: number) => new Date(day * DAY).toISOString().slice(0, ISO_DAY_LENGTH);
 
@@ -72,7 +74,7 @@ const SATURDAY = 6;
  * timeline runs from three months before today to six months after, further to a week past a task
  * dated beyond, and reaches a year at most on either side of today.
  */
-export function timelineView(tasks: TimelineTask[], dates: { start: string; end: string }, today: Date): TimelineView {
+export function timelineView(tasks: TimelineTask[], dates: TimelineDates, today: Date): TimelineView {
   const { placed, unscheduled } = placeTasks(tasks, dates);
   const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / DAY;
   const { shown, farOff } = withinReach(placed, todayDay);
@@ -116,12 +118,12 @@ function withinReach(placed: { task: TimelineTask; from: number; to: number }[],
 }
 
 /** A task may have only one of its two dates, or have them in the wrong order. */
-function placeTasks(tasks: TimelineTask[], dates: { start: string; end: string }) {
+function placeTasks(tasks: TimelineTask[], dates: TimelineDates) {
   const placed: { task: TimelineTask; from: number; to: number }[] = [];
   const undated: TimelineTask[] = [];
   for (const task of tasks) {
-    const start = dayOf(task.properties[dates.start]);
-    const end = dayOf(task.properties[dates.end]);
+    const start = dayOf(task.properties[dates.start], dates.notation);
+    const end = dayOf(task.properties[dates.end], dates.notation);
     if (start === null && end === null) undated.push(task);
     else
       placed.push({ task, from: Math.min(start ?? end!, end ?? start!), to: Math.max(start ?? end!, end ?? start!) });
@@ -152,5 +154,5 @@ function axisBetween(first: number, last: number): TimelineView['axis'] {
  * the end-to-end suite sets so the timeline of its fixture vault does not change as the days pass.
  */
 export function timelineToday(env: Record<string, string | undefined> = process.env): Date {
-  return (env.KASTEN_TODAY && parseDate(env.KASTEN_TODAY, 'YYYY-MM-DD')) || new Date();
+  return (env.KASTEN_TODAY && parseDate(env.KASTEN_TODAY, ISO_DAY_FORMAT)) || new Date();
 }

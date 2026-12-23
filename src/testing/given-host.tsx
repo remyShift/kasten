@@ -17,6 +17,7 @@ export function givenHost({ actions, ...given }: Given = {}) {
   const host = {
     Link: PlainLink,
     links: LINKS,
+    dateNotation: { format: 'YYYY-MM-DD', locale: 'en' },
     open: vi.fn(),
     confirm: vi.fn(() => true),
     followPanel: (panel: OpenPanel) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, parseDate, parseLeadingDate } from './dates';
+import { formatDate, isDayFormat, isoDate, parseDate, parseLeadingDate, startsWithDate } from './dates';
 
 describe('formatDate', () => {
   it('uses Obsidian format tokens and the requested locale', () => {
@@ -39,5 +39,44 @@ describe('parseLeadingDate', () => {
   it('returns null when the name does not start with a valid date', () => {
     expect(parseLeadingDate('Blind spots', 'DD-MM-YYYY')).toBeNull();
     expect(parseLeadingDate('31-02-2026', 'DD-MM-YYYY')).toBeNull();
+  });
+});
+
+describe('startsWithDate', () => {
+  it('reads the date a text starts with, whatever follows but another digit', () => {
+    const [format, locale] = ['DD-MM-YYYY', 'en'];
+    expect(startsWithDate('15-12-2026', { format, locale })).toEqual(new Date(2026, 11, 15));
+    expect(startsWithDate('15-12-2026 14:30', { format, locale })).toEqual(new Date(2026, 11, 15));
+    expect(startsWithDate('15-12-20261', { format, locale })).toBeNull();
+    expect(startsWithDate('15-12-2026', { format: 'DD-MM-YY', locale })).toBeNull();
+    expect(startsWithDate('3 décembre 2026', { format: 'D MMMM YYYY', locale: 'fr' })).toEqual(new Date(2026, 11, 3));
+  });
+});
+
+describe('isoDate', () => {
+  it('writes a day as YYYY-MM-DD', () => {
+    expect(isoDate(new Date(2026, 0, 5))).toBe('2026-01-05');
+  });
+});
+
+describe('isDayFormat', () => {
+  it('accepts a format that writes one day, and reads it back', () => {
+    for (const format of ['YYYY-MM-DD', 'DD-MM-YYYY', 'D/M/YYYY', 'DD.MM.YY', 'D MMMM YYYY', 'YYYYMMDD'])
+      expect([format, isDayFormat(format)]).toEqual([format, true]);
+  });
+
+  it('refuses one that leaves out part of the day, adds the time, or cannot be read back', () => {
+    for (const format of [
+      '',
+      'YYYY',
+      'MM-YYYY',
+      'DD-MM',
+      'gggg-[W]ww',
+      'DD-MM-YYYY HH:mm',
+      'YYYY-DD-MM',
+      'jour',
+      'JJ-MM-AAAA',
+    ])
+      expect([format, isDayFormat(format)]).toEqual([format, false]);
   });
 });

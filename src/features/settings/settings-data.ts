@@ -3,6 +3,7 @@ import { configuredVaultDir, defaultConfigPath } from '@/settings/settings';
 import { folderOwnership } from '@/plugins/installer';
 import type { PluginSetting } from '@/plugins/manifest';
 import { listPlugins, pluginsDir, type Activation, type PluginStatus } from '@/plugins/registry';
+import type { DeducedDateFormat } from '@/vault-index/date-format';
 import { getIndex, getStartupError, isIndexReady } from '@/vault-index/index-service';
 
 export interface SettingsFormData {
@@ -17,6 +18,8 @@ export interface SettingsFormData {
   /** The plugins installed by hand, checked against the file as written (ADR 0031). */
   plugins: PluginListing[];
   pluginsDir: string;
+  /** In force while the config names no date format (ADR 0048); null while no vault is open. */
+  deducedDateFormat: DeducedDateFormat | null;
 }
 
 export interface PluginListing {
@@ -41,6 +44,7 @@ export async function settingsFormData(configPath = defaultConfigPath()): Promis
     configPath,
     plugins: await pluginListings(config),
     pluginsDir: pluginsDir(),
+    deducedDateFormat: isIndexReady() ? getIndex().dateFormat : null,
   };
 }
 

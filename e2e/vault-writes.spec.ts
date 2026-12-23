@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 // These tests write notes into the e2e vault. They run after every other spec (project `writes`
@@ -608,6 +608,51 @@ test('settings saved from their page apply without a restart, never over a confi
     await expect(owner).toHaveValue('Elsewhere');
   } finally {
     writeFileSync(configFile, original);
+  }
+});
+
+test('a vault that writes the day first gets its timeline and its date fields from the date format of the settings (ADR 0048)', async ({
+  page,
+}) => {
+  const configFile = resolve('.cache-e2e/config.json');
+  const original = readFileSync(configFile, 'utf8');
+  const folder = `${VAULT}/Projects/Orchard`;
+  const file = `${folder}/Plant the hedge.md`;
+  const timeline = page.getByRole('region', { name: 'Frise du projet Orchard' });
+  mkdirSync(folder);
+  try {
+    writeFileSync(file, '---\nstatus: To do\nstart: 03-12-2026\ndue: 15-12-2026\n---\n');
+    await expect(async () => {
+      await page.goto('/projects/Orchard/timeline');
+      await expect(page.getByText('Sans date (1)')).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await expect(page.getByText('(YYYY-MM-DD)')).toBeVisible();
+
+    await page.goto('/settings');
+    await page.getByRole('heading', { name: 'Le vault' }).click();
+    const format = page.getByLabel('Format des dates');
+    await expect(format).toHaveValue('');
+    await expect(page.getByText('Lu dans tes fiches : YYYY-MM-DD, comme 2026-12-24.')).toBeVisible();
+    await format.fill('MM-YYYY');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByText(/dateFormat must write a whole day/)).toBeVisible();
+    expect(readFileSync(configFile, 'utf8')).toBe(original);
+    await format.fill('DD-MM-YYYY');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.getByText('Rangé. Le tiroir en tient déjà compte.')).toBeVisible();
+
+    await page.goto('/projects/Orchard/timeline');
+    await timeline.getByRole('link', { name: 'Plant the hedge, du 3 décembre au 15 décembre' }).click();
+    const panel = page.getByRole('complementary', { name: 'Tâche Plant the hedge' });
+    await panel.getByRole('button', { name: /^PROPRIÉTÉS · \d+$/ }).click();
+    await expect(panel.getByLabel('start', { exact: true })).toHaveValue('2026-12-03');
+    await panel.getByLabel('due', { exact: true }).fill('2026-12-20');
+    await andRefresh(page, () => panel.getByRole('button', { name: 'Enregistrer' }).click());
+    expect(readFileSync(file, 'utf8')).toBe('---\nstatus: To do\nstart: 03-12-2026\ndue: 20-12-2026\n---\n');
+    await expect(timeline.getByRole('link', { name: 'Plant the hedge, du 3 décembre au 20 décembre' })).toBeVisible();
+  } finally {
+    writeFileSync(configFile, original);
+    rmSync(folder, { recursive: true });
   }
 });
 

@@ -21,7 +21,8 @@ import { userConfigSchema } from './user-config';
  * only what the settings page saves, refuses when the file changed since it was read, and replaces
  * the file whole through a temporary file. It writes the JSON as the page holds it, never the parsed
  * config, so keys the schema does not know survive and no default is written. It also names the vault
- * folder from the vault dialog, creating the file when there is none yet (ADR 0023).
+ * folder from the vault dialog, creating the file when there is none yet (ADR 0023), and the date
+ * format read in the vault just chosen (ADR 0048).
  */
 
 export type RawConfig = Record<string, unknown>;
@@ -123,6 +124,16 @@ export async function writeVaultDir(
   const current = await readConfigForEdit(configPath);
   if (current.version !== version) throw new ConfigConflictError(current);
   return updateConfig(configPath, { ...current.config, vaultDir }, version);
+}
+
+/** `version` is the one the vault's name was written at: a file changed since then is left alone. */
+export async function writeDateFormat(
+  configPath: string,
+  dateFormat: string,
+  version: string,
+): Promise<{ version: string }> {
+  const { config } = await readConfigForEdit(configPath);
+  return updateConfig(configPath, { ...config, dateFormat }, version);
 }
 
 /**

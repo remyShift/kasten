@@ -8,6 +8,8 @@ export interface ObsidianSettings {
   templatesFolder: string | null;
   /** Default formats of `{{date}}` and `{{time}}` in templates. */
   templateFormats: TemplateFormats;
+  /** The date format set for templates; null when left to Obsidian's default, which says nothing of the vault. */
+  templatesDateFormat: string | null;
   newNoteFolder: string | null;
   /** Obsidian's "Strict line breaks": when off (the default), a single newline is shown as a line break. */
   strictLineBreaks: boolean;
@@ -78,6 +80,7 @@ export async function obsidianSettingsFrom(read: ConfigFileReader): Promise<Obsi
       dateFormat: text(templates?.dateFormat) ?? DEFAULT_TEMPLATE_FORMATS.dateFormat,
       timeFormat: text(templates?.timeFormat) ?? DEFAULT_TEMPLATE_FORMATS.timeFormat,
     },
+    templatesDateFormat: text(templates?.dateFormat),
     newNoteFolder: app?.newFileLocation === 'folder' ? text(app.newFileFolderPath) : null,
     strictLineBreaks: app?.strictLineBreaks === true,
     dataviewJsKeyword: text(dataview?.dataviewJsKeyword) ?? 'dataviewjs',

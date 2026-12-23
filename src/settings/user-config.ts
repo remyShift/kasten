@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isDayFormat } from '@/shared/dates';
 import { MAX_COLUMNS } from '@/shared/limits';
 import { isAllowedAddress } from '@/plugins/downloads';
 import { PLUGIN_ID } from '@/plugins/manifest';
@@ -136,6 +137,14 @@ export const userConfigSchema = z.object({
   drawers: z.union([z.literal('auto'), z.array(drawerSchema)]).default('auto'),
   exclude: z.array(z.string()).default([]),
   daily: z.object({ folder: z.string().optional(), pathFormat: z.string().optional() }).default({}),
+  /** How the vault writes the dates of its properties, in Obsidian's tokens; deduced from the notes when not set (ADR 0048). */
+  dateFormat: z
+    .string()
+    .trim()
+    .refine(isDayFormat, {
+      message: 'dateFormat must write a whole day and nothing else, such as DD-MM-YYYY (day, month and year, no time)',
+    })
+    .optional(),
   captureFolder: z.string().optional(),
   /** Vault path of a template (Obsidian's syntax) that captures and accepted Drafts start from. */
   captureTemplate: z.string().optional(),

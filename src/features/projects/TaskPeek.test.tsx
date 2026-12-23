@@ -65,8 +65,8 @@ const panel = (card: CardView, body: EditableBody | null) => (
 
 let rerender: (ui: React.ReactNode) => void;
 
-function show(card: CardView = task, body: EditableBody | null = written) {
-  ({ rerender } = renderOnSite(panel(card, body)));
+function show(card: CardView = task, body: EditableBody | null = written, dateFormat = 'YYYY-MM-DD') {
+  ({ rerender } = renderOnSite(panel(card, body), { dateNotation: { format: dateFormat, locale: 'en' } }));
   return screen.getByRole('complementary', { name: fr.projects.taskPanel(card.title) });
 }
 
@@ -179,6 +179,52 @@ describe('TaskPeek', () => {
     await user.type(start, '2026-12-01');
     await user.click(within(dialog).getByRole('button', { name: fr.projects.save }));
     expect(sent()).toEqual({ path: 'Projects/Site/Design.md', set: { start: '2026-12-01' }, expect: { start: null } });
+  });
+
+  describe('in a vault that writes the day first (ADR 0048)', () => {
+    const dayFirst: CardView = {
+      ...task,
+      properties: { status: 'In progress', start: '01-12-2026', due: '2026-12-20', priority: 'high' },
+    };
+    const save = (dialog: HTMLElement) => within(dialog).getByRole('button', { name: fr.projects.save });
+
+    it('shows its dates in date fields, and leaves them as written when something else changes', async () => {
+      fetchMock.mockResolvedValueOnce(answer(200));
+      const user = userEvent.setup();
+      const dialog = show(dayFirst, written, 'DD-MM-YYYY');
+      const start = within(dialog).getByLabelText<HTMLInputElement>('start');
+      expect([start.type, start.value]).toEqual(['date', '2026-12-01']);
+      await user.type(within(dialog).getByLabelText('priority'), 'er');
+      await user.click(save(dialog));
+      expect(sent()).toMatchObject({ set: { priority: 'higher' }, expect: { priority: 'high' } });
+      expect(Object.keys((sent() as { set: object }).set)).toEqual(['priority']);
+    });
+
+    it('writes a changed date in the format it had', async () => {
+      fetchMock.mockResolvedValueOnce(answer(200));
+      const user = userEvent.setup();
+      const dialog = show(dayFirst, written, 'DD-MM-YYYY');
+      fireEvent.change(within(dialog).getByLabelText('start'), { target: { value: '2026-12-05' } });
+      fireEvent.change(within(dialog).getByLabelText('due'), { target: { value: '2026-12-24' } });
+      await user.click(save(dialog));
+      expect(sent()).toMatchObject({
+        set: { start: '05-12-2026', due: '2026-12-24' },
+        expect: { start: '01-12-2026', due: '2026-12-20' },
+      });
+    });
+
+    it("writes a new date in the vault's format", async () => {
+      fetchMock.mockResolvedValueOnce(answer(200));
+      const user = userEvent.setup();
+      const dialog = show(dayFirst, written, 'DD-MM-YYYY');
+      const fresh = within(dialog).getByRole('group', { name: fr.projects.newProperty });
+      await user.type(within(fresh).getByLabelText(fr.projects.propertyName), 'review');
+      await user.selectOptions(within(fresh).getByLabelText(fr.projects.propertyKind), 'date');
+      await user.click(within(fresh).getByRole('button', { name: fr.projects.addProperty }));
+      fireEvent.change(within(dialog).getByLabelText('review'), { target: { value: '2026-12-24' } });
+      await user.click(save(dialog));
+      expect(sent()).toMatchObject({ set: { review: '24-12-2026' }, expect: { review: null } });
+    });
   });
 
   it('refuses a property name YAML would not read back, or one already there', async () => {
