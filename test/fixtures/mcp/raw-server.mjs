@@ -1,4 +1,5 @@
 // An MCP server written by hand, for what the official one never does: each flag is one way to misbehave.
+import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 
 const has = (flag) => process.argv.includes(flag);
@@ -10,6 +11,12 @@ let held;
 if (has('--deaf')) {
   process.on('SIGTERM', () => {});
   setInterval(() => {}, 1000);
+}
+
+if (has('--child')) {
+  // Outlives the server with its output open, as what a wrapper script started may do.
+  const [idle, output] = [['-e', 'setTimeout(() => {}, 12_000)'], ['ignore', 'inherit', 'ignore']];
+  spawn(process.execPath, idle, { stdio: output }).unref();
 }
 
 const answers = {

@@ -83,24 +83,25 @@ async function initialize(connection: Connection): Promise<void> {
 class Connection {
   readonly #child: ChildProcessByStdio<Writable, Readable, null>;
   readonly #waiting = new Map<number, Waiting>();
-  readonly #stopped: Promise<void>;
+  readonly #exited: Promise<void>;
   #failure: Error | null = null;
   #unread = '';
   #lastId = 0;
 
   constructor({ command, args }: McpServer, onStop: () => void) {
-    this.#child = spawn(command, args, { env: sharedEnvironment(), stdio: ['pipe', 'pipe', 'ignore'] });
+    this.#child = spawn(command, args, {
+      env: sharedEnvironment(),
+      stdio: ['pipe', 'pipe', 'ignore'],
+    });
     this.#child.on('error', (error) => this.#fail(error));
     // A server that stopped closes its input: the call under way is told by `close`.
     this.#child.stdin.on('error', () => {});
     this.#child.stdout.setEncoding('utf8').on('data', (text: string) => this.#read(text));
-    this.#stopped = new Promise((resolve) => {
-      this.#child.once('close', () => {
-        this.#fail(new Error('The search server stopped'));
-        onStop();
-        resolve();
-      });
+    this.#child.once('close', () => {
+      this.#fail(new Error('The search server stopped'));
+      onStop();
     });
+    this.#exited = new Promise((resolve) => this.#child.once('exit', () => resolve()).once('close', () => resolve()));
   }
 
   get pid(): number {
@@ -128,19 +129,23 @@ class Connection {
   /** Asks the server to end by closing its input, then less and less kindly. */
   async close(): Promise<void> {
     this.#child.stdin.end();
-    for (const signal of ['SIGTERM', 'SIGKILL'] as const) {
-      if (await this.#stopsWithin(GRACE_MS)) return;
-      this.#child.kill(signal);
-    }
-    await this.#stopped;
+    if (!(await this.#exitsWithin(GRACE_MS))) this.#child.kill('SIGTERM');
+    if (!(await this.#exitsWithin(GRACE_MS))) this.#child.kill('SIGKILL');
+    await this.#exitsWithin(GRACE_MS);
+    this.#stopReading();
   }
 
-  async #stopsWithin(delayMs: number): Promise<boolean> {
+  /** What the server started may hold its output open after it: `close` would wait for that program too. */
+  #stopReading(): void {
+    this.#child.stdout.destroy();
+  }
+
+  async #exitsWithin(delayMs: number): Promise<boolean> {
     let timer: NodeJS.Timeout | undefined;
     const late = new Promise<false>((resolve) => {
       timer = setTimeout(() => resolve(false), delayMs).unref();
     });
-    const inTime = await Promise.race([this.#stopped.then(() => true), late]);
+    const inTime = await Promise.race([this.#exited.then(() => true), late]);
     clearTimeout(timer);
     return inTime;
   }
@@ -164,6 +169,7 @@ class Connection {
     if (this.#unread.length > MAX_MESSAGE_CHARS) {
       this.#unread = '';
       this.#child.kill('SIGKILL');
+      this.#stopReading();
     }
   }
 

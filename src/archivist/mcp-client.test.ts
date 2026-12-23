@@ -87,4 +87,17 @@ describe('connectMcp', () => {
     await client.close();
     expect(isRunning(client.pid)).toBe(false);
   }, 10_000);
+
+  it('does not wait for what a server started, which may outlive it', async () => {
+    const onStop = vi.fn();
+    client = await connectMcp(rawServer('--child'), onStop);
+    await client.close();
+    expect(isRunning(client.pid)).toBe(false);
+    await vi.waitFor(() => expect(onStop).toHaveBeenCalledOnce());
+  });
+
+  it('stops a server that never ends its message, whatever it started', async () => {
+    client = await connectMcp(rawServer('--child'));
+    await expect(client.callTool('flood', {}, SOON_MS)).rejects.toThrow('The search server stopped');
+  });
 });
