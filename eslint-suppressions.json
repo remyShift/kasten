@@ -113,7 +113,7 @@
   },
   "src/archivist/semantic-search.ts": {
     "id-length": {
-      "count": 8
+      "count": 4
     },
     "max-depth": {
       "count": 1
