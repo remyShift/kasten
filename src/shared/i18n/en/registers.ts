@@ -11,7 +11,6 @@ export const registers: typeof french = {
     notes: 'Cards',
     words: 'Words',
     links: 'Links',
-    activeDays: 'Active days',
     orphans: 'Orphans',
     unreferenced: 'Uncited',
   },
@@ -27,18 +26,34 @@ export const registers: typeof french = {
     orphans: 'to pin up',
     unreferenced: 'nobody cites them',
   },
-  calendarTitle: 'DATE STAMP',
-  calendar: (since: string) => `DATE STAMP · EVERY DAY SINCE ${since.toUpperCase()}`,
   calendarSummary: (active: number, covered: number) =>
     `${number(active)} ${plural(active, 'day', 'days')} stamped out of ${number(covered)}`,
-  calendarLabel: (active: number, covered: number) =>
-    `Activity calendar: ${active} active ${plural(active, 'day', 'days')} out of ${covered}`,
-  calendarDay: (date: string, count: number) => `${date}: ${count} ${plural(count, 'visit', 'visits')}`,
-  silence: (days: number, from: string, to: string) =>
-    `${days} ${plural(days, 'day', 'days')} without a single visit, from ${from} to ${to}. no judgment.`,
+  calendarTitle: 'DATE STAMP',
+  days: {
+    activity: {
+      active: 'Active days',
+      calendar: (since: string) => `DATE STAMP · EVERY DAY SINCE ${since.toUpperCase()}`,
+      calendarLabel: (active: number, covered: number) =>
+        `Activity calendar: ${active} active ${plural(active, 'day', 'days')} out of ${covered}`,
+      count: (count: number) => `${number(count)} ${plural(count, 'visit', 'visits')}`,
+      silence: (days: number, from: string, to: string) =>
+        `${days} ${plural(days, 'day', 'days')} without a single visit, from ${from} to ${to}. no judgment.`,
+      none: 'No visits on record.',
+    },
+    creations: {
+      active: 'Days with new cards',
+      calendar: (since: string) => `DATE STAMP · THE CARDS CREATED SINCE ${since.toUpperCase()}`,
+      calendarLabel: (active: number, covered: number) =>
+        `Calendar of the cards created: ${active} ${plural(active, 'day', 'days')} with new cards out of ${covered}`,
+      count: (count: number) => `${number(count)} new ${plural(count, 'card', 'cards')}`,
+      silence: (days: number, from: string, to: string) =>
+        `${days} ${plural(days, 'day', 'days')} without a new card, from ${from} to ${to}. no judgment.`,
+      none: 'No card with a date of its own.',
+    },
+  },
+  calendarDay: (date: string, counted: string) => `${date}: ${counted}`,
   legendLess: 'none',
   legendMore: 'lots',
-  noActivity: 'No visits on record.',
   noRecords: 'No records yet: nothing stamped.',
   thousands: (count: string) => `${count}k`,
   noValue: '·',
@@ -62,7 +77,6 @@ export const registers: typeof french = {
   busiestMonth: 'Busiest month',
   quietestMonth: 'Quietest month',
   busiestDay: 'Best day',
-  passages: (count: number) => `${number(count)} ${plural(count, 'visit', 'visits')}`,
   orphans: (count: number) => `ORPHANS · ${count}`,
   orphansCaption: 'no backlink in, no link out to an existing card',
   unreferenced: (count: number) => `UNCITED · ${count}`,

@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import { FolderContents } from '@/features/drawer/FolderContents';
 import { folderView } from '@/features/drawer/drawer-data';
 import { getMessages } from '@/shared/i18n/server';
+import { noteHref } from '@/shared/routes';
 import { getIndex } from '@/vault-index/index-service';
 import { findPinnedTab, pinnedBreadcrumb, pinnedFolder, pinnedHref } from './pinned-data';
 
@@ -25,11 +26,11 @@ export async function PinnedPage({ slug, segments }: { slug: string; segments: s
         <p className="eyebrow tracking-wide wrap-anywhere">{messages.pinned.folder(folder)}</p>
         <h1 className="font-grotesk text-44 leading-none font-bold tracking-tighter wrap-anywhere">{tab.label}</h1>
       </header>
-      <Breadcrumb crumbs={pinnedBreadcrumb(tab, folder)} label={messages.note.pathLabel} />
+      <Breadcrumb crumbs={pinnedBreadcrumb(tab, folder)} label={messages.drawer.pathLabel} />
       {view ? (
         <FolderContents
           view={view}
-          folderHrefOf={(below) => pinnedHref(tab, below)}
+          links={{ Link, noteHref, folderHref: (below) => pinnedHref(tab, below) }}
           drawerIds={drawers.map((drawer) => drawer.id)}
           copy={messages.drawer}
         />

@@ -323,14 +323,6 @@
       "count": 1
     }
   },
-  "src/features/drawer/DrawerPage.tsx": {
-    "id-length": {
-      "count": 7
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "src/features/drawer/drawer-data.test.ts": {
     "id-length": {
       "count": 4
@@ -421,23 +413,6 @@
   "src/features/projects/NewTaskForm.tsx": {
     "max-lines-per-function": {
       "count": 1
-    }
-  },
-  "src/features/registers/RegistersPage.tsx": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 15
-    },
-    "id-length": {
-      "count": 22
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 3
     }
   },
   "src/features/registers/activity-calendar.test.ts": {

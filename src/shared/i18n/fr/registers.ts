@@ -8,7 +8,6 @@ export const registers = {
     notes: 'Fiches',
     words: 'Mots',
     links: 'Liens',
-    activeDays: 'Jours actifs',
     orphans: 'Orphelines',
     unreferenced: 'Sans renvoi',
   },
@@ -24,18 +23,36 @@ export const registers = {
     orphans: 'à punaiser',
     unreferenced: 'personne ne les cite',
   },
-  calendarTitle: 'TAMPON DATEUR',
-  calendar: (since: string) => `TAMPON DATEUR · CHAQUE JOUR DEPUIS LE ${since.toUpperCase()}`,
   calendarSummary: (active: number, covered: number) =>
     `${active.toLocaleString('fr-FR')} jour${active > 1 ? 's' : ''} tamponné${active > 1 ? 's' : ''} sur ${covered.toLocaleString('fr-FR')}`,
-  calendarLabel: (active: number, covered: number) =>
-    `Calendrier d’activité : ${active} jour${active > 1 ? 's' : ''} actif${active > 1 ? 's' : ''} sur ${covered}`,
-  calendarDay: (date: string, count: number) => `${date} : ${count} passage${count > 1 ? 's' : ''}`,
-  silence: (days: number, from: string, to: string) =>
-    `${days} jours sans un passage, du ${from} au ${to}. on ne juge pas.`,
+  calendarTitle: 'TAMPON DATEUR',
+  /** What the calendar and the records count on each day: the notes touched, or the notes created (ADR 0044). */
+  days: {
+    activity: {
+      active: 'Jours actifs',
+      calendar: (since: string) => `TAMPON DATEUR · CHAQUE JOUR DEPUIS LE ${since.toUpperCase()}`,
+      calendarLabel: (active: number, covered: number) =>
+        `Calendrier d’activité : ${active} jour${active > 1 ? 's' : ''} actif${active > 1 ? 's' : ''} sur ${covered}`,
+      count: (count: number) => `${count.toLocaleString('fr-FR')} passage${count > 1 ? 's' : ''}`,
+      silence: (days: number, from: string, to: string) =>
+        `${days} jours sans un passage, du ${from} au ${to}. on ne juge pas.`,
+      none: 'Aucun passage enregistré.',
+    },
+    creations: {
+      active: 'Jours avec du neuf',
+      calendar: (since: string) => `TAMPON DATEUR · LES FICHES CRÉÉES DEPUIS LE ${since.toUpperCase()}`,
+      calendarLabel: (active: number, covered: number) =>
+        `Calendrier des fiches créées : ${active} jour${active > 1 ? 's' : ''} avec du neuf sur ${covered}`,
+      count: (count: number) =>
+        count > 1 ? `${count.toLocaleString('fr-FR')} nouvelles fiches` : `${count} nouvelle fiche`,
+      silence: (days: number, from: string, to: string) =>
+        `${days} jours sans une nouvelle fiche, du ${from} au ${to}. on ne juge pas.`,
+      none: 'Aucune fiche datée.',
+    },
+  },
+  calendarDay: (date: string, counted: string) => `${date} : ${counted}`,
   legendLess: 'rien',
   legendMore: 'beaucoup',
-  noActivity: 'Aucun passage enregistré.',
   noRecords: 'Pas encore de record : rien de tamponné.',
   thousands: (count: string) => `${count} k`,
   noValue: '·',
@@ -60,7 +77,6 @@ export const registers = {
   busiestMonth: 'Mois le plus chargé',
   quietestMonth: 'Mois le plus calme',
   busiestDay: 'Meilleur jour',
-  passages: (count: number) => `${count.toLocaleString('fr-FR')} passage${count > 1 ? 's' : ''}`,
   orphans: (count: number) => `ORPHELINES · ${count}`,
   orphansCaption: 'ni renvoi reçu, ni lien vers une fiche existante',
   unreferenced: (count: number) => `SANS RENVOI · ${count}`,

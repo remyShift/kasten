@@ -1,15 +1,14 @@
-import Link from 'next/link';
-import type { Messages } from '@/shared/i18n/fr';
-import { noteHref } from '@/shared/routes';
+import type { VaultLinks } from '@/features/shell/link';
+import type { SharedMessages } from '@/shared/i18n/shared-messages';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 import type { FolderView } from './drawer-data';
 
 interface FolderContentsProps {
   view: FolderView;
-  /** Where a subfolder opens: in the drawer, or in the pinned tab. */
-  folderHrefOf: (folder: string) => string;
+  /** A subfolder opens in the drawer, or in the pinned tab. */
+  links: VaultLinks;
   drawerIds: string[];
-  copy: Messages['drawer'];
+  copy: SharedMessages['drawer'];
 }
 
 /** A folder's subfolders and notes, as a drawer shows them; a pinned tab shows its folder the same way (ADR 0031). */
@@ -22,7 +21,7 @@ export function FolderContents(props: FolderContentsProps) {
   );
 }
 
-function Subfolders({ view, folderHrefOf, copy }: FolderContentsProps) {
+function Subfolders({ view, links: { Link, folderHref }, copy }: FolderContentsProps) {
   return (
     <section>
       <h2 className="eyebrow">{copy.subfolders}</h2>
@@ -30,7 +29,7 @@ function Subfolders({ view, folderHrefOf, copy }: FolderContentsProps) {
         {view.subfolders.map((subfolder) => (
           <li key={subfolder.folder}>
             <Link
-              href={folderHrefOf(subfolder.folder)}
+              href={folderHref(subfolder.folder)}
               className="kraft pressable pressable-dense flex items-baseline justify-between gap-2.5 px-3 py-2.5 font-bold"
             >
               <span className="font-grotesk">{subfolder.name}</span>
@@ -43,7 +42,7 @@ function Subfolders({ view, folderHrefOf, copy }: FolderContentsProps) {
   );
 }
 
-function Notes({ view, drawerIds, copy }: FolderContentsProps) {
+function Notes({ view, links: { Link, noteHref }, drawerIds, copy }: FolderContentsProps) {
   return (
     <section>
       <h2 className="eyebrow">{copy.notes(view.notes.length).toUpperCase()}</h2>
