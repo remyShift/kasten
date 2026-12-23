@@ -1,6 +1,6 @@
 {
   "name": "@remyshift/kasten",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Your Obsidian vault, filed like an old library card catalogue: a local site that reads the vault and answers questions about it.",
   "keywords": [
     "obsidian",
