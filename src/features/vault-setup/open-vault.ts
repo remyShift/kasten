@@ -6,7 +6,7 @@ import {
   type ChosenFolderProblem,
   type MissingVaultReason,
 } from '@/settings/vault-folder';
-import { getIndex, isIndexReady, reloadSettings, startIndexing, startUnderWay } from '@/vault-index/index-service';
+import { getIndex, isIndexReady, settleDateFormat, startIndexing, startUnderWay } from '@/vault-index/index-service';
 
 export type OpenVaultProblem = ChosenFolderProblem | MissingVaultReason | 'already-open';
 
@@ -65,7 +65,7 @@ async function keepDateFormat(configPath: string, version: string): Promise<void
   if (settings.dateFormat !== null || !dateFormat.found) return;
   try {
     await writeDateFormat(configPath, dateFormat.format, version);
-    await reloadSettings(configPath);
+    settleDateFormat(dateFormat.format);
   } catch (error) {
     console.error('[kasten] could not keep the date format of the vault in the config file', error);
   }

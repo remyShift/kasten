@@ -136,6 +136,12 @@ export function reloadSettings(configPath = defaultConfigPath()): Promise<void> 
   });
 }
 
+/** Puts in force the date format just written in the config (ADR 0048). The index holds dates as written: no rebuild. */
+export function settleDateFormat(dateFormat: string): void {
+  const state = getIndex();
+  state.settings = { ...state.settings, dateFormat };
+}
+
 function queued(task: () => Promise<void>): Promise<void> {
   const state = getIndex();
   const run = state.rebuilds.then(task);
