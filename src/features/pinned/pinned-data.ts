@@ -40,16 +40,3 @@ export function pinnedHref(tab: PinnedTab, folder: string): string {
   const below = folder === tab.folder ? '' : folder.slice(tab.folder.length + 1);
   return below ? `${tab.href}/${below.split('/').map(encodeURIComponent).join('/')}` : tab.href;
 }
-
-/** From the tab down to a folder under it; empty at the tab's own folder. */
-export function pinnedBreadcrumb(tab: PinnedTab, folder: string): { name: string; href: string }[] {
-  if (folder === tab.folder) return [];
-  const names = folder.slice(tab.folder.length + 1).split('/');
-  return [
-    { name: tab.label, href: tab.href },
-    ...names.map((name, at) => ({
-      name,
-      href: pinnedHref(tab, `${tab.folder}/${names.slice(0, at + 1).join('/')}`),
-    })),
-  ];
-}
