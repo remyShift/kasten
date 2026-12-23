@@ -54,8 +54,8 @@ describe('English plurals', () => {
     expect(en.drawer.notes(2)).toBe('2 cards');
     expect(en.corkboard.citations(1)).toBe('1 backlink');
     expect(en.corkboard.citations(0)).toBe('0 backlinks');
-    expect(en.registers.passages(1)).toBe('1 visit');
-    expect(en.registers.passages(1200)).toBe('1,200 visits');
+    expect(en.registers.days.activity.count(1)).toBe('1 visit');
+    expect(en.registers.days.activity.count(1200)).toBe('1,200 visits');
     expect(en.registers.more(1)).toBe('and 1 more');
   });
 

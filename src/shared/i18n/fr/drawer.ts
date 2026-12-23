@@ -1,5 +1,6 @@
 export const drawer = {
   drawersLabel: 'Tiroirs',
+  pathLabel: 'Chemin de la fiche',
   root: 'Tout le vault',
   subfolders: 'SOUS-DOSSIERS',
   notes: (count: number) => `${count} fiche${count > 1 ? 's' : ''}`,

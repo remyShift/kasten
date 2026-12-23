@@ -3,6 +3,7 @@ import { plural } from './numbers';
 
 export const drawer: typeof french.drawer = {
   drawersLabel: 'Drawers',
+  pathLabel: 'Card path',
   root: 'The whole vault',
   subfolders: 'SUBFOLDERS',
   notes: (count: number) => `${count} ${plural(count, 'card', 'cards')}`,

@@ -11,6 +11,7 @@ export interface RegistersOptions {
   drawers: Drawer[];
   attachments: string[];
   excludedNotes: string[];
+  /** The notes counted per local day: touched on the site, created in the Obsidian plugin (ADR 0044). */
   activity: Map<string, number>;
   today: Date;
   /** Most notes listed per register; the total is always given. */
@@ -92,6 +93,16 @@ function records(activity: Map<string, number>, today: Date) {
   };
 }
 
+/** Each with the key and the colour of its drawer. */
+function mostCited(db: Database, drawers: Drawer[]) {
+  const ids = drawers.map((drawer) => drawer.id);
+  return hubs(db, HUBS).map((hub) => ({
+    ...hub,
+    key: drawers.find((drawer) => drawer.id === hub.drawer)?.key ?? '',
+    color: drawerColor(ids, hub.drawer),
+  }));
+}
+
 export function getRegistersData(
   db: Database,
   settings: VaultSettings,
@@ -121,7 +132,7 @@ export function getRegistersData(
       words: stats.get(d.id)?.words ?? 0,
     })),
     outsideDrawers: stats.get(null) ?? null,
-    hubs: hubs(db, HUBS),
+    hubs: mostCited(db, drawers),
     orphans: capped(orphans(db), listLimit),
     unreferenced: capped(noIncoming(db), listLimit),
     unresolved: unresolvedTargets(db, [...attachments, ...excludedNotes], UNRESOLVED),

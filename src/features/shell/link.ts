@@ -2,10 +2,17 @@ import type { AnchorHTMLAttributes, ComponentType } from 'react';
 
 export interface LinkProps extends Pick<
   AnchorHTMLAttributes<HTMLAnchorElement>,
-  'className' | 'children' | 'aria-current'
+  'className' | 'style' | 'children' | 'aria-current'
 > {
   href: string;
 }
 
 /** A link as the caller of the header's parts draws it: Next's on the site, a plain one in the Obsidian plugin (ADR 0041). */
 export type LinkComponent = ComponentType<LinkProps>;
+
+/** Where a page that lists notes and folders leads, which its caller alone knows (ADR 0044). */
+export interface VaultLinks {
+  Link: LinkComponent;
+  noteHref: (path: string) => string;
+  folderHref: (folder: string) => string;
+}
