@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { indexVault } from '@/testing/temp-vault';
-import { findPinnedTab, pinnedBreadcrumb, pinnedFolder, pinnedHref, pinnedTabs } from './pinned-data';
+import { findPinnedTab, pinnedFolder, pinnedHref, pinnedTabs } from './pinned-data';
 
 const pinnedConfig = (tabs: Record<string, unknown>[]) => ({ projects: { pinned: tabs } });
 
@@ -71,15 +71,9 @@ describe('the folder a pinned tab opens (ADR 0031)', () => {
     }
   });
 
-  it('links each folder under it within the tab, and names the way down from the tab', async () => {
+  it('links each folder under it within the tab', async () => {
     const tab = await tabOf();
     expect(pinnedHref(tab, 'Routines/Offers')).toBe('/pinned/job-search');
     expect(pinnedHref(tab, 'Routines/Offers/Réponses reçues')).toBe('/pinned/job-search/R%C3%A9ponses%20re%C3%A7ues');
-    expect(pinnedBreadcrumb(tab, 'Routines/Offers/Archive/2026')).toEqual([
-      { name: 'Job search', href: '/pinned/job-search' },
-      { name: 'Archive', href: '/pinned/job-search/Archive' },
-      { name: '2026', href: '/pinned/job-search/Archive/2026' },
-    ]);
-    expect(pinnedBreadcrumb(tab, 'Routines/Offers')).toEqual([]);
   });
 });

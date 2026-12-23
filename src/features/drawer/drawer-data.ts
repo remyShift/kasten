@@ -45,7 +45,7 @@ export function drawerView({ db, drawers }: { db: Database; drawers: Drawer[] },
   return { ...view, tabs, drawerIds };
 }
 
-const isInside = (folder: string, parent: string) =>
+export const isInside = (folder: string, parent: string) =>
   parent === '' || folder === parent || folder.startsWith(`${parent}/`);
 
 /** One folder of the vault as seen from the index, or null when no note lives in or under it. */

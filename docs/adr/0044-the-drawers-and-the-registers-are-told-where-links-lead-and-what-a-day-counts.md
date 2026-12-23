@@ -16,4 +16,4 @@ The calendar and the records of the registers count notes per day. The site coun
 - `plugin-imports.test.ts` follows the imports of both pages, which reach React and dayjs only, and those of their data, which reach what the plugin may bundle.
 - The texts of both pages are among the shared ones (ADR 0008).
 - In a vault that was copied or cloned, every file may have been created the same day, and the calendar of the plugin shows that day alone.
-- A pinned tab, which only the site has, draws its folder with the same `FolderContents` as the drawers.
+- A pinned tab draws its folder with the same `FolderContents` as the drawers (ADR 0045).
