@@ -16,7 +16,7 @@ export const settings: typeof french = {
   summaries: {
     projects: 'folders, task templates, columns, pinned tabs',
     archivist: 'who answers, in what tone, with which model',
-    vault: 'name on the plate, language, captures, daily notes',
+    vault: 'name on the plate, language, dates, captures, daily notes',
     cabinet: 'drawers and shelves',
     tabs: 'their order, and the ones you hide',
   },
