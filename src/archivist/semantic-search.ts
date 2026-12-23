@@ -1,7 +1,5 @@
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js';
 import type { McpSearch } from '@/settings/user-config';
+import { connectMcp, McpTimeout, type McpClient } from './mcp-client';
 
 /** Finds notes close in meaning to a query. Returns vault-relative note paths, best first. */
 export interface SemanticSearch {
@@ -39,46 +37,37 @@ export function notePathsInText(text: string, notePaths: string[]): string[] {
 
 // One connection per configured server for the whole process (Next bundles routes separately, hence globalThis).
 const CLIENTS_KEY = Symbol.for('kasten.mcp-clients');
-const holder = globalThis as typeof globalThis & { [CLIENTS_KEY]?: Map<string, Promise<Client>> };
+const holder = globalThis as typeof globalThis & { [CLIENTS_KEY]?: Map<string, Promise<McpClient>> };
 const clients = (holder[CLIENTS_KEY] ??= new Map());
 
 const CALL_TIMEOUT_MS = 5000; // default, overridable per search
 
 const keyOf = (config: McpSearch) => JSON.stringify([config.command, config.args]);
 
-function connect(config: McpSearch): Promise<Client> {
+function connect(config: McpSearch): Promise<McpClient> {
   const key = keyOf(config);
-  let client = clients.get(key);
-  if (!client) {
-    const pending = (async () => {
-      const c = new Client({ name: 'kasten', version: '0.1.0' });
-      // A server that exits must not stay cached: the next search starts a new one.
-      c.onclose = () => {
-        if (clients.get(key) === pending) clients.delete(key);
-      };
-      await c.connect(new StdioClientTransport({ command: config.command, args: config.args, stderr: 'ignore' }));
-      return c;
-    })();
-    pending.catch(() => clients.delete(key));
-    clients.set(key, pending);
-    client = pending;
-  }
+  const connected = clients.get(key);
+  if (connected) return connected;
+  // A server that stops must not stay cached: the next search starts a new one.
+  const client: Promise<McpClient> = connectMcp(config, () => forget(key, client));
+  client.catch(() => forget(key, client));
+  clients.set(key, client);
   return client;
 }
 
-/** Closes a connection that failed, and forgets it unless a newer one already replaced it. */
-async function evict(config: McpSearch, client: Promise<Client>): Promise<void> {
-  const key = keyOf(config);
+/** Leaves a newer connection to the same server where it is. */
+function forget(key: string, client: Promise<McpClient>): void {
   if (clients.get(key) === client) clients.delete(key);
-  await client.then((c) => c.close()).catch(() => {});
 }
 
-const isTimeout = (error: unknown) => error instanceof McpError && error.code === ErrorCode.RequestTimeout;
+async function closeQuietly(client: Promise<McpClient>): Promise<void> {
+  await client.then((connected) => connected.close()).catch(() => {});
+}
 
 export async function closeMcpClients(): Promise<void> {
   const all = [...clients.values()];
   clients.clear();
-  await Promise.all(all.map(async (c) => (await c).close().catch(() => {})));
+  await Promise.all(all.map(closeQuietly));
 }
 
 /** Semantic search backed by any MCP server with a search tool; argument names come from the config. */
@@ -87,26 +76,25 @@ export function createMcpSemanticSearch(
   notePaths: () => string[],
   { callTimeoutMs = CALL_TIMEOUT_MS }: { callTimeoutMs?: number } = {},
 ): SemanticSearch {
+  const ask = async (query: string, limit: number) => {
+    const client = await connect(config);
+    return client.callTool(
+      config.tool,
+      { [config.queryArgument]: query, [config.limitArgument]: limit },
+      callTimeoutMs,
+    );
+  };
   return {
     async search(query, limit) {
-      const ask = async (client: Promise<Client>) =>
-        (await client).callTool(
-          { name: config.tool, arguments: { [config.queryArgument]: query, [config.limitArgument]: limit } },
-          undefined,
-          { timeout: callTimeoutMs },
-        );
       const client = connect(config);
-      let result;
-      try {
-        result = await ask(client);
-      } catch (error) {
+      const text = await ask(query, limit).catch(async (error: unknown) => {
         // A slow server is still alive: keep it and let this search fail rather than pile up servers.
-        if (isTimeout(error)) throw error;
+        if (error instanceof McpTimeout) throw error;
         // The server may have died between two searches: close that connection and try once more.
-        await evict(config, client);
-        result = await ask(connect(config));
-      }
-      const text = (result.content as { type: string; text?: string }[]).map((c) => c.text ?? '').join('\n');
+        forget(keyOf(config), client);
+        await closeQuietly(client);
+        return ask(query, limit);
+      });
       return notePathsInText(text, notePaths()).slice(0, limit);
     },
   };
