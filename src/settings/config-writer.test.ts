@@ -19,6 +19,7 @@ import {
   UnreadableConfigError,
   readConfigForEdit,
   updateConfig,
+  writeDateFormat,
   writeVaultDir,
 } from './config-writer';
 
@@ -235,5 +236,25 @@ describe('naming the vault from the vault dialog (ADR 0023)', () => {
     const error = await rejection(writeVaultDir(path, '/notes/vault', version));
     expect(error).toBeInstanceOf(InvalidConfigError);
     expect((error as InvalidConfigError).issues.map((issue) => issue.path)).toEqual([['activity']]);
+  });
+});
+
+describe('the date format deduced from the vault just chosen (ADR 0048)', () => {
+  it('joins the vault in the config, every other key kept', async () => {
+    const path = configFile('{ "vaultDir": "/notes/vault", "futureKey": 1 }');
+    const { version } = await readConfigForEdit(path);
+    const saved = await writeDateFormat(path, 'DD-MM-YYYY', version);
+    const text = readFileSync(path, 'utf8');
+    expect(JSON.parse(text)).toEqual({ vaultDir: '/notes/vault', futureKey: 1, dateFormat: 'DD-MM-YYYY' });
+    expect(saved.version).toBe(contentVersion(Buffer.from(text)));
+  });
+
+  it('is not written over a file changed since the vault was', async () => {
+    const path = configFile('{ "vaultDir": "/notes/vault" }');
+    const { version } = await readConfigForEdit(path);
+    const byHand = '{ "vaultDir": "/notes/vault", "dateFormat": "D/M/YYYY" }';
+    writeFileSync(path, byHand);
+    await expect(writeDateFormat(path, 'DD-MM-YYYY', version)).rejects.toBeInstanceOf(ConfigConflictError);
+    expect(readFileSync(path, 'utf8')).toBe(byHand);
   });
 });

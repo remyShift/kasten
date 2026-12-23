@@ -29,6 +29,8 @@ function ReloadingPage({ children }: { children: (status: string) => React.React
 }
 let arrive: (status: string) => void;
 
+const ISO = { format: 'YYYY-MM-DD', locale: 'en' };
+
 function Status({ status }: { status: string }) {
   const host = useProjectsHost();
   useEffect(() => void ({ actions } = host), [host]);
@@ -42,7 +44,7 @@ async function showPage() {
       <Suspense fallback="Loading">
         <ReloadingPage>
           {(status) => (
-            <SiteProjectsHost vaultName="Vault">
+            <SiteProjectsHost vaultName="Vault" dateNotation={ISO}>
               <Status status={status} />
             </SiteProjectsHost>
           )}

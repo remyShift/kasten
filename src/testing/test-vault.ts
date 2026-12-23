@@ -22,6 +22,8 @@ export function testVault(): VaultSettings {
     captureFolder: 'Inbox',
     captureTemplate: 'Templates/Capture',
     templateFormats: { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' },
+    dateFormat: null,
+    templatesDateFormat: null,
     shelves: [],
     activity: 'mtime',
     semanticSearch: null,

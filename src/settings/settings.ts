@@ -32,6 +32,10 @@ export interface VaultSettings {
   /** The template a capture or an accepted Draft starts from; possibly without `.md`. */
   captureTemplate: string | null;
   templateFormats: TemplateFormats;
+  /** How the vault writes its dates, as the config says; null to deduce it from the notes (ADR 0048). */
+  dateFormat: string | null;
+  /** The date format Obsidian's templates are set to, which the deduction listens to. */
+  templatesDateFormat: string | null;
   shelves: Shelf[];
   activity: 'auto' | 'git' | 'mtime';
   semanticSearch: McpSearch | null;
@@ -114,20 +118,26 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
     captureFolder: folder(user.captureFolder ?? obsidian.newNoteFolder ?? ''),
     captureTemplate,
     templateFormats: obsidian.templateFormats,
+    dateFormat: user.dateFormat ?? null,
+    templatesDateFormat: obsidian.templatesDateFormat,
     shelves: user.shelves.map((shelf) => ({ ...shelf, folder: folder(shelf.folder) })),
     activity: user.activity,
     semanticSearch: user.semanticSearch ?? null,
     strictLineBreaks: obsidian.strictLineBreaks,
     dataviewJsKeyword: obsidian.dataviewJsKeyword,
-    archivist: {
-      defaultMode: user.archivist?.defaultMode ?? 'search',
-      local: user.archivist?.local ?? null,
-      claude: user.archivist?.claude ?? null,
-      instructions: user.archivist?.instructions ?? '',
-    },
+    archivist: archivistSettings(user.archivist),
     projects,
     plugins: pluginsSettings(user.plugins),
     tabs: { order: user.tabs.order, hidden: user.tabs.hidden },
+  };
+}
+
+function archivistSettings(archivist: UserConfig['archivist']): ArchivistSettings {
+  return {
+    defaultMode: archivist?.defaultMode ?? 'search',
+    local: archivist?.local ?? null,
+    claude: archivist?.claude ?? null,
+    instructions: archivist?.instructions ?? '',
   };
 }
 

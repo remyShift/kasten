@@ -7,6 +7,7 @@ import type { VaultSettings } from '@/settings/settings';
 import type { Messages } from '@/shared/i18n/fr';
 import { getMessages } from '@/shared/i18n/server';
 import { projectFromSegment } from '@/shared/routes';
+import { vaultDatesOf } from '@/vault-index/date-format';
 import { getIndex } from '@/vault-index/index-service';
 import type { PanelText } from './panel-text';
 import { peekView, type PeekView } from './peek-data';
@@ -38,7 +39,11 @@ export async function SiteProject({
   const peek = route.peek ? await peekView(index, board, route.peek) : null;
   const text = peek && panelText(peek, messages, settings);
   return (
-    <SiteProjectsHost vaultName={basename(settings.vaultDir)} deletion={peek?.deletion ?? null}>
+    <SiteProjectsHost
+      vaultName={basename(settings.vaultDir)}
+      dateNotation={vaultDatesOf(settings, index.dateFormat)}
+      deletion={peek?.deletion ?? null}
+    >
       {draw({ board, opened: peek?.opened ?? null, text }, settings)}
     </SiteProjectsHost>
   );

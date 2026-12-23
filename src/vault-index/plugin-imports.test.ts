@@ -24,7 +24,11 @@ const TEXTS_OF_THE_SITE =
   /^src\/shared\/i18n\/(fr|en)(\.ts|\/(?!shell|desk|projects|corkboard|drawer|registers|archivist|numbers).*)$/;
 const DRAWS_ANYWHERE = /^(react|dayjs)(\/| )/;
 /** What the project pages are worked out from. */
-const PROJECTS_DATA = ['features/projects/projects-data.ts', 'features/projects/opened-note.ts'];
+const PROJECTS_DATA = [
+  'features/projects/projects-data.ts',
+  'features/projects/opened-note.ts',
+  'vault-index/date-format.ts',
+];
 /** What the corkboard is worked out from, and laid out with. */
 const CORKBOARD_DATA = ['features/corkboard/corkboard-data.ts', 'features/corkboard/layout.ts'];
 /** What the drawers, the pinned tabs and the registers are worked out from. */
@@ -46,6 +50,7 @@ const BUNDLED = /^(dayjs(\/\S+)?|js-yaml|d3-force|node:path|node:sqlite) /;
 describe('what the Obsidian plugin reads and changes the vault with', () => {
   it.each([
     'features/desk/desk-data.ts',
+    'vault-index/date-format.ts',
     'vault-index/day-counts.ts',
     'vault-index/frontmatter.ts',
     'vault-index/graph-builder.ts',

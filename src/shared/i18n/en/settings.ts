@@ -99,6 +99,11 @@ export const settings: typeof french = {
     },
   },
   advancedHint: 'The cabinet’s foundations. Handle with gloves.',
+  dateFormatNotes: {
+    chosen: (example: string) => `December 24, 2026 is written ${example}.`,
+    found: (format: string, example: string) => `Read in your notes: ${format}, as in ${example}.`,
+    none: (format: string, example: string) => `No date in your notes, so I go with ${format}, as in ${example}.`,
+  },
   fields: {
     'projects.folder': {
       label: 'Projects folder',
@@ -155,6 +160,10 @@ export const settings: typeof french = {
     locale: {
       label: 'Vault language',
       hint: 'The language of the vault’s file names: month names in daily note paths, default folders. Not the site’s. E.g. fr. Empty: en.',
+    },
+    dateFormat: {
+      label: 'Date format',
+      hint: 'How your notes write a date in their properties, in date tokens. The timeline reads them that way, and a new date is written that way; YYYY-MM-DD is understood no matter what. E.g. DD/MM/YYYY. Empty: I work it out from your notes.',
     },
     captureFolder: {
       label: 'Captures folder',

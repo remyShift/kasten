@@ -10,7 +10,7 @@ import { openVault } from './open-vault';
 function obsidianVault(): string {
   const dir = mkdtempSync(join(tmpdir(), 'kasten-vault-'));
   mkdirSync(join(dir, '.obsidian'));
-  writeFileSync(join(dir, 'Welcome.md'), 'The first card in the drawer.');
+  writeFileSync(join(dir, 'Welcome.md'), '---\ndue: 15-12-2026\n---\nThe first card in the drawer.');
   return dir;
 }
 
@@ -32,7 +32,9 @@ describe('opening the vault from the vault dialog (ADR 0023)', () => {
 
     const vaultDir = obsidianVault();
     expect(await openVault(`  ${vaultDir}/ `, null, configPath)).toEqual({ opened: true });
-    expect(JSON.parse(readFileSync(configPath, 'utf8'))).toEqual({ vaultDir });
+    // The format of its dates, read in its notes, goes in with it (ADR 0048).
+    expect(JSON.parse(readFileSync(configPath, 'utf8'))).toEqual({ vaultDir, dateFormat: 'DD-MM-YYYY' });
+    expect(getIndex().settings.dateFormat).toBe('DD-MM-YYYY');
     expect(isIndexReady()).toBe(true);
     expect(searchText(getIndex().db, 'drawer', 5).map((result) => result.title)).toEqual(['Welcome']);
 

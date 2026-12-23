@@ -459,12 +459,6 @@
   "src/shared/dates.ts": {
     "@typescript-eslint/no-magic-numbers": {
       "count": 2
-    },
-    "id-length": {
-      "count": 2
-    },
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "src/shared/i18n/actions.ts": {

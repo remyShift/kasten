@@ -171,8 +171,8 @@ export const projects: typeof french = {
   timelineDays: 'Timeline days',
   timelineLabel: (name: string) => `Timeline of the ${name} project`,
   emptyTimeline: 'The timeline is bare for now.',
-  emptyTimelineHint: (start: string, end: string) =>
-    `A task lands here as soon as it has a ${start} or ${end} property (YYYY-MM-DD). Put them in the project's template and every new task arrives with them.`,
+  emptyTimelineHint: (start: string, end: string, dateFormat: string) =>
+    `A task lands here as soon as it has a ${start} or ${end} property (${dateFormat}). Put them in the project's template and every new task arrives with them.`,
   bar: (title: string, from: string, to: string) =>
     from === to ? `${title}, on ${from}` : `${title}, ${from} to ${to}`,
 };

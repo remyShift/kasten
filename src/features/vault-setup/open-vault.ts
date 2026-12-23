@@ -1,4 +1,4 @@
-import { writeVaultDir } from '@/settings/config-writer';
+import { writeDateFormat, writeVaultDir } from '@/settings/config-writer';
 import { defaultConfigPath } from '@/settings/settings';
 import {
   chosenFolderProblem,
@@ -6,7 +6,7 @@ import {
   type ChosenFolderProblem,
   type MissingVaultReason,
 } from '@/settings/vault-folder';
-import { isIndexReady, startIndexing, startUnderWay } from '@/vault-index/index-service';
+import { getIndex, isIndexReady, reloadSettings, startIndexing, startUnderWay } from '@/vault-index/index-service';
 
 export type OpenVaultProblem = ChosenFolderProblem | MissingVaultReason | 'already-open';
 
@@ -46,9 +46,27 @@ async function open(typed: string, version: string | null, configPath: string): 
   const vaultDir = typedFolder(typed);
   const problem = await chosenFolderProblem(vaultDir);
   if (problem) return { opened: false, problem };
-  await writeVaultDir(configPath, vaultDir, version);
+  const written = await writeVaultDir(configPath, vaultDir, version);
   const missing = await startIndexing(configPath).catch((error: unknown) => {
     throw new IndexStartError(error);
   });
-  return missing ? { opened: false, problem: missing.reason } : { opened: true };
+  if (missing) return { opened: false, problem: missing.reason };
+  await keepDateFormat(configPath, written.version);
+  return { opened: true };
+}
+
+/**
+ * Choosing the vault also chooses the format of its dates, which only its notes tell, once they are
+ * read: hence a second write (ADR 0048). One that fails is only logged: the vault is open, and the
+ * format read in its notes is in force without being written.
+ */
+async function keepDateFormat(configPath: string, version: string): Promise<void> {
+  const { settings, dateFormat } = getIndex();
+  if (settings.dateFormat !== null || !dateFormat.found) return;
+  try {
+    await writeDateFormat(configPath, dateFormat.format, version);
+    await reloadSettings(configPath);
+  } catch (error) {
+    console.error('[kasten] could not keep the date format of the vault in the config file', error);
+  }
 }

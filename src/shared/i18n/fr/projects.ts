@@ -176,8 +176,8 @@ export const projects = {
   timelineDays: 'Jours de la frise',
   timelineLabel: (name: string) => `Frise du projet ${name}`,
   emptyTimeline: 'Rien sur la frise pour l’instant.',
-  emptyTimelineHint: (start: string, end: string) =>
-    `Une tâche s'y place dès qu'elle a une propriété ${start} ou ${end} (AAAA-MM-JJ). Mets-les dans le modèle du projet, et chaque nouvelle tâche arrive avec.`,
+  emptyTimelineHint: (start: string, end: string, dateFormat: string) =>
+    `Une tâche s'y place dès qu'elle a une propriété ${start} ou ${end} (${dateFormat}). Mets-les dans le modèle du projet, et chaque nouvelle tâche arrive avec.`,
   bar: (title: string, from: string, to: string) =>
     from === to ? `${title}, le ${from}` : `${title}, du ${from} au ${to}`,
 };

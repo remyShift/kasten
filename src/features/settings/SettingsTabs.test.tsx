@@ -34,6 +34,7 @@ function renderForm(props: Partial<Parameters<typeof SettingsForm>[0]> = {}, sea
       restartNeeded={false}
       plugins={[]}
       pluginsDir="/data/plugins"
+      deducedDateFormat={null}
       configPath="/config.json"
       {...props}
     />,

@@ -46,6 +46,7 @@ function renderForm(config: Record<string, unknown>) {
       restartNeeded={false}
       plugins={[]}
       pluginsDir="/data/plugins"
+      deducedDateFormat={null}
       configPath="/config.json"
     />,
   );

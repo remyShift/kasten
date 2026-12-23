@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { MAX_PROPERTY_TEXT_LENGTH } from '@/shared/limits';
+import { useProjectsHost } from './projects-host';
 import { isPropertyName, PROPERTY_KINDS, type PropertyKind } from './property-types';
 import { APART, type Field } from './task-fields';
 
@@ -150,6 +151,7 @@ function ListInput({ id, field, onInput }: InputProps) {
 /** Added once the name is one YAML reads back and no field has. */
 function useNewProperty(taken: string[], onAdd: (field: Field) => void) {
   const copy = useSharedMessages().projects;
+  const { dateNotation } = useProjectsHost();
   const [name, setName] = useState('');
   const [kind, setKind] = useState<PropertyKind>('text');
   const [error, setError] = useState<string | null>(null);
@@ -157,7 +159,7 @@ function useNewProperty(taken: string[], onAdd: (field: Field) => void) {
     const key = name.trim();
     if (!isPropertyName(key)) return setError(copy.invalidPropertyName);
     if (APART.has(key) || taken.includes(key)) return setError(copy.propertyTaken);
-    onAdd({ key, kind, input: kind === 'checkbox' ? false : '' });
+    onAdd({ key, kind, input: kind === 'checkbox' ? false : '', notation: dateNotation });
     setName('');
     setError(null);
   }

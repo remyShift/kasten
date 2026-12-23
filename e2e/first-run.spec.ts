@@ -42,7 +42,8 @@ test('a first run asks for the vault on any page, cannot be dismissed, then open
   await expect(dialog).toBeHidden();
   await expect(page).toHaveURL(/\/drawer$/);
   await expect(page.getByText('15 fiches, classées.')).toBeVisible();
-  expect(JSON.parse(readFileSync(configPath, 'utf8'))).toEqual({ vaultDir });
+  // The format its notes write dates in goes in with it (ADR 0048).
+  expect(JSON.parse(readFileSync(configPath, 'utf8'))).toEqual({ vaultDir, dateFormat: 'YYYY-MM-DD' });
   expect((await page.request.get('/api/search?q=cqrs')).status()).toBe(200);
 
   // The desk is there, and the dialog does not come back.

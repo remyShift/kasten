@@ -48,6 +48,7 @@ function renderForm(props: Partial<Parameters<typeof SettingsForm>[0]> = {}, sea
       restartNeeded={false}
       plugins={[]}
       pluginsDir="/data/plugins"
+      deducedDateFormat={null}
       configPath="/home/me/.config/kasten/config.json"
       {...props}
     />,
@@ -73,6 +74,38 @@ describe('SettingsForm', () => {
     expect(Object.keys(sent().config)).toEqual(['vaultDir', 'owner', 'projects', 'semanticSearch']);
     expect(await screen.findByText(copy.saved)).toBeTruthy();
     expect(refresh).toHaveBeenCalled();
+  });
+
+  describe('the date format of the vault (ADR 0048)', () => {
+    const deducedDateFormat = { format: 'DD-MM-YYYY', found: true };
+
+    it('shows the one read in the notes, written only once the user types one', async () => {
+      fetchMock.mockResolvedValueOnce(answer(200, { version: 'v2', restartNeeded: false }));
+      const { user, save, sent } = renderForm({ deducedDateFormat });
+      const field = screen.getByLabelText(label('dateFormat'));
+      expect(field).toHaveProperty('value', '');
+      expect(screen.getByText(copy.dateFormatNotes.found('DD-MM-YYYY', '24-12-2026'))).toBeTruthy();
+      await user.type(screen.getByLabelText(label('owner')), '!');
+      await user.type(field, 'D/M/YYYY');
+      expect(screen.getByText(copy.dateFormatNotes.chosen('24/12/2026'))).toBeTruthy();
+      await save();
+      expect(sent().config).toEqual({ ...written, owner: 'Rémy!', dateFormat: 'D/M/YYYY' });
+    });
+
+    it('says when it is only a default, no note holding a date', () => {
+      renderForm({ deducedDateFormat: { format: 'YYYY-MM-DD', found: false } });
+      expect(screen.getByText(copy.dateFormatNotes.none('YYYY-MM-DD', '2026-12-24'))).toBeTruthy();
+    });
+
+    it('shows no example of a format that writes no day, and the reason it is refused', async () => {
+      const issues = [{ path: ['dateFormat'], message: 'dateFormat must write a whole day' }];
+      fetchMock.mockResolvedValueOnce(answer(422, { issues }));
+      const { user, save } = renderForm({ deducedDateFormat });
+      await user.type(screen.getByLabelText(label('dateFormat')), 'MM-YYYY');
+      expect(screen.queryByText(/^(Le 24 décembre|Lu dans tes fiches)/)).toBeNull();
+      await save();
+      expect(await screen.findByText('dateFormat must write a whole day')).toBeTruthy();
+    });
   });
 
   it('saves from the new version once saved, and only once something changed', async () => {

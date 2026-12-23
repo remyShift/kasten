@@ -5,12 +5,13 @@ import type { ArchivistMode } from '@/settings/config-values';
 import { useMessages } from '@/shared/i18n/use-messages';
 import { issuesAt, valueAt, withValueAt, type ConfigIssue, type RawConfig } from './config-fields';
 import { JsonField, LinesField, LongTextField, SelectField, TextField, type FieldKey } from './fields';
+import { DateFormatField } from './DateFormatField';
 import { FoldSection } from './FoldSection';
 import { CabinetSection, PinnedTabsEditor } from './ListSections';
 import { MarketplaceSection } from './MarketplaceSection';
 import { PluginsSection } from './PluginsSection';
 import { SaveBar } from './SaveBar';
-import type { PluginListing } from './settings-data';
+import type { PluginListing, SettingsFormData } from './settings-data';
 import { ADVANCED_FIELDS, GENERAL_FIELDS, placeOf, type Kind, type Section } from './settings-places';
 import { SettingsPanel, SettingsTabs } from './SettingsTabs';
 import { TabsSection } from './TabsSection';
@@ -27,6 +28,7 @@ export interface SettingsFormProps {
   configPath: string;
   plugins: PluginListing[];
   pluginsDir: string;
+  deducedDateFormat: SettingsFormData['deducedDateFormat'];
 }
 
 interface Edited {
@@ -70,18 +72,28 @@ export function SettingsForm(props: SettingsFormProps) {
   );
 }
 
-type PanelsProps = Pick<SettingsFormProps, 'plugins' | 'pluginsDir' | 'lockedKeys' | 'configPath'> & {
+type PanelsProps = Pick<
+  SettingsFormProps,
+  'plugins' | 'pluginsDir' | 'lockedKeys' | 'configPath' | 'deducedDateFormat'
+> & {
   form: ReturnType<typeof useSettingsForm>;
   places: ReturnType<typeof useOpenPlaces>;
 };
 
-function Panels({ form, places, plugins, pluginsDir, lockedKeys, configPath }: PanelsProps) {
+function Panels({ form, places, plugins, pluginsDir, lockedKeys, configPath, deducedDateFormat }: PanelsProps) {
   const { config, generation, setJsonValid } = form.edits;
   const edited = { config, issues: form.issues, onChange: form.change };
   const fields = (listed: [FieldKey, Kind][]) => (
     <div key={generation} className="grid grid-cols-2 gap-x-7 gap-y-5 max-lg:grid-cols-1">
       {listed.map(([name, kind]) => (
-        <ConfigField key={name} name={name} kind={kind} {...edited} onJsonValidity={setJsonValid} />
+        <ConfigField
+          key={name}
+          name={name}
+          kind={kind}
+          {...edited}
+          onJsonValidity={setJsonValid}
+          deducedDateFormat={deducedDateFormat}
+        />
       ))}
     </div>
   );
@@ -168,21 +180,17 @@ function Advanced({
   );
 }
 
-function ConfigField({
-  name,
-  kind,
-  config,
-  issues,
-  onChange,
-  onJsonValidity,
-}: {
+interface ConfigFieldProps {
   name: FieldKey;
   kind: Kind;
   config: RawConfig;
   issues: ConfigIssue[];
   onChange: (key: string, value: unknown) => void;
   onJsonValidity: (valid: boolean) => void;
-}) {
+  deducedDateFormat: SettingsFormData['deducedDateFormat'];
+}
+
+function ConfigField({ name, kind, config, issues, onChange, onJsonValidity, deducedDateFormat }: ConfigFieldProps) {
   const copy = useMessages().settings;
   const common = { name, value: valueAt(config, name), issues: issuesAt(issues, name) };
   const set = (value: unknown) => onChange(name, value);
@@ -193,6 +201,8 @@ function ConfigField({
   if (kind === 'lines') return <LinesField {...common} onChange={set} />;
   if (kind === 'json') return <JsonField {...common} onChange={set} onValidity={onJsonValidity} />;
   if (kind === 'activity') return <SelectField {...common} onChange={set} options={copy.activities} fallback="auto" />;
+  if (kind === 'dateFormat')
+    return <DateFormatField {...common} onChange={set} deduced={deducedDateFormat} config={config} />;
   if (kind === 'templateMode')
     return <SelectField {...common} onChange={set} options={copy.templateModes} fallback="merged" />;
   if (kind === 'mode')

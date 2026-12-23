@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useTransition, type ReactNode } from 'react';
+import type { DateNotation } from '@/shared/dates';
 import { useMessages } from '@/shared/i18n/use-messages';
 import { obsidianOpenUri } from '@/shared/obsidian-uri';
 import { noteHref, projectHref, projectTimelineHref } from '@/shared/routes';
@@ -14,10 +15,12 @@ import { siteActions } from './site-actions';
 /** What the site gives the project pages (ADR 0041): its routes, and its API for every change. */
 export function SiteProjectsHost({
   vaultName,
+  dateNotation,
   deletion = null,
   children,
 }: {
   vaultName: string;
+  dateNotation: DateNotation;
   /** Of the task open in the panel. */
   deletion?: TaskDeletion | null;
   children: ReactNode;
@@ -29,6 +32,7 @@ export function SiteProjectsHost({
     (): ProjectsHost => ({
       Link,
       links: siteLinks(vaultName),
+      dateNotation,
       open: (href, options) => (options ? router.push(href, options) : router.push(href)),
       actions: siteActions({
         reload,
@@ -39,7 +43,7 @@ export function SiteProjectsHost({
       followPanel,
       TextEditor: SiteTextEditor,
     }),
-    [vaultName, deletion, router, reload, deleteConfirm],
+    [vaultName, dateNotation, deletion, router, reload, deleteConfirm],
   );
   return <ProjectsHostProvider value={host}>{children}</ProjectsHostProvider>;
 }

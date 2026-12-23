@@ -82,6 +82,10 @@ _Avoid_: modal, dialog, side peek
 A **Project**'s **Tasks** placed along the days by their start and end dates, a year at most on either side of today; the undated ones, and those dated only beyond that year, are listed apart.
 _Avoid_: gantt, roadmap
 
+**Date format**:
+How the **Vault** writes the dates of its properties, in Obsidian's tokens (`DD-MM-YYYY`): the one the config names, else the one deduced from the **Notes** (ADR 0048). `YYYY-MM-DD` is read whatever it is.
+_Avoid_: daily format (the path of a **Daily note**), date locale
+
 **Obsidian view**:
 A **Project**'s Bases file, which shows the same **Tasks** as the **Board** inside Obsidian.
 _Avoid_: base (Obsidian's word for any such file)

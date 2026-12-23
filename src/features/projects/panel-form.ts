@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import type { DateNotation } from '@/shared/dates';
 import type { SharedMessages } from '@/shared/i18n/shared-messages';
 import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import type { Properties } from '@/vault-index/frontmatter';
@@ -51,8 +52,8 @@ const whyNotSaved = (copy: SharedMessages['projects'], gone: string) => ({
  */
 function useSaveForm(subject: PanelSubject, text: PanelText | null, gone: string) {
   const copy = useSharedMessages().projects;
-  const { actions } = useProjectsHost();
-  const properties = usePropertyForm(subject.properties);
+  const { actions, dateNotation } = useProjectsHost();
+  const properties = usePropertyForm(subject.properties, dateNotation);
   const [draft, setDraft] = useState<TextDraft | null>(null);
   const [saving, setSaving] = useState<Saving>({ state: 'idle' });
   const edited = editedBody(draft);
@@ -85,19 +86,19 @@ function useSaveForm(subject: PanelSubject, text: PanelText | null, gone: string
   return { ...properties, draft, setDraft, saving, save, unsaved };
 }
 
-function usePropertyForm(initial: Properties) {
+function usePropertyForm(initial: Properties, dates: DateNotation) {
   const [seen, setSeen] = useState<Properties>(initial);
   const [status, setStatus] = useState(() => statusOf(initial));
-  const [fields, setFields] = useState<Field[]>(() => fieldsOf(initial));
+  const [fields, setFields] = useState<Field[]>(() => fieldsOf(initial, dates));
   const outcome = changesOf(fields, status, seen);
   function show(properties: Properties) {
     setSeen(properties);
-    setFields(fieldsOf(properties));
+    setFields(fieldsOf(properties, dates));
     setStatus(statusOf(properties));
   }
   const changed = 'invalid' in outcome || outcome.changes !== null;
   /** The status, shown apart, does not count. */
-  const fieldsChanged = JSON.stringify(fields) !== JSON.stringify(fieldsOf(seen));
+  const fieldsChanged = JSON.stringify(fields) !== JSON.stringify(fieldsOf(seen, dates));
   return { seen, status, setStatus, fields, setFields, outcome, changed, fieldsChanged, show };
 }
 

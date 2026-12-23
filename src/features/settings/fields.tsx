@@ -17,10 +17,10 @@ interface FieldProps<T> {
   issues: string[];
 }
 
-/** Emptied, the key leaves the file. */
-export function TextField({ name, value, onChange, issues }: FieldProps<string>) {
+/** Emptied, the key leaves the file. `note` says under it what its value comes to. */
+export function TextField({ name, value, onChange, issues, note }: FieldProps<string> & { note?: string | null }) {
   return (
-    <Field name={name} issues={issues}>
+    <Field name={name} issues={issues} extra={note && <p className="text-13 leading-snug text-muted">{note}</p>}>
       {(control) => (
         <input
           {...control}

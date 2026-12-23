@@ -3,6 +3,7 @@ import { watch } from 'chokidar';
 import { mkdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { drawersFor, type Drawer } from './drawers';
+import { deduceDateFormat, type DeducedDateFormat } from './date-format';
 import { buildGraph } from './graph-builder';
 import { applyGraphSchema, replaceGraph } from './graph-store';
 import { cacheDir, defaultConfigPath, loadSettings, type VaultSettings } from '@/settings/settings';
@@ -46,6 +47,7 @@ export interface RebuildResult {
   drawers: Drawer[];
   attachments: string[];
   excludedNotes: string[];
+  dateFormat: DeducedDateFormat;
 }
 
 export async function rebuildIndex(db: Database, settings: VaultSettings): Promise<RebuildResult> {
@@ -58,7 +60,7 @@ export async function rebuildIndex(db: Database, settings: VaultSettings): Promi
   const paths = files.map((file) => file.relativePath);
   const drawers = drawersFor(settings.drawers, paths);
   replaceGraph(db, buildGraph(files, drawers));
-  return { count: files.length, drawers, attachments, excludedNotes };
+  return { count: files.length, drawers, attachments, excludedNotes, dateFormat: deduceDateFormat(db, settings) };
 }
 
 interface IndexState {
@@ -68,6 +70,8 @@ interface IndexState {
   attachments: string[];
   /** Notes the settings exclude: never shown, but a link to one does not ask for a note. */
   excludedNotes: string[];
+  /** What the notes say, whether the config names a format or not (ADR 0048). */
+  dateFormat: DeducedDateFormat;
   /** The rebuild running or last run: rebuilds go one after another. */
   rebuilds: Promise<void>;
 }
@@ -145,6 +149,7 @@ async function rebuildNow(): Promise<void> {
   state.drawers = next.drawers;
   state.attachments = next.attachments;
   state.excludedNotes = next.excludedNotes;
+  state.dateFormat = next.dateFormat;
 }
 
 /**
@@ -176,11 +181,11 @@ async function start(configPath: string): Promise<void> {
   const settings = await loadSettings(configPath);
   mkdirSync(cacheDir(), { recursive: true });
   const db = openDatabase(join(cacheDir(), 'graph.db'));
-  const { count, drawers, attachments, excludedNotes } = await rebuildIndex(db, settings).catch((error: unknown) => {
+  const { count, ...built } = await rebuildIndex(db, settings).catch((error: unknown) => {
     db.close();
     throw error;
   });
-  const state: IndexState = { db, settings, drawers, attachments, excludedNotes, rebuilds: Promise.resolve() };
+  const state: IndexState = { db, settings, ...built, rebuilds: Promise.resolve() };
   holder[STATE_KEY] = state;
   console.log(`[kasten] index ready: ${count} notes`);
 

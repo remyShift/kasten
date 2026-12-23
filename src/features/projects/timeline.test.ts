@@ -8,7 +8,8 @@ const task = (title: string, properties: TimelineTask['properties'], parent: str
   properties,
   parent,
 });
-const dates = { start: 'start', end: 'due' };
+const ISO = { format: 'YYYY-MM-DD', locale: 'en' };
+const dates = { start: 'start', end: 'due', notation: ISO };
 const today = new Date(2026, 11, 12);
 
 describe('the timeline', () => {
@@ -73,10 +74,36 @@ describe('the timeline', () => {
     expect([view.start, view.end, view.today]).toEqual(['2026-09-13', '2027-06-10', 90]);
   });
 
+  it("reads the dates in the vault's format, with or without a time, and YYYY-MM-DD beside them", () => {
+    const dayFirst = { ...dates, notation: { format: 'DD-MM-YYYY', locale: 'en' } };
+    const view = timelineView(
+      [
+        task('Day first', { start: '03-12-2026', due: '15-12-2026' }),
+        task('Timed', { start: '16-12-2026 14:30' }),
+        task('By Obsidian', { due: '2026-12-17' }),
+        task('Impossible', { due: '31-02-2026' }),
+      ],
+      dayFirst,
+      today,
+    );
+    expect(view.rows.map((row) => [row.title, row.from, row.to])).toEqual([
+      ['Day first', '2026-12-03', '2026-12-15'],
+      ['Timed', '2026-12-16', '2026-12-16'],
+      ['By Obsidian', '2026-12-17', '2026-12-17'],
+    ]);
+    expect(view.unscheduled.map((undated) => undated.title)).toEqual(['Impossible']);
+  });
+
+  it('reads a format of digits alone, which YAML takes for a number', () => {
+    const digits = { ...dates, notation: { format: 'YYYYMMDD', locale: 'en' } };
+    const view = timelineView([task('Digits', { start: 20261215, due: 12 })], digits, today);
+    expect(view.rows.map((row) => [row.from, row.to])).toEqual([['2026-12-15', '2026-12-15']]);
+  });
+
   it('reads the date properties the config names', () => {
     const view = timelineView(
       [task('A', { begin: '2026-12-01', deadline: '2026-12-02', start: '2025-01-01' })],
-      { start: 'begin', end: 'deadline' },
+      { start: 'begin', end: 'deadline', notation: ISO },
       today,
     );
     expect(view.rows.map((row) => [row.from, row.to])).toEqual([['2026-12-01', '2026-12-02']]);
