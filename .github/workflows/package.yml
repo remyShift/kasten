@@ -21,6 +21,8 @@ jobs:
           - os: macos-latest
             runner: macos-26-intel
     runs-on: ${{ matrix.runner }}
+    # A runner can freeze, and GitHub's own limit is six hours.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
