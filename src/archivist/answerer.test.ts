@@ -5,8 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createClaudeAnswerer, createLocalAnswerer } from './answerer';
+import { createClaudeAnswerer, type ClaudeProgram } from './claude-answerer';
 import { SYSTEM_PROMPT, systemPrompt, type ArchivistContext } from './context';
+import { enterEmptyFolder } from './empty-folder';
+import { createLocalAnswerer } from './local-answerer';
 
 const FAKE_CLAUDE = fileURLToPath(new URL('../../test/fixtures/archivist/fake-claude.mjs', import.meta.url));
 const context = (question: string): ArchivistContext => ({
@@ -29,8 +31,10 @@ const alive = (pid: number) => {
   }
 };
 
+const claudeWith = (program: ClaudeProgram) => createClaudeAnswerer(program, enterEmptyFolder);
+
 describe('createClaudeAnswerer', () => {
-  const claude = createClaudeAnswerer({ model: 'haiku', command: FAKE_CLAUDE });
+  const claude = claudeWith({ model: 'haiku', command: FAKE_CLAUDE });
 
   it('streams the text deltas only', async () => {
     const chunks = await collect(claude.answer(context('What is CQRS?'), new AbortController().signal));
@@ -81,7 +85,7 @@ describe('createClaudeAnswerer', () => {
     const record = join(await mkdtemp(join(tmpdir(), 'kasten-claude-')), 'record.json');
     process.env.FAKE_CLAUDE_RECORD = record;
     try {
-      const withInstructions = createClaudeAnswerer({
+      const withInstructions = claudeWith({
         model: 'haiku',
         command: FAKE_CLAUDE,
         instructions: 'Tutoie-moi.',
@@ -110,7 +114,7 @@ describe('createClaudeAnswerer', () => {
   });
 
   it('fails when the command cannot be started', async () => {
-    const missing = createClaudeAnswerer({ model: 'haiku', command: '/nowhere/claude' });
+    const missing = claudeWith({ model: 'haiku', command: '/nowhere/claude' });
     await expect(collect(missing.answer(context('q'), new AbortController().signal))).rejects.toThrow();
   });
 

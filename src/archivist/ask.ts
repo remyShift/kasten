@@ -1,8 +1,7 @@
-import type { Database } from '@/vault-index/sqlite';
 import { extractWikilinks } from '@/vault-index/wikilinks';
 import type { Answerer } from './answerer';
 import type { ArchivistContext } from './context';
-import { saveAnswer } from './history';
+import type { NewAnswer } from './history';
 import { answerSources, type Source } from './sources';
 
 export type ArchivistEvent =
@@ -16,7 +15,8 @@ export interface AskDeps {
   context: (question: string) => Promise<ArchivistContext>;
   /** Null in `search` mode: the notes found are the answer. */
   answerer: Answerer | null;
-  history: Database;
+  /** Keeps an answer, and gives the number it is found again by. */
+  save: (answer: NewAnswer) => number;
   resolveNote: (target: string) => string | null;
 }
 
@@ -48,7 +48,7 @@ export async function* ask(
     }
     signal.throwIfAborted();
     const sources = answerSources(answer, context.notes);
-    const historyId = saveAnswer(deps.history, { question, answer, mode, sources });
+    const historyId = deps.save({ question, answer, mode, sources });
     yield { type: 'done', historyId, sources, links: answerLinks(answer, deps.resolveNote) };
   } catch (error) {
     if (signal.aborted) return;

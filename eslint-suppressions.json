@@ -63,26 +63,6 @@
       "count": 6
     }
   },
-  "src/archivist/answerer.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 4
-    },
-    "id-length": {
-      "count": 1
-    },
-    "max-depth": {
-      "count": 4
-    },
-    "max-lines-per-function": {
-      "count": 3
-    },
-    "no-restricted-syntax": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
-    }
-  },
   "src/archivist/ask.ts": {
     "max-depth": {
       "count": 1
@@ -186,29 +166,9 @@
       "count": 2
     }
   },
-  "src/features/archivist/Archivist.tsx": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 17
-    },
-    "max-depth": {
-      "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 2
-    },
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "src/features/archivist/ArchivistPage.tsx": {
     "id-length": {
-      "count": 3
+      "count": 2
     }
   },
   "src/features/archivist/draft.test.ts": {
@@ -255,11 +215,6 @@
       "count": 8
     },
     "max-depth": {
-      "count": 1
-    }
-  },
-  "src/features/desk/AskCard.tsx": {
-    "id-length": {
       "count": 1
     }
   },
