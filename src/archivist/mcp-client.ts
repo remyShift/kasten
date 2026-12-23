@@ -1,5 +1,6 @@
 import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import type { Readable, Writable } from 'node:stream';
+import { programEnvironment } from './program-environment';
 
 /** The program of an MCP server, which talks through its input and output. */
 export interface McpServer {
@@ -90,7 +91,7 @@ class Connection {
 
   constructor({ command, args }: McpServer, onStop: () => void) {
     this.#child = spawn(command, args, {
-      env: sharedEnvironment(),
+      env: programEnvironment(command, sharedEnvironment()),
       stdio: ['pipe', 'pipe', 'ignore'],
     });
     this.#child.on('error', (error) => this.#fail(error));

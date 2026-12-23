@@ -1,5 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import { resolveVaultPath } from '@/shared/vault-path';
 import { splitNote } from '@/vault-index/frontmatter';
 import type { SemanticSearch } from './semantic-search';
 
@@ -30,7 +28,8 @@ export interface ArchivistContext {
 }
 
 export interface ContextSources {
-  vaultDir: string;
+  /** The text of a note by its path from the vault's root, or null when it is not there any more. */
+  read: (path: string) => Promise<string | null>;
   semantic: SemanticSearch;
   /** Full-text search over the index, used when semantic search is not configured, fails or finds nothing. */
   fullText: (query: string, limit: number) => string[];
@@ -54,15 +53,15 @@ async function findNotes(question: string, { semantic, fullText }: ContextSource
   return fullText(question, MAX_NOTES);
 }
 
-/** The notes a question is answered from, best first, re-read from disk and cut to fit the model's budget. */
+/** The notes a question is answered from, best first, re-read from the vault and cut to fit the model's budget. */
 export async function buildContext(question: string, sources: ContextSources): Promise<ArchivistContext> {
   const notes: ContextNote[] = [];
   let budget = MAX_TOTAL_CHARS;
   for (const path of await findNotes(question, sources)) {
     if (budget < MIN_EXCERPT_CHARS) break;
-    const absolute = resolveVaultPath(sources.vaultDir, path);
-    if (!absolute) continue;
-    const body = splitNote(await readFile(absolute, 'utf8')).body.trim();
+    const text = await sources.read(path);
+    if (text === null) continue;
+    const body = splitNote(text).body.trim();
     const excerpt = cut(body, Math.min(MAX_CHARS_PER_NOTE, budget));
     budget -= Math.min(body.length, MAX_CHARS_PER_NOTE, budget);
     notes.push({ path, title: titleOf(path), excerpt });

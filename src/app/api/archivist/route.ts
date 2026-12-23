@@ -1,13 +1,16 @@
+import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { answererFor } from '@/archivist/answerer';
 import { ask } from '@/archivist/ask';
 import { configuredSemanticSearch } from '@/archivist/configured-search';
 import { buildContext } from '@/archivist/context';
-import { openHistory } from '@/archivist/history';
+import { enterEmptyFolder } from '@/archivist/empty-folder';
+import { openHistory, saveAnswer } from '@/archivist/history';
 import { availableModes } from '@/archivist/modes';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { searchAnyWord } from '@/vault-index/graph-queries';
 import { MAX_QUESTION_LENGTH } from '@/shared/limits';
+import { resolveVaultPath } from '@/shared/vault-path';
 import { getIndex } from '@/vault-index/index-service';
 import { vaultNotOpen } from '../vault-guard';
 import { pluck } from '@/vault-index/sqlite';
@@ -34,12 +37,12 @@ export async function POST(request: Request) {
     {
       context: (q) =>
         buildContext(q, {
-          vaultDir: settings.vaultDir,
+          read: (path) => readNote(settings.vaultDir, path),
           semantic: configuredSemanticSearch(settings, db),
           fullText: (text, limit) => searchAnyWord(db, text, limit),
         }),
-      answerer: answererFor(mode, settings.archivist),
-      history: openHistory(),
+      answerer: answererFor(mode, settings.archivist, enterEmptyFolder),
+      save: (answer) => saveAnswer(openHistory(), answer),
       resolveNote: (target) => resolve(target),
     },
     stop.signal,
@@ -59,4 +62,9 @@ export async function POST(request: Request) {
   return new Response(stream, {
     headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' },
   });
+}
+
+async function readNote(vaultDir: string, path: string): Promise<string | null> {
+  const absolute = resolveVaultPath(vaultDir, path);
+  return absolute && readFile(absolute, 'utf8');
 }

@@ -6,7 +6,9 @@ import { formatDate } from '@/shared/dates';
 import { getMessages } from '@/shared/i18n/server';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { getIndex } from '@/vault-index/index-service';
-import { Archivist, type PastQuestion, type ShownAnswer } from './Archivist';
+import type { ShownAnswer } from './Archivist';
+import type { PastQuestion } from './ArchivistMargin';
+import { SiteArchivist } from './SiteArchivist';
 import { pluck } from '@/vault-index/sqlite';
 
 /** `q` prefills a question (never asked without the user's click); `h` rereads an answer from the history. */
@@ -20,7 +22,8 @@ export async function ArchivistPage({ question, historyId }: { question: string 
   let shown: ShownAnswer | null = null;
   if (entry) {
     const resolve = createLinkResolver(pluck(db.prepare('SELECT path FROM notes')).all() as string[]);
-    shown = { ...entry, createdAt: when(entry.createdAt), links: answerLinks(entry.answer, (t) => resolve(t)) };
+    const { question, mode, answer, sources } = entry;
+    shown = { question, mode, answer, sources, links: answerLinks(answer, (target) => resolve(target)) };
   }
   const past: PastQuestion[] = latestAnswers(history).map((e) => ({
     id: e.id,
@@ -30,7 +33,7 @@ export async function ArchivistPage({ question, historyId }: { question: string 
   }));
 
   return (
-    <Archivist
+    <SiteArchivist
       key={entry ? `h${entry.id}` : `q${question ?? ''}`}
       modes={availableModes(settings.archivist)}
       defaultMode={settings.archivist.defaultMode}
