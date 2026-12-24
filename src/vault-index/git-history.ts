@@ -14,6 +14,12 @@ export interface GitOptions {
   /** The git to start: a name found in the `PATH`, or a whole path. */
   program?: string | undefined;
   timeoutMs?: number | undefined;
+  /** The environment git gets; the caller's own by default. */
+  env?: NodeJS.ProcessEnv | undefined;
+  /** Stops git once aborted. */
+  signal?: AbortSignal | undefined;
+  /** The longest answer read; a longer one fails. */
+  maxBytes?: number | undefined;
 }
 
 /** How the history of a vault is read: its last commit, then its days. */
@@ -31,12 +37,11 @@ export function gitReaders(count: DayCount, options: GitOptions = {}): GitReader
 // The read itself is kept, not only its result: pages asked together share it, and a history too slow to read
 // is not tried again (pages count modification times) until the vault gets a new commit.
 const CACHE_KEY = Symbol.for('kasten.git-activity');
-const holder = globalThis as typeof globalThis & {
-  [CACHE_KEY]?: Map<string, { head: string; days: Promise<Map<string, number> | null> }>;
-};
+type Reading = Promise<Map<string, number> | 'unreadable' | 'stopped'>;
+const holder = globalThis as typeof globalThis & { [CACHE_KEY]?: Map<string, { head: string; reading: Reading }> };
 const cache = (holder[CACHE_KEY] ??= new Map());
 
-/** Null when the history cannot be read or takes too long; fails without a git or a history to ask. */
+/** Null when the history cannot be read, takes too long or is stopped; fails without a git or a history to ask. */
 export async function gitDays(
   vaultDir: string,
   count: DayCount,
@@ -44,12 +49,23 @@ export async function gitDays(
 ): Promise<Map<string, number> | null> {
   const head = await git.head(vaultDir);
   const key = `${count}\0${vaultDir}`;
-  const hit = cache.get(key);
-  if (hit?.head === head) return hit.days;
-  const days = git.log(vaultDir).catch(() => null);
-  cache.set(key, { head, days });
-  return days;
+  const shared = cache.get(key);
+  if (shared?.head === head) {
+    const days = await shared.reading;
+    // Stopped by the caller that started it, not by this one, which asks for its own.
+    return days === 'stopped' ? gitDays(vaultDir, count, git) : daysOrNull(days);
+  }
+  const reading = git.log(vaultDir).catch(whyNoDays);
+  cache.set(key, { head, reading });
+  const days = await reading;
+  if (days === 'stopped' && cache.get(key)?.reading === reading) cache.delete(key);
+  return daysOrNull(days);
 }
+
+const whyNoDays = (error: unknown) =>
+  error instanceof Error && error.name === 'AbortError' ? 'stopped' : 'unreadable';
+
+const daysOrNull = (days: Awaited<Reading>) => (typeof days === 'string' ? null : days);
 
 const SYSTEM_GIT = 'git';
 /** Past this, a page stops waiting for the history and counts the dates of the files instead. */
@@ -58,15 +74,29 @@ const GIT_HEAD_TIMEOUT_MS = 2_000;
 /** 64 MiB. */
 const MAX_LOG_BYTES = 67_108_864;
 
-const run = promisify(execFile);
+/**
+ * A repository has settings of its own, which can name programs for git to start and addresses for it to
+ * fetch from: these leave it none. `protocol.allow` only counts for a protocol the repository says nothing
+ * of, so each is named too.
+ */
+const HARMLESS = [
+  'core.fsmonitor=false',
+  'log.showSignature=false',
+  'protocol.allow=never',
+  'safe.bareRepository=explicit',
+  ...['ext', 'file', 'git', 'http', 'https', 'ssh'].map((protocol) => `protocol.${protocol}.allow=never`),
+].flatMap((setting) => ['-c', setting]);
+
+/** A partial clone fetches what it lacks as it is read. An older git does not know this and only has the settings above. */
+const NO_FETCH = { GIT_NO_LAZY_FETCH: '1' };
 
 /** Cheap, and it changes whenever the history does: the history cache is keyed on it. */
-export async function readGitHead(
-  vaultDir: string,
-  { program = SYSTEM_GIT, timeoutMs = GIT_HEAD_TIMEOUT_MS }: GitOptions = {},
-): Promise<string> {
-  const { stdout } = await run(program, ['-C', vaultDir, 'rev-parse', 'HEAD'], { timeout: timeoutMs });
-  return stdout.trim();
+export async function readGitHead(vaultDir: string, options: GitOptions = {}): Promise<string> {
+  const output = await askGit(vaultDir, ['rev-parse', 'HEAD'], {
+    ...options,
+    timeoutMs: options.timeoutMs ?? GIT_HEAD_TIMEOUT_MS,
+  });
+  return output.trim();
 }
 
 export function readGitActivity(vaultDir: string, options?: GitOptions): Promise<Map<string, number>> {
@@ -81,17 +111,27 @@ export function readGitCreations(vaultDir: string, options?: GitOptions): Promis
   return readGitLog(vaultDir, ['-M', '--diff-filter=A'], options);
 }
 
-async function readGitLog(
+async function readGitLog(vaultDir: string, filter: string[], options: GitOptions = {}): Promise<Map<string, number>> {
+  const format = ['--name-only', '--format=@%ad', '--date=short'];
+  const harmless = ['--no-show-signature', '--no-ext-diff', '--no-textconv'];
+  const args = ['-c', 'core.quotepath=false', 'log', ...format, ...harmless, ...filter, '--', '.'];
+  return parseGitLog(await askGit(vaultDir, args, { ...options, timeoutMs: options.timeoutMs ?? GIT_LOG_TIMEOUT_MS }));
+}
+
+const run = promisify(execFile);
+
+async function askGit(
   vaultDir: string,
-  filter: string[],
-  { program = SYSTEM_GIT, timeoutMs = GIT_LOG_TIMEOUT_MS }: GitOptions = {},
-): Promise<Map<string, number>> {
-  const log = ['log', '--name-only', '--format=@%ad', '--date=short', ...filter, '--', '.'];
-  const { stdout } = await run(program, ['-C', vaultDir, '-c', 'core.quotepath=false', ...log], {
-    maxBuffer: MAX_LOG_BYTES,
+  args: string[],
+  { program = SYSTEM_GIT, timeoutMs, env = process.env, signal, maxBytes = MAX_LOG_BYTES }: GitOptions,
+): Promise<string> {
+  const { stdout } = await run(program, ['-C', vaultDir, ...HARMLESS, ...args], {
     timeout: timeoutMs,
+    env: { ...env, ...NO_FETCH },
+    signal,
+    maxBuffer: maxBytes,
   });
-  return parseGitLog(stdout);
+  return stdout;
 }
 
 const DAY_MARKER = /^@\d{4}-\d{2}-\d{2}$/;
