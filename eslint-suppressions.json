@@ -191,25 +191,6 @@
       "count": 1
     }
   },
-  "src/features/capture/CaptureDialog.tsx": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 1
-    },
-    "id-length": {
-      "count": 3
-    },
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "src/features/capture/filing.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 2
-    },
-    "id-length": {
-      "count": 1
-    }
-  },
   "src/features/corkboard/layout.test.ts": {
     "id-length": {
       "count": 8

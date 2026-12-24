@@ -1,119 +1,101 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { en } from '@/shared/i18n/en';
+import type { Filed } from '@/features/archivist/archivist-host';
+import type { LinkProps } from '@/features/shell/link';
 import { fr } from '@/shared/i18n/fr';
-import { I18nProvider } from '@/shared/i18n/I18nProvider';
-import { CaptureDialog } from './CaptureDialog';
+import { CaptureDialog, type CaptureDialogProps } from './CaptureDialog';
 
-const refresh = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), prefetch: vi.fn() }) }));
-
-const fetchMock = vi.fn<typeof fetch>();
+const PlainLink = (props: LinkProps) => <a {...props} />;
+const filed: Filed = { ok: true, path: 'Inbox/Idea.md', href: '#Inbox/Idea' };
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', fetchMock);
-  // jsdom has no modal dialogs: opening one only needs to show it.
-  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  // jsdom has no modal dialogs: opening one only needs to show it, and closing it to say so.
+  HTMLDialogElement.prototype.showModal = function showModal() {
     this.open = true;
   };
-  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  HTMLDialogElement.prototype.close = function close() {
+    if (!this.open) return;
     this.open = false;
+    this.dispatchEvent(new Event('close'));
   };
 });
 
-afterEach(() => {
-  cleanup();
-  vi.unstubAllGlobals();
-  fetchMock.mockReset();
-  refresh.mockReset();
-});
+afterEach(cleanup);
 
-async function openDialog() {
-  const user = userEvent.setup();
-  render(<CaptureDialog className="new" />);
-  await user.click(screen.getByRole('button', { name: fr.header.newNote }));
-  return {
-    user,
-    title: screen.getByLabelText(fr.capture.title) as HTMLInputElement,
-    text: screen.getByLabelText(fr.capture.text) as HTMLTextAreaElement,
-    submit: screen.getByRole('button', { name: fr.capture.file, hidden: true }) as HTMLButtonElement,
+/** A host that opens the dialog from elsewhere, as a command does. */
+function Host({ onClose = () => {}, ...given }: Partial<CaptureDialogProps>) {
+  const [isOpen, setIsOpen] = useState(given.isOpen ?? true);
+  const close = () => {
+    onClose();
+    setIsOpen(false);
   };
+  return (
+    <>
+      <button type="button" onClick={() => setIsOpen(true)}>
+        command
+      </button>
+      <CaptureDialog Link={PlainLink} file={async () => filed} {...given} isOpen={isOpen} onClose={close} />
+    </>
+  );
 }
 
-const answer = (status: number, body: unknown = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const shown = () => screen.queryByRole('dialog', { name: fr.capture.dialog });
+const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
-describe('CaptureDialog', () => {
-  it('cannot file a note without a title', async () => {
-    const { user, title, submit } = await openDialog();
-    expect(submit.disabled).toBe(true);
-    await user.type(title, '   ');
-    expect(submit.disabled).toBe(true);
-    await user.type(title, 'Idea');
-    expect(submit.disabled).toBe(false);
+async function fileIdea() {
+  await userEvent.type(screen.getByLabelText(fr.capture.title), 'Idea');
+  await click(fr.capture.file);
+}
+
+describe('a dialog its host opens', () => {
+  it('shows only while it is open', async () => {
+    const onClose = vi.fn();
+    render(<Host isOpen={false} onClose={onClose} />);
+    expect(shown()).toBeNull();
+    await click('command');
+    expect(shown()).not.toBeNull();
+    await click(fr.capture.cancel);
+    expect(shown()).toBeNull();
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('stops the title and the text at the length a capture accepts', async () => {
-    const { user, title, text } = await openDialog();
-    await user.click(title);
-    await user.paste('x'.repeat(600));
-    expect(title.value).toHaveLength(500);
-    expect(text.maxLength).toBe(200_000);
-  });
-
-  it('files the title and text, links to the new note and clears the fields', async () => {
-    fetchMock.mockResolvedValueOnce(answer(201, { path: 'Inbox/Idea.md', href: '/notes/Inbox/Idea' }));
-    const { user, title, text, submit } = await openDialog();
-    await user.type(title, 'Idea');
-    await user.type(text, 'Some text');
-    await user.click(submit);
-
-    const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe('/api/capture');
-    expect(JSON.parse(String(init?.body))).toEqual({ title: 'Idea', text: 'Some text' });
-    expect((await screen.findByRole('status', { hidden: true })).textContent).toContain(fr.capture.filed);
-    expect(screen.getByRole('link', { name: 'Inbox/Idea.md', hidden: true }).getAttribute('href')).toBe(
-      '/notes/Inbox/Idea',
-    );
-    expect(title.value).toBe('');
-    expect(text.value).toBe('');
-    expect(refresh).toHaveBeenCalled();
+  it('files the card through its host, then closes on the link to it', async () => {
+    const file = vi.fn(async () => filed);
+    render(<Host file={file} />);
+    await fileIdea();
+    expect(file).toHaveBeenCalledExactlyOnceWith({ title: 'Idea', text: '' });
+    await userEvent.click(await screen.findByRole('link', { name: 'Inbox/Idea.md' }));
+    expect(shown()).toBeNull();
   });
 
   it.each([
-    ['a name already taken', () => Promise.resolve(answer(409)), fr.capture.exists],
-    ['a title that gives no usable file name', () => Promise.resolve(answer(400)), fr.capture.invalidTitle],
-    ['a server error', () => Promise.resolve(answer(500)), fr.capture.failed],
-    ['no answer at all', () => Promise.reject(new TypeError('offline')), fr.capture.failed],
-  ])('says why the note was not filed on %s, keeping what was typed', async (_case, respond, message) => {
-    fetchMock.mockImplementationOnce(respond);
-    const { user, title, text, submit } = await openDialog();
-    await user.type(title, 'Idea');
-    await user.type(text, 'Some text');
-    await user.click(submit);
-
-    expect((await screen.findByRole('alert', { hidden: true })).textContent).toBe(message);
-    expect(title.value).toBe('Idea');
-    expect(text.value).toBe('Some text');
+    ['exists', fr.capture.exists],
+    ['invalid-title', fr.capture.invalidTitle],
+    ['failed', fr.capture.failed],
+  ] as const)('says why the card was refused: %s, and no more once opened again', async (refused, message) => {
+    render(<Host file={async () => ({ ok: false, refused })} />);
+    await fileIdea();
+    expect((await screen.findByRole('alert')).textContent).toBe(message);
+    await click(fr.capture.cancel);
+    await click('command');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect((screen.getByLabelText(fr.capture.title) as HTMLInputElement).value).toBe('Idea');
   });
 
-  it('words a failure in the language now shown, after a switch', async () => {
-    fetchMock.mockResolvedValueOnce(answer(409));
-    const user = userEvent.setup();
-    const dialog = (language: 'fr' | 'en') => (
-      <I18nProvider language={language}>
-        <CaptureDialog className="new" />
-      </I18nProvider>
-    );
-    const { rerender } = render(dialog('fr'));
-    await user.click(screen.getByRole('button', { name: fr.header.newNote }));
-    await user.type(screen.getByLabelText(fr.capture.title), 'Idea');
-    await user.click(screen.getByRole('button', { name: fr.capture.file, hidden: true }));
-    expect((await screen.findByRole('alert', { hidden: true })).textContent).toBe(fr.capture.exists);
-
-    rerender(dialog('en'));
-    expect(screen.getByRole('alert', { hidden: true }).textContent).toBe(en.capture.exists);
+  it('is followed by its host from its opening to its closing, the page leaving included', async () => {
+    const closed = vi.fn();
+    const followDialog = vi.fn(() => closed);
+    const { unmount } = render(<Host isOpen={false} followDialog={followDialog} />);
+    expect(followDialog).not.toHaveBeenCalled();
+    await click('command');
+    expect(followDialog).toHaveBeenCalledOnce();
+    await click(fr.capture.cancel);
+    expect(closed).toHaveBeenCalledOnce();
+    await click('command');
+    unmount();
+    expect(closed).toHaveBeenCalledTimes(2);
   });
 });

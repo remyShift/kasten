@@ -4,6 +4,7 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { captureNote } from '@/authoring/capture';
+import { siteVault } from '@/authoring/site-vault';
 import { NoDailyNotesError, openTodaysDaily } from '@/authoring/daily';
 import { getDeskData } from '@/features/desk/desk-data';
 import { searchResults } from '@/features/search/search-results';
@@ -41,8 +42,10 @@ function setup({ config = {}, obsidian, notes = {} }: Setup = {}): string {
 
 const vaultOf = (configPath: string) => join(dirname(configPath), 'vault');
 const todaysDaily = async (configPath: string) => (await openTodaysDaily(await loadSettings(configPath), now)).path;
-const capture = async (configPath: string, text = 'x') =>
-  captureNote(await loadSettings(configPath), { title: 'Idea', text }, now);
+const capture = async (configPath: string, text = 'x') => {
+  const settings = await loadSettings(configPath);
+  return captureNote({ vault: siteVault(settings.vaultDir), settings }, { title: 'Idea', text }, now);
+};
 const index = async (configPath: string) => {
   const db = openDatabase(':memory:');
   const settings = await loadSettings(configPath);
