@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect } from 'react';
 import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { useProjectsHost, type ProjectView } from './projects-host';
 
@@ -39,7 +39,8 @@ export function usePanelKeys({ panel, place, unsaved, save }: OpenForm) {
     if (!unsaved || confirm(question)) open(links.project(place.project, place.view), { scroll: false });
     return true;
   });
-  useEffect(() => followPanel({ save: () => onSave(), close: () => onClose(), unsaved }), [followPanel, unsaved]);
+  // A layout effect: `useEffect` may run after the panel is painted, and a key pressed in between is lost.
+  useLayoutEffect(() => followPanel({ save: () => onSave(), close: () => onClose(), unsaved }), [followPanel, unsaved]);
 }
 
 /** The document or the shadow root the panel is drawn in: what happens there is seen whole from it, and only from it. */
