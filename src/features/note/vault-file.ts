@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
-import { resolveVaultPath } from '@/shared/vault-path';
+import { resolveVaultPath } from '@/shared/resolve-vault-path';
 
 const CONTENT_TYPES: Record<string, string> = {
   '.png': 'image/png',

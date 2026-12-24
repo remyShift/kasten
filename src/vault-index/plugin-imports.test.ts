@@ -39,6 +39,8 @@ const READING_DATA = [
 ];
 /** The modules the plugin changes a vault with, through the access it gives them (ADR 0040). */
 const AUTHORING = ['authoring/projects.ts', 'authoring/properties.ts', 'authoring/find-project.ts'];
+/** What answers the requests of a plugin of Kasten's, and what its host does with them (ADR 0049). */
+const PLUGINS = ['plugins/plugin-answers.ts', 'plugins/plugin-host.ts'];
 /** What a question is answered with, without a model or by one behind an address. */
 const ANSWERS = ['archivist/ask.ts', 'archivist/context.ts', 'archivist/modes.ts', 'archivist/local-answerer.ts'];
 /** What answers it by starting a program, only once the user asks (ADR 0047). */
@@ -59,8 +61,8 @@ describe('what the Obsidian plugin reads and changes the vault with', () => {
     expect(packagesReachedFrom(entry).filter((name) => FILES_AND_PROGRAMS.test(name))).toEqual([]);
   });
 
-  it.each([...AUTHORING, ...PROJECTS_DATA, ...CORKBOARD_DATA, ...READING_DATA, ...ANSWERS])(
-    'reaches only packages the plugin may bundle: %s (ADR 0040, 0041, 0042, 0044, 0045, 0047)',
+  it.each([...AUTHORING, ...PROJECTS_DATA, ...CORKBOARD_DATA, ...READING_DATA, ...ANSWERS, ...PLUGINS])(
+    'reaches only packages the plugin may bundle: %s (ADR 0040, 0041, 0042, 0044, 0045, 0047, 0049)',
     (entry) => {
       expect(packagesReachedFrom(entry).filter((name) => !BUNDLED.test(name))).toEqual([]);
     },
@@ -70,6 +72,13 @@ describe('what the Obsidian plugin reads and changes the vault with', () => {
     const others = packagesReachedFrom(entry).filter((name) => !BUNDLED.test(name));
     expect(others).not.toEqual([]);
     expect(others.filter((name) => !STARTS_A_PROGRAM.test(name))).toEqual([]);
+  });
+
+  it('leaves to the site the check of what a frame sends, and its own vault (ADR 0049)', () => {
+    const reached = packagesReachedFrom('plugins/plugin-requests.ts');
+    expect(reached).toContain('zod (src/plugins/plugin-requests.ts)');
+    expect(reached).toContain('node:crypto (src/authoring/body-version.ts)');
+    expect(reached).toContain('node:fs/promises (src/authoring/writer.ts)');
   });
 
   it('is told apart from what the site reads with, which has both', () => {

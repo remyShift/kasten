@@ -8,13 +8,13 @@ import {
   NoteEncodingError,
   NoteExistsError,
   NoteNotFoundError,
-  type VaultAccess,
+  type NoteEditingAccess,
 } from './vault-access';
 
 const NOTE = 'Projects/Site/Plan.md';
 const LATIN_1 = Buffer.from([0x63, 0x61, 0x66, 0xe9]);
 let dir: string;
-let vault: VaultAccess;
+let vault: NoteEditingAccess;
 const onDisk = (path: string) => readFileSync(join(dir, path), 'utf8');
 
 beforeEach(() => {
@@ -77,6 +77,20 @@ describe('reading a note', () => {
     expect(await vault.readNote(NOTE)).toBe('Body');
     expect(await vault.readNote('Gone.md')).toBeNull();
     expect(await vault.readNote('../Plan.md')).toBeNull();
+  });
+});
+
+describe('reading a note to edit it', () => {
+  it('gives the text a change would be given, without its byte order mark', async () => {
+    writeFileSync(join(dir, NOTE), '\uFEFFBody');
+    expect(await vault.readForEdit(NOTE)).toBe('Body');
+  });
+
+  it('refuses a note that is not UTF-8, is gone or is outside the vault, as a change does', async () => {
+    writeFileSync(join(dir, 'Latin.md'), LATIN_1);
+    await expect(vault.readForEdit('Latin.md')).rejects.toBeInstanceOf(NoteEncodingError);
+    await expect(vault.readForEdit('Gone.md')).rejects.toBeInstanceOf(NoteNotFoundError);
+    await expect(vault.readForEdit('../Plan.md')).rejects.toBeInstanceOf(InvalidNotePathError);
   });
 });
 

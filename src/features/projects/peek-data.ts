@@ -1,5 +1,6 @@
 import { pluck, type Database } from '@/vault-index/sqlite';
-import { editableBody } from '@/authoring/body-version';
+import { editableBody } from '@/authoring/body-change';
+import { bodyVersion } from '@/authoring/body-version';
 import type { EditableBody } from '@/authoring/properties';
 import { NoteEncodingError, NoteNotFoundError } from '@/authoring/vault-access';
 import { readForEdit, type TrashOption } from '@/authoring/writer';
@@ -35,7 +36,7 @@ export async function peekView(index: PeekIndex, board: BoardView, path: string)
   const opened = openedNote(board, path);
   if (!opened) return null;
   const note = await readNote(index.settings.vaultDir, path);
-  const body = note ? editableBody(note.body) : null;
+  const body = note ? editableBody(note.body, bodyVersion) : null;
   return {
     opened,
     body,

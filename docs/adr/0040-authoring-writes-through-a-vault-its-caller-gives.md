@@ -20,7 +20,7 @@ A note is changed by a synchronous function from its text to its new text, which
 
 - `plugin-imports.test.ts` follows the imports of `projects.ts`, `properties.ts` and `find-project.ts` and fails if they reach anything but dayjs, js-yaml, `node:path` and `node:sqlite`: no `fs`, no `child_process`, nor `trash`, which starts programs. `noteFileName` has its own module for that, and the errors an access throws sit next to the interface.
 - The project an action names is found by `findProject` (`src/authoring/find-project.ts`), in the index its caller gives: the site's routes, the board and the plugin share it.
-- The version of a body (ADR 0015) is in `body-version.ts`, the site's alone, since it needs `node:crypto` and the plugin does not edit bodies. `updateTask` takes a body with its check, made by `bodyChange`.
+- The version of a body (ADR 0015) is in `body-version.ts`, the site's alone, since it needs `node:crypto`. `updateTask` takes a body with its check, made by `bodyChange` with the version its caller gives (ADR 0049).
 - `updateTask` no longer gives a version back, nor does `PATCH /api/tasks`, where nothing read it.
 - Captures, dailies, checkboxes, note edits and deletions still call the writer directly: only the site does them this way.
 - The plugin's access is tested in the plugin's repository. Nothing here can check that it keeps to the interface.

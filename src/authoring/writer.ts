@@ -15,7 +15,8 @@ import {
 } from 'node:fs/promises';
 import { basename, dirname, join, relative, sep } from 'node:path';
 import toSystemTrash from 'trash';
-import { isInsideVault, vaultSegments } from '@/shared/vault-path';
+import { isInsideVault } from '@/shared/resolve-vault-path';
+import { vaultSegments } from '@/shared/vault-path';
 import { InvalidNotePathError, NoteEncodingError, NoteExistsError, NoteNotFoundError } from './vault-access';
 
 /**

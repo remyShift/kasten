@@ -1,4 +1,5 @@
-import { answerPluginRequest, type PluginRequest } from '@/plugins/plugin-requests';
+import type { PluginRequest } from '@/plugins/plugin-answers';
+import { answerPluginRequest } from '@/plugins/plugin-requests';
 import { loadActivePlugin, pluginsDir } from '@/plugins/registry';
 import { getIndex } from '@/vault-index/index-service';
 import { refreshAfterWrite } from '../../refresh-after-write';

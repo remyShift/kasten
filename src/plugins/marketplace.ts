@@ -1,6 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import { folderOwnership } from './installer';
-import { KNOWN_API_VERSIONS, PLUGIN_ID } from './manifest';
+import { KNOWN_API_VERSIONS } from './api-versions';
+import { PLUGIN_ID } from './manifest';
 import type { RegistryEntry } from './registry-index';
 
 /**

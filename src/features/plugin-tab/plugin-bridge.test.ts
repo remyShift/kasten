@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import { answerFrameMessage, type BridgeDeps } from './plugin-bridge';
+import type { PluginHost } from '@/plugins/plugin-host';
+import { answerFrameMessage } from './plugin-bridge';
 
-function deps(): BridgeDeps & { calls: unknown[] } {
+function deps(): PluginHost & { calls: unknown[] } {
   const calls: unknown[] = [];
   return {
     calls,

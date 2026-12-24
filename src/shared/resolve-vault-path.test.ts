@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveVaultPath } from './vault-path';
+import { resolveVaultPath } from './resolve-vault-path';
 
 const vault = mkdtempSync(join(tmpdir(), 'kasten-vault-'));
 mkdirSync(join(vault, 'Knowledge'));
