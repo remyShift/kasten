@@ -1,4 +1,5 @@
-import { chmodSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { tempVault } from '@/testing/temp-vault';
@@ -30,6 +31,24 @@ describe('the history read by the git its caller names (ADR 0050)', () => {
   });
 });
 
+describe('what a caller sets for the git it names', () => {
+  it('is its environment', async () => {
+    const program = gitAt({ log: 'printf \'@%s\\nIndex.md\\n\' "$DAY"' });
+    const days = await readGitActivity('/vault', { program, env: { ...process.env, DAY: '2026-12-11' } });
+    expect(Object.fromEntries(days)).toEqual({ '2026-12-11': 1 });
+  });
+
+  it('is when to stop it, and the longest answer it may give', async () => {
+    const stop = new AbortController();
+    const asked = readGitActivity('/vault', { program: gitAt({ log: 'exec sleep 5' }), signal: stop.signal });
+    stop.abort();
+    await expect(asked).rejects.toThrow(/abort/i);
+    const options = { program: gitAt({ log: ONE_DAY }), maxBytes: 3 };
+    await expect(readGitActivity('/vault', options)).rejects.toThrow(/maxBuffer/);
+    await expect(readGitHead('/vault', options)).rejects.toThrow(/maxBuffer/);
+  });
+});
+
 describe('the days of a history, kept until the next commit', () => {
   it('are counted by the program named', async () => {
     const git = gitReaders('creations', { program: gitAt({ log: ONE_DAY }) });
@@ -44,3 +63,46 @@ describe('the days of a history, kept until the next commit', () => {
     await expect(gitDays(tempVault({}), 'activity', gitReaders('activity'))).rejects.toThrow();
   });
 });
+
+describe("a repository's own settings", () => {
+  it('start none of the programs they name', async () => {
+    const vault = signedVault();
+    const { program, starts } = traced();
+    for (const name of ['core.fsmonitor', 'core.pager', 'diff.external', 'gpg.program', 'core.sshCommand', 'pager.log'])
+      gitIn(vault, ['config', name, program]);
+    gitIn(vault, ['config', 'log.showSignature', 'true']);
+    expect(await readGitHead(vault)).toMatch(/^[0-9a-f]{40}$/);
+    expect(Object.fromEntries(await readGitActivity(vault))).toEqual({ '2026-12-10': 1 });
+    expect(Object.fromEntries(await readGitCreations(vault))).toEqual({ '2026-12-10': 1 });
+    expect(starts()).toEqual([]);
+  });
+});
+
+function gitIn(vault: string, args: string[], input = ''): string {
+  const day = '2026-12-10T12:00:00+00:00';
+  const env = { ...process.env, GIT_AUTHOR_DATE: day, GIT_COMMITTER_DATE: day };
+  const who = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false'];
+  return execFileSync('git', ['-C', vault, ...who, ...args], { env, input, encoding: 'utf8' });
+}
+
+/** One note, committed with a signature that git would ask a program to check. */
+function signedVault(): string {
+  const vault = tempVault({ 'Index.md': 'v1' });
+  gitIn(vault, ['init', '-q']);
+  gitIn(vault, ['add', '-A']);
+  gitIn(vault, ['commit', '-qm', 'Kept']);
+  const [head, ...message] = gitIn(vault, ['cat-file', 'commit', 'HEAD']).split('\n\n');
+  const signature = 'gpgsig -----BEGIN PGP SIGNATURE-----\n \n AAAA\n -----END PGP SIGNATURE-----';
+  const signed = `${head}\n${signature}\n\n${message.join('\n\n')}`;
+  gitIn(vault, ['update-ref', 'HEAD', gitIn(vault, ['hash-object', '-t', 'commit', '-w', '--stdin'], signed).trim()]);
+  return vault;
+}
+
+/** A program that leaves a trace each time it is started. */
+function traced(): { program: string; starts: () => string[] } {
+  const folder = tempVault({});
+  const [program, trace] = [join(folder, 'program'), join(folder, 'trace')];
+  writeFileSync(program, `#!/bin/sh\necho "$@" >> "${trace}"\n`);
+  chmodSync(program, 0o755);
+  return { program, starts: () => (existsSync(trace) ? readFileSync(trace, 'utf8').trim().split('\n') : []) };
+}

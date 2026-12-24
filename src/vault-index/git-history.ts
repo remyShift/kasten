@@ -14,6 +14,12 @@ export interface GitOptions {
   /** The git to start: a name found in the `PATH`, or a whole path. */
   program?: string | undefined;
   timeoutMs?: number | undefined;
+  /** The environment git gets; the caller's own by default. */
+  env?: NodeJS.ProcessEnv | undefined;
+  /** Stops git once aborted. */
+  signal?: AbortSignal | undefined;
+  /** The longest answer read; a longer one fails. */
+  maxBytes?: number | undefined;
 }
 
 /** How the history of a vault is read: its last commit, then its days. */
@@ -58,15 +64,24 @@ const GIT_HEAD_TIMEOUT_MS = 2_000;
 /** 64 MiB. */
 const MAX_LOG_BYTES = 67_108_864;
 
-const run = promisify(execFile);
+/**
+ * A repository has settings of its own, which can name programs for git to start and addresses for it to
+ * fetch from: these leave it none.
+ */
+const HARMLESS = [
+  'core.fsmonitor=false',
+  'log.showSignature=false',
+  'protocol.allow=never',
+  'safe.bareRepository=explicit',
+].flatMap((setting) => ['-c', setting]);
 
 /** Cheap, and it changes whenever the history does: the history cache is keyed on it. */
-export async function readGitHead(
-  vaultDir: string,
-  { program = SYSTEM_GIT, timeoutMs = GIT_HEAD_TIMEOUT_MS }: GitOptions = {},
-): Promise<string> {
-  const { stdout } = await run(program, ['-C', vaultDir, 'rev-parse', 'HEAD'], { timeout: timeoutMs });
-  return stdout.trim();
+export async function readGitHead(vaultDir: string, options: GitOptions = {}): Promise<string> {
+  const output = await askGit(vaultDir, ['rev-parse', 'HEAD'], {
+    ...options,
+    timeoutMs: options.timeoutMs ?? GIT_HEAD_TIMEOUT_MS,
+  });
+  return output.trim();
 }
 
 export function readGitActivity(vaultDir: string, options?: GitOptions): Promise<Map<string, number>> {
@@ -81,17 +96,27 @@ export function readGitCreations(vaultDir: string, options?: GitOptions): Promis
   return readGitLog(vaultDir, ['-M', '--diff-filter=A'], options);
 }
 
-async function readGitLog(
+async function readGitLog(vaultDir: string, filter: string[], options: GitOptions = {}): Promise<Map<string, number>> {
+  const format = ['--name-only', '--format=@%ad', '--date=short'];
+  const harmless = ['--no-show-signature', '--no-ext-diff', '--no-textconv'];
+  const args = ['-c', 'core.quotepath=false', 'log', ...format, ...harmless, ...filter, '--', '.'];
+  return parseGitLog(await askGit(vaultDir, args, { ...options, timeoutMs: options.timeoutMs ?? GIT_LOG_TIMEOUT_MS }));
+}
+
+const run = promisify(execFile);
+
+async function askGit(
   vaultDir: string,
-  filter: string[],
-  { program = SYSTEM_GIT, timeoutMs = GIT_LOG_TIMEOUT_MS }: GitOptions = {},
-): Promise<Map<string, number>> {
-  const log = ['log', '--name-only', '--format=@%ad', '--date=short', ...filter, '--', '.'];
-  const { stdout } = await run(program, ['-C', vaultDir, '-c', 'core.quotepath=false', ...log], {
-    maxBuffer: MAX_LOG_BYTES,
+  args: string[],
+  { program = SYSTEM_GIT, timeoutMs, env, signal, maxBytes = MAX_LOG_BYTES }: GitOptions,
+): Promise<string> {
+  const { stdout } = await run(program, ['-C', vaultDir, ...HARMLESS, ...args], {
     timeout: timeoutMs,
+    env,
+    signal,
+    maxBuffer: maxBytes,
   });
-  return parseGitLog(stdout);
+  return stdout;
 }
 
 const DAY_MARKER = /^@\d{4}-\d{2}-\d{2}$/;
