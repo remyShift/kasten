@@ -74,6 +74,13 @@ describe('what the Obsidian plugin reads and changes the vault with', () => {
     expect(others.filter((name) => !STARTS_A_PROGRAM.test(name))).toEqual([]);
   });
 
+  it('counts the days of a git history by starting git, and opens no file itself (ADR 0050)', () => {
+    expect(packagesReachedFrom('vault-index/git-history.ts')).toEqual([
+      'node:child_process (src/vault-index/git-history.ts)',
+      'node:util (src/vault-index/git-history.ts)',
+    ]);
+  });
+
   it('leaves to the site the check of what a frame sends, and its own vault (ADR 0049)', () => {
     const reached = packagesReachedFrom('plugins/plugin-requests.ts');
     expect(reached).toContain('zod (src/plugins/plugin-requests.ts)');
@@ -83,7 +90,7 @@ describe('what the Obsidian plugin reads and changes the vault with', () => {
 
   it('is told apart from what the site reads with, which has both', () => {
     const reached = packagesReachedFrom('vault-index/activity.ts');
-    expect(reached).toContain('node:child_process (src/vault-index/activity.ts)');
+    expect(reached).toContain('node:child_process (src/vault-index/git-history.ts)');
     expect(reached).toContain('node:fs (src/vault-index/activity.ts)');
   });
 });

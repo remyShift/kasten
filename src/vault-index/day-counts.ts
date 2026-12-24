@@ -2,8 +2,8 @@ import { formatDate } from '@/shared/dates';
 import { pluck, type Database } from './sqlite';
 
 /**
- * The notes counted per local day (`YYYY-MM-DD`) from the index alone. Apart from `activity.ts`, which starts git:
- * the Obsidian plugin takes this module and starts no program (ADR 0039).
+ * The notes counted per local day (`YYYY-MM-DD`) from the index alone. Apart from `git-history.ts`, which starts
+ * git: the Obsidian plugin counts with this module alone unless its user names a git (ADR 0039, 0050).
  */
 
 /** One per note, on the day its file was created. */

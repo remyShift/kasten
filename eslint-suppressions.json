@@ -504,14 +504,8 @@
     }
   },
   "src/vault-index/activity.ts": {
-    "@typescript-eslint/no-magic-numbers": {
-      "count": 3
-    },
-    "id-length": {
-      "count": 1
-    },
     "max-depth": {
-      "count": 2
+      "count": 1
     }
   },
   "src/vault-index/drawers.ts": {

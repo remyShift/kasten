@@ -1,120 +1,20 @@
-import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 import type { VaultSettings } from '@/settings/settings';
 import { activityByFileDate, creationsByFileDate } from './day-counts';
+import { gitDays, type DayCount, type GitReaders } from './git-history';
 import type { Database } from './sqlite';
 
-const DAY_MARKER = /^@\d{4}-\d{2}-\d{2}$/;
-
-/**
- * Counts distinct markdown files touched per day in the output of
- * `git log --name-only --format=@%ad --date=short`. A file committed several times
- * on the same day (auto-commit plugins) counts once for that day.
- */
-export function parseGitLog(output: string): Map<string, number> {
-  const files = new Map<string, Set<string>>();
-  let day: string | null = null;
-  for (const line of output.split('\n')) {
-    if (DAY_MARKER.test(line)) {
-      day = line.slice(1);
-      if (!files.has(day)) files.set(day, new Set());
-    } else if (day && line.endsWith('.md')) {
-      files.get(day)?.add(line);
-    }
-  }
-  const days = new Map<string, number>();
-  for (const [d, set] of files) if (set.size > 0) days.set(d, set.size);
-  return days;
-}
-
-const run = promisify(execFile);
-
-/** Past this, a page stops waiting for the history and counts modification times instead. */
-const GIT_LOG_TIMEOUT_MS = 5_000;
-const GIT_HEAD_TIMEOUT_MS = 2_000;
-
-/** Read-only, like every git command in this app. */
-export function readGitActivity(vaultDir: string, timeoutMs = GIT_LOG_TIMEOUT_MS): Promise<Map<string, number>> {
-  return readGitLog(vaultDir, ['--no-renames'], timeoutMs);
-}
-
-/**
- * A moved note is seen as moved (`-M`, whatever the vault's own git config says), so it is not counted
- * again as added.
- */
-export function readGitCreations(vaultDir: string, timeoutMs = GIT_LOG_TIMEOUT_MS): Promise<Map<string, number>> {
-  return readGitLog(vaultDir, ['-M', '--diff-filter=A'], timeoutMs);
-}
-
-async function readGitLog(vaultDir: string, filter: string[], timeoutMs: number): Promise<Map<string, number>> {
-  const { stdout } = await run(
-    'git',
-    [
-      '-C',
-      vaultDir,
-      '-c',
-      'core.quotepath=false',
-      'log',
-      '--name-only',
-      '--format=@%ad',
-      '--date=short',
-      ...filter,
-      '--',
-      '.',
-    ],
-    { maxBuffer: 64 * 1024 * 1024, timeout: timeoutMs },
-  );
-  return parseGitLog(stdout);
-}
-
-/** Cheap, and it changes whenever the history does: the history cache is keyed on it. */
-export async function readGitHead(vaultDir: string): Promise<string> {
-  const { stdout } = await run('git', ['-C', vaultDir, 'rev-parse', 'HEAD'], { timeout: GIT_HEAD_TIMEOUT_MS });
-  return stdout.trim();
-}
-
-export interface GitReaders {
-  head: (vaultDir: string) => Promise<string>;
-  log: (vaultDir: string) => Promise<Map<string, number>>;
-}
-
-const SYSTEM_GIT: GitReaders = { head: readGitHead, log: (dir) => readGitActivity(dir) };
-const SYSTEM_GIT_CREATIONS: GitReaders = { head: readGitHead, log: (dir) => readGitCreations(dir) };
-
-/** What is counted per day: the notes touched, or the notes created. */
-type Count = 'activity' | 'creations';
-
 /** Without a usable history, each count falls back to the dates the index keeps for every file. */
-const COUNT_BY_FILE_DATE: Record<Count, (db: Database) => Map<string, number>> = {
+const COUNT_BY_FILE_DATE: Record<DayCount, (db: Database) => Map<string, number>> = {
   activity: activityByFileDate,
   creations: creationsByFileDate,
 };
 
-// A vault with auto-commits can hold tens of thousands of commits: read the history once per commit, not per page.
-// The read itself is kept, not only its result: pages asked together share it, and a history too slow to read
-// is not tried again (pages count modification times) until the vault gets a new commit.
-const CACHE_KEY = Symbol.for('kasten.git-activity');
-const holder = globalThis as typeof globalThis & {
-  [CACHE_KEY]?: Map<string, { head: string; days: Promise<Map<string, number> | null> }>;
-};
-const cache = (holder[CACHE_KEY] ??= new Map());
-
-async function cachedGitDays(vaultDir: string, count: Count, git: GitReaders): Promise<Map<string, number> | null> {
-  const head = await git.head(vaultDir);
-  const key = `${count}\0${vaultDir}`;
-  const hit = cache.get(key);
-  if (hit?.head === head) return hit.days;
-  const days = git.log(vaultDir).catch(() => null);
-  cache.set(key, { head, days });
-  return days;
-}
-
 export function readVaultActivity(
   db: Database,
   settings: VaultSettings,
-  git: GitReaders = SYSTEM_GIT,
+  git?: GitReaders,
 ): Promise<Map<string, number>> {
   return readVaultDays(db, settings, { count: 'activity', git });
 }
@@ -122,7 +22,7 @@ export function readVaultActivity(
 export function readVaultCreations(
   db: Database,
   settings: VaultSettings,
-  git: GitReaders = SYSTEM_GIT_CREATIONS,
+  git?: GitReaders,
 ): Promise<Map<string, number>> {
   return readVaultDays(db, settings, { count: 'creations', git });
 }
@@ -130,16 +30,16 @@ export function readVaultCreations(
 async function readVaultDays(
   db: Database,
   settings: VaultSettings,
-  { count, git }: { count: Count; git: GitReaders },
+  { count, git }: { count: DayCount; git: GitReaders | undefined },
 ): Promise<Map<string, number>> {
   const useGit =
     settings.activity === 'git' || (settings.activity === 'auto' && existsSync(join(settings.vaultDir, '.git')));
   if (useGit) {
     try {
-      const days = await cachedGitDays(settings.vaultDir, count, git);
+      const days = await gitDays(settings.vaultDir, count, git);
       if (days) return days;
     } catch {
-      // Not a usable git repository after all, or its history is too slow to read: fall back to the index's times.
+      // Not a usable git repository after all: fall back to the index's times.
     }
   }
   return COUNT_BY_FILE_DATE[count](db);

@@ -3,7 +3,7 @@
 Obsidian's review of the plugin that builds from Kasten's sources (ADR 0038) warns about three things its bundle can do: read files outside Obsidian, start programs, and run code made from text. All three came from Kasten. The modules the plugin takes now do none of them, and the site, which needs the first two, keeps them in modules of its own.
 
 - **Obsidian's settings** are worked out by `obsidianSettingsFrom`, which gets each file's text from a reader its caller gives. The site's reader reads the disk (`readObsidianSettings`); the plugin's asks Obsidian.
-- **Creations without git** are counted by `creationsByFileDate` in `src/vault-index/day-counts.ts`, from the birth times the index keeps. The site still reads the git history first and falls back on this count (ADR 0026); the plugin has only this count. `activity.ts`, which starts git, is the site's alone.
+- **Creations without git** are counted by `creationsByFileDate` in `src/vault-index/day-counts.ts`, from the birth times the index keeps. The site still reads the git history first and falls back on this count (ADR 0026); the plugin has only this count, unless its user names a git (ADR 0050). `activity.ts`, which looks for the history on the disk, is the site's alone.
 - **YAML** is read by `readYaml` in `src/vault-index/yaml.ts`, with js-yaml 4. gray-matter, which it replaces, brings a JavaScript engine that calls `eval`, reads files, and depends on js-yaml 3, which builds functions from text. js-yaml 4 follows YAML 1.2 for numbers, where notes have always been read as YAML 1.1: `12:30` in base 60, `017` in octal, `1_000` as a thousand. `readYaml` gives it back the older numbers, so a note's properties do not change with the parser.
 
 ## Considered Options
