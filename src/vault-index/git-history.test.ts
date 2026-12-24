@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { tempVault } from '@/testing/temp-vault';
@@ -62,6 +62,25 @@ describe('the days of a history, kept until the next commit', () => {
     expect(Object.fromEntries((await gitDays('/stopped', 'activity', git)) ?? [])).toEqual({ '2026-12-10': 2 });
   });
 
+  it('are still counted for a caller that waits on a reading another one stops', async () => {
+    const { head, log } = gitReaders('activity', { program: gitAt({ log: ONE_DAY }) });
+    const stop = new AbortController();
+    const hanging = gitReaders('activity', { program: gitAt({ log: 'exec sleep 5' }), signal: stop.signal });
+    const started = Promise.withResolvers<void>();
+    const reading = (dir: string) => {
+      started.resolve();
+      return hanging.log(dir);
+    };
+    const stopped = gitDays('/shared', 'activity', { head, log: reading });
+    await started.promise;
+    const waiting = gitDays('/shared', 'activity', { head, log });
+    // Once the second caller has seen the same commit, it waits on the first one's reading.
+    await head('/shared');
+    stop.abort();
+    expect(await stopped).toBeNull();
+    expect(Object.fromEntries((await waiting) ?? [])).toEqual({ '2026-12-10': 2 });
+  });
+
   it('are none when the history cannot be read, and an error when there is no such program or no history', async () => {
     const failing = gitReaders('activity', { program: gitAt({ log: 'exit 1' }) });
     expect(await gitDays('/unreadable', 'activity', failing)).toBeNull();
@@ -83,7 +102,34 @@ describe("a repository's own settings", () => {
     expect(Object.fromEntries(await readGitCreations(vault))).toEqual({ '2026-12-10': 1 });
     expect(starts()).toEqual([]);
   });
+
+  it('start none to fetch what a partial clone lacks, which seeing a note moved asks for', async () => {
+    const vault = tempVault({ 'Index.md': 'long enough for git to see it moved\n'.repeat(9) });
+    const { program, starts } = traced();
+    gitIn(vault, ['init', '-q']);
+    commitAll(vault);
+    renameSync(join(vault, 'Index.md'), join(vault, 'Moved.md'));
+    appendFileSync(join(vault, 'Moved.md'), 'and changed\n');
+    commitAll(vault);
+    const blob = gitIn(vault, ['rev-parse', 'HEAD:Moved.md']).trim();
+    rmSync(join(vault, '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
+    const settings = {
+      'core.repositoryformatversion': '1',
+      'extensions.partialClone': 'origin',
+      'remote.origin.promisor': 'true',
+      'remote.origin.url': `ext::${program} %S`,
+      'protocol.ext.allow': 'always',
+    };
+    for (const [name, value] of Object.entries(settings)) gitIn(vault, ['config', name, value]);
+    await readGitCreations(vault).catch(() => null);
+    expect(starts()).toEqual([]);
+  });
 });
+
+function commitAll(vault: string) {
+  gitIn(vault, ['add', '-A']);
+  gitIn(vault, ['commit', '-qm', 'Kept']);
+}
 
 function gitIn(vault: string, args: string[], input = ''): string {
   const day = '2026-12-10T12:00:00+00:00';
@@ -96,8 +142,7 @@ function gitIn(vault: string, args: string[], input = ''): string {
 function signedVault(): string {
   const vault = tempVault({ 'Index.md': 'v1' });
   gitIn(vault, ['init', '-q']);
-  gitIn(vault, ['add', '-A']);
-  gitIn(vault, ['commit', '-qm', 'Kept']);
+  commitAll(vault);
   const [head, ...message] = gitIn(vault, ['cat-file', 'commit', 'HEAD']).split('\n\n');
   const signature = 'gpgsig -----BEGIN PGP SIGNATURE-----\n \n AAAA\n -----END PGP SIGNATURE-----';
   const signed = `${head}\n${signature}\n\n${message.join('\n\n')}`;

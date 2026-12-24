@@ -37,9 +37,8 @@ export function gitReaders(count: DayCount, options: GitOptions = {}): GitReader
 // The read itself is kept, not only its result: pages asked together share it, and a history too slow to read
 // is not tried again (pages count modification times) until the vault gets a new commit.
 const CACHE_KEY = Symbol.for('kasten.git-activity');
-const holder = globalThis as typeof globalThis & {
-  [CACHE_KEY]?: Map<string, { head: string; days: Promise<Map<string, number> | null> }>;
-};
+type Reading = Promise<Map<string, number> | 'unreadable' | 'stopped'>;
+const holder = globalThis as typeof globalThis & { [CACHE_KEY]?: Map<string, { head: string; reading: Reading }> };
 const cache = (holder[CACHE_KEY] ??= new Map());
 
 /** Null when the history cannot be read, takes too long or is stopped; fails without a git or a history to ask. */
@@ -50,16 +49,23 @@ export async function gitDays(
 ): Promise<Map<string, number> | null> {
   const head = await git.head(vaultDir);
   const key = `${count}\0${vaultDir}`;
-  const hit = cache.get(key);
-  if (hit?.head === head) return hit.days;
-  const days = git.log(vaultDir).catch((error: unknown) => {
-    // Stopped by its caller, so not too slow: the next one may ask again.
-    if (error instanceof Error && error.name === 'AbortError' && cache.get(key)?.days === days) cache.delete(key);
-    return null;
-  });
-  cache.set(key, { head, days });
-  return days;
+  const shared = cache.get(key);
+  if (shared?.head === head) {
+    const days = await shared.reading;
+    // Stopped by the caller that started it, not by this one, which asks for its own.
+    return days === 'stopped' ? gitDays(vaultDir, count, git) : daysOrNull(days);
+  }
+  const reading = git.log(vaultDir).catch(whyNoDays);
+  cache.set(key, { head, reading });
+  const days = await reading;
+  if (days === 'stopped' && cache.get(key)?.reading === reading) cache.delete(key);
+  return daysOrNull(days);
 }
+
+const whyNoDays = (error: unknown) =>
+  error instanceof Error && error.name === 'AbortError' ? 'stopped' : 'unreadable';
+
+const daysOrNull = (days: Awaited<Reading>) => (typeof days === 'string' ? null : days);
 
 const SYSTEM_GIT = 'git';
 /** Past this, a page stops waiting for the history and counts the dates of the files instead. */
@@ -70,14 +76,19 @@ const MAX_LOG_BYTES = 67_108_864;
 
 /**
  * A repository has settings of its own, which can name programs for git to start and addresses for it to
- * fetch from: these leave it none.
+ * fetch from: these leave it none. `protocol.allow` only counts for a protocol the repository says nothing
+ * of, so each is named too.
  */
 const HARMLESS = [
   'core.fsmonitor=false',
   'log.showSignature=false',
   'protocol.allow=never',
   'safe.bareRepository=explicit',
+  ...['ext', 'file', 'git', 'http', 'https', 'ssh'].map((protocol) => `protocol.${protocol}.allow=never`),
 ].flatMap((setting) => ['-c', setting]);
+
+/** A partial clone fetches what it lacks as it is read. An older git does not know this and only has the settings above. */
+const NO_FETCH = { GIT_NO_LAZY_FETCH: '1' };
 
 /** Cheap, and it changes whenever the history does: the history cache is keyed on it. */
 export async function readGitHead(vaultDir: string, options: GitOptions = {}): Promise<string> {
@@ -112,11 +123,11 @@ const run = promisify(execFile);
 async function askGit(
   vaultDir: string,
   args: string[],
-  { program = SYSTEM_GIT, timeoutMs, env, signal, maxBytes = MAX_LOG_BYTES }: GitOptions,
+  { program = SYSTEM_GIT, timeoutMs, env = process.env, signal, maxBytes = MAX_LOG_BYTES }: GitOptions,
 ): Promise<string> {
   const { stdout } = await run(program, ['-C', vaultDir, ...HARMLESS, ...args], {
     timeout: timeoutMs,
-    env,
+    env: { ...env, ...NO_FETCH },
     signal,
     maxBuffer: maxBytes,
   });
