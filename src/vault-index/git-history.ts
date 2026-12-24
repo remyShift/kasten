@@ -42,7 +42,7 @@ const holder = globalThis as typeof globalThis & {
 };
 const cache = (holder[CACHE_KEY] ??= new Map());
 
-/** Null when the history cannot be read or takes too long; fails without a git or a history to ask. */
+/** Null when the history cannot be read, takes too long or is stopped; fails without a git or a history to ask. */
 export async function gitDays(
   vaultDir: string,
   count: DayCount,
@@ -52,7 +52,11 @@ export async function gitDays(
   const key = `${count}\0${vaultDir}`;
   const hit = cache.get(key);
   if (hit?.head === head) return hit.days;
-  const days = git.log(vaultDir).catch(() => null);
+  const days = git.log(vaultDir).catch((error: unknown) => {
+    // Stopped by its caller, so not too slow: the next one may ask again.
+    if (error instanceof Error && error.name === 'AbortError' && cache.get(key)?.days === days) cache.delete(key);
+    return null;
+  });
   cache.set(key, { head, days });
   return days;
 }

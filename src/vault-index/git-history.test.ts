@@ -55,6 +55,13 @@ describe('the days of a history, kept until the next commit', () => {
     expect(Object.fromEntries((await gitDays('/counted', 'creations', git)) ?? [])).toEqual({ '2026-12-10': 2 });
   });
 
+  it('are asked for again after a reading that was stopped, before any new commit', async () => {
+    const git = gitReaders('activity', { program: gitAt({ log: ONE_DAY }) });
+    const stopped = gitReaders('activity', { signal: AbortSignal.abort() });
+    expect(await gitDays('/stopped', 'activity', { head: git.head, log: stopped.log })).toBeNull();
+    expect(Object.fromEntries((await gitDays('/stopped', 'activity', git)) ?? [])).toEqual({ '2026-12-10': 2 });
+  });
+
   it('are none when the history cannot be read, and an error when there is no such program or no history', async () => {
     const failing = gitReaders('activity', { program: gitAt({ log: 'exit 1' }) });
     expect(await gitDays('/unreadable', 'activity', failing)).toBeNull();
