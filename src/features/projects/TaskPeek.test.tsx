@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { EditorView } from '@codemirror/view';
+import { useLayoutEffect, type ReactNode } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EditableBody } from '@/authoring/properties';
 import { fr } from '@/shared/i18n/fr';
@@ -80,6 +81,12 @@ function open() {
   const user = userEvent.setup();
   const dialog = show();
   return { user, dialog, field: (name: string) => within(dialog).getByLabelText(name) as HTMLInputElement };
+}
+
+/** A layout effect runs with what it wraps on screen, and before any `useEffect` below it. */
+function EscapeOnceShown({ children }: { children: ReactNode }) {
+  useLayoutEffect(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })), []);
+  return children;
 }
 
 const editor = () => screen.findByRole('textbox', { name: fr.projects.contentLabel });
@@ -413,6 +420,11 @@ describe('TaskPeek', () => {
     expect(push).not.toHaveBeenCalled();
     confirm.mockReturnValue(true);
     await user.keyboard('{Escape}');
+    expect(push).toHaveBeenCalledWith('/projects/Site', { scroll: false });
+  });
+
+  it('closes on an Escape pressed as soon as it shows', () => {
+    renderOnSite(<EscapeOnceShown>{panel(task, written)}</EscapeOnceShown>);
     expect(push).toHaveBeenCalledWith('/projects/Site', { scroll: false });
   });
 
