@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readProperties } from '@/vault-index/frontmatter';
-import { bodyChange, bodyVersion } from './body-version';
+import { bodyChange } from './body-change';
+import { bodyVersion } from './body-version';
 import {
   appendListItem,
   BodyConflictError,
@@ -319,7 +320,7 @@ describe('updateTask with a body', () => {
   const path = 'Projects/Site/Plan.md';
   const file = () => join(vault, 'Projects', 'Site', 'Plan.md');
   const read = () => readFileSync(file(), 'utf8');
-  const from = (body: string, text: string) => bodyChange({ text, version: bodyVersion(body) });
+  const from = (body: string, text: string) => bodyChange({ text, version: bodyVersion(body) }, bodyVersion);
   beforeEach(() => {
     vault = mkdtempSync(join(tmpdir(), 'kasten-task-body-'));
     mkdirSync(join(vault, 'Projects', 'Site'), { recursive: true });

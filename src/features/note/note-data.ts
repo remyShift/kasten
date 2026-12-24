@@ -1,7 +1,7 @@
 import { pluck, type Database, selectOne } from '@/vault-index/sqlite';
 import { readFile, stat } from 'node:fs/promises';
 import { contentVersion } from '@/authoring/writer';
-import { resolveVaultPath } from '@/shared/vault-path';
+import { resolveVaultPath } from '@/shared/resolve-vault-path';
 import { splitNote } from '@/vault-index/frontmatter';
 import { backlinks, outgoing, type NoteRef } from '@/vault-index/graph-queries';
 

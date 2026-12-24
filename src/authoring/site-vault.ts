@@ -1,12 +1,13 @@
 import { readFile } from 'node:fs/promises';
-import { resolveVaultPath } from '@/shared/vault-path';
-import type { VaultAccess } from './vault-access';
+import { resolveVaultPath } from '@/shared/resolve-vault-path';
+import type { NoteEditingAccess } from './vault-access';
 import { createBase, createNote, findExistingNote, NoteConflictError, readForEdit, updateNote } from './writer';
 
 /** The site's access to its vault: every write goes through the single writer (ADR 0002, 0040). */
-export function siteVault(vaultDir: string): VaultAccess {
+export function siteVault(vaultDir: string): NoteEditingAccess {
   return {
     readNote: (path) => readNote(vaultDir, path),
+    readForEdit: async (path) => (await readForEdit(vaultDir, path)).body,
     changeNote: (path, change) => changeNote(vaultDir, path, change),
     createNote: (path, text) => createNote(vaultDir, path, text),
     createBase: (path, text) => createBase(vaultDir, path, text),

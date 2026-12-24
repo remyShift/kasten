@@ -27,6 +27,15 @@ export interface VaultAccess {
   findPath: (path: string) => Promise<string | null>;
 }
 
+/** An access that also gives a note to be edited, which a plugin's requests need (ADR 0049). */
+export interface NoteEditingAccess extends VaultAccess {
+  /**
+   * A note's text as `changeNote` gives it, and refused as it refuses it: a NoteNotFoundError or a
+   * NoteEncodingError where `readNote` gives null or a damaged text.
+   */
+  readForEdit: (path: string) => Promise<string>;
+}
+
 export class InvalidNotePathError extends Error {
   constructor(path: string) {
     super(`Not a note path inside the vault: ${path}`);

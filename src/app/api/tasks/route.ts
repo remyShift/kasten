@@ -1,6 +1,7 @@
 import type { Database } from '@/vault-index/sqlite';
 import { z } from 'zod';
-import { bodyChange } from '@/authoring/body-version';
+import { bodyChange } from '@/authoring/body-change';
+import { bodyVersion } from '@/authoring/body-version';
 import { findProject } from '@/authoring/find-project';
 import {
   BodyConflictError,
@@ -61,7 +62,7 @@ export async function PATCH(request: Request) {
     await updateTask(siteVault(settings.vaultDir), path, {
       set,
       expect: expect as PropertyChanges,
-      body: body && bodyChange(body),
+      body: body && bodyChange(body, bodyVersion),
     });
     await refreshAfterWrite();
     return Response.json({});

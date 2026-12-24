@@ -10,7 +10,7 @@ import { availableModes } from '@/archivist/modes';
 import { createLinkResolver } from '@/vault-index/link-resolver';
 import { searchAnyWord } from '@/vault-index/graph-queries';
 import { MAX_QUESTION_LENGTH } from '@/shared/limits';
-import { resolveVaultPath } from '@/shared/vault-path';
+import { resolveVaultPath } from '@/shared/resolve-vault-path';
 import { getIndex } from '@/vault-index/index-service';
 import { vaultNotOpen } from '../vault-guard';
 import { pluck } from '@/vault-index/sqlite';

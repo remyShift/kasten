@@ -2,11 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, type SyntheticEvent } from 'react';
+import type { PluginHost } from '@/plugins/plugin-host';
 import { useLanguage } from '@/shared/i18n/I18nProvider';
 import { useMessages } from '@/shared/i18n/use-messages';
 import { noteHref } from '@/shared/routes';
 import { readDesignTokens } from './design-tokens';
-import { answerFrameMessage, type BridgeDeps } from './plugin-bridge';
+import { answerFrameMessage } from './plugin-bridge';
 
 export interface PluginFrameProps {
   id: string;
@@ -103,7 +104,7 @@ function LeftPage({ onReload }: { onReload: () => void }) {
 /** Hands the port with `init` at the frame's first load, and closes it at any later one. */
 function usePluginPort({ id, apiVersion, settings }: Pick<PluginFrameProps, 'id' | 'apiVersion' | 'settings'>) {
   const language = useLanguage();
-  const deps = useBridgeDeps(id);
+  const host = usePluginHost(id);
   const loads = useRef(0);
   const port = useRef<MessagePort | null>(null);
   const [left, setLeft] = useState(false);
@@ -119,7 +120,7 @@ function usePluginPort({ id, apiVersion, settings }: Pick<PluginFrameProps, 'id'
     const channel = new MessageChannel();
     port.current = channel.port1;
     channel.port1.onmessage = async ({ data }: MessageEvent) => {
-      const reply = await answerFrameMessage(data, deps);
+      const reply = await answerFrameMessage(data, host);
       if (reply) channel.port1.postMessage(reply);
     };
     const init = { type: 'init', apiVersion, locale: language, settings, tokens: readDesignTokens() };
@@ -129,7 +130,7 @@ function usePluginPort({ id, apiVersion, settings }: Pick<PluginFrameProps, 'id'
   return { left, onLoad };
 }
 
-function useBridgeDeps(id: string): BridgeDeps {
+function usePluginHost(id: string): PluginHost {
   const router = useRouter();
   return {
     request: async (body) => {
