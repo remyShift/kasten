@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { captureNote, type CaptureSettings } from './capture';
+import { siteVault } from './site-vault';
 import { InvalidNotePathError, NoteExistsError } from './vault-access';
 
 const now = new Date(2026, 11, 11, 14, 2);
@@ -14,7 +15,6 @@ beforeEach(() => {
   mkdirSync(join(vault, 'Models'));
   writeFileSync(join(vault, 'Models', 'Capture.md'), '---\ncreated: {{date}} {{time}}\n---\n# {{title}}\n');
   settings = {
-    vaultDir: vault,
     locale: 'en',
     captureFolder: 'Inbox',
     captureTemplate: 'Models/Capture',
@@ -22,29 +22,41 @@ beforeEach(() => {
   };
 });
 
+const over = (given: CaptureSettings) => ({ vault: siteVault(vault), settings: given });
+
 describe('captureNote', () => {
   it('files the text into the capture folder after the capture template', async () => {
-    expect(await captureNote(settings, { title: 'An idea?', text: 'Write it down.' }, now)).toBe('Inbox/An idea.md');
+    expect(await captureNote(over(settings), { title: 'An idea?', text: 'Write it down.' }, now)).toBe(
+      'Inbox/An idea.md',
+    );
     expect(readFileSync(join(vault, 'Inbox', 'An idea.md'), 'utf8')).toBe(
       '---\ncreated: 2026-12-11 14:02\n---\n# An idea\n\nWrite it down.',
     );
   });
 
   it('files the text alone without a capture template, or when the template is missing', async () => {
-    await captureNote({ ...settings, captureTemplate: null }, { title: 'Plain', text: 'Just this.' }, now);
+    await captureNote(over({ ...settings, captureTemplate: null }), { title: 'Plain', text: 'Just this.' }, now);
     expect(readFileSync(join(vault, 'Inbox', 'Plain.md'), 'utf8')).toBe('Just this.');
-    await captureNote({ ...settings, captureTemplate: 'Models/Gone' }, { title: 'Gone', text: 'Still filed.' }, now);
+    await captureNote(
+      over({ ...settings, captureTemplate: 'Models/Gone' }),
+      { title: 'Gone', text: 'Still filed.' },
+      now,
+    );
     expect(readFileSync(join(vault, 'Inbox', 'Gone.md'), 'utf8')).toBe('Still filed.');
   });
 
   it('files at the vault root when there is no capture folder', async () => {
-    expect(await captureNote({ ...settings, captureFolder: '' }, { title: 'Root', text: 'x' }, now)).toBe('Root.md');
+    expect(await captureNote(over({ ...settings, captureFolder: '' }), { title: 'Root', text: 'x' }, now)).toBe(
+      'Root.md',
+    );
   });
 
   it('refuses a title that gives no file name, and never overwrites a note', async () => {
-    await expect(captureNote(settings, { title: ' ?? ', text: 'x' }, now)).rejects.toBeInstanceOf(InvalidNotePathError);
-    await captureNote(settings, { title: 'Twice', text: 'first' }, now);
-    await expect(captureNote(settings, { title: 'twice', text: 'second' }, now)).rejects.toBeInstanceOf(
+    await expect(captureNote(over(settings), { title: ' ?? ', text: 'x' }, now)).rejects.toBeInstanceOf(
+      InvalidNotePathError,
+    );
+    await captureNote(over(settings), { title: 'Twice', text: 'first' }, now);
+    await expect(captureNote(over(settings), { title: 'twice', text: 'second' }, now)).rejects.toBeInstanceOf(
       NoteExistsError,
     );
     expect(readFileSync(join(vault, 'Inbox', 'Twice.md'), 'utf8')).toContain('first');
@@ -57,22 +69,22 @@ describe('a capture after its template', () => {
 
   it('puts the text after the template, one blank line between them whatever the template ends with', async () => {
     template('---\ntype: fleeting\n---\n\n\n');
-    await captureNote(settings, { title: 'Spaced', text: 'My text' }, now);
+    await captureNote(over(settings), { title: 'Spaced', text: 'My text' }, now);
     expect(filed('Spaced.md')).toBe('---\ntype: fleeting\n---\n\nMy text');
   });
 
   it('files the template alone when the text is empty or blank', async () => {
     template('# {{title}}\n');
-    await captureNote(settings, { title: 'Empty', text: '' }, now);
+    await captureNote(over(settings), { title: 'Empty', text: '' }, now);
     expect(filed('Empty.md')).toBe('# Empty\n');
-    await captureNote(settings, { title: 'Blank', text: '  \n ' }, now);
+    await captureNote(over(settings), { title: 'Blank', text: '  \n ' }, now);
     expect(filed('Blank.md')).toBe('# Blank\n');
   });
 
   it('reads the template with or without .md in its configured path', async () => {
     template('From the template');
     await captureNote(
-      { ...settings, captureTemplate: 'Models/Capture.md' },
+      over({ ...settings, captureTemplate: 'Models/Capture.md' }),
       { title: 'With extension', text: '' },
       now,
     );
@@ -85,19 +97,19 @@ describe('a capture after its template', () => {
     mkdirSync(join(vault, '.obsidian'));
     writeFileSync(join(vault, '.obsidian', 'app.md'), 'hidden template');
     await captureNote(
-      { ...settings, captureTemplate: `../${vault.split('/').pop()}-outside` },
+      over({ ...settings, captureTemplate: `../${vault.split('/').pop()}-outside` }),
       { title: 'Out', text: 'Mine.' },
       now,
     );
     expect(filed('Out.md')).toBe('Mine.');
-    await captureNote({ ...settings, captureTemplate: '.obsidian/app' }, { title: 'Hidden', text: 'Mine.' }, now);
+    await captureNote(over({ ...settings, captureTemplate: '.obsidian/app' }), { title: 'Hidden', text: 'Mine.' }, now);
     expect(filed('Hidden.md')).toBe('Mine.');
   });
 });
 
 describe('the file name of a capture', () => {
   const nameOf = async (title: string) =>
-    (await captureNote(settings, { title, text: 'x' }, now)).replace(/^Inbox\//, '');
+    (await captureNote(over(settings), { title, text: 'x' }, now)).replace(/^Inbox\//, '');
 
   it('drops the characters Obsidian refuses in file names, and keeps accents and case', async () => {
     expect(await nameOf('Qu\'est-ce que CQRS ? [notes] #ddd a/b\\c:d*e"f<g>h|i^j')).toBe(

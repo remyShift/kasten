@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CaptureDialog } from '@/features/capture/CaptureDialog';
+import { SiteCaptureDialog } from '@/features/capture/SiteCaptureDialog';
 import { SearchDialog } from '@/features/search/SearchDialog';
 import { getMessages } from '@/shared/i18n/server';
 import { LampToggle } from './LampToggle';
@@ -26,7 +26,7 @@ export async function SiteHeader({
         <NamePlate owner={owner} noteCount={noteCount} href="/" messages={messages} Link={Link} />
         <div className="flex items-center gap-2.5">
           <SearchDialog />
-          <CaptureDialog className="btn btn-primary btn-lg" />
+          <SiteCaptureDialog className="btn btn-primary btn-lg" />
           <SettingsLink label={messages.header.settings} />
           <LampToggle />
           <LanguageToggle />

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { captureNote } from './capture';
 import { createProject, createTask, createTaskTemplate, updateProjectNote, type ProjectAuthoring } from './projects';
 import { PropertyConflictError, updateTask } from './properties';
 import { NoteExistsError, NoteNotFoundError, type VaultAccess } from './vault-access';
@@ -75,5 +76,25 @@ describe('projects in a vault the caller gives (ADR 0040)', () => {
       updateTask(authoring.vault, path, { set: { status: 'Blocked' }, expect: { status: 'To do' } }),
     ).rejects.toBeInstanceOf(PropertyConflictError);
     expect(files.get(path)).toBe(done);
+  });
+});
+
+describe('a capture in a vault the caller gives (ADR 0051)', () => {
+  const settings = {
+    locale: 'en',
+    captureFolder: 'Inbox',
+    captureTemplate: 'Models/Capture',
+    templateFormats: { dateFormat: 'YYYY-MM-DD', timeFormat: 'HH:mm' },
+  };
+  const file = (title: string) =>
+    captureNote({ vault: authoring.vault, settings }, { title, text: 'Mine.' }, createdAt);
+
+  it('is filed there after its template, never over another note', async () => {
+    files.set('Models/Capture.md', '---\ncreated: {{date}}\n---\n');
+    expect(await file('Idea')).toBe('Inbox/Idea.md');
+    const filed = '---\ncreated: 2026-12-12\n---\n\nMine.';
+    expect(files.get('Inbox/Idea.md')).toBe(filed);
+    await expect(file('Idea')).rejects.toBeInstanceOf(NoteExistsError);
+    expect(files.get('Inbox/Idea.md')).toBe(filed);
   });
 });

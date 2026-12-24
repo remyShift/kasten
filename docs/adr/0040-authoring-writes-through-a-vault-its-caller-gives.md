@@ -22,5 +22,5 @@ A note is changed by a synchronous function from its text to its new text, which
 - The project an action names is found by `findProject` (`src/authoring/find-project.ts`), in the index its caller gives: the site's routes, the board and the plugin share it.
 - The version of a body (ADR 0015) is in `body-version.ts`, the site's alone, since it needs `node:crypto`. `updateTask` takes a body with its check, made by `bodyChange` with the version its caller gives (ADR 0049).
 - `updateTask` no longer gives a version back, nor does `PATCH /api/tasks`, where nothing read it.
-- Captures, dailies, checkboxes, note edits and deletions still call the writer directly: only the site does them this way.
+- Dailies, checkboxes, note edits and deletions still call the writer directly: only the site does them this way. Captures did too, until ADR 0051.
 - The plugin's access is tested in the plugin's repository. Nothing here can check that it keeps to the interface.
