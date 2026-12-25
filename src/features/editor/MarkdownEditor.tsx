@@ -1,10 +1,11 @@
 'use client';
 
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-import { markdown } from '@codemirror/lang-markdown';
-import { defaultHighlightStyle, syntaxHighlighting } from '@codemirror/language';
+import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { Annotation, Compartment, EditorState } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
+import { tags } from '@lezer/highlight';
 import { useEffect, useRef } from 'react';
 
 export interface MarkdownEditorProps {
@@ -23,6 +24,20 @@ const theme = EditorView.theme({
   '&.cm-focused': { outline: '2px solid var(--color-accent)', outlineOffset: '4px' },
   '.cm-scroller': { minHeight: '320px' },
 });
+
+/** The markdown alone: code inside a note keeps one colour, as the plugin does not bundle its languages (ADR 0052). */
+const colours = HighlightStyle.define([
+  { tag: tags.heading, color: 'var(--color-accent-text)', fontWeight: '700' },
+  { tag: tags.strong, fontWeight: '700' },
+  { tag: tags.emphasis, fontStyle: 'italic' },
+  { tag: tags.strikethrough, textDecoration: 'line-through' },
+  { tag: [tags.link, tags.url], color: 'var(--color-drawer-2)' },
+  { tag: [tags.monospace, tags.labelName], color: 'var(--color-stamp)' },
+  // A checkbox.
+  { tag: tags.atom, color: 'var(--color-drawer-3)', fontWeight: '700' },
+  { tag: tags.quote, fontStyle: 'italic' },
+  { tag: [tags.processingInstruction, tags.contentSeparator, tags.comment], color: 'var(--color-muted)' },
+]);
 
 // `sliceDoc` joins lines with the note's own separator, unlike `doc.toString()` which always uses `\n`.
 /** Marks a change that came from outside (a reload), so it is not reported as typed by the user. */
@@ -54,8 +69,9 @@ export default function MarkdownEditor({ value, label, lineSeparator, readOnly, 
           access.current.of(editable(readOnly)),
           history(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
-          markdown(),
-          syntaxHighlighting(defaultHighlightStyle),
+          // Obsidian's checkboxes, tables and struck text are not in the plain markdown it reads by default.
+          markdown({ base: markdownLanguage }),
+          syntaxHighlighting(colours),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ 'aria-label': label }),
           EditorView.updateListener.of((update) => {

@@ -9,6 +9,8 @@ beforeAll(() => void Object.assign(document, { execCommand: () => false }));
 afterEach(cleanup);
 
 const LABEL = 'The text';
+/** A colour nothing else has, given to the token a test looks for. */
+const INK = 'rgb(1, 2, 3)';
 
 function shown(value: string) {
   const reported: string[] = [];
@@ -63,5 +65,18 @@ describe('the editor of a text', () => {
     editor.give('Reloaded');
     expect(editor.text()).toBe('Reloaded');
     expect(editor.reported).toEqual(['a', 'ab']);
+  });
+
+  it.each([
+    { what: 'a title', text: '# Title', part: 'Title', token: 'accent-text' },
+    { what: 'a link', text: 'See [there](https://example.org)', part: 'there', token: 'drawer-2' },
+    { what: 'code', text: 'Run `ls`', part: 'ls', token: 'stamp' },
+    { what: 'a checkbox', text: '- [ ] Buy milk', part: '[ ]', token: 'drawer-3' },
+    { what: 'the sign of a title', text: '# Title', part: '#', token: 'muted' },
+  ])('draws $what in the ink of the cabinet', ({ text, part, token }) => {
+    document.body.style.setProperty(`--color-${token}`, INK);
+    shown(text);
+    expect(getComputedStyle(screen.getByText(part)).color).toBe(INK);
+    document.body.removeAttribute('style');
   });
 });
