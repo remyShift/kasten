@@ -36,6 +36,8 @@ export default function MarkdownEditor({ value, label, lineSeparator, readOnly, 
   const view = useRef<EditorView | null>(null);
   const changed = useRef(onChange);
   const access = useRef(new Compartment());
+  /** What was typed and has not come back as the value yet. */
+  const onItsWay = useRef<string[]>([]);
 
   useEffect(() => {
     changed.current = onChange;
@@ -57,8 +59,10 @@ export default function MarkdownEditor({ value, label, lineSeparator, readOnly, 
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ 'aria-label': label }),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged && !update.transactions.some((t) => t.annotation(external)))
-              changed.current(update.state.sliceDoc());
+            if (!update.docChanged || update.transactions.some((t) => t.annotation(external))) return;
+            const text = update.state.sliceDoc();
+            onItsWay.current.push(text);
+            changed.current(text);
           }),
           theme,
         ],
@@ -78,8 +82,11 @@ export default function MarkdownEditor({ value, label, lineSeparator, readOnly, 
     view.current?.dispatch({ effects: access.current.reconfigure(editable(readOnly)) });
   }, [readOnly]);
 
-  // A value set from outside (the disk content after "Recharger") replaces the document.
+  // A value set from outside (the disk content after "Recharger") replaces the document. One that was typed does not:
+  // it can come back once more was typed, and would undo it.
   useEffect(() => {
+    const typed = onItsWay.current.indexOf(value);
+    if (typed >= 0) return void onItsWay.current.splice(0, typed + 1);
     const editor = view.current;
     if (editor && editor.state.sliceDoc() !== value) {
       editor.dispatch({
