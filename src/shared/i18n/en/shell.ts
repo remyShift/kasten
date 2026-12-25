@@ -28,11 +28,11 @@ export const shell: typeof french = {
     settings: 'Settings',
   },
   sections: {
-    desk: 'The desk',
-    drawer: 'The drawer',
-    corkboard: 'The corkboard',
-    projects: 'The projects',
-    archivist: 'The archivist',
-    registers: 'The registers',
+    desk: 'Home',
+    drawer: 'Folders',
+    corkboard: 'Graph',
+    projects: 'Projects',
+    archivist: 'Assistant',
+    registers: 'Statistics',
   },
 };

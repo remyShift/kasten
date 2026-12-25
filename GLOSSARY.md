@@ -142,6 +142,8 @@ _Avoid_: plugin store, browse page
 
 ## Pages and actors
 
+The interface shows plainer names than the terms below: the **Desk**'s tab reads "Home" ("Accueil" in French), the page of the **Drawers** "Folders" ("Dossiers"), the **Corkboard** "Graph" ("Graphe"), the page of the **Projects** "Projects" ("Projets"), the **Archivist** "Assistant" ("Assistant") and the **Registers** "Statistics" ("Statistiques"). Code, tab ids and docs keep the terms.
+
 **Desk**:
 The home page: what matters this morning across the **Vault**.
 _Avoid_: dashboard, home

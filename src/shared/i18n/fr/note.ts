@@ -13,7 +13,7 @@ export const note = {
   neighboursLoading: 'Je fouille…',
   noNeighbours: 'Aucune voisine trouvée.',
   notFound: "Cette fiche n'est pas dans le tiroir.",
-  seeOnCorkboard: 'Voir sur le liège',
+  seeOnCorkboard: 'Voir dans le graphe',
   dataview: {
     label: 'Requête Dataview',
     stamp: 'DATAVIEW',

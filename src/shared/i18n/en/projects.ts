@@ -2,7 +2,7 @@ import type { projects as french } from '../fr/projects';
 import { plural } from './numbers';
 
 export const projects: typeof french = {
-  title: 'The projects',
+  title: 'Projects',
   subtitle: 'A folder per project, a card per task, a column per status.',
   tasks: (count: number) => `${count} ${plural(count, 'task', 'tasks')}`,
   done: (count: number) => `${count} done`,

@@ -47,7 +47,7 @@ test('a first run asks for the vault on any page, cannot be dismissed, then open
   expect((await page.request.get('/api/search?q=cqrs')).status()).toBe(200);
 
   // The desk is there, and the dialog does not come back.
-  await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le bureau' }).click();
+  await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Accueil' }).click();
   await expect(page.getByRole('link', { name: 'CQRS', exact: true })).toBeVisible();
   await page.reload();
   await expect(vaultDialog(page)).toHaveCount(0);

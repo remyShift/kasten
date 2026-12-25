@@ -28,11 +28,11 @@ export const shell = {
     settings: 'Réglages',
   },
   sections: {
-    desk: 'Le bureau',
-    drawer: 'Le tiroir',
-    corkboard: 'Le liège',
-    projects: 'Les projets',
-    archivist: "L'archiviste",
-    registers: 'Les registres',
+    desk: 'Accueil',
+    drawer: 'Dossiers',
+    corkboard: 'Graphe',
+    projects: 'Projets',
+    archivist: 'Assistant',
+    registers: 'Statistiques',
   },
 };

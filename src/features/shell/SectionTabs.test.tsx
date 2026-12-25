@@ -18,12 +18,12 @@ describe('SectionTabs', () => {
   it('shows only the sections when nothing is pinned', () => {
     render(<SectionTabs pinned={[]} layout={NO_LAYOUT} />);
     expect(tabs().map(([label]) => label)).toEqual([
-      'Le bureau',
-      'Le tiroir',
-      'Le liège',
-      'Les projets',
-      "L'archiviste",
-      'Les registres',
+      'Accueil',
+      'Dossiers',
+      'Graphe',
+      'Projets',
+      'Assistant',
+      'Statistiques',
     ]);
   });
 
@@ -34,7 +34,7 @@ describe('SectionTabs', () => {
       ['Job search', 'page'],
       ['Reading', null],
     ]);
-    expect(tabs()[0]).toEqual(['Le bureau', null]);
+    expect(tabs()[0]).toEqual(['Accueil', null]);
     expect(screen.getByRole('link', { name: 'Job search' }).getAttribute('href')).toBe('/pinned/job-search');
   });
 
@@ -58,10 +58,10 @@ describe('SectionTabs', () => {
     render(<SectionTabs pinned={PINNED} layout={layout} />);
     expect(tabs()).toEqual([
       ['Reading', null],
-      ['Les projets', null],
-      ['Le tiroir', null],
-      ["L'archiviste", null],
-      ['Les registres', null],
+      ['Projets', null],
+      ['Dossiers', null],
+      ['Assistant', null],
+      ['Statistiques', null],
     ]);
   });
 
@@ -69,8 +69,8 @@ describe('SectionTabs', () => {
     pathname = '/projects/Website';
     render(<SectionTabs pinned={[]} layout={{ order: ['registers', 'projects'], hidden: [] }} />);
     expect(tabs().slice(0, 2)).toEqual([
-      ['Les registres', null],
-      ['Les projets', 'page'],
+      ['Statistiques', null],
+      ['Projets', 'page'],
     ]);
   });
 });

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('browse the drawer down to a note, follow its wikilinks and backlinks', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le tiroir' }).click();
+  await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Dossiers' }).click();
   await expect(page).toHaveURL('/drawer');
 
   await page
@@ -20,7 +20,7 @@ test('browse the drawer down to a note, follow its wikilinks and backlinks', asy
   await expect(page).toHaveURL('/notes/Knowledge/Architecture/CQRS');
   await expect(page.getByRole('heading', { level: 1, name: 'CQRS' })).toBeVisible();
   await expect(
-    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le tiroir' }),
+    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Dossiers' }),
   ).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('#ddd')).toBeVisible();
   await expect(page.getByRole('img', { name: 'diagram.png' })).toHaveAttribute(

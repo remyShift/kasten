@@ -33,7 +33,7 @@ test('a question asked on the desk is answered on the archivist page, with its s
   await expect(sources.getByRole('link', { name: /Repository citée/ })).toBeVisible();
   await expect(sources.getByRole('link', { name: /Blind spots consultée/ })).toBeVisible();
   await expect(
-    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: "L'archiviste" }),
+    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Assistant' }),
   ).toHaveAttribute('aria-current', 'page');
 
   await answer.getByRole('link', { name: 'the repository' }).click();
@@ -125,7 +125,5 @@ test('a failing model is reported', async ({ page }) => {
   await page.goto('/archivist');
   await page.getByLabel('Ta question').fill('FAKE_ERROR');
   await page.getByRole('button', { name: 'Demander' }).click();
-  await expect(page.getByRole('alert').filter({ hasText: 'refused' })).toContainText(
-    "L'archiviste n'a pas pu répondre",
-  );
+  await expect(page.getByRole('alert').filter({ hasText: 'refused' })).toContainText("L'assistant n'a pas pu répondre");
 });

@@ -196,7 +196,7 @@ describe('Archivist', () => {
     render(page(answering([{ type: 'error', message: 'claude failed: refused' }])));
     ask('What is CQRS?');
     expect((await screen.findByRole('alert')).textContent).toBe(
-      "L'archiviste n'a pas pu répondre : claude failed: refused",
+      "L'assistant n'a pas pu répondre : claude failed: refused",
     );
   });
 

@@ -2,11 +2,11 @@
 
 **Your Obsidian vault, filed like an old library card catalogue.**
 
-Kasten is a local companion to an Obsidian vault. It reads the vault, shows it as a drawer of index cards (a morning desk, folders, a corkboard of links, project boards, statistics) and answers questions about it through an archivist backed by a local model or Claude. Plugins add tabs of their own, such as a job search to follow or a typical week. It runs on your machine, for you alone, and only writes to the vault when you ask it to.
+Kasten is a local companion to an Obsidian vault. It reads the vault, shows it as a drawer of index cards (a home page for the morning, folders, a graph of links, project boards, statistics) and answers questions about it through an assistant backed by a local model or Claude. Plugins add tabs of their own, such as a job search to follow or a typical week. It runs on your machine, for you alone, and only writes to the vault when you ask it to.
 
 https://github.com/user-attachments/assets/893d354c-aa9d-4a93-9431-5dbdee25953c
 
-<p align="center"><sub>82 seconds on a demo vault: the desk, a search for a card, the corkboard, a task dragged across a project board, a plugin installed from the marketplace, the Tracking and Timetable tabs, and a question answered by the archivist. <a href="docs/media/demo.mp4">Download the video</a>.</sub></p>
+<p align="center"><sub>82 seconds on a demo vault: the home page, a search for a card, the graph, a task dragged across a project board, a plugin installed from the marketplace, the Tracking and Timetable tabs, and a question answered by the assistant. <a href="docs/media/demo.mp4">Download the video</a>.</sub></p>
 
 The app knows nothing about a specific vault: everything vault-specific lives in a config file outside the repository, or is read from Obsidian's own settings.
 
@@ -14,15 +14,15 @@ The app knows nothing about a specific vault: everything vault-specific lives in
 
 Every screenshot below comes from a fictional demo vault.
 
-### The desk
+### Home
 
-What matters this morning: a question card for the archivist, today's daily note, the notes you touched last, the one you wrote six months ago, the most cited ones, the orphans waiting for a link, the shelves you keep an eye on (an overdue item turns red), and a loan card stamped with the notes you created each month of the last year.
+What matters this morning: a question card for the assistant, today's daily note, the notes you touched last, the one you wrote six months ago, the most cited ones, the orphans waiting for a link, the shelves you keep an eye on (an overdue item turns red), and a loan card stamped with the notes you created each month of the last year.
 
-<img src="docs/media/desk-light.png" alt="The desk, Kasten's home page">
+<img src="docs/media/desk-light.png" alt="Kasten's home page">
 
-### Notes and the corkboard
+### Folders and the graph
 
-A note reads like an index card, with its backlinks and outgoing links beside it, and can be edited in place. The corkboard pins it in the middle of its links, as many hops away as you like, or among the notes of its folder and the folders above, up to the whole vault; drag and zoom to wander around, as in Obsidian's graph view, and a click recentres on a neighbour.
+The Folders tab opens your drawers down to a note, which reads like an index card, with its backlinks and outgoing links beside it, and can be edited in place. The graph pins it on a corkboard, in the middle of its links, as many hops away as you like, or among the notes of its folder and the folders above, up to the whole vault; drag and zoom to wander around, as in Obsidian's graph view, and a click recentres on a neighbour.
 
 <table>
   <tr>
@@ -30,7 +30,7 @@ A note reads like an index card, with its backlinks and outgoing links beside it
       <img src="docs/media/note-light.png" alt="A note page with its backlinks">
     </td>
     <td width="50%">
-      <img src="docs/media/corkboard-light.png" alt="The corkboard, a graph of links centred on one note">
+      <img src="docs/media/corkboard-light.png" alt="The graph of links, centred on one note">
     </td>
   </tr>
 </table>
@@ -67,17 +67,17 @@ A plugin adds a tab of its own over one folder of the vault, the only one it can
   </tr>
 </table>
 
-### The archivist
+### Assistant
 
-Ask a question in plain words. The archivist searches the vault, answers with links to the notes it used, and lists its sources, cited or only consulted. It answers by search alone, with a local model (any OpenAI-compatible endpoint, such as Ollama) or with Claude through `claude -p` on your own subscription; only the modes you configure are offered.
+Ask a question in plain words. The assistant searches the vault, answers with links to the notes it used, and lists its sources, cited or only consulted. It answers by search alone, with a local model (any OpenAI-compatible endpoint, such as Ollama) or with Claude through `claude -p` on your own subscription; only the modes you configure are offered.
 
-<img src="docs/media/archivist-light.png" alt="The archivist answering a question with linked sources">
+<img src="docs/media/archivist-light.png" alt="The assistant answering a question with linked sources">
 
-### The registers
+### Statistics
 
-The statistics: cards, words, links, orphans, a calendar of every day you touched the vault (from its git history when it has one, else from modification times), and an inventory by drawer.
+Cards, words, links, orphans, a calendar of every day you touched the vault (from its git history when it has one, else from modification times), and an inventory by drawer.
 
-<img src="docs/media/registers-light.png" alt="The registers, Kasten's statistics page">
+<img src="docs/media/registers-light.png" alt="Kasten's statistics page">
 
 Also in the header: a search over every card (<kbd>⌘</kbd> <kbd>K</kbd>), a quick capture into your capture folder, the settings page, the lamp (dark mode) and a French / English toggle.
 
@@ -85,7 +85,7 @@ Also in the header: a search over every card (<kbd>⌘</kbd> <kbd>K</kbd>), a qu
 
 - **Local only.** The server binds to 127.0.0.1 and refuses any request whose Host is not a loopback name, or that tries to write from another site's page (`docs/adr/0005-loopback-only.md`).
 - **The vault stays the source of truth.** Kasten keeps a SQLite index it can rebuild at any start; it writes to the vault only on an explicit action, and refuses to save over a note that changed on disk since you opened it (see [Writing to the vault](#writing-to-the-vault)).
-- **No model you did not ask for.** Without an `archivist` block the archivist only searches. With Claude, the excerpts it found are sent through your own `claude` CLI; with a local model they only go to the endpoint you configured (`docs/adr/0006-default-archivist.md`).
+- **No model you did not ask for.** Without an `archivist` block the assistant only searches. With Claude, the excerpts it found are sent through your own `claude` CLI; with a local model they only go to the endpoint you configured (`docs/adr/0006-default-archivist.md`).
 - **Any vault.** No folder name, date format or language is baked in: drawers, daily notes and templates come from your config, then from Obsidian's own settings.
 
 ## Getting started
@@ -94,7 +94,7 @@ Also in the header: a search over every card (<kbd>⌘</kbd> <kbd>K</kbd>), a qu
 
 - Node 26 or later, on macOS or Linux (Windows is not supported yet)
 - An Obsidian vault on the same machine
-- Optional: the `claude` CLI signed in to your own subscription, or any OpenAI-compatible endpoint such as Ollama, for the archivist to answer with a model, and an MCP server for semantic search (see Configuration). Without them the archivist answers by search alone.
+- Optional: the `claude` CLI signed in to your own subscription, or any OpenAI-compatible endpoint such as Ollama, for the assistant to answer with a model, and an MCP server for semantic search (see Configuration). Without them the assistant answers by search alone.
 
 ### Start
 
@@ -106,11 +106,11 @@ Then open http://127.0.0.1:3141. `--port` picks another port (`npx @remyshift/ka
 
 On a first run there is no config file yet: every page shows a dialog that asks for the vault folder, the one you open in Obsidian (it holds `.obsidian/`), and cannot be closed until one is given. Kasten checks the folder, writes `~/.config/kasten/config.json` with it (creating the file and its folder), and opens the vault without a restart. If the notes hold dates, the format they are written in goes into the file too (`dateFormat`). The same dialog comes back when the config names no vault, or a folder that is no longer there. Everything else is set on the settings page, or by hand from `config.example.json` (see `docs/adr/0023-a-missing-vault-is-chosen-in-a-dialog-that-cannot-be-dismissed.md`). A config file that is not valid JSON is left to you: every page says which file to fix and why.
 
-`KASTEN_CONFIG` overrides the config path, `KASTEN_CACHE_DIR` the index location (default `~/.cache/kasten`), `KASTEN_DATA_DIR` where the archivist's history is kept (default `~/.local/share/kasten`); a relative path is read from the folder you start Kasten in. `KASTEN_TODAY` (`YYYY-MM-DD`) sets the day a project's timeline is drawn around instead of today; the e2e suite sets it so the timeline of its fixture vault stays the same as time passes.
+`KASTEN_CONFIG` overrides the config path, `KASTEN_CACHE_DIR` the index location (default `~/.cache/kasten`), `KASTEN_DATA_DIR` where the assistant's history is kept (default `~/.local/share/kasten`); a relative path is read from the folder you start Kasten in. `KASTEN_TODAY` (`YYYY-MM-DD`) sets the day a project's timeline is drawn around instead of today; the e2e suite sets it so the timeline of its fixture vault stays the same as time passes.
 
 ### Where it keeps things
 
-Outside the vault, Kasten keeps three things: its config (`~/.config/kasten/config.json`), the index (`~/.cache/kasten`, rebuilt at every start) and the archivist's history (`~/.local/share/kasten`). An update keeps them (see `docs/adr/0030-a-later-version-reads-what-an-earlier-one-wrote.md`). To remove Kasten, delete these three and, if you installed it, run `npm uninstall -g @remyshift/kasten`; the notes it wrote into the vault stay there, as notes of your own.
+Outside the vault, Kasten keeps three things: its config (`~/.config/kasten/config.json`), the index (`~/.cache/kasten`, rebuilt at every start) and the assistant's history (`~/.local/share/kasten`). An update keeps them (see `docs/adr/0030-a-later-version-reads-what-an-earlier-one-wrote.md`). To remove Kasten, delete these three and, if you installed it, run `npm uninstall -g @remyshift/kasten`; the notes it wrote into the vault stay there, as notes of your own.
 
 ## Configuration
 
@@ -127,21 +127,21 @@ The settings page (`/settings`, the sliders in the header; its Plugins and Advan
 | `daily` | `{ folder, pathFormat }` for daily notes, in Obsidian date tokens | Periodic Notes or Daily notes settings |
 | `captureFolder` | Where captures and accepted drafts land | Obsidian's new note folder |
 | `captureTemplate` | Vault path of a template (Obsidian's `{{title}}`, `{{date}}`, `{{time}}` syntax) that captures and accepted drafts start from; the text follows it after a blank line | none |
-| `shelves` | Lists shown on the desk: `{ label, folder, dateFormat }` | none |
+| `shelves` | Lists shown on the home page: `{ label, folder, dateFormat }` | none |
 | `projects` | `{ folder, columns, template, templateMode, timeline, tasksFolder }`: the folder whose subfolders are projects (a task is a note inside one with a `status` property, see `docs/adr/0010-tasks-are-notes.md`); the columns of every board, ten at most, unless a project note lists its own in a `columns` property (a board shows ten of them at most, see `docs/adr/0027-a-board-shows-ten-columns-at-most.md`; the property may give a column its colour in a `colors` list, each item `Status: colour` with a colour of the status palette (orange, blue, green, purple, grey, ochre, teal, red), see `docs/adr/0020-a-project-colours-its-columns-in-its-project-note.md`); the vault path of the general template every new task starts from, else the note `Task template` (`Modèle de tâche` in a French vault) at the root of the projects folder when there is one; `templateMode`, `merged` to complete it with the one a project note links in a `template` property, whose values win, or `single` to use the general one alone (`docs/adr/0014-task-template.md`, `docs/adr/0022-a-setting-picks-one-task-template-or-a-template-per-project.md`); `timeline: { start, end }`, the names of the date properties that place a task on the timeline; and `tasksFolder`, the folder of each project a task created from the board goes into, `""` for the project itself (tasks are read at any depth of the project wherever they sit, see `docs/adr/0017-tasks-folder.md`) | the shallowest folder named `projects` or `projets`; columns To do, In progress, Done in the vault's `locale`; the default general template when it exists, `merged`; `start` and `due`; `Tasks`, or `Tâches` when `locale` is French |
 | `projects.pinned` | Folders shown as header tabs of their own, each a drawer of its folder, see [Pinned projects](#pinned-projects): a list of `{ label, folder }`. `folder` is any folder of the vault, inside the projects folder or not (see `docs/adr/0012-pinned-projects.md`). The config refuses `view`, `followUp` and `colors` on a tab: they belong to the folder's project note, where the Tracking plugin reads them (see `docs/adr/0021-a-pinned-tab-is-only-a-folder.md`) | none |
 | `pluginRegistry` | The address of the plugin registry's index the settings page installs from, see [Plugins](#plugins). Only changed by hand: the page shows it and leaves it alone (`docs/adr/0033-plugins-are-installed-from-a-registry-the-owner-reviews.md`) | `https://raw.githubusercontent.com/remyShift/kasten-plugins/main/plugins.json` |
 | `plugins` | The plugins activated on the settings page, by id: `{ tabLabel, folder, hash, settings }`, written there when you activate one, see [Plugins](#plugins) | none |
-| `tabs` | The header tabs' order and the ones hidden, set on the settings page: `{ order, hidden }`, two lists of tab ids, `desk`, `drawer`, `corkboard`, `projects`, `archivist`, `registers`, `pinned:<folder>` and `plugin:<id>`. A tab `order` does not name comes after those it names; a hidden tab still opens from its address, and the settings button stays in the header (see `docs/adr/0032-the-config-orders-and-hides-the-header-tabs-by-id.md`) | every tab, sections first, then pinned folders, then plugins |
-| `activity` | Where the desk and registers count from: `auto`, `git` (read-only `git log`) or `mtime` (modification and birth times of the files) | `auto` |
+| `tabs` | The header tabs' order and the ones hidden, set on the settings page: `{ order, hidden }`, two lists of tab ids, `desk` (Home), `drawer` (Folders), `corkboard` (Graph), `projects` (Projects), `archivist` (Assistant), `registers` (Statistics), `pinned:<folder>` and `plugin:<id>`. A tab `order` does not name comes after those it names; a hidden tab still opens from its address, and the settings button stays in the header (see `docs/adr/0032-the-config-orders-and-hides-the-header-tabs-by-id.md`) | every tab, sections first, then pinned folders, then plugins |
+| `activity` | Where the home and statistics pages count from: `auto`, `git` (read-only `git log`) or `mtime` (modification and birth times of the files) | `auto` |
 | `semanticSearch` | An MCP server exposing a search tool that returns text mentioning note paths: `{ command, args, tool, queryArgument, limitArgument }` (argument names default to `query` and `limit`) | disabled |
-| `archivist` | How the archivist answers: `defaultMode` (`search`, `local` or `claude`), `local: { url, model, options }` for any OpenAI-compatible chat completions endpoint (`options` are extra request fields, e.g. `{ "reasoning_effort": "none" }` so a reasoning model served by Ollama answers without thinking first; they may change `temperature`, 0.2 by default, while `model`, `stream` and `messages` stay the app's), `claude: { model, command }` for `claude -p` on your own subscription (`command` defaults to `claude`). `instructions` is free text added to the system prompt of every mode, e.g. a tone or a form of address. A mode without its block is not offered; `search` only shows the notes found, without a model | `search` only |
+| `archivist` | How the assistant answers: `defaultMode` (`search`, `local` or `claude`), `local: { url, model, options }` for any OpenAI-compatible chat completions endpoint (`options` are extra request fields, e.g. `{ "reasoning_effort": "none" }` so a reasoning model served by Ollama answers without thinking first; they may change `temperature`, 0.2 by default, while `model`, `stream` and `messages` stay the app's), `claude: { model, command }` for `claude -p` on your own subscription (`command` defaults to `claude`). `instructions` is free text added to the system prompt of every mode, e.g. a tone or a form of address. A mode without its block is not offered; `search` only shows the notes found, without a model | `search` only |
 
 The interface is in French or English. It follows the browser (French if it prefers French over English, English otherwise) until the FR/EN toggle in the header picks one, which a cookie then keeps (see `docs/adr/0008-interface-language.md`).
 
 ## Writing to the vault
 
-The app writes only on an explicit action: a capture from the header, an accepted archivist draft, today's daily note from the desk, an edit saved from a note page, or a change on the projects pages (a card moved, a task created in its project's tasks folder, its properties edited or the task deleted where Obsidian's "Deleted files" setting sends it (`docs/adr/0019-a-task-is-deleted-the-way-obsidian-deletes-a-note.md`), a project created, its columns, its task template or its Obsidian view, the general task template at its default place). New daily notes start from the template set in Obsidian's Daily notes (or Periodic Notes) settings and fill it as the Daily notes plugin does: `{{date}}` and `{{title}}` are the note's name (when the daily format includes folders, such as `YYYY/MMMM/YYYY-MM-DD`, only its last segment is used, so no folder path ends up in the note), `{{time}}` is `HH:mm`, `{{date:FORMAT}}` formats the note's date, and `{{yesterday}}`, `{{tomorrow}}`, `{{date+1d:FORMAT}}` or `{{date-1w:FORMAT}}` shift it. The capture template follows the Templates plugin instead: `{{date}}` and `{{time}}` use the formats of Obsidian's Templates settings. An edit is refused when the note changed on disk since it was opened (see `docs/adr/0007-edit-conflicts.md`): reload the note or copy your text, nothing is merged.
+The app writes only on an explicit action: a capture from the header, an accepted assistant draft, today's daily note from the home page, an edit saved from a note page, or a change on the projects pages (a card moved, a task created in its project's tasks folder, its properties edited or the task deleted where Obsidian's "Deleted files" setting sends it (`docs/adr/0019-a-task-is-deleted-the-way-obsidian-deletes-a-note.md`), a project created, its columns, its task template or its Obsidian view, the general task template at its default place). New daily notes start from the template set in Obsidian's Daily notes (or Periodic Notes) settings and fill it as the Daily notes plugin does: `{{date}}` and `{{title}}` are the note's name (when the daily format includes folders, such as `YYYY/MMMM/YYYY-MM-DD`, only its last segment is used, so no folder path ends up in the note), `{{time}}` is `HH:mm`, `{{date:FORMAT}}` formats the note's date, and `{{yesterday}}`, `{{tomorrow}}`, `{{date+1d:FORMAT}}` or `{{date-1w:FORMAT}}` shift it. The capture template follows the Templates plugin instead: `{{date}}` and `{{time}}` use the formats of Obsidian's Templates settings. An edit is refused when the note changed on disk since it was opened (see `docs/adr/0007-edit-conflicts.md`): reload the note or copy your text, nothing is merged.
 
 On the projects pages, a change to a task is checked property by property: it is refused when one of the properties it changes was changed in Obsidian since the board was shown, and the board reloads. A project without a projects folder starts one, named `Projects` or `Projets` after the vault's `locale`. Each project can get an Obsidian Bases file (`<project>/<project>.base`, a kanban view grouped by `status` and a table of every task) when it is created or from its board; the app writes it once and never changes it afterwards (see `docs/adr/0013-writer-creates-bases-files.md`). Bases kanban views need Obsidian 1.14 or later.
 

@@ -1,5 +1,5 @@
 export const desk = {
-  askLabel: "FICHE QUESTION · POUR L'ARCHIVISTE",
+  askLabel: "FICHE QUESTION · POUR L'ASSISTANT",
   askTitle: 'Pose ta question, je fouille le tiroir.',
   askPlaceholder: "qu'est-ce que j'ai noté sur…",
   askHint: 'Entrée pour demander',

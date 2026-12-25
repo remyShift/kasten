@@ -4,7 +4,7 @@ import { number, plural } from './numbers';
 const WORDS_PER_NOVEL = 80_000;
 
 export const registers: typeof french = {
-  title: 'The registers',
+  title: 'Statistics',
   subtitle: 'Everything the drawer knows about you, stamped and dated.',
   figures: 'By the numbers',
   kpi: {

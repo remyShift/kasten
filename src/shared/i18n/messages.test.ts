@@ -38,6 +38,27 @@ describe('dictionaries', () => {
   });
 });
 
+describe('the names of the pages', () => {
+  it('are plain words, in the header as on the pages', () => {
+    expect(Object.values(fr.sections)).toEqual([
+      'Accueil',
+      'Dossiers',
+      'Graphe',
+      'Projets',
+      'Assistant',
+      'Statistiques',
+    ]);
+    expect(Object.values(en.sections)).toEqual(['Home', 'Folders', 'Graph', 'Projects', 'Assistant', 'Statistics']);
+    expect([fr.projects.title, fr.registers.title]).toEqual([fr.sections.projects, fr.sections.registers]);
+    expect([en.projects.title, en.registers.title]).toEqual([en.sections.projects, en.sections.registers]);
+  });
+
+  it('never come back under the names they had', () => {
+    expect(strings(fr).filter((text) => /bureau|liège|archiviste|registres/i.test(text))).toEqual([]);
+    expect(strings(en).filter((text) => /\bdesk\b|\bcork|archivist|registers/i.test(text))).toEqual([]);
+  });
+});
+
 describe('the header plate', () => {
   it('reads KASTEN in both languages, then the owner when the config names one', () => {
     for (const messages of [fr, en]) {

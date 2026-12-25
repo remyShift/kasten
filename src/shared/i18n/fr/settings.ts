@@ -3,7 +3,7 @@ export const settings = {
   subtitle: 'Ce que le tiroir sait de ton vault. Tout finit dans config.json.',
   sections: {
     projects: 'Côté projets',
-    archivist: 'L’archiviste',
+    archivist: 'L’assistant',
     vault: 'Le vault',
     cabinet: 'Le meuble',
     plugins: 'Les plugins',
@@ -144,7 +144,7 @@ export const settings = {
     },
     'archivist.instructions': {
       label: 'Consignes',
-      hint: 'Ajoutées à chaque question, quel que soit le mode. Ex. : « Tutoie-moi, trois phrases max. » Vide : l’archiviste fait à sa sauce.',
+      hint: 'Ajoutées à chaque question, quel que soit le mode. Ex. : « Tutoie-moi, trois phrases max. » Vide : l’assistant fait à sa sauce.',
     },
     'archivist.claude.model': {
       label: 'Modèle Claude',
@@ -172,7 +172,7 @@ export const settings = {
     },
     captureFolder: {
       label: 'Dossier des captures',
-      hint: 'Où atterrissent les captures et les brouillons de l’archiviste que tu classes. Ex. : Inbox. Vide : le dossier des nouvelles notes d’Obsidian.',
+      hint: 'Où atterrissent les captures et les brouillons de l’assistant que tu classes. Ex. : Inbox. Vide : le dossier des nouvelles notes d’Obsidian.',
     },
     captureTemplate: {
       label: 'Modèle de capture',
@@ -217,7 +217,7 @@ export const settings = {
     },
     shelves: {
       label: 'Étagères',
-      hint: 'Un dossier à garder à l’œil sur le bureau. Avec un format de date, une fiche dont le nom commence par une date passée est signalée. Ex. : À publier, en DD-MM-YYYY.',
+      hint: 'Un dossier à garder à l’œil sur l’accueil. Avec un format de date, une fiche dont le nom commence par une date passée est signalée. Ex. : À publier, en DD-MM-YYYY.',
       add: '+ une étagère',
       item: (position: number) => `Étagère ${position}`,
     },
