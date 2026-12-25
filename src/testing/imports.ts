@@ -19,8 +19,9 @@ interface Import {
 /** What a module imports once compiled: the imports that only bring types are gone. */
 function importsOf(file: string): Import[] {
   const { outputText } = ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: options, fileName: file });
-  // Without CommonJS and AMD, which no module here uses: a call to `HighlightStyle.define([...])` reads as an AMD one.
-  return ts.preProcessFile(outputText, true, false).importedFiles.map(({ fileName: name }) => {
+  // A method named `define`, as in `HighlightStyle.define([...])`, would be read as AMD's, and its texts as imports.
+  const withoutMethods = outputText.replaceAll('.define(', '.defined(');
+  return ts.preProcessFile(withoutMethods, true, true).importedFiles.map(({ fileName: name }) => {
     const resolved = ts.resolveModuleName(name, file, options, ts.sys).resolvedModule?.resolvedFileName;
     return { name, ownFile: resolved?.startsWith(`${ROOT}src/`) ? resolved : null };
   });
