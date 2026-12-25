@@ -7,7 +7,7 @@ import { Annotation, Compartment, EditorState } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
 
-interface Props {
+export interface MarkdownEditorProps {
   value: string;
   label: string;
   /** The note's own line break, kept when the text is read back. */
@@ -30,8 +30,8 @@ const external = Annotation.define<boolean>();
 
 const editable = (readOnly: boolean) => [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)];
 
-/** Loaded only when the user starts editing, to keep CodeMirror out of the page bundle. */
-export default function MarkdownEditor({ value, label, lineSeparator, readOnly, onChange }: Props) {
+/** Loaded by the site only when the user starts editing, to keep CodeMirror out of the page bundle. */
+export default function MarkdownEditor({ value, label, lineSeparator, readOnly, onChange }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const changed = useRef(onChange);

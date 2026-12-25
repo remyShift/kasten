@@ -19,11 +19,11 @@ On a page 900px wide or less, the panel takes the place of the board or the time
 - **`findPath` to look for the Bases file:** rejected. It ignores the case everywhere, the site's check only on a disk that does: on Linux, the board would show another view than the one it looks for.
 - **Reading `composedPath()` in the key listeners:** rejected. Obsidian sends the keys of a detached window to the main one as copies, without their path. The focus is right in both.
 - **A question that may answer later (a dialog of Obsidian's):** rejected for leaving the panel, as the click has to be stopped or let through at once. A deletion asks inside its own action, which can wait.
-- **The site's editor in the plugin:** rejected by the owner. CodeMirror and the site's markdown weigh 700 KB, more than the rest of the plugin, and Obsidian already has both.
+- **The site's editor in the plugin:** rejected by the owner. CodeMirror and the site's markdown weigh 700 KB, more than the rest of the plugin, and Obsidian already has both. Since 0052, the plugin takes the editor, without the site's rendering.
 
 ## Consequences
 
-- `plugin-imports.test.ts` follows the imports of the three pages, the plate and the tabs, and fails if one reaches anything but React and dayjs: no Next, no Node, no index, and neither the editor nor the markdown.
+- `plugin-imports.test.ts` follows the imports of the three pages, the plate and the tabs, and fails if one reaches anything but React and dayjs: no Next, no Node, no index, and neither the editor nor the markdown. The editor is given to them by their host.
 - The tests of the pages' parts run them in the site's host, with `fetch` answering for the API. `ProjectBoard.test.tsx` draws in a shadow root, in the main window and in another, with a host that is not the site's.
 - On the site, "Saving…" and the columns dialog stay until the page is drawn again, where they used to leave as soon as the API had answered.
 - A dragged card carries a type of its own, no longer its path as text: dropped on a note open beside the board, it wrote that path there.

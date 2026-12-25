@@ -10,6 +10,7 @@ const DRAWN = [
   'features/projects/ProjectBoard.tsx',
   'features/projects/ProjectTimeline.tsx',
   'features/projects/projects-host.tsx',
+  'features/projects/PanelTextEditor.tsx',
   'features/corkboard/Corkboard.tsx',
   'features/drawer/Drawer.tsx',
   'features/pinned/PinnedFolder.tsx',
@@ -114,6 +115,11 @@ describe('what the Obsidian plugin draws', () => {
     expect(reached).toContain('@codemirror/view (src/features/editor/');
     expect(reached).toContain('react-markdown (src/features/note/');
     expect(reached).toContain('next/link (src/features/projects/SiteProjectsHost.tsx)');
+  });
+
+  it('edits a text with CodeMirror alone, which Obsidian gives its plugins (ADR 0052)', () => {
+    const reached = packagesReachedFrom('features/editor/MarkdownEditor.tsx');
+    expect(reached.filter((name) => !/^(react|@codemirror)\//.test(name) && !name.startsWith('react '))).toEqual([]);
   });
 
   it.each([...DRAWN, 'features/desk/Desk.tsx', TEXTS])(
