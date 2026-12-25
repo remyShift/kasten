@@ -120,6 +120,15 @@ describe.each([
     expect(shown.host.open).toHaveBeenCalledWith('#board/Site', { scroll: false });
   });
 
+  it('leaves Escape to an editor its host draws in a shadow root of its own', () => {
+    const shown = showPanel();
+    const holder = shown.board.getByRole('complementary').appendChild(document.createElement('div'));
+    const typed = holder.attachShadow({ mode: 'open' }).appendChild(document.createElement('textarea'));
+    act(() => typed.focus());
+    expect(shown.panel()!.close()).toBe(false);
+    expect(shown.host.open).not.toHaveBeenCalled();
+  });
+
   it('asks through its host before a link leaves changes not saved yet, and stays when the answer is no', () => {
     const confirm = vi.fn(() => false);
     const shown = showPanel(givenHost({ confirm }));

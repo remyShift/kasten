@@ -35,7 +35,7 @@ export function usePanelKeys({ panel, place, unsaved, save }: OpenForm) {
     return true;
   });
   const onClose = useEffectEvent(() => {
-    if (focusedBeside(panel.current)?.closest(KEEPS_ESCAPE)) return false;
+    if (innermost(focusedBeside(panel.current))?.closest(KEEPS_ESCAPE)) return false;
     if (!unsaved || confirm(question)) open(links.project(place.project, place.view), { scroll: false });
     return true;
   });
@@ -47,6 +47,12 @@ export function usePanelKeys({ panel, place, unsaved, save }: OpenForm) {
 const rootOf = (element: Element | null) => element?.getRootNode() as Document | ShadowRoot | undefined;
 
 const focusedBeside = (element: Element | null) => rootOf(element)?.activeElement ?? null;
+
+/** A host can draw the editor in a shadow root of its own: seen from the panel, the focus is then on what holds it. */
+function innermost(focused: Element | null): Element | null {
+  const inside = focused?.shadowRoot?.activeElement;
+  return inside ? innermost(inside) : focused;
+}
 
 /** A link that would leave changes not saved yet (another card, the close button, a tab) asks first. */
 export function useLeaveGuard({ panel, unsaved }: Pick<OpenForm, 'panel' | 'unsaved'>) {
