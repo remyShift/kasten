@@ -231,6 +231,46 @@ describe('templates are not notes', () => {
     expect(searchResults(db, 'zebra').map((r) => r.path)).toEqual(['Capture/Kept.md']);
   });
 
+  it.each([
+    '[Templates]',
+    '[ ]',
+    '[2026-12]',
+    'Models [old]',
+    'Models (old)',
+    '{a,b}',
+    '[[x]]',
+    '!Models',
+    '$^*?+@|"x"',
+  ])('reads a templates folder named %s as a name, not as a pattern', async (folder) => {
+    const configPath = setup({
+      obsidian: { 'templates.json': { folder } },
+      notes: {
+        [`${folder}/Meeting.md`]: 'zebra',
+        [`${folder}/Work/Review.md`]: 'zebra',
+        'T/Kept.md': 'zebra',
+        'Models o/Kept.md': 'zebra',
+      },
+    });
+    const { db, excludedNotes } = await index(configPath);
+    expect(excludedNotes).toEqual([`${folder}/Meeting.md`, `${folder}/Work/Review.md`]);
+    expect(
+      searchResults(db, 'zebra')
+        .map((result) => result.path)
+        .toSorted(),
+    ).toEqual(['Models o/Kept.md', 'T/Kept.md']);
+  });
+
+  it('reads the names of the daily and the capture templates as names, not as patterns', async () => {
+    const configPath = setup({
+      config: { captureTemplate: 'Capture [q]' },
+      obsidian: { 'daily-notes.json': { template: '!Daily' } },
+      notes: { '!Daily.md': 'zebra', 'Capture [q].md': 'zebra', 'Capture q.md': 'zebra' },
+    });
+    const { db, excludedNotes } = await index(configPath);
+    expect(excludedNotes).toEqual(['!Daily.md', 'Capture [q].md']);
+    expect(searchResults(db, 'zebra').map((result) => result.path)).toEqual(['Capture q.md']);
+  });
+
   it('keeps the notes the user config excludes out of the index too', async () => {
     const configPath = setup({
       config: { exclude: ['Private/**'] },

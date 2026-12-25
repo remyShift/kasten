@@ -191,6 +191,21 @@ describe('the YAML of a frontmatter', () => {
     expect(frontmatter).toEqual({ base: { a: 1, b: 2 }, own: { a: 1, b: 3 }, same: { a: 1, b: 2 } });
   });
 
+  it('cannot read a frontmatter where a value holds itself, which no property can show', () => {
+    const inItsList = '---\nstatus: To do\na: &a [*a]\n---\nBody';
+    const inItsFields = '---\na: &a\n  b: *a\n---\nBody';
+    const furtherDown = '---\na: &a\n  - b: [x, *a]\n---\nBody';
+    for (const raw of [inItsList, inItsFields, furtherDown]) {
+      expect(splitNote(raw)).toEqual({ frontmatter: null, body: 'Body' });
+      expect(parseProperties(raw)).toBeNull();
+      expect(readProperties(raw)).toEqual({});
+    }
+  });
+
+  it('reads a value used several times, which does not hold itself', () => {
+    expect(readProperties('---\na: &a [x]\nb: [*a, *a]\n---\n')).toEqual({ a: ['x'], b: [['x'], ['x']] });
+  });
+
   it('never runs the code a YAML tag holds', () => {
     expect(parseProperties('---\nvalue: !!js/function "function () { return 1 }"\n---\n')).toBeNull();
   });

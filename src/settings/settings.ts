@@ -92,6 +92,8 @@ export interface ArchivistSettings {
 
 /** Vault-relative folder without leading or trailing slashes. */
 const folder = (value: string) => value.trim().replace(/^\/+|\/+$/g, '');
+/** `exclude` holds glob patterns: a folder's or a note's name may hold what means something in one. */
+const literalGlob = (path: string) => path.replace(/[\\^$*+?()[\]{}|!@"]/g, String.raw`\$&`);
 const noteFile = (path: string) => (path.toLowerCase().endsWith('.md') ? path : `${path}.md`);
 
 /** User config wins over Obsidian settings; Obsidian settings win over defaults. */
@@ -100,10 +102,10 @@ export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: Ob
   const dailyFolder = folder(user.daily.folder ?? obsidian.daily?.folder ?? '');
   const exclude = [...user.exclude];
   if (obsidian.templatesFolder && folder(obsidian.templatesFolder))
-    exclude.push(`${folder(obsidian.templatesFolder)}/**`);
-  if (obsidian.daily?.template) exclude.push(noteFile(obsidian.daily.template));
+    exclude.push(`${literalGlob(folder(obsidian.templatesFolder))}/**`);
+  if (obsidian.daily?.template) exclude.push(literalGlob(noteFile(obsidian.daily.template)));
   const captureTemplate = user.captureTemplate ? folder(user.captureTemplate) || null : null;
-  if (captureTemplate) exclude.push(noteFile(captureTemplate));
+  if (captureTemplate) exclude.push(literalGlob(noteFile(captureTemplate)));
   const projects = projectsSettings(user.projects, user.locale);
   return {
     vaultDir,

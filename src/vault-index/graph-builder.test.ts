@@ -41,7 +41,7 @@ describe('indexing a note', () => {
   });
 });
 
-describe('indexing a note whose frontmatter is not valid YAML', () => {
+describe('indexing a note whose frontmatter cannot be read', () => {
   it('indexes its body without the frontmatter and with no properties, and the other notes beside it', async () => {
     const broken = await indexVault({
       'Jobs/Offer.md': '---\ntitle: Offer: frontend\n---\nApply before Friday.',
@@ -53,6 +53,21 @@ describe('indexing a note whose frontmatter is not valid YAML', () => {
     expect(pluck(broken.db.prepare('SELECT properties FROM notes WHERE path = ?')).get('Jobs/Offer.md')).toBe('{}');
     expect(await noteView(broken.db, broken.vaultDir, 'Jobs/Offer.md')).toMatchObject({
       words: 3,
+      tags: [],
+      body: 'Apply before Friday.',
+    });
+  });
+
+  it('does the same with a valid one where a YAML alias holds itself', async () => {
+    const cyclic = await indexVault({
+      'Jobs/Offer.md': '---\na: &a [*a]\ntags: [x]\n---\nApply before Friday.',
+      'Jobs/Other.md': '---\nstatus: To do\n---\nNothing yet.',
+    });
+    const propertiesIn = pluck(cyclic.db.prepare('SELECT properties FROM notes WHERE path = ?'));
+    expect(cyclic.count).toBe(2);
+    expect(propertiesIn.get('Jobs/Offer.md')).toBe('{}');
+    expect(propertiesIn.get('Jobs/Other.md')).toBe('{"status":"To do"}');
+    expect(await noteView(cyclic.db, cyclic.vaultDir, 'Jobs/Offer.md')).toMatchObject({
       tags: [],
       body: 'Apply before Friday.',
     });

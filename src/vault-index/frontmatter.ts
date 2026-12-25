@@ -42,7 +42,10 @@ export function readProperties(raw: string): Properties {
 }
 
 export interface NoteParts {
-  /** The frontmatter's values as parsed; null when it is not valid YAML, or is a lone value or a list rather than properties. */
+  /**
+   * The frontmatter's values as parsed; null when it is not valid YAML, is a lone value or a list rather than
+   * properties, or has a value that holds itself.
+   */
   frontmatter: Record<string, unknown> | null;
   /** The note without its frontmatter block, whether that block could be read or not. */
   body: string;
@@ -64,7 +67,8 @@ function readFrontmatter(yaml: string): Record<string, unknown> | null {
   // A line that only starts with `---` reads as the end of the block for some, as the rest of a value for YAML.
   if (yaml.includes('\n---')) return null;
   try {
-    return asProperties(readYaml(yaml));
+    const parsed = readYaml(yaml);
+    return holdsItself(parsed) ? null : asProperties(parsed);
   } catch {
     return null;
   }
@@ -73,6 +77,14 @@ function readFrontmatter(yaml: string): Record<string, unknown> | null {
 function asProperties(parsed: unknown): Record<string, unknown> | null {
   if (parsed === null || parsed === undefined) return {};
   return isMapping(parsed) ? parsed : null;
+}
+
+/** Valid YAML, through an alias inside its own anchor (`a: &a [*a]`), but with no end to walk or write. */
+function holdsItself(value: unknown, holders: ReadonlySet<unknown> = new Set()): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  if (holders.has(value)) return true;
+  const within = new Set(holders).add(value);
+  return Object.values(value).some((held) => holdsItself(held, within));
 }
 
 function isMapping(value: unknown): value is Record<string, unknown> {

@@ -268,6 +268,19 @@ describe('updateTask', () => {
     expect(read()).toBe(unreadable);
   });
 
+  it('refuses a note where a YAML alias holds itself, and leaves it as it was', async () => {
+    const cyclic = '---\nstatus: To do\na: &a [*a]\n---\nBody';
+    writeFileSync(file(), cyclic);
+    await expect(
+      updateTask(siteVault(vault), 'Projects/Site/Plan.md', {
+        set: { status: 'Done' },
+        expect: { status: 'To do' },
+        at: today,
+      }),
+    ).rejects.toBeInstanceOf(UnreadablePropertiesError);
+    expect(read()).toBe(cyclic);
+  });
+
   it('refuses a write that would change properties it was not asked to change', async () => {
     const aliased = '---\nbase: &b To do\nstatus: *b\n---\nBody';
     writeFileSync(file(), aliased);
