@@ -2,9 +2,9 @@ import { expect, test, type Locator } from '@playwright/test';
 
 test('the registers count the vault and their lists lead to notes', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Les registres' }).click();
+  await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Statistiques' }).click();
   await expect(page).toHaveURL('/registers');
-  await expect(page.getByRole('heading', { level: 1, name: 'Les registres' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Statistiques' })).toBeVisible();
 
   const figures = page.getByRole('region', { name: 'En chiffres' });
   await expect(figures.getByRole('group', { name: 'Fiches' })).toContainText('15');

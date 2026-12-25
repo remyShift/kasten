@@ -1,7 +1,7 @@
 import type { archivist as french } from '../fr/archivist';
 
 export const archivist: typeof french = {
-  label: 'QUESTION CARD · FOR THE ARCHIVIST',
+  label: 'QUESTION CARD · FOR THE ASSISTANT',
   question: 'Your question',
   placeholder: 'what did I write down about…',
   ask: 'Ask',
@@ -9,10 +9,10 @@ export const archivist: typeof french = {
   modeLabel: 'Who answers',
   modes: { search: 'Search only', local: 'Local model', claude: 'Claude' },
   searching: 'Rummaging through the drawer…',
-  writing: 'The archivist is writing…',
+  writing: 'The assistant is writing…',
   noNotes: 'Nothing in the drawer on that question.',
   searchOnly: 'Search only: here are the cards found, no written answer.',
-  failed: "The archivist couldn't answer:",
+  failed: "The assistant couldn't answer:",
   stopped: 'Question dropped.',
   sources: 'SOURCES',
   cited: 'cited',

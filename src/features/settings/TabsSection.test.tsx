@@ -66,16 +66,7 @@ describe('the header tabs section (ADR 0032)', () => {
   it('lists every tab in the header’s order: the sections, the pinned folders, the active plugins', () => {
     const { labels } = renderForm(PINNED_AND_PLUGIN);
     expect(labels()).toEqual(
-      [
-        'Le bureau',
-        'Le tiroir',
-        'Le liège',
-        'Les projets',
-        "L'archiviste",
-        'Les registres',
-        'Lectures',
-        'Candidatures',
-      ].map(named),
+      ['Accueil', 'Dossiers', 'Graphe', 'Projets', 'Assistant', 'Statistiques', 'Lectures', 'Candidatures'].map(named),
     );
   });
 
@@ -87,16 +78,7 @@ describe('the header tabs section (ADR 0032)', () => {
       },
     });
     expect(labels()).toEqual(
-      [
-        'Candidatures',
-        'Les registres',
-        'Le bureau',
-        'Le tiroir',
-        'Le liège',
-        'Les projets',
-        "L'archiviste",
-        'Lectures',
-      ].map(named),
+      ['Candidatures', 'Statistiques', 'Accueil', 'Dossiers', 'Graphe', 'Projets', 'Assistant', 'Lectures'].map(named),
     );
   });
 
@@ -104,7 +86,7 @@ describe('the header tabs section (ADR 0032)', () => {
     const { user, labels, save, sent } = renderForm(PINNED_AND_PLUGIN);
     screen.getByRole('button', { name: copy.move('Candidatures') }).focus();
     await user.keyboard('{ArrowUp}{ArrowUp}');
-    expect(labels().slice(5)).toEqual(['Candidatures', 'Les registres', 'Lectures'].map(named));
+    expect(labels().slice(5)).toEqual(['Candidatures', 'Statistiques', 'Lectures'].map(named));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: copy.move('Candidatures') }));
     expect(screen.getByRole('status').textContent).toBe(copy.moved('Candidatures', 6));
     await save();
@@ -116,12 +98,12 @@ describe('the header tabs section (ADR 0032)', () => {
 
   it('moves a tab dragged by its handle onto another row', () => {
     const { rows, labels } = renderForm({});
-    fireEvent.pointerDown(screen.getByRole('button', { name: copy.move('Les registres') }));
+    fireEvent.pointerDown(screen.getByRole('button', { name: copy.move('Statistiques') }));
     expect(rows()[5]?.getAttribute('draggable')).toBe('true');
     fireEvent.dragStart(rows()[5]!);
     fireEvent.dragOver(rows()[0]!);
     fireEvent.drop(rows()[0]!);
-    expect(labels()[0]).toBe(named('Les registres'));
+    expect(labels()[0]).toBe(named('Statistiques'));
   });
 
   it('hides a tab and shows it again, keeping its place and the keys a later version wrote', async () => {
@@ -129,10 +111,10 @@ describe('the header tabs section (ADR 0032)', () => {
     const shown = screen.getByRole('checkbox', { name: copy.show('Lectures') });
     expect((shown as HTMLInputElement).checked).toBe(true);
     await user.click(shown);
-    await user.click(screen.getByRole('checkbox', { name: copy.show('Le bureau') }));
+    await user.click(screen.getByRole('checkbox', { name: copy.show('Accueil') }));
     await save();
     expect(sent().tabs).toMatchObject({ later: true, hidden: ['desk', 'pinned:Reading'] });
-    await user.click(screen.getByRole('checkbox', { name: copy.show('Le bureau') }));
+    await user.click(screen.getByRole('checkbox', { name: copy.show('Accueil') }));
     await save();
     expect((sent().tabs as { hidden: string[] }).hidden).toEqual(['pinned:Reading']);
   });

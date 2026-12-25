@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const card = (page: Page, title: string) =>
-  page.getByRole('group', { name: /^Liège centré sur/ }).getByRole('link', { name: new RegExp(`^${title}, `) });
+  page.getByRole('group', { name: /^Graphe centré sur/ }).getByRole('link', { name: new RegExp(`^${title}, `) });
 /** Waits until React owns the card, so clicks reach the board's handlers instead of following the plain link. */
 const hydrated = (link: Locator) =>
   expect
@@ -12,11 +12,11 @@ test('the corkboard opens on the most cited note, recentres on a neighbour and g
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le liège' }).click();
+  await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Graphe' }).click();
   await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/CQRS');
   await expect(page.getByRole('heading', { level: 1, name: 'CQRS' })).toBeVisible();
   await expect(
-    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le liège' }),
+    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Graphe' }),
   ).toHaveAttribute('aria-current', 'page');
   await expect(card(page, 'CQRS')).toHaveAttribute('aria-current', 'page');
   await expect(card(page, 'Repository')).toBeVisible();
@@ -69,7 +69,7 @@ test('the board zooms, slides under the hand and fits again, and a card still re
   page,
 }) => {
   await page.goto('/corkboard/Knowledge/Architecture/CQRS');
-  const board = page.getByRole('group', { name: 'Liège centré sur CQRS' });
+  const board = page.getByRole('group', { name: 'Graphe centré sur CQRS' });
   await hydrated(card(page, 'Repository'));
   // Fitted to the screen once the page has measured it: the server draws for a screen it cannot see.
   await expect.poll(() => viewBox(board).then((box) => box.height)).not.toBe(560);
@@ -93,7 +93,7 @@ test('the board zooms, slides under the hand and fits again, and a card still re
   await page.keyboard.press('-');
   await expect.poll(() => viewBox(board).then((box) => box.width)).toBeGreaterThan(fitted.width);
 
-  await page.getByRole('button', { name: 'Voir tout le liège' }).click();
+  await page.getByRole('button', { name: 'Voir tout le graphe' }).click();
   await card(page, 'Repository').click();
   await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/Repository');
 });
@@ -116,14 +116,14 @@ test('the keyboard recentres, a double click and the centre ticket open the note
   await page.goto('/corkboard/Knowledge/Architecture/Repository');
   await page.getByRole('link', { name: 'Ouvrir la fiche →' }).click();
   await expect(page).toHaveURL('/notes/Knowledge/Architecture/Repository');
-  await page.getByRole('link', { name: 'Voir sur le liège' }).click();
+  await page.getByRole('link', { name: 'Voir dans le graphe' }).click();
   await expect(page).toHaveURL('/corkboard/Knowledge/Architecture/Repository');
 });
 
 test('a note without links has an empty board', async ({ page }) => {
   await page.goto('/corkboard/Inbox/idea');
   await expect(page.getByText('Aucun lien ne part de cette fiche')).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Liège centré sur idea' }).getByRole('link')).toHaveCount(1);
+  await expect(page.getByRole('group', { name: 'Graphe centré sur idea' }).getByRole('link')).toHaveCount(1);
 });
 
 test('a slow double click, as the OS allows, opens the note without recentring first', async ({ page }) => {
@@ -161,7 +161,7 @@ test('on a narrow page what steers the board sits above it and the drawers under
 }) => {
   await page.setViewportSize({ width: 900, height: 900 });
   await page.goto('/corkboard/Knowledge/Architecture/CQRS');
-  const board = page.getByRole('group', { name: 'Liège centré sur CQRS' });
+  const board = page.getByRole('group', { name: 'Graphe centré sur CQRS' });
   const title = page.getByRole('heading', { level: 1, name: 'CQRS' });
   const reach = page.getByRole('navigation', { name: 'Étendue' });
   const drawers = page.getByText('K · Knowledge');
@@ -180,7 +180,7 @@ test('on a narrow page what steers the board sits above it and the drawers under
 test('the board is as tall as its host says, or most of the window', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto('/corkboard/Knowledge/Architecture/CQRS');
-  const board = page.getByRole('group', { name: 'Liège centré sur CQRS' });
+  const board = page.getByRole('group', { name: 'Graphe centré sur CQRS' });
   const height = () => edges(board).then(({ top, bottom }) => Math.round(bottom - top));
   expect(await height()).toBe(780);
   await page.addStyleTag({ content: 'main { --board-height: 420px; }' });

@@ -65,14 +65,14 @@ const boardOf = (cards: BoardCard[], size = smallBoard) => (
     links={[{ source: cards[0]!.path, target: cards[1]!.path, mutual: false }]}
     board={size}
     centre={cards[0]!.path}
-    label="Liège centré sur CQRS"
+    label="Graphe centré sur CQRS"
     open={open}
   />
 );
 
 function board(cards: BoardCard[], size = smallBoard) {
   render(boardOf(cards, size));
-  return screen.getByRole('group', { name: 'Liège centré sur CQRS' });
+  return screen.getByRole('group', { name: 'Graphe centré sur CQRS' });
 }
 
 const box = (svg: HTMLElement) => (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);

@@ -1,5 +1,5 @@
 export const projects = {
-  title: 'Les projets',
+  title: 'Projets',
   subtitle: 'Un dossier par projet, une fiche par tâche, une colonne par statut.',
   tasks: (count: number) => `${count} tâche${count > 1 ? 's' : ''}`,
   done: (count: number) => `${count} faite${count > 1 ? 's' : ''}`,

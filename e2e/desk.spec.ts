@@ -4,7 +4,7 @@ test('the desk shows the fixture vault', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByText('KASTEN · TEST')).toBeVisible();
   await expect(
-    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le bureau' }),
+    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Accueil' }),
   ).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText('12 ORPHELINES')).toBeVisible();
   await expect(page.getByRole('link', { name: 'CQRS', exact: true })).toHaveAttribute(

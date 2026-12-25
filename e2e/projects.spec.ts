@@ -6,9 +6,9 @@ import { expect, test } from '@playwright/test';
 
 test('the projects tab lists each project, and a board shows its tasks by status', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Les projets' }).click();
+  await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Projets' }).click();
   await expect(page).toHaveURL('/projects');
-  await expect(page.getByRole('heading', { level: 1, name: 'Les projets' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Projets' })).toBeVisible();
   // The main content only: the fixture config also pins Job search as a header tab.
   const list = page.getByRole('main');
   await expect(list.getByRole('link', { name: /^Job search/ })).toContainText('3 tâches');
@@ -25,7 +25,7 @@ test('the projects tab lists each project, and a board shows its tasks by status
   await expect(board.getByRole('article', { name: 'Launch' })).toContainText('low');
   await expect(board.getByText('Hosting notes')).toHaveCount(0);
   await expect(
-    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Les projets' }),
+    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Projets' }),
   ).toHaveAttribute('aria-current', 'page');
 });
 

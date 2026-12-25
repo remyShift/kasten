@@ -16,7 +16,7 @@ export const note: typeof french.note = {
   neighboursLoading: 'Rummaging…',
   noNeighbours: 'No neighbors found.',
   notFound: "This card isn't in the drawer.",
-  seeOnCorkboard: 'See it on the corkboard',
+  seeOnCorkboard: 'See it in the graph',
   dataview: {
     label: 'Dataview query',
     stamp: 'DATAVIEW',

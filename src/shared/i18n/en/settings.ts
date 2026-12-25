@@ -5,7 +5,7 @@ export const settings: typeof french = {
   subtitle: 'What the drawer knows about your vault. It all ends up in config.json.',
   sections: {
     projects: 'Projects',
-    archivist: 'The archivist',
+    archivist: 'The assistant',
     vault: 'The vault',
     cabinet: 'The cabinet',
     plugins: 'Plugins',
@@ -139,7 +139,7 @@ export const settings: typeof french = {
     },
     'archivist.instructions': {
       label: 'Instructions',
-      hint: 'Added to every question, whatever the mode. E.g. “Keep it to three sentences, no jargon.” Empty: the archivist does it its own way.',
+      hint: 'Added to every question, whatever the mode. E.g. “Keep it to three sentences, no jargon.” Empty: the assistant does it its own way.',
     },
     'archivist.claude.model': {
       label: 'Claude model',
@@ -167,7 +167,7 @@ export const settings: typeof french = {
     },
     captureFolder: {
       label: 'Captures folder',
-      hint: 'Where captures and the archivist’s drafts you file land. E.g. Inbox. Empty: Obsidian’s folder for new notes.',
+      hint: 'Where captures and the assistant’s drafts you file land. E.g. Inbox. Empty: Obsidian’s folder for new notes.',
     },
     captureTemplate: {
       label: 'Capture template',
@@ -212,7 +212,7 @@ export const settings: typeof french = {
     },
     shelves: {
       label: 'Shelves',
-      hint: 'A folder to keep an eye on from the desk. With a date format, a note whose name starts with a past date is flagged. E.g. To publish, in YYYY-MM-DD.',
+      hint: 'A folder to keep an eye on from the home page. With a date format, a note whose name starts with a past date is flagged. E.g. To publish, in YYYY-MM-DD.',
       add: '+ a shelf',
       item: (position: number) => `Shelf ${position}`,
     },

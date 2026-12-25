@@ -1,7 +1,7 @@
 const WORDS_PER_NOVEL = 80_000;
 
 export const registers = {
-  title: 'Les registres',
+  title: 'Statistiques',
   subtitle: 'Tout ce que le tiroir sait de toi, tamponné et daté.',
   figures: 'En chiffres',
   kpi: {

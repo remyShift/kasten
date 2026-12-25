@@ -2,7 +2,7 @@ import type { desk as french } from '../fr/desk';
 import { plural } from './numbers';
 
 export const desk: typeof french = {
-  askLabel: 'QUESTION CARD · FOR THE ARCHIVIST',
+  askLabel: 'QUESTION CARD · FOR THE ASSISTANT',
   askTitle: "Ask away, I'll rummage through the drawer.",
   askPlaceholder: 'what did I write down about…',
   askHint: 'Enter to ask',

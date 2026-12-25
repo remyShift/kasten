@@ -6,19 +6,19 @@ test('the toggle switches the interface to English and keeps it across a reload'
   await page.getByRole('group', { name: 'Langue' }).getByRole('button', { name: 'English' }).click();
 
   const tabs = page.getByRole('navigation', { name: 'Sections' });
-  await expect(tabs.getByRole('link', { name: 'The desk' })).toHaveAttribute('aria-current', 'page');
+  await expect(tabs.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
 
   await page.reload();
-  await expect(tabs.getByRole('link', { name: 'The desk' })).toBeVisible();
+  await expect(tabs.getByRole('link', { name: 'Home' })).toBeVisible();
   await expect(page.getByText('12 ORPHANS')).toBeVisible();
   await expect(page).toHaveTitle('Kasten');
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', 'The drawer your vault lives in.');
 
   await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: 'Français' }).click();
   await expect(
-    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Le bureau' }),
+    page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Accueil' }),
   ).toBeVisible();
 });
 
@@ -27,7 +27,7 @@ test.describe('a browser that prefers English', () => {
 
   test('gets English without touching the toggle', async ({ page }) => {
     await page.goto('/registers');
-    await expect(page.getByRole('heading', { name: 'The registers', level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Statistics', level: 1 })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 });

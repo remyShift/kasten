@@ -288,7 +288,7 @@ test('a long title stays inside its card on the corkboard', async ({ page, reque
   await page.goto(href.replace(/^\/notes\//, '/corkboard/'));
 
   const card = page
-    .getByRole('group', { name: /^Liège centré sur/ })
+    .getByRole('group', { name: /^Graphe centré sur/ })
     .getByRole('link', { name: new RegExp(`^${title}, `) });
   await expect(card).toBeVisible();
   const overflow = await card.evaluate((a) => {
@@ -670,18 +670,18 @@ test('the header tabs are moved and hidden from the settings page, a hidden one 
     // The arrows move the pinned folder to the top; a drag puts the registers just under it.
     await list.getByRole('button', { name: 'Déplacer Reading list' }).focus();
     for (let step = 0; step < 7; step += 1) await page.keyboard.press('ArrowUp');
-    await list.getByRole('button', { name: 'Déplacer Les registres' }).dragTo(list.getByRole('listitem').nth(1));
-    await list.getByRole('checkbox', { name: 'Afficher Le liège dans l’en-tête' }).uncheck();
+    await list.getByRole('button', { name: 'Déplacer Statistiques' }).dragTo(list.getByRole('listitem').nth(1));
+    await list.getByRole('checkbox', { name: 'Afficher Graphe dans l’en-tête' }).uncheck();
     await save.click();
     await expect(page.getByText('Rangé. Le tiroir en tient déjà compte.')).toBeVisible();
 
     await expect(header.getByRole('link')).toHaveText([
       'Reading list',
-      'Les registres',
-      'Le bureau',
-      'Le tiroir',
-      'Les projets',
-      "L'archiviste",
+      'Statistiques',
+      'Accueil',
+      'Dossiers',
+      'Projets',
+      'Assistant',
       'Job search',
       'Notes only',
       'Fixture',
@@ -707,12 +707,12 @@ test('the header tabs are moved and hidden from the settings page, a hidden one 
 
     await page.goto('/corkboard');
     await expect(page.getByText('ÉPINGLÉE AU CENTRE')).toBeVisible();
-    await expect(header.getByRole('link', { name: 'Le liège' })).toHaveCount(0);
+    await expect(header.getByRole('link', { name: 'Graphe' })).toHaveCount(0);
   } finally {
     // The app keeps what was saved last: the corkboard's tab comes back for the tests after this one.
     await page.goto('/settings');
     await page.getByRole('heading', { name: 'Les onglets' }).click();
-    await page.getByRole('checkbox', { name: 'Afficher Le liège dans l’en-tête' }).check();
+    await page.getByRole('checkbox', { name: 'Afficher Graphe dans l’en-tête' }).check();
     await page.getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.getByText('Rangé. Le tiroir en tient déjà compte.')).toBeVisible();
     writeFileSync(configFile, original);
