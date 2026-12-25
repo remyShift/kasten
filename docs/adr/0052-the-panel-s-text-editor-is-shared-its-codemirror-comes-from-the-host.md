@@ -12,6 +12,6 @@ The Obsidian plugin showed the text of a task and sent the user to the note to c
 
 ## Consequences
 
-- `plugin-imports.test.ts` holds that the editor reaches React and CodeMirror alone, and what is around it React alone.
+- `plugin-imports.test.ts` holds that the editor reaches React and CodeMirror (its parser, Lezer, included) alone, and what is around it React alone.
 - A host may draw the editor in a shadow root of its own. The panel then looks for the focus inside it, to leave Escape to the text.
-- Nothing changes on the site.
+- The editor colours the markdown with the cabinet's own tokens, on both sides. Code inside a note keeps one colour, since its languages are what weighs.

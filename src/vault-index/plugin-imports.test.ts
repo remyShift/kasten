@@ -119,7 +119,9 @@ describe('what the Obsidian plugin draws', () => {
 
   it('edits a text with CodeMirror alone, which Obsidian gives its plugins (ADR 0052)', () => {
     const reached = packagesReachedFrom('features/editor/MarkdownEditor.tsx');
-    expect(reached.filter((name) => !/^(react|@codemirror)\//.test(name) && !name.startsWith('react '))).toEqual([]);
+    expect(reached.filter((name) => !/^(react|@codemirror|@lezer)\//.test(name) && !name.startsWith('react '))).toEqual(
+      [],
+    );
   });
 
   it.each([...DRAWN, 'features/desk/Desk.tsx', TEXTS])(
