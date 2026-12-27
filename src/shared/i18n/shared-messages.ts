@@ -18,7 +18,6 @@ import type { Language } from './language';
 
 const fr = { ...shell, desk, projects, corkboard, drawer, pinned, registers, archivist, capture };
 
-/** The texts of the pages the Obsidian plugin draws too: it bundles these, and none of the site's other pages (ADR 0008). */
 export type SharedMessages = typeof fr;
 
 const en: SharedMessages = {

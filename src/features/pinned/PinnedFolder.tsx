@@ -5,12 +5,10 @@ import type { PinnedView } from './pinned-view';
 
 interface PinnedFolderProps {
   view: PinnedView;
-  /** A folder opens in the tab. */
   links: VaultLinks;
   messages: Pick<SharedMessages, 'drawer' | 'pinned'>;
 }
 
-/** A drawer of the tab's folder (ADR 0031): its notes and subfolders, nothing above it. Drawn by the site and by the Obsidian plugin (ADR 0045). */
 export function PinnedFolder({ view, links, messages }: PinnedFolderProps) {
   const { label, folder, breadcrumb, contents, drawerIds } = view;
   return (

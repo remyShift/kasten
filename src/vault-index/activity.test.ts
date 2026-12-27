@@ -6,10 +6,6 @@ import type { VaultSettings } from '@/settings/settings';
 import { readVaultActivity, readVaultCreations } from './activity';
 import { indexFolder, indexVault, tempVault, writeFiles, type IndexedVault } from '@/testing/temp-vault';
 
-// Month totals of this activity (summed per month, oldest first) are covered by
-// src/features/registers/registers-data.test.ts, "sums the activity per month".
-
-/** A vault that is a real git repository; `commit` writes files and commits them on a given day. */
 function gitVault() {
   const dir = tempVault({});
   const git = (args: string[], date = '2026-01-01T12:00:00+00:00') =>
@@ -116,7 +112,6 @@ describe('creations with a fake git history', () => {
 describe('activity with a fake git history', () => {
   let vault: IndexedVault;
   let vaults = 0;
-  // Each test gets its own vault folder name, so the history cache never carries over.
   const settings = (): VaultSettings => ({ ...vault.settings, vaultDir: `/vault-${++vaults}`, activity: 'git' });
   const fromMtimes = { '2026-06-11': 2 };
 
@@ -171,7 +166,6 @@ describe('activity with a fake git history', () => {
     expect(logs).toBe(1);
   });
 
-  // A history that would answer if asked: getting the modification times shows git was left alone.
   const answering = { head: async () => 'aaa', log: async () => new Map([['2000-01-01', 1]]) };
 
   it('uses modification times when the settings say so, without asking git', async () => {

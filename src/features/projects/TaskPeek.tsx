@@ -14,7 +14,6 @@ import type { CardView } from './projects-data';
 import { TaskContent } from './TaskContent';
 import { NewPropertyFieldset, PropertyFields, StatusField } from './task-property-fields';
 
-/** One save writes the properties and the body together (ADR 0015); deleting follows ADR 0019. */
 export function TaskPeek({
   place,
   card,

@@ -18,7 +18,6 @@ interface StreamedEvent {
   choices?: { delta?: { content?: string | null } }[];
 }
 
-/** Any OpenAI-compatible chat completions endpoint, streamed as server-sent events. */
 export function createLocalAnswerer(local: LocalModel): Answerer {
   return {
     async *answer(context, signal) {
@@ -43,7 +42,6 @@ function requestFor({ model, options = {}, instructions = '' }: LocalModel, cont
     temperature: 0.2,
     // The config's extra fields may change the defaults above, never the model, the streaming or the messages.
     ...options,
-    // Only the config's `model` names the model: an empty one leaves the endpoint's default.
     model: model || undefined,
     stream: true,
     messages: [
@@ -55,12 +53,11 @@ function requestFor({ model, options = {}, instructions = '' }: LocalModel, cont
 
 async function* textsIn(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
   for await (const line of linesOf(decoded(body))) {
-    if (!line.startsWith(FIELD)) continue; // comments, event names, blank separators
+    if (!line.startsWith(FIELD)) continue;
     const sent = line.slice(FIELD.length).trim();
     if (sent === END) return;
     const event = JSON.parse(sent) as StreamedEvent;
     if (event.error) throw new Error(`The local model failed: ${event.error.message ?? sent}`);
-    // Reasoning models also stream `reasoning_content`: only the answer is kept.
     const text = event.choices?.[0]?.delta?.content;
     if (text) yield text;
   }

@@ -69,7 +69,7 @@ Primitives sit in the components layer: any utility on the same element wins ove
 | `dotted-rows` | A dotted rule under each child | Stacked lists: the registers' lists, a project's header lists (`*:last:border-b-0` drops the last rule) |
 | `drop-target` | A dashed accent outline while a drag hovers it, once the element has `data-over` | The board's columns a card is dropped on, the rows of the columns dialog |
 | `status-stamp` | A stamp in its status colour (`--status`, set inline), its ink mixed toward `ink` to read in both themes | A status or a tag in its colour: a board's column colours, a note's tags |
-| `popover` | A card that opens under a `<summary>`, raised over the page (edge border, `shadow-raised`) | A list behind a button: a project's notes, the undated tasks of a timeline (`left-0 w-80`) |
+| `popover` | A card that opens under the `<summary>` of a `relative` `<details>`, raised over the page (edge border, `shadow-raised`) | A list behind a button: a project's notes, the undated tasks of a timeline (`left-0 w-80`) |
 | `ref-link` | A note link in a stacked list, coloured left edge | Backlinks, sources, neighbours (list with `*:-mt-px`) |
 | `dialog` | Modal `<dialog>` over a dimmed desk (edge border, `shadow-dialog`) | Search, capture; set the top margin (`mt-[12vh]`) |
 | `bg-ticks` (utility) | One tick per unit in the current colour | Counts drawn as ticks |
@@ -77,7 +77,7 @@ Primitives sit in the components layer: any utility on the same element wins ove
 ## Rules
 
 - Use tokens and primitives; never a raw colour, shadow or font in a component. A one-off layout value (a grid template, `max-w-[34em]`) may be arbitrary.
-- No CSS modules and no new global CSS. A new pattern used in two places or more becomes a primitive in `primitives.css`, with a one-line comment and a row in the table above. A pattern used once stays as utilities.
+- No CSS modules and no new global CSS. A new pattern used in two places or more becomes a primitive in `primitives.css`, with a row in the table above, and a comment only for what its rules do not show (an order to keep, what the caller must set). A pattern used once stays as utilities.
 - A new token goes in `@theme` in `globals.css`, with a semantic name (what it is for, not what it looks like), its dark value if it follows the lamp, and a line in this page. Prefer an existing size or colour to adding a near duplicate.
 - States go through variants on the element (`aria-[current=page]:`, `aria-selected:`, `has-checked:`, `data-[level=1]:`, `disabled:`) when the attribute is on that element anyway. A state the component already holds as a value (the corkboard's centre card) may pick between two complete class strings.
 - `hover:` is a plain `:hover` (redefined in `globals.css`), so it also applies on touch screens, as the CSS did before Tailwind.

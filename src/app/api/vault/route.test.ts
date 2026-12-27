@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { IndexStartError, type OpenVaultOutcome } from '@/features/vault-setup/open-vault';
 
-// What opening the folder does is the feature's: here, only how each outcome is answered.
 let outcome: () => Promise<OpenVaultOutcome>;
 vi.mock('@/features/vault-setup/open-vault', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/vault-setup/open-vault')>()),

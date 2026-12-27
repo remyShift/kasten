@@ -5,26 +5,19 @@ import type { BoardCard } from './corkboard-data';
 import { CARD } from './card';
 import type { Detail } from './viewport';
 
-/** Cards are pinned a little askew, each its own way: up to this many degrees, picked from its place. */
 const TILT = { degrees: 2, step: 2.4 };
-/** The title and count inside a card, inset from its edges; the coloured edge on top; the pin holding it. */
 const FACE = { left: 10, right: 10, top: 9, bottom: 5 };
 const EDGE = 5;
 const HEAD = { radius: 6, drop: 2 };
-/** A pin's radius on screen, in pixels: larger for a note cited more, up to a cap. */
 const PIN = { radius: 4, perCitation: 1.2, largest: 12, centre: 9 };
-/** The middle of a length, as a share of it: a card or a board is centred on it. */
 const MIDDLE = 0.5;
-/** The title of a pin sits under it, this many pixels below its middle. */
 const TITLE_DROP = 6;
 
 export interface NoteProps {
   card: BoardCard;
-  /** Its place among the board's notes, which picks its tilt. */
   index: number;
   centre: boolean;
   detail: Detail;
-  /** Out of the tab order: a pin among thousands, reached by zooming in. */
   tabbable: boolean;
   label: string;
   citations: string;
@@ -33,7 +26,6 @@ export interface NoteProps {
   onFocusChange: (path: string | null) => void;
 }
 
-/** A note on the board: a link that recentres on it, drawn as its index card or as a pin. */
 export function BoardNote(props: NoteProps) {
   const { card, centre } = props;
   return (
@@ -90,7 +82,6 @@ function Card({ card, index, centre, citations }: NoteProps) {
   );
 }
 
-/** HTML inside the card, clipped by it: a long title wraps on two lines, then ends with an ellipsis. */
 function CardFace({ card, citations }: { card: BoardCard; citations: string }) {
   return (
     <foreignObject

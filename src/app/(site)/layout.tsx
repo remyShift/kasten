@@ -32,11 +32,7 @@ function headerData(): HeaderData {
   }
 }
 
-/**
- * While no vault is open the pages that read it render nothing: this shows the vault dialog in their
- * place, or, when the config names a vault, why the app could not start (or that it is starting),
- * above the page, so the settings page still shows its form (ADR 0023).
- */
+/** While no vault is open the pages that read it render nothing: this shows why in their place (ADR 0023). */
 export default async function SiteLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const header = headerData();
   return (

@@ -9,14 +9,12 @@ const SERVER_ERROR = 500;
 
 const bodySchema = z.object({
   vaultDir: z.string().max(MAX_FOLDER_PATH_LENGTH),
-  /** The config file's Version the dialog was shown with, or null when there was no file. */
   version: z
     .string()
     .regex(/^[0-9a-f]{64}$/)
     .nullable(),
 });
 
-/** Only while no vault is open (ADR 0023). */
 export async function POST(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid vault folder' }, { status: 400 });
@@ -33,13 +31,11 @@ export async function POST(request: Request) {
 }
 
 function failure(error: unknown): Response {
-  // A config deleted while the dialog was shown changed too: the dialog reads it again.
   if (error instanceof ConfigConflictError || isNotFound(error))
     return Response.json({ problem: 'config-changed' }, { status: CONFLICT });
   if (error instanceof InvalidConfigError || error instanceof UnreadableConfigError)
     return Response.json({ problem: 'invalid-config', error: error.message }, { status: UNPROCESSABLE });
   console.error('[kasten] opening the vault failed', error);
-  // Only an index that failed to start comes after the config was written: the dialog says which.
   const problem = error instanceof IndexStartError ? 'index-failed' : 'failed';
   return Response.json(
     { problem, error: error instanceof Error ? error.message : String(error) },

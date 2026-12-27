@@ -5,7 +5,6 @@ import { activityByFileDate, creationsByFileDate } from './day-counts';
 import { gitDays, type DayCount, type GitReaders } from './git-history';
 import type { Database } from './sqlite';
 
-/** Without a usable history, each count falls back to the dates the index keeps for every file. */
 const COUNT_BY_FILE_DATE: Record<DayCount, (db: Database) => Map<string, number>> = {
   activity: activityByFileDate,
   creations: creationsByFileDate,

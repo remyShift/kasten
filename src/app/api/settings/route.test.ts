@@ -5,11 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contentVersion } from '@/authoring/writer';
 import { LOCKED_CONFIG_KEYS } from '@/settings/config-writer';
 
-// The app runs on `vault` next to the config; a reload is recorded, and fails on demand.
 let configDir: string;
 let reloadFails = false;
 let indexStarted = true;
-// Not started for want of a vault folder (ADR 0023): no index, and no startup error either.
 let vaultMissing = false;
 const reloadSettings = vi.fn(async () => {
   if (reloadFails) throw new Error('obsidian settings unreadable');

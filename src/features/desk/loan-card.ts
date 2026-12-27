@@ -2,13 +2,11 @@ import { formatDate } from '@/shared/dates';
 
 export interface LoanStamp {
   label: string;
-  /** The month in full, with its year: what the stamp says when it is pointed at. */
   month: string;
   files: number;
   quiet: boolean;
 }
 
-/** One stamp per calendar month, for the `count` months ending with today's month; quiet months flagged. */
 export function loanStamps(
   months: { month: string; files: number }[],
   locale: string,

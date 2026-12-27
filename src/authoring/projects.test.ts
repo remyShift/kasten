@@ -180,7 +180,6 @@ describe('the task template', () => {
       general: null,
       generalDefault: 'Projects/Modèle de tâche.md',
     });
-    // A template the config names wins, even one that cannot be found.
     settings.locale = 'en';
     settings.projects.template = 'Models/Gone';
     expect((await resolveTaskTemplates(authoring, site())).general).toEqual({ path: 'Models/Gone.md', content: null });

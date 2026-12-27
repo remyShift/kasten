@@ -2,7 +2,6 @@ import { Card } from './Card';
 import { BAR, barWidth, LEDGER, mostOf } from './ledger';
 import { perNote, type RegisterParts } from './register-parts';
 
-/** How many times the average length a drawer's notes are, from where it is worth a word. */
 const WORDY = 1.5;
 
 type Drawer = RegisterParts['registers']['drawers'][number];

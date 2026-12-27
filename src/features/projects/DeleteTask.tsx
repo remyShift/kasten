@@ -15,7 +15,6 @@ const whyNotDeleted = (copy: SharedMessages['projects']) => ({
   failed: copy.deleteFailed,
 });
 
-/** Deletes where Obsidian would put a deleted note (ADR 0019), once the host has asked the user. */
 export function DeleteTask({ path, title, place }: { path: string; title: string; place: PanelPlace }) {
   const copy = useSharedMessages().projects;
   const { actions, links, open } = useProjectsHost();

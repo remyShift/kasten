@@ -1,8 +1,6 @@
 import { issuesAt, type ConfigIssue } from './config-fields';
 import type { FieldKey } from './fields';
 
-/** Where the settings page shows each key of the config: one of its tabs and, in General, a section. */
-
 export const SETTINGS_TABS = ['general', 'plugins', 'advanced'] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
@@ -12,11 +10,9 @@ export type Section = FieldSection | 'cabinet' | 'tabs';
 
 export interface Place {
   tab: SettingsTab;
-  /** Null in the tabs that fold nothing. */
   section: Section | null;
 }
 
-/** In the order General shows them. Lists of objects come with their own editors. */
 export const GENERAL_FIELDS: { section: FieldSection; fields: [FieldKey, Kind][] }[] = [
   {
     section: 'projects',
@@ -50,7 +46,6 @@ export const GENERAL_FIELDS: { section: FieldSection; fields: [FieldKey, Kind][]
   },
 ];
 
-/** What a default suits in most vaults. */
 export const ADVANCED_FIELDS: [FieldKey, Kind][] = [
   ['vaultDir', 'text'],
   ['activity', 'activity'],
@@ -72,14 +67,12 @@ const PLACES: [string, Place][] = [
   ...ADVANCED_FIELDS.map(([name]): [string, Place] => [name, { tab: 'advanced', section: null }]),
 ];
 
-/** Null for an issue at a key the page has no field for. */
 export function placeOf(issue: ConfigIssue, pluginIds: string[]): Place | null {
   const plugins = pluginIds.map((id): [string, Place] => [`plugins.${id}`, { tab: 'plugins', section: null }]);
   const found = [...PLACES, ...plugins].find(([name]) => issuesAt([issue], name).length > 0);
   return found?.[1] ?? null;
 }
 
-/** The tab an address names in `?tab=`, General by default. */
 export function settingsTabOf(param: string | null): SettingsTab {
   return SETTINGS_TABS.find((tab) => tab === param) ?? 'general';
 }

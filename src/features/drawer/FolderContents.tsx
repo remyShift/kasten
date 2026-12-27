@@ -5,13 +5,11 @@ import type { FolderView } from './drawer-data';
 
 interface FolderContentsProps {
   view: FolderView;
-  /** A subfolder opens in the drawer, or in the pinned tab. */
   links: VaultLinks;
   drawerIds: string[];
   copy: SharedMessages['drawer'];
 }
 
-/** A folder's subfolders and notes, as a drawer shows them; a pinned tab shows its folder the same way (ADR 0031). */
 export function FolderContents(props: FolderContentsProps) {
   return (
     <div className="mt-5.5 grid grid-cols-[minmax(240px,320px)_minmax(0,1fr)] items-start gap-8 *:only:col-span-full max-md:grid-cols-1">

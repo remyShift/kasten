@@ -29,7 +29,6 @@ export async function DeskPage() {
   );
 }
 
-/** Takes the question to the archivist's page, in its address. */
 function AskForm(props: AskFormProps) {
   return <Form action="/archivist" {...props} />;
 }

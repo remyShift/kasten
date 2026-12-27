@@ -4,9 +4,6 @@ import nextTs from 'eslint-config-next/typescript';
 import eslintComments from '@eslint-community/eslint-plugin-eslint-comments/configs';
 import sonarjs from 'eslint-plugin-sonarjs';
 
-// Clean code rules, ADR 0011. Code written before them is frozen in
-// eslint-suppressions.json, so a rule only stops new violations.
-
 const TEST_AND_TOOLING_FILES = ['**/*.test.ts', '**/*.test.tsx', 'e2e/**', 'test/**', '**/*.config.*'];
 
 // Inline callbacks are left out: a library dictates their signature (`onOpenChange(open: boolean)`).
@@ -103,19 +100,14 @@ const eslintConfig = defineConfig([
       'sonarjs/no-duplicate-string': 'off',
     },
   },
-  // Override default ignores of eslint-config-next.
   globalIgnores([
-    // The e2e copies of the vault and of the plugins, rebuilt on every run.
     '.cache-e2e/**',
     '.cache-e2e-first-run/**',
-    // The registry's repository, checked out for its check script's test (ADR 0033).
     '.cache-registry/**',
-    // Default ignores of eslint-config-next:
     '.next/**',
     'out/**',
     'build/**',
     'next-env.d.ts',
-    // Agent worktrees are full copies of the repository, linted in their own checkout.
     '.claude/worktrees/**',
   ]),
 ]);

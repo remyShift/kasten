@@ -12,7 +12,6 @@ export function openDatabase(path: string): Database {
   return new DatabaseSync(path);
 }
 
-/** SQLite does not type a row; the query names its columns, so its caller names their shape. */
 export function selectAll<Row>(statement: StatementSync, ...parameters: Parameters): Row[] {
   return statement.all(...bound(parameters)) as unknown as Row[];
 }
@@ -21,7 +20,6 @@ export function selectOne<Row>(statement: StatementSync, ...parameters: Paramete
   return statement.get(...bound(parameters)) as unknown as Row | undefined;
 }
 
-/** The first column of each row, for queries that select one value. */
 export function pluck(statement: StatementSync) {
   statement.setReturnArrays(true);
   return {
@@ -31,7 +29,6 @@ export function pluck(statement: StatementSync) {
   };
 }
 
-/** Readers see all of `work` or none of it; an error rolls it back and is passed on. */
 export function inTransaction<Result>(db: Database, work: () => Result): Result {
   db.exec('BEGIN');
   try {

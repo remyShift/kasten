@@ -13,7 +13,6 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push: vi.fn(), 
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeAll(() => {
-  // jsdom lays nothing out: CodeMirror measures text ranges, which here have no size.
   Range.prototype.getClientRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList;
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 });

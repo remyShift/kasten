@@ -12,7 +12,6 @@ const JOBS = {
 const V1 = { folder: 'Jobs', apiVersion: 1 };
 const V2 = { folder: 'Jobs', apiVersion: 2 };
 
-/** A vault that is not the disk: stands for the one the Obsidian plugin gives. */
 function vaultInMemory(files: Map<string, string>): NoteEditingAccess {
   const readForEdit = async (path: string) => {
     if (path === 'Jobs/Latin.md') throw new NoteEncodingError(path);

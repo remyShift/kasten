@@ -1,10 +1,6 @@
-// PreToolUse hook on Bash: a pull request opened or given a new body with gh must fill the
-// repository's .github/PULL_REQUEST_TEMPLATE.md. The required headings are the template's `## `
-// lines, except those marked (optional), so the guard follows the template when it changes.
-// The body comes from a file (--body-file <path>): an inline body or a heredoc goes through shell
-// quoting, which has published escaped backticks. A PR body never goes through git (gh calls the
-// GitHub API), so no git hook can check it.
-// Exit code 2 blocks the tool call and feeds stderr back to Claude.
+// The body comes from a file: an inline body or a heredoc goes through shell quoting, which has published escaped
+// backticks. A PR body never goes through git (gh calls the GitHub API), so no git hook can check it. Exit code 2
+// blocks the tool call and feeds stderr back to Claude.
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
@@ -14,8 +10,6 @@ const TEMPLATE_PATH = '.github/PULL_REQUEST_TEMPLATE.md';
 const HEADING = /^##[ \t]+(.+?)[ \t]*$/gm;
 const OPTIONAL_HEADING = /\(optional\)/i;
 
-// A heredoc is cut out of the command before it is split into words, so its text, quotes and all,
-// cannot be mistaken for shell syntax.
 const HEREDOC =
   /<<-?[ \t]*(['"]?)([A-Za-z_]\w*)\1(?<restOfLine>[^\n]*)\n(?:(?![ \t]*\2[ \t]*(?:\n|$))[^\n]*\n)*[ \t]*\2[ \t]*(?=\n|$)/g;
 const SUBSTITUTION = String.raw`\$\((?:[^()]|\([^()]*\))*\)`;
@@ -25,10 +19,7 @@ const WORD_PART = `${SINGLE_QUOTED}|${DOUBLE_QUOTED}|${SUBSTITUTION}|\\\\[\\s\\S
 const WORD = new RegExp(`(?:${WORD_PART})+`, 'y');
 const QUOTED_PART = new RegExp(`${SINGLE_QUOTED}|${DOUBLE_QUOTED}|\\\\[\\s\\S]`, 'g');
 const SEPARATOR = /&&|\|\||[;&|()\n]/y;
-// The commands a substitution runs, `$(...)` or backticks: `PR_URL=$(gh pr create ...)` runs gh too.
 const SUBSTITUTED_COMMANDS = new RegExp(String.raw`\$\(((?:[^()]|\([^()]*\))*)\)|` + '`([^`]*)`', 'g');
-// Single quotes and escapes make a substitution plain text; double quotes do not, except for the
-// escapes inside them (`\$(` and an escaped backtick).
 const ESCAPE = /\\[\s\S]/g;
 const LITERAL_TEXT = new RegExp(`${ESCAPE.source}|${DOUBLE_QUOTED}|${SINGLE_QUOTED}`, 'g');
 const BACKTICK = '`';
@@ -36,16 +27,13 @@ const DOLLAR_PARENTHESIS = '$(';
 const LINE_CONTINUATION = /\\\n/g;
 
 const ENV_ASSIGNMENT = /^[A-Za-z_]\w*=/;
-// The gh pr subcommands that set a body, by what they do: `gh pr new` is an alias of `gh pr create`.
 const PULL_REQUEST_ACTIONS = { create: 'create', new: 'create', edit: 'edit' };
 const REPO_FLAG = /^(-R|--repo)$/;
 const REPO_FLAG_WITH_VALUE = /^(-R.|--repo=)/;
 const LONG_BODY_FLAG = /^(--body|--body-file)(?:=([\s\S]*))?$/;
-// gh also takes a short flag's value attached to it: -bText, -b=Text, -Fpath.
 const SHORT_BODY_FLAG = /^-([bF])=?([\s\S]*)$/;
 const BODY_FILE_FLAG = '--body-file';
 const LONG_NAME_OF = { b: '--body', F: BODY_FILE_FLAG };
-// The flags of gh pr create and edit whose value is the next argument, so `--title "-Fix"` is a title.
 const FLAGS_WITH_A_VALUE = new Set([
   '-a',
   '--assignee',
@@ -118,7 +106,6 @@ function guardPullRequest(pullRequest, requiredHeadings) {
   }
 }
 
-// Returns { body } to check, { problem } to refuse, or {} when the command leaves the body alone.
 function readBody({ subcommand, args, earlierCommands }) {
   const flag = findBodyFlag(args);
   if (!flag) return subcommand === 'create' ? { problem: `This PR has no body. ${PASS_A_BODY_FILE}` } : {};
@@ -145,8 +132,6 @@ function readBodyFlag(arg, nextArg) {
   return undefined;
 }
 
-// The guard runs before the command, so it reads the body file as it is now: refused when an earlier
-// command could move to another directory or change the file (a redirection, tee, cp, mv...) first.
 function checkBodyFile(path, earlierCommands) {
   if (!isAbsolute(path) && earlierCommands.some(([program]) => DIRECTORY_CHANGES.has(program))) {
     return { problem: 'This command changes directory before gh: pass the body file as an absolute path.' };
@@ -172,14 +157,11 @@ function expandPath(path) {
     .replace(/\$\{?(\w+)\}?/g, (variable, name) => process.env[name] ?? variable);
 }
 
-// Splits the command into simple commands and keeps the `gh pr create` and `gh pr edit` ones.
 function findPullRequestCommands(shellCommand) {
   const withoutHeredocs = shellCommand.replace(HEREDOC, (...match) => match.at(-1).restOfLine);
   return findInCommandLine(withoutHeredocs.replace(LINE_CONTINUATION, ' '), []);
 }
 
-// A gh run by a substitution comes after the simple commands before the one that holds the
-// substitution, so they count as its earlier commands too.
 function findInCommandLine(commandLine, outerCommands) {
   const simpleCommands = splitCommands(commandLine);
   const commandsBefore = (index) => [...outerCommands, ...simpleCommands.slice(0, index).map(({ words }) => words)];
@@ -194,8 +176,6 @@ function findInCommandLine(commandLine, outerCommands) {
   return [...pullRequests, ...substituted];
 }
 
-// Matches on a copy where literal text is blanked out, then reads the substitution from the
-// original at the same place, quotes and all.
 function substitutionsOf(commandLine) {
   const masked = commandLine.replace(LITERAL_TEXT, (part) =>
     part.startsWith('"') ? part.replace(ESCAPE, blank) : blank(part),
@@ -250,7 +230,6 @@ function parsePullRequestCommand(words) {
   return { subcommand: PULL_REQUEST_ACTIONS[subcommand], args };
 }
 
-// gh takes --repo before `pr` and before the subcommand; after the subcommand, findBodyFlag skips its value.
 function withoutLeadingRepoFlag(words) {
   const [first, ...rest] = words;
   if (REPO_FLAG.test(first)) return withoutLeadingRepoFlag(rest.slice(1));

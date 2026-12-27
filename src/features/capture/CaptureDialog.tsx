@@ -14,7 +14,6 @@ export interface Card {
 
 export interface CaptureDialogProps {
   isOpen: boolean;
-  /** Called once the dialog is closed, by the user or because `isOpen` said so. */
   onClose: () => void;
   Link: LinkComponent;
   /** Makes a note of the card in the Capture folder, never over another one. */
@@ -27,7 +26,6 @@ type Filing = { state: 'idle' } | { state: 'sending' } | { state: 'answered'; fi
 
 const EMPTY_CARD: Card = { title: '', text: '' };
 
-/** A new card: a title and a text, filed into the Capture folder by the site or the Obsidian plugin (ADR 0051). */
 export function CaptureDialog({ isOpen, onClose, Link, file, followDialog }: CaptureDialogProps) {
   const copy = useSharedMessages().capture;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -76,7 +74,6 @@ function useModal(
   useEffect(() => (isOpen ? followDialog?.() : undefined), [isOpen, followDialog]);
 }
 
-/** What the last card became, forgotten each time the dialog opens. */
 function useFiling({ isOpen, file }: Pick<CaptureDialogProps, 'isOpen' | 'file'>) {
   const [filing, setFiling] = useState<Filing>({ state: 'idle' });
   const [wasOpen, setWasOpen] = useState(isOpen);

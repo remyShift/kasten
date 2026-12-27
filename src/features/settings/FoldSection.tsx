@@ -2,7 +2,6 @@ import { useId, type ReactNode } from 'react';
 
 interface FoldSectionProps {
   title: string;
-  /** What the section holds, shown while it is folded. */
   summary: string;
   open: boolean;
   onToggle: (open: boolean) => void;
@@ -10,9 +9,8 @@ interface FoldSectionProps {
 }
 
 /**
- * The section slides open and shut by animating its content's height, which only a size of `auto`
- * allowed to interpolate makes possible, and only in a block: as a flex item the content would jump.
- * Without motion it just opens.
+ * Animating the height needs a size of `auto` allowed to interpolate, and a block: as a flex item the content would
+ * jump.
  */
 export function FoldSection({ title, summary, open, onToggle, children }: FoldSectionProps) {
   const heading = useId();

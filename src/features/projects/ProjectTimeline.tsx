@@ -11,18 +11,15 @@ import { timelineView, type TimelineView } from './timeline';
 import { TimelineChart, type ChartBar, type ChartView, type ListedTask } from './TimelineChart';
 
 interface ProjectTimelineProps extends ProjectPageProps {
-  /** The properties a task's bar runs between, as the settings name them. */
   dates: { start: string; end: string };
   today: Date;
 }
 
-/** A project's timeline and its panel: the site's page, and the one the Obsidian plugin draws (ADR 0041). */
 export function ProjectTimeline({ board, dates, today, opened, text }: ProjectTimelineProps) {
   const messages = useSharedMessages();
   const { links, dateNotation } = useProjectsHost();
   const view = timelineView(board.tasks, { ...dates, notation: dateNotation }, today);
   const peekHref = (path: string) => links.peek(board.name, 'timeline', path);
-  // Tasks dated only beyond the timeline's reach are listed apart: the timeline is not empty, only far.
   const noDatedTask = view.rows.length === 0 && view.farOff.length === 0;
   return (
     <ProjectPage board={board} view="timeline" opened={opened} text={text}>

@@ -55,7 +55,6 @@ describe('starting the index', () => {
   });
 
   it('follows the vault: a burst of changes gives one rebuild, changes to hidden files none', async () => {
-    // The vault itself sits under a dot-folder: only what is hidden inside the vault is ignored.
     const vaultDir = tempVault(
       { 'Anchor.md': 'Always there.', 'Knowledge/CQRS.md': 'Split reads from writes.' },
       join(mkdtempSync(join(tmpdir(), 'kasten-live-')), '.notes', 'vault'),
@@ -70,12 +69,10 @@ describe('starting the index', () => {
     const { db } = getIndex();
     expect(searchText(db, 'split', 5).map((r) => r.title)).toEqual(['CQRS']);
 
-    // Every rebuild rewrites every note once: count the rewrites of one of them.
     db.exec(`CREATE TEMP TABLE rebuilds (at INTEGER);
       CREATE TEMP TRIGGER count_rebuilds AFTER INSERT ON main.notes WHEN NEW.path = 'Anchor.md' BEGIN INSERT INTO rebuilds VALUES (1); END;`);
     const rebuilds = () => pluck(db.prepare('SELECT COUNT(*) FROM rebuilds')).get() as number;
     const found = (word: string) => searchText(db, word, 20).length;
-    // Waits until no rebuild has started for longer than the watcher's debounce (500 ms).
     const settle = async () => {
       for (let last = rebuilds(), quietSince = Date.now(); Date.now() - quietSince < 1_200;) {
         await pause(100);
@@ -83,7 +80,6 @@ describe('starting the index', () => {
       }
     };
 
-    // The watcher gets ready in the background: wait until a first change is seen, then for things to settle.
     let touches = 0;
     await vi.waitFor(
       () => {
@@ -124,15 +120,12 @@ describe('reloading the settings (ADR 0018)', () => {
     expect(found('archived')).toBe(0);
     expect(found('kept')).toBe(1);
 
-    // The watcher rebuilds with the settings in effect, not the ones it started with.
     writeFiles(vaultDir, { 'Archive/New.md': 'Freshly archived.', 'Fresh.md': 'A fresh note.' });
     await vi.waitFor(() => expect(found('fresh')).toBe(1), { timeout: 6_000, interval: 100 });
     expect(found('freshly')).toBe(0);
   }, 15_000);
 });
 
-// Kept as a unit test: the live test above writes its burst at once, so it cannot tell a debounce from a
-// fixed window. A long run of changes (a git pull, a sync) must give one rebuild once it stops.
 describe('a long run of changes', () => {
   afterEach(() => vi.useRealTimers());
 
@@ -150,8 +143,6 @@ describe('a long run of changes', () => {
   });
 });
 
-// Kept as a unit test: two rebuilds overlapping can only be provoked through the watcher by timing a change
-// inside a rebuild of a few milliseconds, which would make the test flaky.
 describe('rebuilds in a row', () => {
   it('never run two at once, and changes that arrive meanwhile give one more rebuild', async () => {
     let finish: () => void = () => {};

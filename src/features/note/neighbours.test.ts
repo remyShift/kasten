@@ -8,7 +8,6 @@ const note = {
   body: `Split reads from writes. ${'More words. '.repeat(200)}The very end.`,
 };
 
-/** A semantic search that, like the real one, returns at most the number of results asked for. */
 const searchOver = (ranked: string[]) => ({
   search: vi.fn(async (_query: string, limit: number) => ranked.slice(0, limit)),
 });

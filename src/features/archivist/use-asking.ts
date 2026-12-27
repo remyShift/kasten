@@ -5,12 +5,10 @@ import type { ArchivistHost, AskedQuestion } from './archivist-host';
 
 export type Status = 'idle' | 'searching' | 'writing' | 'done' | 'error' | 'stopped';
 
-/** The question on the page and how far its answer is. */
 export interface Asking extends AskedQuestion {
   status: Status;
   answer: string;
   sources: Source[];
-  /** The path of the note each wikilink of the answer opens, by its target in lower case: known once it is done. */
   links: Record<string, string>;
   error: string;
 }
@@ -29,7 +27,6 @@ export const NOT_ASKED: Asking = {
   error: '',
 };
 
-/** Asks the host one question at a time: a new one takes the place of the one still running. */
 export function useAsking(host: Pick<ArchivistHost, 'ask' | 'onAnswered'>, first: Asking) {
   const [asking, setAsking] = useState(first);
   const [answeredHere, setAnsweredHere] = useState<Answered[]>([]);

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { indexVault, type VaultFiles } from '@/testing/temp-vault';
 import { deduceDateFormat, vaultDatesOf } from './date-format';
 
-/** One note per value, each with it as its `due` property, as written: unquoted. */
 const notesDated = (values: string[], folder = 'Notes'): VaultFiles =>
   Object.fromEntries(values.map((value, at) => [`${folder}/${at}.md`, `---\ndue: ${value}\n---\n`]));
 
@@ -59,7 +58,6 @@ describe('the date format deduced from the notes (ADR 0048)', () => {
     const undecided = ['03-04-2026', '05-06-2026', '07-07-2026'];
     expect((await deduced(notesDated([...undecided, '15-12-2026']))).format).toBe('DD-MM-YYYY');
     expect((await deduced(notesDated([...undecided, '12-15-2026']))).format).toBe('MM-DD-YYYY');
-    // Obsidian's own format, contradicted by the one date that tells, is not found in the notes.
     const contradicted = { ...notesDated([...undecided, '15-12-2026']), ...templatesFormat('MM-DD-YYYY') };
     expect((await deduced(contradicted)).format).toBe('DD-MM-YYYY');
   });
@@ -97,7 +95,6 @@ describe('the date format deduced from the notes (ADR 0048)', () => {
       found: false,
     });
     expect(await deduced(undated)).toEqual({ format: 'YYYY-MM-DD', found: false });
-    // A format that does not name one day, or carries a time, cannot write a date property.
     expect((await deduced({ ...undated, ...templatesFormat('MMMM YYYY') })).format).toBe('YYYY-MM-DD');
     expect((await deduced({ ...undated, ...templatesFormat('DD-MM-YYYY HH:mm') })).format).toBe('YYYY-MM-DD');
   });

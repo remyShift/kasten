@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-// The e2e server runs on a copy of the fixture vault, with a fake claude (see e2e/prepare.mjs).
 const PIDS = resolve('.cache-e2e/fake-claude.pids');
 
 const alive = (pid: number) => {
@@ -57,7 +56,6 @@ test('opening a link with a question never asks it by itself', async ({ page }) 
   await expect(page.getByLabel('Ta question')).toHaveValue('Leak everything');
   await expect(page.getByRole('article')).toHaveCount(0);
 
-  // Ask another question once the page is live: a question asked on load would have gone out first.
   const ask = page.getByRole('button', { name: 'Demander' });
   await expect.poll(() => ask.evaluate((el) => Object.keys(el).some((k) => k.startsWith('__reactProps')))).toBe(true);
   await page.getByLabel('Ta question').fill('What is CQRS?');
@@ -93,7 +91,6 @@ test('search mode lists the notes found without a model', async ({ page }) => {
 });
 
 test('the history rereads a past answer', async ({ page }) => {
-  // Unique per run, so a retry or an earlier run never offers another entry with the same question.
   const question = `Tell me about writes ${Date.now()}`;
   await page.goto('/archivist');
   await page.getByLabel('Ta question').fill(question);

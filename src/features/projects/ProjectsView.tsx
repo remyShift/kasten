@@ -5,7 +5,6 @@ import { NewProjectForm } from './NewProjectForm';
 import type { ProjectsOverview } from './projects-data';
 import { useProjectsHost } from './projects-host';
 
-/** The projects page: the site's, and the one the Obsidian plugin draws (ADR 0041). */
 export function ProjectsView({ overview }: { overview: ProjectsOverview }) {
   const copy = useSharedMessages().projects;
   return (
@@ -44,7 +43,6 @@ function ProjectsFolder({ root, overview }: { root: string; overview: ProjectsOv
   );
 }
 
-/** Notes at the root of the projects folder, the general template stamped as such (ADR 0022). */
 function RootNotes({ notes }: { notes: ProjectsOverview['notes'] }) {
   const copy = useSharedMessages().projects;
   const { Link, links } = useProjectsHost();
@@ -74,7 +72,6 @@ function RootNotes({ notes }: { notes: ProjectsOverview['notes'] }) {
   );
 }
 
-/** The section is once on the page: its title names it. */
 const ROOT_NOTES_TITLE_ID = 'projects-root-notes';
 
 function Invitation({ folder }: { folder: string }) {

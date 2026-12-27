@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
 import { indexVault } from '@/testing/temp-vault';
 
-// The note changes on disk between each read and its write: an editor saving without a pause.
 vi.mock('@/authoring/writer', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/authoring/writer')>();
   return {

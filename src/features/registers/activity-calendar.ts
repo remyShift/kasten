@@ -1,17 +1,14 @@
 export interface CalendarDay {
   date: string;
   count: number;
-  /** 0 for a silent day, then 1 to 4 by quartile of the busy days. */
   level: 0 | 1 | 2 | 3 | 4;
 }
 
 export interface ActivityCalendar {
-  /** Monday-first columns; null for days outside the covered range. */
   weeks: (CalendarDay | null)[][];
   activeDays: number;
   coveredDays: number;
   firstDay: string | null;
-  /** Longest run of silent days (at least a week), the one still running included. */
   longestSilence: { days: number; from: string; to: string } | null;
   busiestDay: { date: string; count: number } | null;
 }
@@ -45,7 +42,6 @@ export function activityCalendar(activity: Map<string, number>, today: Date, max
   const at = (q: number) => busy[Math.floor((busy.length - 1) * q)] ?? 0;
   const [q1, q2, q3] = [at(0.25), at(0.5), at(0.75)];
   const max = busy[busy.length - 1] ?? 0;
-  // The busiest days always get the darkest stamp, even when every busy day counts the same.
   const level = (n: number): CalendarDay['level'] =>
     n <= 0 ? 0 : n >= max || n > q3 ? 4 : n <= q1 ? 1 : n <= q2 ? 2 : 3;
 
@@ -88,11 +84,6 @@ export function activityCalendar(activity: Map<string, number>, today: Date, max
   return { weeks, activeDays, coveredDays, firstDay: iso(first), longestSilence, busiestDay };
 }
 
-/**
- * The day whose month names each week of the calendar, or null: a week that holds the 1st of a month
- * names that month, the first week names the month it starts in. A name is wider than a week, so the
- * first week stays unnamed when the next one opens a month.
- */
 export function monthLabelDays(weeks: ActivityCalendar['weeks']): (string | null)[] {
   const opening = weeks.map((week) => week.find((day) => day?.date.endsWith('-01'))?.date ?? null);
   return weeks.map((week, index) => {

@@ -6,7 +6,6 @@ import { useLanguage } from '@/shared/i18n/I18nProvider';
 import { useMessages } from '@/shared/i18n/use-messages';
 import { LANGUAGES, type Language } from '@/shared/i18n/language';
 
-// Each language is named in itself, so it can be found whatever the current one.
 const NAMES: Record<Language, string> = { fr: 'Français', en: 'English' };
 
 export function LanguageToggle() {

@@ -4,7 +4,6 @@ export const HTTP_NOT_FOUND = 404;
 export const HTTP_CONFLICT = 409;
 export const HTTP_UNPROCESSABLE = 422;
 
-/** Null when the server could not be reached: a failure like any status `reasons` does not name. */
 export function refusalOf<Reason extends string>(
   response: Response | null,
   reasons: Partial<Record<number, Reason>>,

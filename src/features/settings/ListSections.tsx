@@ -11,15 +11,12 @@ interface SectionProps {
   onChange: (key: string, value: unknown) => void;
 }
 
-/** `undefined` takes the field out of the item. */
 type SetField = (field: string, value: unknown) => void;
 
-/** The keys of a pinned tab its project note holds now (ADR 0021): the config refuses them. */
 const MOVED_TO_PROJECT_NOTE = ['view', 'followUp', 'colors'];
 
 const KEY_LENGTH = 1;
 
-/** Pinned tabs (ADR 0012): their views are set in their project note, not here (ADR 0021). */
 export function PinnedTabsEditor({ config, issues, onChange }: SectionProps) {
   return (
     <ListEditor
@@ -59,7 +56,6 @@ interface ItemFieldsProps {
   set: SetField;
 }
 
-/** A tab's name and folder, and the refusal of a key its project note took over that the file still holds. */
 function PinnedTabFields({ item, issuesOf, set }: ItemFieldsProps) {
   const moved = MOVED_TO_PROJECT_NOTE.flatMap(issuesOf);
   return (
@@ -74,7 +70,6 @@ function PinnedTabFields({ item, issuesOf, set }: ItemFieldsProps) {
   );
 }
 
-/** Automatic drawers, one per folder at the root of the vault, or drawers of one's own. */
 function DrawersEditor({ config, issues, onChange }: SectionProps) {
   const copy = useMessages().settings;
   const drawers = valueAt(config, 'drawers');

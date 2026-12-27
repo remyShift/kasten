@@ -39,14 +39,9 @@ const key = z.string().regex(/^[\p{L}_](?:[\p{L}\p{N} _.-]{0,98}[\p{L}\p{N}_.-])
 const changes = z.record(key, value).refine((changed) => Object.keys(changed).length <= MAX_CHANGED_PROPERTIES);
 /** The values the user saw are only compared, never written: anything a note holds, an unquoted `[[link]]` read as a list in a list included. */
 const expected = z.record(key, z.json()).refine((seen) => Object.keys(seen).length <= MAX_CHANGED_PROPERTIES);
-/** `version` is the body the user started from (ADR 0015). */
 const newBody = z.object({ text: z.string().max(MAX_NOTE_LENGTH), version: z.string().regex(/^[0-9a-f]{64}$/) });
 const bodySchema = z.object({ path: z.string().min(1), set: changes, expect: expected, body: newBody.optional() });
 
-/**
- * Only if the properties the user saw are unchanged (ADR 0010); the body goes with them (ADR 0015). A
- * task of the projects folder only: a pinned tab changes no note, a plugin writes through its own route (ADR 0031).
- */
 export async function PATCH(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;
@@ -99,7 +94,6 @@ const newTaskSchema = z.object({
   parent: z.string().max(MAX_PATH_LENGTH).optional(),
 });
 
-/** From the project's task template (ADR 0014). */
 export async function POST(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;
@@ -127,17 +121,12 @@ export async function POST(request: Request) {
 
 const HAS_SUBTASKS = 'has-subtasks';
 const TRASH_CHANGED = 'trash-changed';
-/** `trash` is the one the confirmation named (ADR 0019). */
 const deletionSchema = z.object({
   path: z.string().min(1).max(MAX_PATH_LENGTH),
   version: z.string().regex(/^[0-9a-f]{64}$/),
   trash: z.enum(['system', 'local', 'none']),
 });
 
-/**
- * Deletes where Obsidian would put the note, only if it is still the note the panel read, has no
- * sub-task left, and Obsidian still sends it where the user was told (ADR 0019).
- */
 export async function DELETE(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;
@@ -179,7 +168,6 @@ async function deletionFailure(error: unknown): Promise<Response> {
   return Response.json({ error: (error as Error).message }, { status });
 }
 
-/** The project note included; not a loose note of the projects folder. */
 function isInProject(path: string, projects: string): boolean {
   const segments = vaultSegments(path);
   if (!segments || !path.startsWith(`${projects}/`)) return false;

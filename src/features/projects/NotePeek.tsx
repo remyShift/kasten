@@ -11,7 +11,6 @@ import { PeekPanel, SaveActions } from './PeekPanel';
 import { useProjectsHost } from './projects-host';
 import { TaskContent } from './TaskContent';
 
-/** Only the body is edited here (ADR 0015): properties are changed in Obsidian or on the note's full page. */
 export function NotePeek({
   place,
   note,
@@ -20,7 +19,6 @@ export function NotePeek({
 }: {
   place: PanelPlace;
   note: ProjectNote;
-  /** The project note holds the project's own settings. */
   projectNote: boolean;
   text: PanelText | null;
 }) {
@@ -61,7 +59,6 @@ function NoteForm({ panel, place, note, text }: NoteFormProps) {
         saving={form.saving.state === 'saving'}
         onDraft={form.setDraft}
       />
-      {/* Its properties are only read here: without an editor, nothing on it can change. */}
       {TextEditor && <SaveActions saving={form.saving} />}
     </form>
   );

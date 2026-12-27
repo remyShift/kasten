@@ -1,7 +1,3 @@
-// Runs before the e2e server: the tests file drafts into the vault, so they get a copy of the
-// fixture vault and a config whose archivist is the fake `claude` of test/fixtures/archivist.
-// With `first-run`, for playwright.first-run.config.ts: a copy of the fixture vault and no config
-// file at all, as on a machine where Kasten was never set up (ADR 0023).
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -34,7 +30,6 @@ if (!firstRun) {
       hash: bundleHash(`${out}/data/plugins/first-api`),
     },
   };
-  // A fake registry e2e/marketplace.spec.ts serves on this machine (ADR 0033).
   config.pluginRegistry = `http://127.0.0.1:${process.env.KASTEN_E2E_REGISTRY_PORT ?? 3101}/plugins.json`;
   writeFileSync(`${out}/config.json`, JSON.stringify(config, null, 2));
 }

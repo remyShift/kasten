@@ -3,11 +3,9 @@ import type { ArchivistEvent } from '@/archivist/ask';
 import type { LinkComponent } from '@/features/shell/link';
 import type { Draft } from './draft';
 
-/** What the archivist's page asks of what draws it: Kasten's site, or the Obsidian plugin (ADR 0047). */
 export interface ArchivistHost {
   Link: LinkComponent;
   noteHref: (path: string) => string;
-  /** Where an answer of the history is read again. */
   answerHref: (id: number) => string;
   /** The text a model wrote: nothing in it may run, nor load anything from outside the vault. */
   AnswerText: ComponentType<AnswerTextProps>;
@@ -26,7 +24,6 @@ export interface AskedQuestion {
 
 export interface AnswerTextProps {
   markdown: string;
-  /** The path of the note a wikilink opens, or null when there is none. */
   resolveNote: (target: string) => string | null;
 }
 

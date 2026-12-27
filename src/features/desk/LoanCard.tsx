@@ -9,16 +9,10 @@ interface Props {
 
 const TILTS = ['-4deg', '3deg', '-2deg', '5deg', '-3deg', '2deg', '-5deg', '4deg', '-1deg', '3deg', '-3deg', '1deg'];
 
-/** No padding right of a stamp: twelve counts of three figures would push this month out of the card beside the orphans. */
 const TABLE =
   'h-full w-full border-separate border-spacing-0 text-14 [&_td]:h-13.5 [&_td]:py-2 [&_td]:pl-2.5 [&_th]:border-b [&_th]:border-kraft-line [&_th]:px-2.5 [&_th]:py-2 [&_th]:text-left [&_th]:font-normal';
-/**
- * Narrower, the same table folds into two lines of six months, then three of four: a grid where each
- * line of months is followed by the line of its stamps. The table spells out its roles: some browsers
- * stop announcing a table that is not displayed as one.
- */
+/** The table spells out its roles: some browsers stop announcing a table that is not displayed as one. */
 const FOLDED_TABLE = 'max-lg:grid max-lg:grid-cols-6 max-sm:grid-cols-4';
-/** The grid places the cells itself, as if they stood right inside the table. */
 const FOLDED_AWAY = 'max-lg:contents';
 const MONTHS_PER_LINE = { narrow: 6, narrowest: 4 };
 /**
@@ -34,7 +28,6 @@ const STAMP_ROWS = {
   narrowest: ['max-sm:row-start-2', 'max-sm:row-start-4', 'max-sm:row-start-6'],
 };
 
-/** Stretched beside a taller card, the stamps' row takes the extra height. */
 export function LoanCard({ months, today, messages }: Props) {
   return (
     <section className="kraft flex flex-col px-5.5 pt-4.5 pb-3.5">

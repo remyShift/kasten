@@ -11,7 +11,6 @@ interface Heading {
   eyebrow: React.ReactNode;
 }
 
-/** As tall as what scrolls: the site's window, or the height a host that draws in less sets as `--view-height`. */
 export function PeekPanel({
   panel,
   label,

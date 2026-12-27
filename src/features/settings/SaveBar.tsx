@@ -11,14 +11,9 @@ interface SaveBarProps {
   canSave: boolean;
   reload: () => void;
   restartNeeded: boolean;
-  /** What holds or refuses the save out of view: in another tab, in a folded section, or at a key with no field. */
   elsewhere: ConfigIssue[];
 }
 
-/**
- * Framed while it floats over the sheet, bare once the reader is at the sheet's foot, where it rests.
- * Its paper stays, unseen on the sheet's own: the frame fades, and the fields never show through meanwhile.
- */
 export function SaveBar({ outcome, canSave, reload, restartNeeded, elsewhere }: SaveBarProps) {
   const messages = useMessages();
   const { footRef, floating } = useFloating();
@@ -43,10 +38,7 @@ export function SaveBar({ outcome, canSave, reload, restartNeeded, elsewhere }: 
   );
 }
 
-/**
- * Whether the bar is stuck above its place: the mark at the sheet's foot, where the bar rests, is then
- * below the line it sticks to. CSS alone cannot tell in Firefox, which has no `scroll-state()` query.
- */
+/** CSS alone cannot tell in Firefox, which has no `scroll-state()` query. */
 function useFloating() {
   const footRef = useRef<HTMLDivElement>(null);
   const [floating, setFloating] = useState(false);
@@ -85,7 +77,6 @@ function SaveOutcome({ outcome, restartNeeded, reload }: Omit<SaveBarProps, 'can
   );
 }
 
-/** Each refusal with its key. */
 function Elsewhere({ issues }: { issues: ConfigIssue[] }) {
   if (issues.length === 0) return null;
   return (

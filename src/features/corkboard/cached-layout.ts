@@ -1,15 +1,10 @@
 import { createHash } from 'node:crypto';
 import { canonical, layoutBoard, type Board, type BoardInput } from './layout';
 
-/** Boards kept laid out, the most recently asked for last. */
 const CACHED_BOARDS = 8;
 
 const cache = new Map<string, Board>();
 
-/**
- * Lays out a board once per set of notes and links: a large board takes seconds to lay out, and
- * its layout only changes when its notes or links do.
- */
 export function cachedLayout(input: BoardInput): Board {
   const key = signature(canonical(input));
   const board = cache.get(key) ?? layoutBoard(input);

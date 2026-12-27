@@ -22,16 +22,11 @@ export interface PluginFileRequest {
   configured: PluginSettings[];
   id: string;
   path: string[];
-  /** Already checked to be this machine (ADR 0005). */
   host: string;
 }
 
 const NOT_FOUND = () => new Response('Not found', { status: 404 });
 
-/**
- * A file of an active plugin, only while the plugin's files are those the user activated. Its CSP is
- * what keeps the frame to its own code: no fetch, nothing loaded from anywhere else.
- */
 export async function servePluginFile({
   pluginsDir,
   configured,

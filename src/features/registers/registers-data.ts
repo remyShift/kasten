@@ -11,10 +11,8 @@ export interface RegistersOptions {
   drawers: Drawer[];
   attachments: string[];
   excludedNotes: string[];
-  /** The notes counted per local day: touched on the site, created in the Obsidian plugin (ADR 0044). */
   activity: Map<string, number>;
   today: Date;
-  /** Most notes listed per register; the total is always given. */
   listLimit?: number;
 }
 
@@ -24,14 +22,9 @@ const LIST_LIMIT = 40;
 
 const capped = (notes: NoteRef[], limit: number) => ({ total: notes.length, notes: notes.slice(0, limit) });
 
-// File types Obsidian opens itself rather than as notes: a link to one asks for a file, not for a note.
 const ATTACHMENT =
   /\.(png|jpe?g|gif|bmp|svg|webp|avif|mp3|wav|m4a|ogg|3gp|flac|webm|mp4|ogv|mov|mkv|pdf|canvas|base)$/i;
 
-/**
- * Missing notes most linked to: the notes the vault keeps asking for. Embeds, links to attachments
- * and links to files the index leaves out (templates) are not notes to write.
- */
 function unresolvedTargets(db: Database, existing: string[], limit: number) {
   const toExistingFile = createLinkResolver(existing);
   const asked = (target: string) => !ATTACHMENT.test(target.trim()) && !toExistingFile(target);
@@ -62,11 +55,6 @@ function dailiesPerMonth(
 const monthOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 const isoDay = (d: Date) => `${monthOf(d)}-${String(d.getDate()).padStart(2, '0')}`;
 
-/**
- * Records over the whole history up to today (later days are ignored): the busiest month, the
- * quietest finished month (silent months count as zero, the current month is not over), and the
- * busiest day. No quietest month when it would be the busiest one.
- */
 function records(activity: Map<string, number>, today: Date) {
   const days = [...activity].filter(([day, n]) => n > 0 && day <= isoDay(today));
   if (days.length === 0) return { busiestMonth: null, quietestMonth: null, busiestDay: null };
@@ -93,7 +81,6 @@ function records(activity: Map<string, number>, today: Date) {
   };
 }
 
-/** Each with the key and the colour of its drawer. */
 function mostCited(db: Database, drawers: Drawer[]) {
   const ids = drawers.map((drawer) => drawer.id);
   return hubs(db, HUBS).map((hub) => ({

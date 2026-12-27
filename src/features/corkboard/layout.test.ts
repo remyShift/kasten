@@ -63,7 +63,6 @@ function pairs<T>(items: T[]): [T, T][] {
   return items.flatMap((one, at) => items.slice(at + 1).map((other): [T, T] => [one, other]));
 }
 
-/** Notes of a folder: no centre, no distance, each linked to the next and to the first. */
 function folder(count: number): BoardInput {
   const nodes = Array.from({ length: count }, (_, at) => ({ id: `f${String(at).padStart(4, '0')}`, distance: null }));
   const links = nodes.slice(1).flatMap((node, before) => [
@@ -128,7 +127,6 @@ describe('a board too large for cards', () => {
   });
 });
 
-/** Runs a layout to its end, one step at a time, and counts the steps. */
 function advanced(input: BoardInput): { board: Board; steps: number } {
   const layout = layoutInSteps(input);
   let steps = 1;

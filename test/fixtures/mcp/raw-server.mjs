@@ -1,11 +1,9 @@
-// An MCP server written by hand, for what the official one never does: each flag is one way to misbehave.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 
 const has = (flag) => process.argv.includes(flag);
 const send = (message) => process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
 const text = (value) => ({ content: [{ type: 'text', text: value }] });
-/** The call held until the client answers the ping sent meanwhile. */
 let held;
 
 if (has('--deaf')) {
@@ -14,7 +12,6 @@ if (has('--deaf')) {
 }
 
 if (has('--child')) {
-  // Outlives the server with its output open, as what a wrapper script started may do.
   const [idle, output] = [['-e', 'setTimeout(() => {}, 12_000)'], ['ignore', 'inherit', 'ignore']];
   spawn(process.execPath, idle, { stdio: output }).unref();
 }
@@ -38,7 +35,6 @@ const answers = {
   },
 };
 
-/** Cut in the middle of the `é`, as a pipe may. */
 function sendInTwo(message) {
   const bytes = Buffer.from(`${JSON.stringify({ jsonrpc: '2.0', ...message })}\n`);
   const middle = bytes.indexOf(0xc3) + 1;

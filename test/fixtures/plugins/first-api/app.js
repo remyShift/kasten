@@ -1,4 +1,3 @@
-// A plugin that stayed on API v1 (ADR 0031), bundled as a module script, for the e2e specs.
 const show = (id, text) => (document.getElementById(id).textContent = text);
 
 const { port, apiVersion } = await new Promise((resolve) => {

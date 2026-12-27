@@ -18,7 +18,6 @@ export function debounce(fn: () => void, ms: number): () => void {
   };
 }
 
-/** Runs an async task one at a time; triggers that arrive while it runs collapse into a single rerun. */
 export function serialize(task: () => Promise<void>): () => void {
   let running = false;
   let pending = false;
@@ -68,11 +67,8 @@ interface IndexState {
   settings: VaultSettings;
   drawers: Drawer[];
   attachments: string[];
-  /** Notes the settings exclude: never shown, but a link to one does not ask for a note. */
   excludedNotes: string[];
-  /** What the notes say, whether the config names a format or not (ADR 0048). */
   dateFormat: DeducedDateFormat;
-  /** The rebuild running or last run: rebuilds go one after another. */
   rebuilds: Promise<void>;
 }
 
@@ -90,7 +86,6 @@ export function getStartupError(): string | null {
   return holder[ERROR_KEY] ?? null;
 }
 
-/** No index yet: the app started without a vault (ADR 0023), or could not start. */
 export class IndexNotReadyError extends Error {
   constructor() {
     super('Index not started yet');
@@ -107,26 +102,21 @@ export function isIndexReady(): boolean {
   return holder[STATE_KEY] !== undefined;
 }
 
-/** The first rebuild of a vault can take a while. */
 export function isIndexStarting(): boolean {
   return holder[STARTING_KEY] !== undefined;
 }
 
-/** Settles once the start under way, if any, has finished, whether it opened a vault or not. */
 export async function startUnderWay(): Promise<void> {
   await holder[STARTING_KEY]?.catch(() => {});
 }
 
-/** Rebuilds the index now, for a page that must show a note the app has just written. */
 export function refreshIndex(): Promise<void> {
   return queued(rebuildNow);
 }
 
 /**
- * Reads the config and Obsidian's settings again, then rebuilds the index with them, after a save on
- * the settings page. The vault folder stays the one the app started on until a restart (ADR 0018).
- * Queued with the rebuilds, so the file is read when the reload starts: of two saves in a row, the
- * later one is applied last.
+ * The vault folder stays the one the app started on until a restart (ADR 0018). Queued with the rebuilds, so the file
+ * is read when the reload starts: of two saves in a row, the later one is applied last.
  */
 export function reloadSettings(configPath = defaultConfigPath()): Promise<void> {
   return queued(async () => {
@@ -158,12 +148,7 @@ async function rebuildNow(): Promise<void> {
   state.dateFormat = next.dateFormat;
 }
 
-/**
- * When the config names no vault folder that exists, nothing starts: this says why, and the vault
- * dialog asks for one (ADR 0023).
- */
 export function startIndexing(configPath = defaultConfigPath()): Promise<MissingVault | null> {
-  // One start at a time: a second caller waits for the one under way.
   const running = holder[STARTING_KEY];
   if (running) return running;
   const run = startNow(configPath).finally(() => delete holder[STARTING_KEY]);

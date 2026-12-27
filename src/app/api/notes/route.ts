@@ -30,7 +30,6 @@ export async function GET(request: Request) {
   }
 }
 
-/** Only if the note is still at the Version it was read at (ADR 0007). */
 export async function PUT(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;
@@ -47,7 +46,6 @@ export async function PUT(request: Request) {
   }
 }
 
-/** One checkbox, only if the note is still at the Version the page read (ADR 0024). */
 export async function PATCH(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;
@@ -59,7 +57,6 @@ export async function PATCH(request: Request) {
     await refreshAfterWrite();
     return Response.json(saved);
   } catch (error) {
-    // The page reloads the note rather than showing the disk content: no body in the answer.
     if (error instanceof NoteConflictError) return Response.json({ error: error.message }, { status: 409 });
     return failure(error);
   }

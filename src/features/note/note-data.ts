@@ -13,9 +13,7 @@ export interface NoteView {
   words: number;
   tags: string[];
   modifiedAt: Date;
-  /** Markdown without the frontmatter, read from disk (the index may lag a few hundred ms behind). */
   body: string;
-  /** The note's Version as read, which a tick on the page is checked against (ADR 0024). */
   version: string;
   backlinks: NoteRef[];
   outgoing: NoteRef[];
@@ -29,7 +27,6 @@ function tagsOf(frontmatter: Record<string, unknown> | null): string[] {
   return [];
 }
 
-/** A note of the index read from disk, or null when it is not indexed or its path is not safe. */
 export async function noteView(db: Database, vaultDir: string, path: string): Promise<NoteView | null> {
   const row = selectOne<{ path: string; title: string; folder: string; drawer: string | null; words: number }>(
     db.prepare('SELECT path, title, folder, drawer, words FROM notes WHERE path = ?'),

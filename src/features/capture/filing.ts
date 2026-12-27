@@ -4,7 +4,6 @@ import type { Card } from './CaptureDialog';
 const CREATED = 201;
 const REFUSALS: Record<number, FilingRefusal> = { 400: 'invalid-title', 409: 'exists' };
 
-/** Files a Capture through the site's API. */
 export async function fileCard(card: Card): Promise<Filed> {
   const response = await fetch('/api/capture', {
     method: 'POST',

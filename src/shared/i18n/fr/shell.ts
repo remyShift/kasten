@@ -1,12 +1,9 @@
-/** What every page shows around its own content, and how the interface writes dates. */
 export const shell = {
-  /** Locale of the interface itself, for displayed dates and numbers. File names use the vault's locale from the settings. */
   locale: 'fr',
   meta: {
     title: 'Kasten',
     description: 'Le tiroir de ton vault.',
   },
-  /** Display formats (dayjs tokens), in the order the language writes dates. */
   dates: {
     day: 'D MMMM',
     fullDay: 'D MMMM YYYY',

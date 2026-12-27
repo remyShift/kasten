@@ -18,17 +18,11 @@ import { mergeTemplates, nameKey } from './template-merge';
 import { readTemplate, renderTemplate, type TemplateContext } from './templates';
 import { InvalidNotePathError, NoteExistsError, NoteNotFoundError, type VaultAccess } from './vault-access';
 
-/**
- * Projects and tasks the app creates (ADR 0014): a project is a folder with its project note and
- * its Bases file, a task a note that starts from the project's task template.
- */
-
 export type ProjectAuthoringSettings = Pick<
   VaultSettings,
   'locale' | 'templateFormats' | 'templatesFolder' | 'projects'
 >;
 
-/** The vault the projects are in, as the caller reaches it (ADR 0040), and its settings. */
 export interface ProjectAuthoring {
   vault: VaultAccess;
   settings: ProjectAuthoringSettings;
@@ -37,17 +31,12 @@ export interface ProjectAuthoring {
 export interface ProjectRef {
   name: string;
   folder: string;
-  /** The projects folder the project sits in. */
   root: string;
-  /** Empty when the project has no project note. */
   properties: Properties;
-  /** Finds a note by a link's target, as the vault's own links resolve from the project. */
   findNote?: (target: string) => string | null;
-  /** Every note the project holds, at any depth, so a new task never takes a name one of them has. */
   notes?: string[];
 }
 
-/** Any file or folder already at this name in the projects folder counts, not only a project. */
 export class ProjectExistsError extends Error {
   constructor(folder: string) {
     super(`A project already exists at ${folder}`);
@@ -62,7 +51,6 @@ const sameName = (left: string, right: string) =>
 const withoutMd = (path: string) => path.replace(/\.md$/i, '');
 const projectNotePath = (project: Pick<ProjectRef, 'folder' | 'name'>) => `${project.folder}/${project.name}.md`;
 
-/** A name cleaned as a note title is: the folder of a new project. */
 function folderName(name: string): string {
   const fileName = noteFileNameOrThrow(name);
   return withoutMd(fileName);
@@ -74,7 +62,6 @@ function noteFileNameOrThrow(title: string): string {
   return fileName;
 }
 
-/** Writes a project's Bases file next to its project note, never over an existing one (ADR 0013). */
 export function writeObsidianView(
   { vault, settings }: ProjectAuthoring,
   project: Pick<ProjectRef, 'name' | 'folder'>,
@@ -109,10 +96,6 @@ export async function createProject(
   return { name: cleaned, folder, note, view };
 }
 
-/**
- * Changes the project note's own properties (its columns, its template), checked against the
- * values the user saw; a project without a project note gets one, only when the user saw none.
- */
 export async function updateProjectNote(
   { vault }: Pick<ProjectAuthoring, 'vault'>,
   project: ProjectRef,
@@ -130,13 +113,11 @@ export async function updateProjectNote(
   try {
     await vault.createNote(path, setProperties('', update.set));
   } catch (error) {
-    // Created meanwhile, in Obsidian or another tab: change that one, still checked.
     if (!(error instanceof NoteExistsError)) throw error;
     await updateTask(vault, path, update);
   }
 }
 
-/** An empty list is a List property with no item yet: it reads as no template. */
 const templateSetting = (properties: Properties): PropertyValue | undefined => {
   const value = properties.template;
   return Array.isArray(value) && value.length === 0 ? undefined : value;
@@ -152,23 +133,16 @@ function templateTarget(value: PropertyValue): string | null {
 
 export interface TaskTemplate {
   path: string;
-  /** Null when the note it names cannot be read. */
   content: string | null;
 }
 
-/** The templates a new task of a project may start from, and how they are used (ADR 0014, 0022). */
 export interface TaskTemplates {
-  /** `merged`: the general template completed by the project's own; `single`: the general one alone. */
   mode: TemplateMode;
-  /** The general template: the one the config names, else the default note once it exists; null for none. */
   general: TaskTemplate | null;
-  /** The template the project note links to, even in `single` mode, where a new task leaves it out. */
   own: TaskTemplate | null;
-  /** Where the general template is when the config names none, whether that note exists or not. */
   generalDefault: string;
 }
 
-/** Either may be none, and both may be the same note. */
 export async function resolveTaskTemplates(authoring: ProjectAuthoring, project: ProjectRef): Promise<TaskTemplates> {
   const { settings } = authoring;
   return {
@@ -179,17 +153,13 @@ export async function resolveTaskTemplates(authoring: ProjectAuthoring, project:
   };
 }
 
-/** The default note of the general template (ADR 0022): named after the task template, at the root of the projects folder. */
 export const generalTemplateDefault = (settings: Pick<ProjectAuthoringSettings, 'locale'>, root: string) =>
   `${root}/${templateName(settings.locale)}.md`;
 
-/** The task template in the vault's language: the general template's name, the start of a project's. */
 const templateName = (locale: string) => TEMPLATE_NAMES[language(locale)] ?? ENGLISH_TEMPLATE_NAME;
 
-/** Where a template's link is looked for from: a project, or the projects folder itself. */
 type TemplatePlace = Pick<ProjectRef, 'root' | 'folder' | 'findNote'>;
 
-/** The general template: the one the config names, else the default note, only when it exists. */
 export async function resolveGeneralTemplate(
   authoring: ProjectAuthoring,
   place: TemplatePlace,
@@ -200,7 +170,6 @@ export async function resolveGeneralTemplate(
   return template.content === null ? null : template;
 }
 
-/** The config names a vault path; one that leads to no note is looked for by name, as a link is. */
 async function configuredTemplate(
   authoring: ProjectAuthoring,
   place: TemplatePlace,
@@ -210,7 +179,6 @@ async function configuredTemplate(
   return template.content === null ? findTemplate(authoring, place, path) : template;
 }
 
-/** The template the project note links to, missing when the link makes no sense, null when it names none. */
 async function ownTemplate(authoring: ProjectAuthoring, project: ProjectRef): Promise<TaskTemplate | null> {
   const setting = templateSetting(project.properties);
   if (setting === undefined) return null;
@@ -218,10 +186,6 @@ async function ownTemplate(authoring: ProjectAuthoring, project: ProjectRef): Pr
   return target === null ? { path: `${String(setting)}.md`, content: null } : findTemplate(authoring, project, target);
 }
 
-/**
- * A template by its link's target: a vault path, or a name looked for in Obsidian's templates
- * folder, the projects folder, the project, then among the vault's notes.
- */
 async function findTemplate(
   { vault, settings }: ProjectAuthoring,
   project: TemplatePlace,
@@ -248,10 +212,6 @@ async function templateAt(vault: VaultAccess, path: string): Promise<TaskTemplat
   return { path: `${withoutMd(path)}.md`, content: await readTemplate(vault, path) };
 }
 
-/**
- * Writes a task template for the project, in Obsidian's templates folder or else at the root of
- * the projects folder (whose own notes are never tasks), and links it from the project note.
- */
 export async function createTaskTemplate(authoring: ProjectAuthoring, project: ProjectRef): Promise<string> {
   const { vault, settings } = authoring;
   if (templateSetting(project.properties) !== undefined)
@@ -268,14 +228,12 @@ export async function createTaskTemplate(authoring: ProjectAuthoring, project: P
   return vault.createNote(wanted, templateBody(settings));
 }
 
-/** The config names the general template: the board does not write one in its place. */
 export class GeneralTemplateSetError extends Error {
   constructor(template: string) {
     super(`The config names the general template: ${template}`);
   }
 }
 
-/** Writes the general template at its default place (ADR 0022), when the config names none and no note is there. */
 export async function createGeneralTemplate({ vault, settings }: ProjectAuthoring, root: string): Promise<string> {
   if (settings.projects.template) throw new GeneralTemplateSetError(settings.projects.template);
   return vault.createNote(generalTemplateDefault(settings, root), templateBody(settings));
@@ -293,11 +251,8 @@ function templateBody(settings: ProjectAuthoringSettings): string {
 
 export interface NewTask {
   title: string;
-  /** The column the task was created in. */
   status: string;
-  /** Vault path of the task this one is a sub-task of. */
   parent?: string | undefined;
-  /** When it is created: dates its first status, fills the template's `{{date}}` and `{{time}}`. */
   createdAt: Date;
 }
 
@@ -305,7 +260,6 @@ export async function createTask(authoring: ProjectAuthoring, project: ProjectRe
   const { vault, settings } = authoring;
   const fileName = noteFileNameOrThrow(task.title);
   const title = withoutMd(fileName);
-  // The project note is never a task (ADR 0010): its name stays free for it, whether it exists yet or not.
   if (sameName(title, project.name)) throw new NoteExistsError(projectNotePath(project));
   // A second note of this name in the project would make a link to either ambiguous (ADR 0017).
   const namesake = project.notes?.find((path) => sameName(withoutMd(path.split('/').pop() as string), title));
@@ -318,7 +272,6 @@ export async function createTask(authoring: ProjectAuthoring, project: ProjectRe
       locale: settings.locale,
       formats: settings.templateFormats,
     });
-  // In single mode the project's own template is left out (ADR 0022), and the same note is never used twice.
   const used = templates.mode === 'merged' && templates.own?.path !== templates.general?.path ? templates.own : null;
   const [own, general] = [render(used), render(templates.general)];
   const rendered = own !== null && general !== null ? mergeTemplates(general, own) : (own ?? general ?? '');
@@ -331,7 +284,6 @@ export async function createTask(authoring: ProjectAuthoring, project: ProjectRe
   const entry = `${formatDate(task.createdAt, 'YYYY-MM-DD')} ${status}`;
   const body = appendListItem(setProperties(rendered, { status, ...parent }), 'history', entry);
 
-  // The check that keeps a template honest: the new note must read back with the status it was given.
   const written = parseProperties(body);
   const history = written?.history;
   if (written?.status !== status || !Array.isArray(history) || history.at(-1) !== entry)

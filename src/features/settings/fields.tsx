@@ -7,7 +7,6 @@ import { linesOf, parseJsonObject } from './config-fields';
 
 export type FieldKey = keyof Messages['settings']['fields'];
 
-/** As the config file is written (ADR 0018). */
 const JSON_INDENT = 2;
 
 interface FieldProps<T> {
@@ -17,7 +16,6 @@ interface FieldProps<T> {
   issues: string[];
 }
 
-/** Emptied, the key leaves the file. `note` says under it what its value comes to. */
 export function TextField({ name, value, onChange, issues, note }: FieldProps<string> & { note?: string | null }) {
   return (
     <Field name={name} issues={issues} extra={note && <p className="text-13 leading-snug text-muted">{note}</p>}>
@@ -33,7 +31,6 @@ export function TextField({ name, value, onChange, issues, note }: FieldProps<st
   );
 }
 
-/** Kept as typed; emptied, the key leaves the file. */
 export function LongTextField({ name, value, onChange, issues }: FieldProps<string>) {
   return (
     <Field name={name} issues={issues}>
@@ -50,7 +47,6 @@ export function LongTextField({ name, value, onChange, issues }: FieldProps<stri
   );
 }
 
-/** The text is kept as typed, so an empty line can be on its way to an item. */
 export function LinesField({ name, value, onChange, issues }: FieldProps<string[]>) {
   const [text, setText] = useState(() => (Array.isArray(value) ? value.join('\n') : ''));
   return (
@@ -71,7 +67,6 @@ export function LinesField({ name, value, onChange, issues }: FieldProps<string[
   );
 }
 
-/** A JSON object; while the text is not one, the config keeps the last one that was and `onValidity` says so. */
 export function JsonField({
   name,
   value,
@@ -103,7 +98,6 @@ export function JsonField({
   );
 }
 
-/** A key left out shows its default. */
 export function SelectField<T extends string>({
   name,
   value,
@@ -133,7 +127,6 @@ export function SelectField<T extends string>({
   );
 }
 
-/** Emptied, the key leaves the item. */
 export function ItemTextField({
   label,
   hint,
@@ -203,8 +196,6 @@ export function Labelled({
 }) {
   const id = useId();
   const hintId = `${id}-hint`;
-  // Label, hint and control (with what follows it) each take a row the fields side by side share,
-  // so their controls line up whatever the length of their hints.
   return (
     <div className="row-span-3 grid grid-rows-subgrid gap-y-1.5">
       <label htmlFor={id} className="row-start-1 font-grotesk text-15 font-bold">

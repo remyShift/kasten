@@ -11,7 +11,6 @@ import type { PastQuestion } from './ArchivistMargin';
 import { SiteArchivist } from './SiteArchivist';
 import { pluck } from '@/vault-index/sqlite';
 
-/** `q` prefills a question (never asked without the user's click); `h` rereads an answer from the history. */
 export async function ArchivistPage({ question, historyId }: { question: string | null; historyId: number | null }) {
   const t = await getMessages();
   const when = (date: Date) => formatDate(date, t.dates.stamp, t.locale);

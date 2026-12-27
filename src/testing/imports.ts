@@ -12,11 +12,9 @@ const { options } = ts.parseJsonConfigFileContent(
 
 interface Import {
   name: string;
-  /** The module of Kasten it names, null for a package or a module of Node. */
   ownFile: string | null;
 }
 
-/** What a module imports once compiled: the imports that only bring types are gone. */
 function importsOf(file: string): Import[] {
   const { outputText } = ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: options, fileName: file });
   // A method named `define`, as in `HighlightStyle.define([...])`, would be read as AMD's, and its texts as imports.
@@ -27,12 +25,10 @@ function importsOf(file: string): Import[] {
   });
 }
 
-/** Every module of Kasten's reached from a module of `src`, itself included, by its path from the root. */
 export function modulesReachedFrom(entry: string): string[] {
   return filesReachedFrom(entry).map((file) => relative(ROOT, file));
 }
 
-/** Every package or module of Node reached from a module of `src`, through any number of Kasten's own. */
 export function packagesReachedFrom(entry: string): string[] {
   return filesReachedFrom(entry).flatMap((file) =>
     importsOf(file)

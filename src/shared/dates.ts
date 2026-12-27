@@ -14,7 +14,6 @@ dayjs.extend(weekYear);
 
 export const ISO_DAY_FORMAT = 'YYYY-MM-DD';
 
-/** How dates are written: Obsidian's format tokens, and the language of the names of months and days. */
 export interface DateNotation {
   format: string;
   locale: string;
@@ -23,12 +22,10 @@ export interface DateNotation {
 /** Always read, whatever the vault's format: Obsidian's own date property writes it (ADR 0048). */
 export const ISO_NOTATION: DateNotation = { format: ISO_DAY_FORMAT, locale: 'en' };
 
-/** Formats a date with Obsidian's (moment-compatible) format tokens. */
 export function formatDate(date: Date, format: string, locale = 'en'): string {
   return dayjs(date).locale(locale).format(format);
 }
 
-/** Strict: the whole string must match the format. */
 export function parseDate(text: string, format: string, locale = 'en'): Date | null {
   const parsed = dayjs(text, format, locale, true);
   return parsed.isValid() ? parsed.toDate() : null;
@@ -37,9 +34,7 @@ export function parseDate(text: string, format: string, locale = 'en'): Date | n
 export const isoDate = (date: Date) => formatDate(date, ISO_DAY_FORMAT);
 
 interface Written {
-  /** Every digit as a 0: `00-00-0000`. */
   shapes: Set<string>;
-  /** Longest first. */
   lengths: number[];
 }
 
@@ -47,7 +42,6 @@ const writtenCache = new Map<string, Written>();
 
 const shapeOf = (text: string) => text.replace(/\d/g, '0');
 
-/** What dates look like in this format: month and weekday names vary, and so does their length. */
 function writtenIn({ format, locale }: DateNotation): Written {
   const key = `${locale}|${format}`;
   let written = writtenCache.get(key);
@@ -80,17 +74,15 @@ export function startsWithDate(text: string, notation: DateNotation): Date | nul
   return found && !/^\d/.test(text.slice(found.length)) ? found.date : null;
 }
 
-/** Quick on text that is no date: only one that looks like a date in this format is parsed. */
 export function isDateIn(text: string, notation: DateNotation): boolean {
   return writtenIn(notation).shapes.has(shapeOf(text)) && parseDate(text, notation.format, notation.locale) !== null;
 }
 
-/** Months, days and hours apart, one day past the twelfth: a format that mixes two of them up reads one back wrong. */
 const SAMPLE_MOMENTS = [new Date('2026-01-02T00:00'), new Date('2027-11-23T15:47:38')];
 
 /**
- * Whether a format writes a whole day and nothing more, read back the same, by `YYYY-MM-DD` too when it
- * can: that one is always read first, so `YYYY-DD-MM` would have its days taken for months.
+ * Read back the same, by `YYYY-MM-DD` too when it can: that one is always read first, so `YYYY-DD-MM` would have its
+ * days taken for months.
  */
 export function isDayFormat(format: string): boolean {
   return SAMPLE_MOMENTS.every((moment) => {

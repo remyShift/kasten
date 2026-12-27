@@ -3,7 +3,6 @@ import { isAllowedOrigin, isLoopbackHost } from '@/shared/loopback';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/** The app only answers requests addressed to this machine (see ADR 0005), and only changes things for its own pages. */
 export function proxy(request: NextRequest) {
   const host = request.headers.get('host');
   if (!isLoopbackHost(host)) {

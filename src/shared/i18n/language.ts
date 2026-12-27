@@ -1,4 +1,3 @@
-/** The languages the interface is written in. Not the vault's locale, which only names dated files. */
 export const LANGUAGES = ['fr', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
@@ -8,7 +7,6 @@ export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value);
 }
 
-/** Most wanted first; refused ones (q=0) left out. */
 function browserLanguages(acceptLanguage: string): string[] {
   return acceptLanguage
     .split(',')

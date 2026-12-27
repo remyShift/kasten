@@ -9,7 +9,6 @@ export interface DrawerProps {
   copy: SharedMessages['drawer'];
 }
 
-/** The drawers and what the open one holds, drawn from what it is given: by the site and by the Obsidian plugin (ADR 0044). */
 export function Drawer({ view, links, copy }: DrawerProps) {
   return (
     <main className="mx-auto max-w-page px-gutter pt-5 pb-16">

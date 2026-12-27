@@ -2,10 +2,6 @@ import type { SemanticSearch } from '@/archivist/semantic-search';
 
 const QUERY_BODY_LENGTH = 600;
 
-/**
- * Notes close in meaning to this one with no link between them: semantic search on the title
- * and the beginning of the body, minus the note itself and the notes it is already linked with.
- */
 export async function findNeighbours(
   search: SemanticSearch,
   note: { path: string; title: string; body: string },

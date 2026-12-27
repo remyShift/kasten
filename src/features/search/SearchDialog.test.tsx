@@ -11,7 +11,6 @@ const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
-  // jsdom has no modal dialogs: opening one only needs to show it.
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     this.open = true;
   };
@@ -24,7 +23,6 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-// Looked up by its label: a closed dialog has no accessible name to query by role.
 const searchDialog = () => document.querySelector(`dialog[aria-label="${fr.search.label}"]`) as HTMLDialogElement;
 
 describe('the search dialog while no vault is open (ADR 0023)', () => {

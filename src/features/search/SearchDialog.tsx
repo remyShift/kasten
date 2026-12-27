@@ -31,7 +31,6 @@ export function SearchDialog() {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: controller.signal })
-        // An error (503 while no vault is open) shows as no result.
         .then((r) => (r.ok ? (r.json() as Promise<SearchResult[]>) : []))
         .then((found) => {
           setResults(found);

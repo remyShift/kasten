@@ -37,13 +37,11 @@ interface Edited {
   onChange: (key: string, value: unknown) => void;
 }
 
-/** The config file, edited on one sheet under three tabs and saved whole (ADR 0018). */
 export function SettingsForm(props: SettingsFormProps) {
   const form = useSettingsForm(props);
   const places = useOpenPlaces();
   const pluginIds = props.plugins.map(({ id }) => id);
   const unfinished = { path: ['archivist', 'local', 'options'], message: useMessages().settings.notJson };
-  // Checked here and not by the config's schema, unfinished JSON holds the save: it is listed as a refusal is.
   const held = form.edits.jsonValid ? form.issues : [...form.issues, unfinished];
   const elsewhere = held.filter((issue) => {
     const place = placeOf(issue, pluginIds);
@@ -121,7 +119,6 @@ interface GeneralProps {
   places: ReturnType<typeof useOpenPlaces>;
   fields: (listed: [FieldKey, Kind][]) => ReactNode;
   edited: Edited;
-  /** Bumped when the sheet reloads, so the list editors start again from the file. */
   generation: number;
 }
 
@@ -151,7 +148,6 @@ function General({ places, fields, edited, generation }: GeneralProps) {
   );
 }
 
-/** The vault named in the config is not the one open: only a restart opens it. */
 function RestartNotice() {
   return (
     <p className="card border border-t-6 border-line border-t-accent px-5 py-3.5">
@@ -217,7 +213,6 @@ function ConfigField({ name, kind, config, issues, onChange, onJsonValidity, ded
   return <TextField {...common} onChange={set} />;
 }
 
-/** The archivist's config with this default mode, and the block a model mode needs to load. */
 function withMode(config: RawConfig, mode: ArchivistMode): RawConfig {
   const archivist = withValueAt((valueAt(config, 'archivist') ?? {}) as RawConfig, 'defaultMode', mode);
   if (mode === 'search' || archivist[mode] !== undefined) return archivist;

@@ -2,7 +2,6 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const card = (page: Page, title: string) =>
   page.getByRole('group', { name: /^Graphe centré sur/ }).getByRole('link', { name: new RegExp(`^${title}, `) });
-/** Waits until React owns the card, so clicks reach the board's handlers instead of following the plain link. */
 const hydrated = (link: Locator) =>
   expect
     .poll(() => link.evaluate((element) => Object.keys(element).some((key) => key.startsWith('__reactProps'))))
@@ -71,7 +70,6 @@ test('the board zooms, slides under the hand and fits again, and a card still re
   await page.goto('/corkboard/Knowledge/Architecture/CQRS');
   const board = page.getByRole('group', { name: 'Graphe centré sur CQRS' });
   await hydrated(card(page, 'Repository'));
-  // Fitted to the screen once the page has measured it: the server draws for a screen it cannot see.
   await expect.poll(() => viewBox(board).then((box) => box.height)).not.toBe(560);
   const fitted = await viewBox(board);
 
@@ -130,8 +128,6 @@ test('a slow double click, as the OS allows, opens the note without recentring f
   const recentres = recentresTo(page, '/corkboard/Knowledge/Architecture/Repository');
   await pausedOn(page, 'Repository');
 
-  // The second press, counted as a double click, comes 499 ms after the first: the longest double
-  // click an OS reports. The page's clock stands still in between, whatever the runner's speed.
   await page.mouse.down();
   await page.mouse.up();
   await page.clock.runFor(499);
@@ -192,11 +188,6 @@ async function edges(target: Locator) {
   return { left: x, right: x + width, top: y, bottom: y + height };
 }
 
-/**
- * The requests a recentre on this board sends, from now on. A recentre asks the server for the
- * board even when a navigation to the note replaces it before it shows, which the URL alone would
- * miss. Prefetches, which only a production server makes, are left out.
- */
 function recentresTo(page: Page, pathname: string): string[] {
   const requests: string[] = [];
   page.on('request', (request) => {
@@ -206,10 +197,6 @@ function recentresTo(page: Page, pathname: string): string[] {
   return requests;
 }
 
-/**
- * The CQRS board, hydrated, the mouse over a card and the page's clock paused, so the test decides
- * when the board's timers run. The clock is installed before the page loads, as Playwright advises.
- */
 async function pausedOn(page: Page, title: string): Promise<void> {
   await page.clock.install();
   await page.goto('/corkboard/Knowledge/Architecture/CQRS');

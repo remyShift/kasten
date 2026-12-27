@@ -13,7 +13,6 @@ test('the registers count the vault and their lists lead to notes', async ({ pag
   await expect(figures.getByRole('group', { name: 'Orphelines' })).toContainText('12');
   await expect(figures.getByRole('group', { name: 'Sans renvoi' })).toContainText('13');
 
-  // The e2e vault is a fresh copy outside git: its notes count as touched the day the suite runs.
   const calendar = page.getByRole('region', { name: /TAMPON DATEUR/ });
   await expect(calendar.getByRole('img', { name: /Calendrier d’activité/ })).toBeVisible();
 

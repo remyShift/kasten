@@ -9,10 +9,8 @@ import { readPluginArchive } from './plugin-archive';
 import { readManifest } from './manifest';
 import { bundleHash, hashOfFiles } from './registry';
 
-// The registry repository (remyShift/kasten-plugins) checks pull requests with its own copy of the
-// archive reader and the hash (ADR 0033): both must agree with Kasten's, or a merged entry would never
-// install. Its check script is named by KASTEN_REGISTRY_SCRIPT: Kasten's CI checks the registry out for
-// it, and the registry's CI checks Kasten out to run this file against its own script.
+// The registry repository (remyShift/kasten-plugins) checks pull requests with its own copy of the archive reader and
+// the hash (ADR 0033): both must agree with Kasten's, or a merged entry would never install.
 const SCRIPT = process.env.KASTEN_REGISTRY_SCRIPT ? resolve(process.env.KASTEN_REGISTRY_SCRIPT) : '';
 const runScript = (...args: string[]) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
 

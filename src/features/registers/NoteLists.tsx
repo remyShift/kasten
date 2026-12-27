@@ -2,9 +2,7 @@ import type { NoteRef } from '@/vault-index/graph-queries';
 import { Card } from './Card';
 import type { RegisterParts } from './register-parts';
 
-/** A list of notes long enough to scroll inside its card, so it never outgrows its neighbours. */
 const LIST_SCROLL = 'mt-2.5 max-h-104 overflow-y-auto';
-/** A list card with entries, and one with none: a one-line strip after the others, not an empty box. */
 const LIST_CARD = 'flex flex-[1_1_300px] flex-col';
 const EMPTY_LIST_CARD = 'order-last flex basis-full flex-wrap items-baseline gap-x-3 *:mt-0';
 const listCard = (entries: number) => (entries === 0 ? EMPTY_LIST_CARD : LIST_CARD);
@@ -58,7 +56,6 @@ function NoteList({ list, links: { Link, noteHref }, copy }: NoteListProps) {
   );
 }
 
-/** The missing notes that others link to. */
 export function Unresolved({ registers: { unresolved }, copy }: RegisterParts) {
   return (
     <Card small title={copy.unresolved} caption={copy.unresolvedCaption} className={listCard(unresolved.length)}>

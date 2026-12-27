@@ -2,7 +2,6 @@ import { monthLabelDays, type CalendarDay } from './activity-calendar';
 import { Card } from './Card';
 import type { RegisterParts } from './register-parts';
 
-/** One scale of the accent: the busiest days take its text shade, which keeps its hue in both themes. */
 const DAY =
   'block data-[level=0]:border data-[level=0]:border-kraft-line data-[level=1]:bg-accent/30 data-[level=2]:bg-accent/55 data-[level=3]:bg-accent/80 data-[level=4]:bg-accent-text';
 /** DAY_GAP_PX is the `gap-1` between two days. */
@@ -10,7 +9,6 @@ const DAY_MIN_PX = 16;
 const DAY_MAX_PX = 40;
 const DAY_GAP_PX = 4;
 
-/** The calendar of what each day counts. */
 export function DateStamp(parts: RegisterParts) {
   const { copy, days, formats } = parts;
   const { calendar } = parts.registers;
@@ -106,11 +104,6 @@ function Silence({ registers, days, formats }: RegisterParts) {
   );
 }
 
-/**
- * The stamp's week columns share the card's width: a day grows from its smallest size to fill it,
- * up to its largest, past which a short calendar leaves the rest of the card empty. Narrower than
- * the smallest days, the calendar scrolls.
- */
 function weekColumns(weeks: number) {
   return {
     template: `repeat(${weeks}, minmax(${DAY_MIN_PX}px, 1fr))`,

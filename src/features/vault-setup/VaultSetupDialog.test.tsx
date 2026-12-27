@@ -18,7 +18,6 @@ const showModal = vi.fn(function (this: HTMLDialogElement) {
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
-  // jsdom has no modal dialogs: opening one only needs to show it, and is recorded.
   HTMLDialogElement.prototype.showModal = showModal;
   HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
     this.open = false;
@@ -51,7 +50,6 @@ function show(missing: MissingVault = noConfig) {
   };
 }
 
-/** The text of the elements that describe this one, as a screen reader reads it after its name. */
 const description = (element: HTMLElement) =>
   (element.getAttribute('aria-describedby') ?? '')
     .split(' ')

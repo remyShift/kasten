@@ -5,17 +5,12 @@ import type { Database } from '@/vault-index/sqlite';
 
 export interface PinnedView {
   label: string;
-  /** The folder shown: the tab's own, or one under it. */
   folder: string;
-  /** Down from the tab to the folder shown; empty at the tab's own folder. */
   breadcrumb: { name: string; folder: string }[];
-  /** Null while the tab's own folder holds no note. */
   contents: FolderView | null;
-  /** Their order gives their colour. */
   drawerIds: string[];
 }
 
-/** A pinned tab open on one folder, or null when that folder is not under the tab's, or holds no note (ADR 0031). */
 export function pinnedView(
   { db, drawers }: { db: Database; drawers: Drawer[] },
   tab: PinnedProject,
@@ -23,7 +18,6 @@ export function pinnedView(
 ): PinnedView | null {
   if (!isInside(folder, tab.folder)) return null;
   const contents = folderView(db, folder);
-  // The tab's own folder may hold no note yet; a folder under it that holds none is not there.
   if (!contents && folder !== tab.folder) return null;
   return {
     ...{ label: tab.label, folder, contents },

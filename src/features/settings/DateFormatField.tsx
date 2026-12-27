@@ -7,7 +7,6 @@ import type { DeducedDateFormat } from '@/vault-index/date-format';
 import { valueAt, type RawConfig } from './config-fields';
 import { TextField } from './fields';
 
-/** Past the twelfth, so the day is not taken for the month. */
 const EXAMPLE_DAY = new Date('2026-12-24T00:00');
 
 interface DateFormatFieldProps {
@@ -18,7 +17,6 @@ interface DateFormatFieldProps {
   config: RawConfig;
 }
 
-/** Left empty, it says which format is in force, read in the notes (ADR 0048). */
 export function DateFormatField({ deduced, config, ...field }: DateFormatFieldProps) {
   const copy = useMessages().settings.dateFormatNotes;
   const locale = valueAt(config, 'locale');

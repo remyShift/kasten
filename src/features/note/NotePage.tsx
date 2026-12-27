@@ -89,7 +89,6 @@ export async function NotePage({ segments }: { segments: string[] }) {
           </div>
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 max-md:grid-cols-1">
             <h1 className="font-grotesk text-48 leading-16 font-bold tracking-tighter wrap-anywhere">{note.title}</h1>
-            {/* A note outside every drawer has the line's grey, too pale for ink: it takes the stamp's red. */}
             <TagStamps tags={note.tags} color={drawer ? color : 'var(--color-stamp)'} />
           </div>
           <EditableNote path={note.path}>

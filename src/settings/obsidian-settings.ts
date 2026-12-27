@@ -6,14 +6,11 @@ import type { TrashOption } from '@/authoring/writer';
 export interface ObsidianSettings {
   daily: { folder: string; format: string; template: string | null } | null;
   templatesFolder: string | null;
-  /** Default formats of `{{date}}` and `{{time}}` in templates. */
   templateFormats: TemplateFormats;
-  /** The date format set for templates; null when left to Obsidian's default, which says nothing of the vault. */
   templatesDateFormat: string | null;
   newNoteFolder: string | null;
   /** Obsidian's "Strict line breaks": when off (the default), a single newline is shown as a line break. */
   strictLineBreaks: boolean;
-  /** The Dataview plugin's fence language for JavaScript queries; a ```dataview block's is fixed (ADR 0025). */
   dataviewJsKeyword: string;
 }
 
@@ -22,7 +19,6 @@ type Json = Record<string, unknown>;
 const text = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null);
 const object = (value: unknown): Json | null => (value && typeof value === 'object' ? (value as Json) : null);
 
-/** Gives a file's text, null when there is none; its path is relative to Obsidian's config folder, with `/` between folders. */
 export type ConfigFileReader = (path: string) => Promise<string | null>;
 
 async function readJsonValue(read: ConfigFileReader, path: string): Promise<unknown> {
@@ -44,12 +40,10 @@ function filesOf(vaultDir: string, configDir: string): ConfigFileReader {
   return (path) => readFile(join(/* turbopackIgnore: true */ vaultDir, configDir, path), 'utf8');
 }
 
-/** Obsidian can keep its settings in a folder of another name, which only a caller inside it knows. */
 export function readObsidianSettings(vaultDir: string, configDir = OBSIDIAN_FOLDER): Promise<ObsidianSettings> {
   return obsidianSettingsFrom(filesOf(vaultDir, configDir));
 }
 
-/** Every file is optional. The Obsidian plugin reads them through Obsidian, not from the disk (ADR 0039). */
 export async function obsidianSettingsFrom(read: ConfigFileReader): Promise<ObsidianSettings> {
   const periodic = object((await readJson(read, 'plugins/periodic-notes/data.json'))?.daily);
   const core = await readJson(read, 'daily-notes.json');
@@ -90,9 +84,8 @@ export async function obsidianSettingsFrom(read: ConfigFileReader): Promise<Obsi
 const TRASH_OPTIONS: readonly TrashOption[] = ['system', 'local', 'none'];
 
 /**
- * Where Obsidian sends a deleted note: its "Deleted files" setting, read at the moment of deleting so
- * a change made in Obsidian counts at once (ADR 0019). Obsidian writes only non-default settings, so
- * an absent or unknown value is its default, the system trash.
+ * Read at the moment of deleting, so a change made in Obsidian counts at once (ADR 0019). Obsidian writes only
+ * non-default settings, so an absent or unknown value is its default, the system trash.
  */
 export async function readTrashOption(vaultDir: string): Promise<TrashOption> {
   const option = (await readJson(filesOf(vaultDir, OBSIDIAN_FOLDER), 'app.json'))?.trashOption;

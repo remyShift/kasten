@@ -7,7 +7,6 @@ import { cachedLayout } from './cached-layout';
 import { corkboardView, defaultCentre, type Scope } from './corkboard-data';
 import { SiteCorkboard } from './SiteCorkboard';
 
-/** `/corkboard` without a note: the most cited one, or an empty board when no note links to another. */
 export async function CorkboardHome() {
   const copy = await getMessages();
   await connection();
@@ -25,7 +24,6 @@ export async function CorkboardPage({ segments, scope }: { segments: string[]; s
   const view = corkboardView(
     getIndex(),
     { path: notePathFromSegments(segments), scope },
-    // Laid out here, on the server: the page only draws, and never loads d3.
     { noteHref, boardHref: corkboardHref, layout: cachedLayout },
   );
   if (!view) notFound();

@@ -2,11 +2,7 @@ import { STATUS_COLORS, type StatusColor } from '@/settings/config-values';
 import { FONTS_ROUTE } from '@/plugins/bundle-paths';
 import { statusColorToken } from '@/shared/ui/status-colors';
 
-/**
- * The design system as values, read from the page as the reader sees it (lamp included), for a
- * plugin's `init` (ADR 0031): its frame has none of Kasten's CSS. Renaming one is a change of
- * `apiVersion`.
- */
+/** Read by plugins from `init` (ADR 0031): renaming one is a change of `apiVersion`. */
 
 const COLOR_TOKENS = [
   'desk',
@@ -47,14 +43,11 @@ export interface Typeface {
 
 export interface DesignTokens {
   colors: Record<string, string>;
-  /** The colour a project note may give a status, by its name (ADR 0020). */
   statusColors: Record<StatusColor, string>;
-  /** Each font token's stack, the typefaces' families first. */
   fonts: Record<string, string>;
   typefaces: Typeface[];
 }
 
-/** As a stylesheet declares it: `src` is relative to the sheet's own address, `sheetUrl`. */
 export type FontFaceDeclaration = Omit<Typeface, 'url'> & { src: string; sheetUrl: string };
 
 export function readDesignTokens(): DesignTokens {

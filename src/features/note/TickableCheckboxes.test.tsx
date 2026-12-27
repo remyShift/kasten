@@ -14,10 +14,6 @@ interface Sent {
   tick: { version: string; line: number; checked: boolean };
 }
 
-/**
- * The notes API's PATCH, faked: each tick answers with the next of `answers`, an error status or the
- * version written (a new one by default). `hold` keeps answers waiting until released.
- */
 function fakeTicks(...answers: (number | string)[]) {
   const sent: Sent[] = [];
   let held: (() => void)[] | null = null;
@@ -184,7 +180,6 @@ describe('TickableCheckboxes', () => {
     const { rerender } = render(page([{ line: 1, checked: false, label: 'one' }]));
     await userEvent.click(screen.getByRole('checkbox', { name: 'one' }));
     rerender(page([{ line: 1, checked: true, label: 'one' }], 'v2'));
-    // Unticked in Obsidian, then the page reloaded.
     rerender(page([{ line: 1, checked: false, label: 'one' }], 'from-obsidian'));
     expect(box(screen.getByRole('checkbox', { name: 'one' })).checked).toBe(false);
     await userEvent.click(screen.getByRole('checkbox', { name: 'one' }));
@@ -203,7 +198,6 @@ describe('TickableCheckboxes', () => {
     rerender(page(ticked, 'v2'));
     await userEvent.click(screen.getByRole('checkbox', { name: 'one' }));
     rerender(page(unticked, 'v1'));
-    // Ticked again in Obsidian: the disk holds the bytes of v2 once more.
     await userEvent.click(screen.getByRole('checkbox', { name: 'two' }));
     await userEvent.click(screen.getByRole('button', { name: fr.checkboxes.reload }));
     rerender(page(ticked, 'v2'));
@@ -217,7 +211,6 @@ describe('TickableCheckboxes', () => {
     const { rerender } = render(page(three, 'v1'));
     await userEvent.click(screen.getByRole('checkbox', { name: 'box 1' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'box 2' }));
-    // The refresh of the first tick lands late, and the disk goes back to those bytes in Obsidian.
     rerender(page(three, 'v2'));
     await userEvent.click(screen.getByRole('checkbox', { name: 'box 3' }));
     await userEvent.click(screen.getByRole('button', { name: fr.checkboxes.reload }));

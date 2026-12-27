@@ -16,7 +16,6 @@ interface AnswerSettings {
   dataviewJsKeyword: string;
 }
 
-/** The archivist over the site's routes and its API (ADR 0047). */
 export function SiteArchivist({
   strictLineBreaks,
   dataviewJsKeyword,
@@ -29,7 +28,6 @@ export function SiteArchivist({
       answerHref,
       AnswerText: (props) => <SiteAnswerText {...props} {...{ strictLineBreaks, dataviewJsKeyword }} />,
       ask,
-      // Rereading the page shows this answer instead of asking again.
       onAnswered: (id) => window.history.replaceState(null, '', answerHref(id)),
       file,
     }),

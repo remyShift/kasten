@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { cachedLayout } from './cached-layout';
 import { layoutBoard, type BoardInput } from './layout';
 
-/** A folder's notes, each linked to the next: enough of them to be laid out as pins. */
 const NOTES = 100;
 const nodes = Array.from({ length: NOTES }, (_, at) => ({ id: `Note ${at}`, distance: null }));
 const board: BoardInput = {

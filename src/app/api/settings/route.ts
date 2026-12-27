@@ -15,7 +15,6 @@ const bodySchema = z.object({
   version: z.string().regex(/^[0-9a-f]{64}$/),
 });
 
-/** The config file as written and its Version (ADR 0018). */
 export async function GET() {
   try {
     return Response.json(await settingsFormData());
@@ -24,7 +23,6 @@ export async function GET() {
   }
 }
 
-/** Only if the file is still at the Version it was read at. */
 export async function PUT(request: Request) {
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: 'invalid settings' }, { status: 400 });

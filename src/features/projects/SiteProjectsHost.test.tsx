@@ -16,7 +16,6 @@ afterEach(() => {
 
 const answer = (status: number, body: unknown = {}) => new Response(JSON.stringify(body), { status });
 
-/** A page Next draws again when asked to: it keeps the one on screen until the new one has come, as its router does. */
 function ReloadingPage({ children }: { children: (status: string) => React.ReactNode }) {
   const [page, setPage] = useState<string | Promise<string>>('To do');
   useEffect(() => {

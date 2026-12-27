@@ -18,7 +18,6 @@ import type { VaultSettings } from '@/settings/settings';
 import type { RebuildResult } from '@/vault-index/index-service';
 import { testVault } from '@/testing/test-vault';
 
-// A disk that fails on demand: reading a note named after an error code (`EIO.md`, `EACCES.md`...) fails with that code.
 vi.mock('node:fs/promises', async (importOriginal) => {
   const fs = await importOriginal<typeof import('node:fs/promises')>();
   const readFile = ((path: Parameters<typeof fs.readFile>[0], ...rest: unknown[]) => {
@@ -29,11 +28,9 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   return { ...fs, readFile, default: { ...fs, readFile } };
 });
 
-// The system trash of the machine running the tests is left alone: the call is recorded instead.
 const toSystemTrash = vi.hoisted(() => vi.fn<(paths: string[], options: { glob: boolean }) => Promise<void>>());
 vi.mock('trash', () => ({ default: toSystemTrash }));
 
-// The real index over the test vault, in memory; `refreshFails` makes the next refresh fail.
 interface State extends RebuildResult {
   db: Database;
   settings: VaultSettings;
@@ -115,7 +112,6 @@ describe('GET /api/notes', () => {
     expect((await notes.GET(json('GET', '/api/notes?path=Inbox%2FLoop.md'))).status).toBe(400);
   });
 
-  // Root reads any file whatever its mode, so this one needs an ordinary user to mean anything.
   it.skipIf(process.getuid?.() === 0)(
     'answers 403 for a note the app may not read (skipped when running as root)',
     async () => {

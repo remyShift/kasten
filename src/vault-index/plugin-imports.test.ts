@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { modulesReachedFrom, packagesReachedFrom } from '@/testing/imports';
 
 const FILES_AND_PROGRAMS = /^(node:)?(fs|child_process)(\/| )/;
-/** What draws the header and the pages for a host that is not the site (ADR 0041, 0042, 0044, 0045, 0047, 0051); the desk has `desk-imports.test.ts`. */
 const DRAWN = [
   'features/shell/NamePlate.tsx',
   'features/shell/TabStrip.tsx',
@@ -19,41 +18,31 @@ const DRAWN = [
   'features/capture/CaptureDialog.tsx',
   'features/desk/AskCard.tsx',
 ];
-/** Where those pages, and the plugin itself, take their texts from. */
 const TEXTS = 'shared/i18n/shared-messages.ts';
-/** The site's two dictionaries, and the texts of the pages the plugin does not have (ADR 0008). */
 const TEXTS_OF_THE_SITE =
   /^src\/shared\/i18n\/(fr|en)(\.ts|\/(?!shell|desk|projects|corkboard|drawer|registers|archivist|capture|numbers).*)$/;
 const DRAWS_ANYWHERE = /^(react|dayjs)(\/| )/;
-/** What the project pages are worked out from. */
 const PROJECTS_DATA = [
   'features/projects/projects-data.ts',
   'features/projects/opened-note.ts',
   'vault-index/date-format.ts',
 ];
-/** What the corkboard is worked out from, and laid out with. */
 const CORKBOARD_DATA = ['features/corkboard/corkboard-data.ts', 'features/corkboard/layout.ts'];
-/** What the drawers, the pinned tabs and the registers are worked out from. */
 const READING_DATA = [
   'features/drawer/drawer-data.ts',
   'features/pinned/pinned-view.ts',
   'features/registers/registers-data.ts',
 ];
-/** The modules the plugin changes a vault with, through the access it gives them (ADR 0040, 0051). */
 const AUTHORING = [
   'authoring/projects.ts',
   'authoring/properties.ts',
   'authoring/find-project.ts',
   'authoring/capture.ts',
 ];
-/** What answers the requests of a plugin of Kasten's, and what its host does with them (ADR 0049). */
 const PLUGINS = ['plugins/plugin-answers.ts', 'plugins/plugin-host.ts'];
-/** What a question is answered with, without a model or by one behind an address. */
 const ANSWERS = ['archivist/ask.ts', 'archivist/context.ts', 'archivist/modes.ts', 'archivist/local-answerer.ts'];
-/** What answers it by starting a program, only once the user asks (ADR 0047). */
 const PROGRAMS = ['archivist/claude-answerer.ts', 'archivist/configured-search.ts'];
 const STARTS_A_PROGRAM = /^node:child_process /;
-/** What the plugin's bundle may hold or ask Node for. */
 const BUNDLED = /^(dayjs(\/\S+)?|js-yaml|d3-force|node:path|node:sqlite) /;
 
 describe('what the Obsidian plugin reads and changes the vault with', () => {

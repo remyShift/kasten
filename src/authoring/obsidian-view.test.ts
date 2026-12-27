@@ -7,7 +7,6 @@ interface BasesFile {
   views: { type: string; name: string; order: string[]; groupOrder?: string[] }[];
 }
 
-/** The YAML of a Bases file as data, read with the same parser as note properties. */
 const read = (yaml: string) => readYaml(yaml) as BasesFile;
 
 const website = {

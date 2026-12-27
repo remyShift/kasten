@@ -11,13 +11,10 @@ import { TaskPeek } from './TaskPeek';
 
 export interface ProjectPageProps {
   board: BoardView;
-  /** The task or note open in the panel (ADR 0015). */
   opened: OpenedNote | null;
-  /** Of the note open in the panel, null when the note is not text. */
   text: PanelText | null;
 }
 
-/** On a page too narrow for both (`max-lg`), the panel takes the place of the board or the timeline. */
 const BESIDE_PANEL =
   'mt-5 grid grid-cols-[minmax(0,1fr)_minmax(380px,520px)] items-start gap-5 max-lg:grid-cols-[minmax(0,1fr)]';
 const ALONE = 'mt-5 grid grid-cols-1 items-start gap-5';

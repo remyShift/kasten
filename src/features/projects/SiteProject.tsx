@@ -16,13 +16,11 @@ import { boardView } from './projects-data';
 import { SiteProjectsHost } from './SiteProjectsHost';
 import { siteSource } from './site-source';
 
-/** What a project's route names: its folder, and the note `peek` opens in the panel (ADR 0015). */
 export interface ProjectRoute {
   segment: string;
   peek: string | null;
 }
 
-/** A project's page on the site, drawn from what its route names, its note rendered on the server. */
 export async function SiteProject({
   route,
   draw,

@@ -9,13 +9,11 @@ export interface ChartBar {
   path: string;
   title: string;
   status: string;
-  /** In days, from the start of the timeline. */
   offset: number;
   length: number;
   parentTitle: string | null;
   done: boolean;
   progress: { done: number; total: number } | null;
-  /** The status's column colour, as a CSS value, null when the project leaves it plain. */
   color: string | null;
   href: string;
   label: string;
@@ -28,7 +26,6 @@ export interface ChartView {
   axis: { day: number; weekend: boolean }[];
 }
 
-/** Undated, or dated beyond the timeline's reach. */
 export interface ListedTask {
   path: string;
   title: string;
@@ -38,13 +35,9 @@ export interface ListedTask {
 
 const SCALES = ['week', 'month'] as const;
 type Scale = (typeof SCALES)[number];
-/** In pixels. */
 const DAY_WIDTH: Record<Scale, number> = { week: 44, month: 22 };
-/** Where today lands once brought into view, as a share of the visible width. */
 const TODAY_POSITION = 0.3;
-/** Today's line runs through the middle of its day. */
 const MIDDLE_OF_DAY = 0.5;
-/** Blank rows an empty timeline draws under its note, so it reads as a timeline waiting for tasks. */
 const EMPTY_ROWS = 4;
 const px = (pixels: number) => `${pixels}px`;
 
@@ -55,11 +48,9 @@ interface TimelineChartProps {
   unscheduled: ListedTask[];
   farOff: ListedTask[];
   opened: string | null;
-  /** How a task gets on the timeline, when none has a date yet; null otherwise. */
   empty: string | null;
 }
 
-/** Modelled on Notion's timeline. */
 export function TimelineChart({ label, view, bars, unscheduled, farOff, opened, empty }: TimelineChartProps) {
   const copy = useSharedMessages().projects;
   const [scale, setScale] = useState<Scale>('week');
@@ -151,11 +142,6 @@ function Rows({
   );
 }
 
-/**
- * Dragging the timeline's background scrolls it along the days, as a hand slides a sheet. A drag
- * that starts on a bar or a button leaves it its click, one on the scrollbar leaves it to the
- * browser; a finger already scrolls the page natively.
- */
 function startDrag(event: React.PointerEvent<HTMLDivElement>) {
   if (event.button !== 0 || event.pointerType === 'touch') return;
   // Not `instanceof Element`: a detached window of Obsidian has an `Element` of its own.
@@ -193,7 +179,6 @@ function onScrollbar(scroller: HTMLElement, clientY: number): boolean {
 function EmptyNote({ hint }: { hint: string }) {
   const copy = useSharedMessages().projects;
   return (
-    // The pointer goes through it, so the timeline under it scrolls and drags like the rest.
     <div className="pointer-events-none absolute inset-x-0 top-14 bottom-0 flex items-center justify-center p-4">
       <div className="card raised max-w-[32em] px-5 py-4 text-center">
         <p className="font-grotesk text-15 font-bold">{copy.emptyTimeline}</p>
@@ -267,7 +252,6 @@ function Axis({ view, width }: { view: ChartView; width: number }) {
             className="absolute top-0 bottom-0 border-l border-line pt-1.5"
             style={{ left: px(month.offset * width), width: px(month.length * width) }}
           >
-            {/* Sticky: the month keeps its name in view while its days scroll past. */}
             <span className="sticky left-0 px-1.5 font-grotesk text-12 font-bold whitespace-nowrap text-muted">
               {month.label}
             </span>

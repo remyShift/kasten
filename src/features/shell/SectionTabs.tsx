@@ -8,7 +8,6 @@ import { arrangedTabs, type SectionTab, type TabsLayout } from '@/settings/heade
 import { decodeSegments } from '@/shared/routes';
 import { TabStrip } from './TabStrip';
 
-/** A pinned or plugin tab, which the server passes in. */
 export interface ExtraTab {
   id: string;
   href: string;
@@ -24,10 +23,6 @@ const SECTIONS: { href: string; label: SectionTab & keyof Messages['sections']; 
   { href: '/registers', label: 'registers', prefixes: ['/registers'] },
 ];
 
-/**
- * The site's sections and a tab for each pinned folder (ADR 0012) and active plugin (ADR 0031), in the
- * order the config gives, without the tabs it hides (ADR 0032).
- */
 export function SectionTabs({ pinned, layout }: { pinned: ExtraTab[]; layout: TabsLayout }) {
   const pathname = usePathname();
   const messages = useMessages();
@@ -45,7 +40,6 @@ export function SectionTabs({ pinned, layout }: { pinned: ExtraTab[]; layout: Ta
   return <TabStrip label={messages.header.sectionsLabel} tabs={shown} Link={Link} />;
 }
 
-/** Whether the page at this path is the tab's, the router giving the path encoded or not. */
 function isOpen(pathname: string, href: string): boolean {
   const path = decodeSegments(pathname.split('/'));
   const tab = decodeSegments(href.split('/'));

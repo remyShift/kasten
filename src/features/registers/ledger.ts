@@ -5,10 +5,8 @@ export const LEDGER = [
   '[&_th[scope=row]]:text-left [&_th[scope=row]]:font-grotesk [&_th[scope=row]]:font-bold [&_th[scope=row]]:whitespace-normal',
 ].join(' ');
 
-/** A bar of a ledger, drawn to scale by its inline width. */
 export const BAR = 'block h-2.5 bg-stamp';
 
 export const barWidth = (value: number, most: number) => `${Math.round((value / most) * 100)}%`;
 
-/** What the longest bar stands for: never 0, so that an empty ledger has bars of no width. */
 export const mostOf = (values: number[]) => Math.max(1, ...values);

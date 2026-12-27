@@ -5,9 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { tempVault } from '@/testing/temp-vault';
 import { gitDays, gitReaders, readGitActivity, readGitCreations, readGitHead } from './git-history';
 
-// The site's own reading, with the system's git over real repositories, is covered by activity.test.ts.
-
-/** A git of one's own, outside the PATH: a script that answers `rev-parse` and `log` as told. */
 function gitAt({ log = '' }: { log?: string }): string {
   const program = join(tempVault({}), 'my git');
   writeFileSync(program, `#!/bin/sh\ncase "$*" in *rev-parse*) echo abc123;; *) ${log};; esac\n`);
@@ -74,7 +71,6 @@ describe('the days of a history, kept until the next commit', () => {
     const stopped = gitDays('/shared', 'activity', { head, log: reading });
     await started.promise;
     const waiting = gitDays('/shared', 'activity', { head, log });
-    // Once the second caller has seen the same commit, it waits on the first one's reading.
     await head('/shared');
     stop.abort();
     expect(await stopped).toBeNull();
@@ -138,7 +134,6 @@ function gitIn(vault: string, args: string[], input = ''): string {
   return execFileSync('git', ['-C', vault, ...who, ...args], { env, input, encoding: 'utf8' });
 }
 
-/** One note, committed with a signature that git would ask a program to check. */
 function signedVault(): string {
   const vault = tempVault({ 'Index.md': 'v1' });
   gitIn(vault, ['init', '-q']);
@@ -150,7 +145,6 @@ function signedVault(): string {
   return vault;
 }
 
-/** A program that leaves a trace each time it is started. */
 function traced(): { program: string; starts: () => string[] } {
   const folder = tempVault({});
   const [program, trace] = [join(folder, 'program'), join(folder, 'trace')];

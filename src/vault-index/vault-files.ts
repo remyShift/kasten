@@ -3,10 +3,7 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import type { SourceFile } from './graph-builder';
 
-/**
- * Visits every visible file of the vault. Hidden folders and files (.obsidian, .git, .trash...)
- * are always skipped, and so are symbolic links, which could point outside the vault.
- */
+/** Symbolic links are skipped: they could point outside the vault. */
 async function walkVault(
   vaultDir: string,
   exclude: string[],
@@ -22,7 +19,6 @@ async function walkVault(
       const rel = relative(vaultDir, full).normalize('NFC');
       if (entry.isDirectory()) {
         const hidden = excluded || isExcluded(`${rel}/`);
-        // An excluded folder is only entered when someone asks what it holds.
         if (!hidden || visitExcluded) await walk(full, hidden);
       } else if (entry.isFile()) {
         if (excluded || isExcluded(rel)) visitExcluded?.(rel);
@@ -53,7 +49,6 @@ export async function scanVaultFiles(vaultDir: string, exclude: string[]): Promi
   return files;
 }
 
-/** Every non-markdown file of the vault (images, PDFs...), so embeds can be resolved by name. */
 export async function scanAttachments(vaultDir: string, exclude: string[]): Promise<string[]> {
   const found: string[] = [];
   await walkVault(vaultDir, exclude, (relativePath) => {
@@ -62,7 +57,6 @@ export async function scanAttachments(vaultDir: string, exclude: string[]): Prom
   return found.sort();
 }
 
-/** The markdown notes the settings exclude (templates...): they exist, though the index leaves them out. */
 export async function scanExcludedNotes(vaultDir: string, exclude: string[]): Promise<string[]> {
   if (exclude.length === 0) return [];
   const found: string[] = [];

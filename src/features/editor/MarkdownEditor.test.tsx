@@ -9,7 +9,6 @@ beforeAll(() => void Object.assign(document, { execCommand: () => false }));
 afterEach(cleanup);
 
 const LABEL = 'The text';
-/** A colour nothing else has, given to the token a test looks for. */
 const INK = 'rgb(1, 2, 3)';
 
 function shown(value: string) {

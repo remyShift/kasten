@@ -16,7 +16,6 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push, prefetch:
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeAll(() => {
-  // jsdom lays nothing out: CodeMirror measures text ranges, which here have no size.
   Range.prototype.getClientRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList;
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 });
@@ -53,7 +52,6 @@ const task: CardView = {
 
 const written: EditableBody = { body: 'Draft the hero.\n', version: 'b1' };
 
-/** Keyed by the task alone, as the board page does, so a refresh only changes its props. */
 const panel = (card: CardView, body: EditableBody | null) => (
   <TaskPeek
     key={card.path}
@@ -83,14 +81,12 @@ function open() {
   return { user, dialog, field: (name: string) => within(dialog).getByLabelText(name) as HTMLInputElement };
 }
 
-/** A layout effect runs with what it wraps on screen, and before any `useEffect` below it. */
 function EscapeOnceShown({ children }: { children: ReactNode }) {
   useLayoutEffect(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })), []);
   return children;
 }
 
 const editor = () => screen.findByRole('textbox', { name: fr.projects.contentLabel });
-/** Through CodeMirror's input transaction: jsdom has no layout to type into. */
 async function typeAtEnd(text: string) {
   const view = EditorView.findFromDOM(await editor())!;
   act(() => view.dispatch({ changes: { from: view.state.doc.length, insert: text }, userEvent: 'input.type' }));

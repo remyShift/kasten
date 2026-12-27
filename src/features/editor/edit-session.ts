@@ -1,14 +1,11 @@
-/** Conflicts are handled as ADR 0007 decides. */
 export type EditState =
   | { mode: 'viewing'; failed?: 'unreadable' | 'notText' }
   | { mode: 'loading' }
   | {
       mode: 'editing';
       text: string;
-      /** Version of the note the text was started from. */
       version: string;
       status: 'idle' | 'saving' | 'conflict' | 'deleted' | 'failed';
-      /** What the disk holds, after a conflict. */
       disk?: { body: string; version: string } | undefined;
     };
 
@@ -23,14 +20,12 @@ export type EditAction =
   | { type: 'reloaded' }
   | { type: 'deleted' }
   | { type: 'failed' }
-  /** The note is not UTF-8 text: it cannot be edited without damage. */
   | { type: 'notText' };
 
 export function editSession(state: EditState, action: EditAction): EditState {
   if (action.type === 'started') return { mode: 'loading' };
   if (action.type === 'cancelled') return { mode: 'viewing' };
   if (action.type === 'saved') {
-    // Text typed while the save was under way is not lost: keep editing, from the version just saved.
     return state.mode === 'editing' && state.text !== action.sent
       ? { ...state, version: action.version, status: 'idle', disk: undefined }
       : { mode: 'viewing' };

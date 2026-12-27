@@ -26,7 +26,6 @@ describe('fetchBytes', () => {
   });
 
   it('never sends a request a redirect points to an address it may not reach', async () => {
-    // The same server under a name the rule refuses: 0.0.0.0 reaches this machine, but is no loopback name.
     redirectTo(`http://0.0.0.0:${new URL(target.url).port}/file`);
     expect(await fetched()).toBeNull();
     expect(target.requested).toEqual([]);

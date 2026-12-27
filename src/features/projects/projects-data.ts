@@ -16,21 +16,17 @@ import {
   type ProjectBoard,
 } from '@/vault-index/projects';
 
-/** What the pages are worked out from: the index, and the vault for what it does not hold (ADR 0041). */
 export interface ProjectsSource {
   db: Database;
   settings: VaultSettings;
   vault: VaultAccess;
-  /** Whether a file is there, its case as written: a project's Bases file is not in the index. */
   hasFile: (path: string) => boolean;
 }
 
 export interface ProjectsOverview {
   root: string | null;
-  /** Where a new project goes: the projects folder, or the one its creation will make. */
   createIn: string;
   projects: { name: string; folder: string; tasks: number; done: number }[];
-  /** Notes at the root of the projects folder (ADR 0022). */
   notes: { path: string; title: string; generalTemplate: boolean }[];
 }
 
@@ -68,9 +64,7 @@ function linkResolverOf(db: Database, from: string) {
 export interface CardView {
   path: string;
   title: string;
-  /** Trimmed: the card's column. */
   status: string;
-  /** The status as the note has it, which a move sends back as the value the user saw. */
   rawStatus: PropertyValue;
   properties: Properties;
   parent: { path: string; title: string } | null;
@@ -81,22 +75,15 @@ export interface BoardView {
   name: string;
   folder: string;
   columns: { name: string; cards: CardView[] }[];
-  /** The board's own columns, before any a stray status opened, even past `MAX_COLUMNS`. */
   ownColumns: string[];
   doneColumn: string;
-  /** The project note's `columns` as written, null when it sets none: what a change of columns expects. */
   columnsSetting: PropertyValue | null;
-  /** By column (ADR 0020); a column left out stays kraft. */
   columnColors: Record<string, StatusColor>;
-  /** The project note's `colors` as written, null when it sets none: what a change of colours expects. */
   colorsSetting: PropertyValue | null;
   templates: TemplatesView;
-  /** The path of its Bases file (ADR 0013). */
   obsidianView: string | null;
   hidden: ProjectBoard['hidden'];
-  /** The tasks the board shows, for the timeline: none of a column past `MAX_COLUMNS` (ADR 0027). */
   tasks: ProjectBoard['tasks'];
-  /** Notes that are not tasks, the project note first. */
   notes: ProjectBoard['notes'];
 }
 
@@ -106,16 +93,11 @@ export interface TemplateView {
   missing: boolean;
 }
 
-/** What a new task of a project starts from (ADR 0014, 0022). */
 export interface TemplatesView {
-  /** `merged`: the general template completed by the project's own; `single`: the general one alone. */
   mode: TemplateMode;
-  /** The general template, missing when the note the config names cannot be read; null when there is none. */
   general: TemplateView | null;
-  /** Whether the config names the general template; when it does not, the board may write the default note. */
   generalSet: boolean;
   generalDefault: { path: string; name: string; folder: string };
-  /** The template the project note links to, missing when its note cannot be read; null when it names none. */
   own: TemplateView | null;
 }
 

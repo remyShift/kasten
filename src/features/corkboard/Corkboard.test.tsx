@@ -23,7 +23,6 @@ afterEach(cleanup);
 
 const PlainLink = (props: LinkProps) => <a {...props} />;
 
-/** Drawn by a caller that is not the site: its own links, its own way to open one (ADR 0042). */
 function drawn(path: string, scope: Scope = { by: 'links', depth: 1 }) {
   const open = vi.fn();
   const view = corkboardView(

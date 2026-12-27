@@ -26,11 +26,6 @@ const whyNotSaved = (copy: SharedMessages['projects']) => ({
   failed: copy.actionFailed,
 });
 
-/**
- * What the project note held when the dialog opened, whatever its shape (only compared), the
- * columns the board showed, and the colours the note gives statuses outside the board's own
- * columns, which the dialog does not list.
- */
 interface Settings {
   columns: PropertyValue | null;
   colors: PropertyValue | null;
@@ -39,9 +34,8 @@ interface Settings {
 }
 
 /**
- * The project note's changes for these rows, each checked against what the note held (ADR 0020):
- * the columns when they differ from those the board showed, so a board that follows the config's
- * columns keeps following them; the colours when one of them changed. Null when nothing changed.
+ * The columns are written only when they differ from those the board showed, so a board that follows the config's
+ * columns keeps following them.
  */
 function changesOf(columns: string[], rows: ColumnRow[], setting: Settings): PropertyChange | null {
   const moved = columns.length !== setting.shown.length || columns.some((name, at) => name !== setting.shown[at]);
@@ -53,11 +47,6 @@ function changesOf(columns: string[], rows: ColumnRow[], setting: Settings): Pro
   return { set: { ...own.set, ...colors?.set }, expect: { ...own.expect, ...colors?.expect } };
 }
 
-/**
- * The colours to write when one of them changed, else null. The colour of a status outside the
- * rows is carried over, unless a row now takes its name, and so are the items the board cannot
- * read, as written; null removes the colours once nothing is left of them.
- */
 function colorsChange(columns: string[], rows: ColumnRow[], setting: Settings): PropertyChange | null {
   const picked = Object.fromEntries(rows.flatMap((row) => (row.color ? [[row.name.trim(), row.color]] : [])));
   const kept = strayColors(columns, setting.stray);
@@ -88,9 +77,7 @@ function useSaveColumns(project: string, setting: Settings, onSaved: () => void)
     if (saving.state === 'saving') return;
     if (!saved) return setSaving({ state: 'failed', message: copy.columnsInvalid });
     const changes = changesOf(saved, rows, setting);
-    // Nothing to write: the note is left as it is, the config's columns still followed.
     if (!changes) return onSaved();
-    // A note may name more columns than a save accepts (ADR 0027): the user removes the extra ones here.
     if (Object.hasOwn(changes.set, 'columns') && saved.length > MAX_COLUMNS)
       return setSaving({ state: 'failed', message: copy.columnsTooMany(MAX_COLUMNS, saved.length - MAX_COLUMNS) });
     setSaving({ state: 'saving' });
@@ -115,7 +102,6 @@ interface ColumnsEditorProps {
   colorsSetting: PropertyValue | null;
 }
 
-/** Columns and their colours are kept in the project note (ADR 0010, 0020). */
 export function ColumnsEditor({ project, columns, setting, colors, colorsSetting }: ColumnsEditorProps) {
   const copy = useSharedMessages().projects;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -152,7 +138,6 @@ export function ColumnsEditor({ project, columns, setting, colors, colorsSetting
   );
 }
 
-/** Says a modal dialog is open or closed: its host follows it until it closes, the page leaving included (ADR 0041). */
 function useFollowedDialog() {
   const { followDialog } = useProjectsHost();
   const [isOpen, setIsOpen] = useState(false);

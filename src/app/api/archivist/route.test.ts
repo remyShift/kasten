@@ -16,7 +16,6 @@ import { testVault } from '@/testing/test-vault';
 const FAKE_CLAUDE = fileURLToPath(new URL('../../../../test/fixtures/archivist/fake-claude.mjs', import.meta.url));
 const FAKE_MCP = fileURLToPath(new URL('../../../../test/fixtures/mcp/fake-search-server.mjs', import.meta.url));
 
-// The history lives in the data dir: point it at a fresh folder before the route opens it.
 process.env.KASTEN_DATA_DIR = mkdtempSync(join(tmpdir(), 'kasten-archivist-data-'));
 
 let index: { db: Database; settings: VaultSettings };
@@ -26,7 +25,6 @@ vi.mock('@/vault-index/index-service', async (importOriginal) => ({
 }));
 const { POST } = await import('./route');
 
-/** A stand-in for an OpenAI-compatible server: records each request and answers with `reply`. */
 const requests: { model?: string; messages: { role: string; content: string }[] }[] = [];
 let reply: (res: ServerResponse) => void;
 const sse = (delta: object) => `data: ${JSON.stringify({ choices: [{ index: 0, delta }] })}\n\n`;
@@ -58,7 +56,6 @@ afterAll(async () => {
   await closeMcpClients();
 });
 
-/** Every mode configured, no semantic search. */
 async function vault(files: Record<string, string>): Promise<VaultSettings> {
   const settings = testVault();
   for (const [path, content] of Object.entries(files)) {
@@ -102,7 +99,6 @@ async function ask(question: string, mode: string) {
 type Done = Extract<ArchivistEvent, { type: 'done' }>;
 const doneOf = (events: ArchivistEvent[]) => events.find((e): e is Done => e.type === 'done')!;
 const newestSaved = () => latestAnswers(openHistory())[0]?.id ?? 0;
-/** The excerpts the model was given, by note path, as read from the prompt it received. */
 function excerptsSent(): Map<string, string> {
   const prompt = requests.at(-1)!.messages.at(-1)!.content;
   const found = prompt.matchAll(/^### \[\[.+?\]\] \((.+?)\)\n\n([\s\S]*?)(?=\n\n### \[\[|\n\nQuestion: )/gm);

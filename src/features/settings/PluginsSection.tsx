@@ -14,10 +14,6 @@ interface PluginsSectionProps {
   onChange: (key: string, value: unknown) => void;
 }
 
-/**
- * The plugins installed by hand (ADR 0031). Activating one writes its tab and the hash of the files
- * the reader sees here; the config writer saves it with the rest of the sheet.
- */
 export function PluginsSection({ plugins, pluginsDir, ...edited }: PluginsSectionProps) {
   const copy = useMessages().settings;
   return (
@@ -43,8 +39,6 @@ function PluginCard(props: CardProps) {
   const activation = valueAt(config, `plugins.${plugin.id}`);
   const activated = typeof activation === 'object' && activation !== null;
   const refusal = plugin.status.state === 'refused' && plugin.status.reason !== 'changed' ? plugin.status.reason : null;
-  // As the sheet now stands: a plugin activated, deactivated or whose files were accepted here shows
-  // so before the save; one whose files differ from those activated is not served, so not active.
   const unaccepted = activated && valueAt(config, `plugins.${plugin.id}.hash`) !== plugin.hash;
   let state: PluginState = activated ? 'active' : 'inactive';
   if (refusal || unaccepted) state = 'refused';
@@ -60,10 +54,6 @@ function PluginCard(props: CardProps) {
   );
 }
 
-/**
- * A plugin that cannot run still has its tab while the config activates it: its card says why, shows
- * the issues of its entry, and deactivates it.
- */
 function RefusedPlugin({
   plugin,
   issues,
@@ -165,7 +155,6 @@ function ActivatedFields({ plugin, config, issues, onChange }: CardProps) {
   );
 }
 
-/** What the card's fields do not show: the entry itself, its hash, a setting the manifest no longer declares. */
 function issuesOffFields(issues: ConfigIssue[], key: string, plugin: PluginListing): string[] {
   const fields = ['tabLabel', 'folder', ...plugin.declared.map((setting) => `settings.${setting.key}`)];
   return issues

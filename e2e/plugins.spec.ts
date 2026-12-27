@@ -1,10 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fr } from '../src/shared/i18n/fr';
 
-// The fixture plugin (test/fixtures/plugins/fixture) is installed and activated by e2e/prepare.mjs,
-// on the job search folder (ADR 0031).
 const frame = (page: import('@playwright/test').Page) => page.frameLocator('iframe[title="Plugin Fixture plugin"]');
-/** The fixture lists its notes once `init` gave it its port: a click before that asks nothing. */
 const connected = (page: import('@playwright/test').Page) =>
   expect(frame(page).locator('#notes')).toContainText('Acme');
 
@@ -31,7 +28,6 @@ test('a note the plugin opens opens in Kasten, a web address in a new tab', asyn
   await page.context().route('https://example.com/**', (route) => route.fulfill({ body: 'job offer' }));
   await page.goto('/plugins/fixture');
   await connected(page);
-  // Opened without an opener, so the new tab is the context's, not a popup of the page.
   const opened = page.context().waitForEvent('page');
   await frame(page).getByRole('button', { name: 'Open web' }).click();
   const tab = await opened;
@@ -66,7 +62,6 @@ test('the frame fills the window under the header, and follows one that gets sho
   await expect.poll(bottom, 'down to the bottom of the window').toBe(height);
   expect(await pageHeight(), 'the page itself does not scroll').toBe(height);
 
-  // A window that only gets shorter leaves the page as tall as the frame holds it.
   const shorter = height - 150;
   await page.setViewportSize({ width, height: shorter });
   await expect.poll(bottom, 'down to the new bottom of the window').toBe(shorter);
@@ -115,7 +110,6 @@ test("the header's settings button comes back to the settings' first tab", async
 test("the settings' save bar is framed while it floats over the sheet, and bare once at its foot", async ({ page }) => {
   await page.goto('/settings?tab=advanced');
   const frame = page.locator('form .raised');
-  // Opaque whatever the frame's opacity: the fields do not show through while it fades.
   await expect(frame.locator('..')).toHaveCSS('background-color', 'rgb(251, 248, 241)');
   await expect(frame).toHaveCSS('opacity', '1');
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -128,7 +122,6 @@ test("the settings' save bar is framed while it floats over the sheet, and bare 
 test('an unknown plugin tab says so and points to the settings', async ({ page }) => {
   await page.goto('/plugins/nothing-here');
   await expect(page.getByText(fr.pluginTab.notActive)).toBeVisible();
-  // A lone `%` the router has already decoded must not reach a bare decodeURIComponent.
   await page.goto('/plugins/%25');
   await expect(page.getByText(fr.pluginTab.notActive)).toBeVisible();
   await expect(page.getByRole('link', { name: fr.pluginTab.toSettings })).toHaveAttribute(

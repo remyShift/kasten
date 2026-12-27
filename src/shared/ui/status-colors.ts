@@ -1,6 +1,5 @@
 import type { StatusColor } from '@/settings/config-values';
 
-/** The token behind each colour a project note may give its columns (ADR 0020). */
 const STATUS_COLOR_TOKENS: Record<StatusColor, string> = {
   orange: 'var(--color-drawer-1)',
   blue: 'var(--color-drawer-2)',

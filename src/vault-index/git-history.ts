@@ -1,28 +1,16 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
-/**
- * The notes counted per day from the vault's git history, read-only as every git command in this app.
- * It starts git and opens no file itself: the Obsidian plugin takes this module too, once its user
- * names the program (ADR 0050).
- */
-
-/** What is counted per day: the notes touched, or the notes created. */
 export type DayCount = 'activity' | 'creations';
 
 export interface GitOptions {
-  /** The git to start: a name found in the `PATH`, or a whole path. */
   program?: string | undefined;
   timeoutMs?: number | undefined;
-  /** The environment git gets; the caller's own by default. */
   env?: NodeJS.ProcessEnv | undefined;
-  /** Stops git once aborted. */
   signal?: AbortSignal | undefined;
-  /** The longest answer read; a longer one fails. */
   maxBytes?: number | undefined;
 }
 
-/** How the history of a vault is read: its last commit, then its days. */
 export interface GitReaders {
   head: (vaultDir: string) => Promise<string>;
   log: (vaultDir: string) => Promise<Map<string, number>>;
@@ -41,7 +29,6 @@ type Reading = Promise<Map<string, number> | 'unreadable' | 'stopped'>;
 const holder = globalThis as typeof globalThis & { [CACHE_KEY]?: Map<string, { head: string; reading: Reading }> };
 const cache = (holder[CACHE_KEY] ??= new Map());
 
-/** Null when the history cannot be read, takes too long or is stopped; fails without a git or a history to ask. */
 export async function gitDays(
   vaultDir: string,
   count: DayCount,
@@ -68,10 +55,8 @@ const whyNoDays = (error: unknown) =>
 const daysOrNull = (days: Awaited<Reading>) => (typeof days === 'string' ? null : days);
 
 const SYSTEM_GIT = 'git';
-/** Past this, a page stops waiting for the history and counts the dates of the files instead. */
 const GIT_LOG_TIMEOUT_MS = 5_000;
 const GIT_HEAD_TIMEOUT_MS = 2_000;
-/** 64 MiB. */
 const MAX_LOG_BYTES = 67_108_864;
 
 /**
@@ -90,7 +75,6 @@ const HARMLESS = [
 /** A partial clone fetches what it lacks as it is read. An older git does not know this and only has the settings above. */
 const NO_FETCH = { GIT_NO_LAZY_FETCH: '1' };
 
-/** Cheap, and it changes whenever the history does: the history cache is keyed on it. */
 export async function readGitHead(vaultDir: string, options: GitOptions = {}): Promise<string> {
   const output = await askGit(vaultDir, ['rev-parse', 'HEAD'], {
     ...options,
@@ -136,11 +120,6 @@ async function askGit(
 
 const DAY_MARKER = /^@\d{4}-\d{2}-\d{2}$/;
 
-/**
- * Counts distinct markdown files touched per day in the output of
- * `git log --name-only --format=@%ad --date=short`. A file committed several times
- * on the same day (auto-commit plugins) counts once for that day.
- */
 export function parseGitLog(output: string): Map<string, number> {
   const files = new Map<string, Set<string>>();
   let ofDay = new Set<string>();

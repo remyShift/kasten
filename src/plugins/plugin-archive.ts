@@ -1,10 +1,5 @@
 import { gunzipSync } from 'node:zlib';
 
-/**
- * A plugin's release archive, a gzipped tar with the plugin's files at its root, read in memory so
- * that nothing is written before its hash is checked (ADR 0033).
- */
-
 export type PluginFiles = Map<string, Uint8Array>;
 
 /** Far above any bundle a tab needs; it keeps a hostile archive from filling memory. */
@@ -13,7 +8,6 @@ export const MAX_PLUGIN_BYTES = 52_428_800;
 const BLOCK = 512;
 const SPACE = 0x20;
 
-/** Where each field of a tar header starts and ends. */
 enum Field {
   NameEnd = 100,
   SizeStart = 124,
@@ -27,18 +21,13 @@ enum Field {
 }
 const FILE_TYPES = new Set(['0', '\0']);
 const FOLDER_TYPE = '5';
-/** GNU tar writes a name longer than 100 bytes as an entry of its own before the file. */
 const GNU_LONG_NAME = 'L';
-/** POSIX tar does the same through extended headers, which may also carry attributes ignored here. */
 const PAX_HEADER = 'x';
 const PAX_GLOBAL_HEADER = 'g';
 
-/** The files read so far, and the folders they sit in. */
 interface Bundle {
   files: PluginFiles;
-  /** Where each file and folder lands on a disk that ignores case and Unicode normalisation, as macOS's does. */
   places: Set<string>;
-  /** Each folder's place, with the spelling the first path through it gave. */
   folders: Map<string, string>;
 }
 
@@ -48,7 +37,6 @@ interface Header {
   size: number;
 }
 
-/** The files, or null for an archive that does not read or holds a link, a device or a path leaving its root. */
 export function readPluginArchive(gzipped: Uint8Array): PluginFiles | null {
   const tar = gunzip(gzipped);
   return tar && readEntries(tar);
@@ -78,11 +66,9 @@ function readEntries(tar: Uint8Array): PluginFiles | null {
     if (read === null) return null;
     pendingName = read.pendingName;
   }
-  // No end marker: the archive was cut short.
   return null;
 }
 
-/** What one entry adds: a file to the plugin, or the name of the entry after it. */
 function readEntry(
   { header, content }: { header: Header; content: Uint8Array },
   pendingName: string | null,
@@ -95,7 +81,6 @@ function readEntry(
   return addFile(bundle, pendingName ?? header.name, content) ? { pendingName: null } : null;
 }
 
-/** False refuses the archive: a path that could land outside the plugin's folder, or one given twice. */
 function addFile(bundle: Bundle, rawPath: string, content: Uint8Array): boolean {
   const path = rawPath.replace(/^(\.\/)+/, '');
   if (path.startsWith('/') || path.includes('\\')) return false;
@@ -124,14 +109,12 @@ function claimsPlace(bundle: Bundle, path: string): boolean {
   return true;
 }
 
-/** No file holds the folder's place, and every path through it spells it the same way. */
 function fitsFolder({ places, folders }: Bundle, folder: string): boolean {
   const place = placeOf(folder);
   const spelling = folders.get(place);
   return !places.has(place) && (spelling === undefined || spelling === folder);
 }
 
-/** Where a path lands on a disk that ignores case and Unicode normalisation, as macOS's does. */
 const placeOf = (path: string) => path.normalize('NFC').toLowerCase();
 
 function parentFolders(path: string): string[] {

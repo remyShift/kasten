@@ -15,30 +15,18 @@ export interface DeskProps {
   today: Date;
   messages: SharedMessages;
   noteHref: (path: string) => string;
-  /** Where the daily card opens a daily note in Obsidian. */
   obsidianHref: (path: string) => string;
   DailyButton: DailyButton;
   questionCard?: ReactNode;
 }
 
-/**
- * The top of the desk, two by two: the question beside today's daily, the loan card beside the
- * orphans to file, so each row pairs cards of about the same height. Narrower, the question and the
- * loan card take a whole row and the daily sits beside the orphans; on a phone, one column.
- */
 const TOP_BENTO =
   'grid grid-flow-row-dense grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-7.5 max-2xl:grid-cols-2 max-sm:grid-cols-1';
 const FULL_ROW_BELOW_WIDE = 'max-2xl:col-span-2 max-sm:col-span-1';
-/** Without a question, the narrower layout at every width: three cards would leave a hole in the two by two. */
 const TOP_BENTO_WITHOUT_QUESTION = 'grid grid-flow-row-dense grid-cols-2 gap-7.5 max-sm:grid-cols-1';
 const FULL_ROW = 'col-span-2 max-sm:col-span-1';
-/** A one-cell grid around a card, so the card fills the height its row or line gives it. */
 const STRETCH = 'grid min-w-0 grid-cols-1';
 
-/**
- * The desk, drawn from what it is given: by `DeskPage` on the site, and by the Obsidian plugin, which takes this file
- * from the npm package and has neither Next nor a server. `desk-imports.test.ts` keeps its imports free of both (ADR 0038).
- */
 export function Desk(props: DeskProps) {
   return (
     <main className="mx-auto flex max-w-page flex-col gap-7.5 px-gutter pt-7 pb-16">
@@ -66,7 +54,6 @@ function TopCards({ desk, today, messages, obsidianHref, DailyButton, questionCa
   );
 }
 
-/** While today's daily is missing, the card opens the last one. */
 function openableDaily(daily: NonNullable<DeskData['daily']>, obsidianHref: DeskProps['obsidianHref']) {
   const { exists, last, started, path } = daily;
   return {
@@ -87,7 +74,6 @@ function NoteCards({ desk, messages, noteHref }: DeskProps) {
     key: note.drawer ? (keyOf.get(note.drawer) ?? '') : '',
   });
   return (
-    // Wide enough that their titles hold on one line; past three to a line they wrap and stretch.
     <div className="flex flex-wrap gap-7">
       <div className={`${STRETCH} flex-[1_1_300px]`}>
         <PileCard notes={desk.recent.map(filed)} messages={messages} />

@@ -1,11 +1,5 @@
 import { isLoopbackHost } from '@/shared/loopback';
 
-/**
- * Kasten's only requests of its own: the registry's index and the archives it lists (ADR 0033). What
- * they bring is checked against the index's hash, not trusted for the host it came from.
- */
-
-/** `https`, or plain `http` to this machine alone, for a registry served in tests. */
 export function isAllowedAddress(address: string): boolean {
   try {
     const url = new URL(address);
@@ -18,10 +12,6 @@ export function isAllowedAddress(address: string): boolean {
 /** GitHub serves a release asset after one redirect; a chain longer than this goes nowhere useful. */
 const MAX_REDIRECTS = 5;
 
-/**
- * The body, or null when the address is not allowed, cannot be reached, answers an error, redirects to
- * an address not allowed, or sends more than `maxBytes`.
- */
 export async function fetchBytes(address: string, maxBytes: number, timeoutMs: number): Promise<Uint8Array | null> {
   try {
     const response = await followAllowed(address, AbortSignal.timeout(timeoutMs));
@@ -46,7 +36,6 @@ async function followAllowed(address: string, signal: AbortSignal): Promise<Resp
   return null;
 }
 
-// A 3xx with a Location header; 304 and 300 carry none.
 const REDIRECTION_FIRST = 300;
 const REDIRECTION_LAST = 399;
 const isRedirect = (status: number) => status >= REDIRECTION_FIRST && status <= REDIRECTION_LAST;

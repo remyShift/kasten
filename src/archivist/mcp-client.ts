@@ -2,21 +2,17 @@ import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import type { Readable, Writable } from 'node:stream';
 import { programEnvironment } from './program-environment';
 
-/** The program of an MCP server, which talks through its input and output. */
 export interface McpServer {
   command: string;
   args: string[];
 }
 
-/** The part of MCP a search needs: a connection, and the calls to a server's tools (ADR 0046). */
 export interface McpClient {
-  /** The texts of what the tool answered, one under the other. */
   callTool(name: string, args: Record<string, unknown>, timeoutMs: number): Promise<string>;
   close(): Promise<void>;
   readonly pid: number;
 }
 
-/** The server is slow, not dead: it keeps its connection. */
 export class McpTimeout extends Error {}
 
 const PROTOCOL_VERSION = '2025-11-25';
@@ -46,7 +42,6 @@ interface Waiting {
   reject: (error: Error) => void;
 }
 
-/** Starts a server and agrees with it on a version. `onStop` is told once the server is gone, whatever the reason. */
 export async function connectMcp(server: McpServer, onStop: () => void = () => {}): Promise<McpClient> {
   const connection = new Connection(server, onStop);
   try {
@@ -80,7 +75,6 @@ async function initialize(connection: Connection): Promise<void> {
   connection.send({ method: 'notifications/initialized' });
 }
 
-/** One JSON-RPC message per line, both ways. */
 class Connection {
   readonly #child: ChildProcessByStdio<Writable, Readable, null>;
   readonly #waiting = new Map<number, Waiting>();
@@ -127,7 +121,6 @@ class Connection {
     }
   }
 
-  /** Asks the server to end by closing its input, then less and less kindly. */
   async close(): Promise<void> {
     this.#child.stdin.end();
     if (!(await this.#exitsWithin(GRACE_MS))) this.#child.kill('SIGTERM');
@@ -157,7 +150,6 @@ class Connection {
     this.#waiting.get(id)?.reject(new McpTimeout(`The search server took too long to answer ${method}`));
   }
 
-  /** The first reason stays: a program that could not start is also said to have stopped. */
   #fail(error: Error): void {
     this.#failure ??= error;
     for (const { reject } of this.#waiting.values()) reject(this.#failure);
@@ -187,7 +179,6 @@ class Connection {
     else waiting?.resolve(result);
   }
 
-  /** A server may ask too. A notification, which has no id, waits for no answer. */
   #answer({ id, method }: Message): void {
     if (id === undefined) return;
     if (method === 'ping') this.send({ id, result: {} });

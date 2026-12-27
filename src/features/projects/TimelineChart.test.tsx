@@ -9,7 +9,6 @@ import { TimelineChart, type ChartBar, type ChartView } from './TimelineChart';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), prefetch: vi.fn() }) }));
 const scrollTo = vi.fn();
-/** Tells the observers that something changed size: jsdom lays nothing out, and has no ResizeObserver. */
 let resize = () => {};
 beforeEach(() => {
   const watching = new Set<() => void>();
@@ -30,7 +29,6 @@ afterEach(() => {
   scrollTo.mockReset();
 });
 
-/** Offset and length in days. */
 const bar = (title: string, [offset, length]: [number, number], extra: Partial<ChartBar> = {}): ChartBar => ({
   path: `Projects/Site/${title}.md`,
   title,
@@ -89,7 +87,6 @@ function show(
   return screen.getByRole('region', { name: 'Frise du projet Site' });
 }
 
-/** The scroller as a browser lays it out (jsdom lays nothing out): its content 200px tall, a scrollbar below. */
 function laidOut(scroller: HTMLElement): HTMLElement {
   vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 215));
   Object.defineProperty(scroller, 'clientHeight', { value: 200 });
@@ -117,7 +114,6 @@ describe('TimelineChart', () => {
     ]);
     const link = (name: RegExp) => within(chart).getByRole('link', { name });
     const face = (name: RegExp) => link(name).querySelector<HTMLElement>('[data-bar]')!;
-    // On the link, so the status beside a bar too short to hold it takes the colour as well.
     expect(link(/^Coloured/).style.getPropertyValue('--status')).toBe('var(--color-drawer-3)');
     expect(face(/^Coloured/).getAttribute('data-shadow')).toBe('status');
     expect(link(/^Plain/).style.getPropertyValue('--status')).toBe('');
@@ -245,7 +241,6 @@ describe('TimelineChart', () => {
   it('leaves a press on its own scrollbar to the browser, so dragging the thumb is never fought', () => {
     const chart = show([bar('Design', [2, 12])], { empty: null });
     const scroller = laidOut(chart.querySelector<HTMLElement>('[data-scroller]')!);
-    // The content ends 200px down; the scrollbar sits under it, inside the element's box.
     fireEvent.pointerDown(scroller, { button: 0, clientX: 500, clientY: 210, pointerId: 1 });
     expect(scroller.hasAttribute('data-dragging')).toBe(false);
     expect(scroller.setPointerCapture).not.toHaveBeenCalled();

@@ -4,7 +4,6 @@ import { siteVault } from '@/authoring/site-vault';
 import { getIndex } from '@/vault-index/index-service';
 import type { ProjectsSource } from './projects-data';
 
-/** The site's: its index, and its vault on the disk. */
 export function siteSource(): ProjectsSource {
   const { db, settings } = getIndex();
   return {

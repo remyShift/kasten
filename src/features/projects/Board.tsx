@@ -17,7 +17,6 @@ export interface BoardColumn {
   cards: CardView[];
 }
 
-/** Properties a card does not list: the board shows them otherwise. */
 const NOT_ON_CARD = new Set(['status', 'history', 'parent']);
 const MAX_ON_CARD = 3;
 
@@ -42,8 +41,8 @@ const whyNotMoved = (copy: SharedMessages['projects']) => ({
 });
 
 /**
- * Moves shown while they are written. A card is held until its move is answered, which is once the
- * board has its new status (ADR 0041): a second move must expect that one.
+ * A card is held until its move is answered, which is once the board has its new status (ADR 0041): a second move
+ * must expect that one.
  */
 function useMoves(columns: BoardColumn[]) {
   const copy = useSharedMessages().projects;
@@ -69,10 +68,6 @@ function useMoves(columns: BoardColumn[]) {
   return { cardsIn, held, alert, move };
 }
 
-/**
- * A card opens its task in the panel beside the board (ADR 0015). A column the project gives a colour
- * is edged with it, and its cards cast their shadow in it (ADR 0020).
- */
 export function Board({ project, columns, colors = {}, opened = null }: BoardProps) {
   const { links } = useProjectsHost();
   const { cardsIn, held, alert, move } = useMoves(columns);
@@ -201,10 +196,6 @@ function Card({ card, href, opened, pending, coloured, onDrag }: CardProps) {
   );
 }
 
-/**
- * On a coloured column the shadow takes the column's colour: `pressable` draws its shadow in
- * `--press-shadow`, which the coloured face points at the `--status` the column sets.
- */
 const CARD_FACE =
   'card pressable flex flex-col gap-1.5 px-3 py-2.5 aria-[current=true]:outline-2 aria-[current=true]:outline-accent';
 const COLOURED_CARD_FACE =
@@ -248,8 +239,6 @@ function CardChips({ properties }: { properties: Properties }) {
   return (
     <ul className="flex flex-wrap gap-1">
       {chips.map(([key, value]) => (
-        // Positioned, so it sits over the title stretched across the card and its key shows on hover;
-        // `press-still`, as a press on it opens nothing.
         <li
           key={key}
           title={key}

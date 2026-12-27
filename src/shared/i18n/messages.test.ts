@@ -5,7 +5,6 @@ import { LANGUAGES } from './language';
 import { messagesFor } from './messages';
 import { sharedMessagesFor } from './shared-messages';
 
-/** Functions noted with their arity, so both languages can be compared. */
 function shape(value: unknown, path = ''): string[] {
   if (typeof value === 'function') return [`${path}()${value.length}`];
   if (value && typeof value === 'object')

@@ -16,7 +16,6 @@ export function ProjectHeader({
 }: {
   board: BoardView;
   view: ProjectView;
-  /** The note of the project open in the panel. */
   opened?: string | null;
 }) {
   const copy = useSharedMessages().projects;
@@ -123,7 +122,6 @@ function ProjectSettings({ board }: { board: BoardView }) {
   );
 }
 
-/** What a new task of the project starts from (ADR 0014, 0022). */
 function TemplatesBlock({ board }: { board: BoardView }) {
   const copy = useSharedMessages().projects;
   const { Link, links } = useProjectsHost();
@@ -161,13 +159,8 @@ function TemplatesBlock({ board }: { board: BoardView }) {
 
 type TemplatesView = BoardView['templates'];
 
-/** The block is once on a page: its title names it. */
 const TEMPLATES_TITLE_ID = 'new-task-templates';
 
-/**
- * The project's own template as a new task uses it: undefined when it has no place (single mode,
- * or the very note the general one is), null when the project has none yet.
- */
 function usedOwnTemplate(templates: TemplatesView): TemplatesView['own'] | undefined {
   if (templates.mode === 'single') return undefined;
   if (templates.own && templates.own.path === templates.general?.path) return undefined;

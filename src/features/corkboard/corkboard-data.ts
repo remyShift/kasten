@@ -11,10 +11,6 @@ import {
 } from '@/vault-index/graph-queries';
 import type { Board, BoardInput } from './layout';
 
-/**
- * What the board holds around its centre: the notes `depth` links away, or the notes of its folder
- * `depth - 1` folders up; `all` is the whole vault either way.
- */
 export interface Scope {
   by: 'links' | 'folders';
   depth: number | 'all';
@@ -22,11 +18,9 @@ export interface Scope {
 
 type Level = { by: 'links'; depth: number } | { by: 'folders'; folder: string } | { by: 'vault' };
 
-/** Most notes on one board: past this, even pins no longer move smoothly under the hand (ADR 0034). */
 export const MAX_NOTES = 2000;
 
 const ALL = 'all';
-/** The deepest board of links an address names: past it, the whole vault. */
 const DEEPEST = 999;
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
@@ -40,12 +34,10 @@ function parseDepth(depth: string | string[] | undefined): Scope['depth'] {
   return Number(depth) > DEEPEST ? 1 : Number(depth);
 }
 
-/** The note the corkboard opens on when none is asked for: the most cited one. */
 export function defaultCentre(db: Database): string | null {
   return hubs(db, 1)[0]?.path ?? null;
 }
 
-/** What the caller of `corkboardView` decides: where its links lead, and how a board is laid out (ADR 0042). */
 export interface CorkboardHost {
   noteHref: (path: string) => string;
   boardHref: (path: string, scope: Scope) => string;
@@ -99,7 +91,6 @@ interface Gathered {
   level: Level;
   wider: Scope | null;
   narrower: Scope | null;
-  /** Where a card leads, recentred: the same scope around it. */
   boardScope: (note: string) => Scope;
 }
 
@@ -115,7 +106,6 @@ function linksOf(db: Database, path: string, depth: number): Gathered | null {
   };
 }
 
-/** One link further, or the whole vault once links reach no further note, unless they reach them all. */
 function widerLinks(
   db: Database,
   depth: number,
@@ -125,7 +115,6 @@ function widerLinks(
   return hood.nodes.length + hood.hidden === noteCount(db) ? null : { by: 'links', depth: ALL };
 }
 
-/** A board of folders keeps its folder when it recentres on another of its notes. */
 function folderOf(db: Database, path: string, scope: Scope): Gathered | null {
   const above = foldersAbove(path);
   const depth = scope.depth === ALL ? above.length : Math.min(scope.depth, above.length);
@@ -138,13 +127,11 @@ function folderOf(db: Database, path: string, scope: Scope): Gathered | null {
     nodes: board.nodes.map((note) => ({ ...note, distance: null })),
     level: folder === '' ? { by: 'vault' } : { by: 'folders', folder },
     wider: folder === '' ? null : { by: scope.by, depth: depth + 1 },
-    // The whole vault reached by links narrows by links, which `depth=all` no longer counts: none here.
     narrower: scope.by === 'folders' && depth > 1 ? { by: 'folders', depth: depth - 1 } : null,
     boardScope: (note) => ({ by: scope.by, depth: depthOf(note) }),
   };
 }
 
-/** The folder of a note, then each folder above it, up to the vault root (`''`). */
 function foldersAbove(path: string): string[] {
   const segments = path.split('/').slice(0, -1);
   return segments.map((_, up) => segments.slice(0, segments.length - up).join('/')).concat('');
@@ -173,7 +160,6 @@ function legendOf(drawers: Drawer[], nodes: { drawer: string | null }[]) {
     ...drawers
       .filter((drawer) => onBoard.has(drawer.id))
       .map((drawer) => ({ label: drawer.label as string | null, key: drawer.key, color: drawerColor(ids, drawer.id) })),
-    // Cards in no drawer: a null label, named by the page.
     ...(onBoard.has(null) ? [{ label: null, key: '', color: drawerColor(ids, null) }] : []),
   ];
 }

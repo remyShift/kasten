@@ -1,7 +1,6 @@
 import type { McpSearch } from '@/settings/user-config';
 import { connectMcp, McpTimeout, type McpClient } from './mcp-client';
 
-/** Finds notes close in meaning to a query. Returns vault-relative note paths, best first. */
 export interface SemanticSearch {
   search(query: string, limit: number): Promise<string[]>;
 }
@@ -10,12 +9,6 @@ export const noSemanticSearch: SemanticSearch = { search: async () => [] };
 
 const BOUNDARY = /[\s`'"(\[/|*>]/;
 
-/**
- * Note paths mentioned in a free-form text, in order of first appearance. Any search server
- * that prints the paths of the notes it found works, whatever the rest of its output looks like
- * (a prefix such as `vault/` included). A path that only appears as the tail of a longer
- * mentioned path does not count.
- */
 export function notePathsInText(text: string, notePaths: string[]): string[] {
   const haystack = text.normalize('NFC');
   const hits: { path: string; start: number; end: number }[] = [];
@@ -40,7 +33,7 @@ const CLIENTS_KEY = Symbol.for('kasten.mcp-clients');
 const holder = globalThis as typeof globalThis & { [CLIENTS_KEY]?: Map<string, Promise<McpClient>> };
 const clients = (holder[CLIENTS_KEY] ??= new Map());
 
-const CALL_TIMEOUT_MS = 5000; // default, overridable per search
+const CALL_TIMEOUT_MS = 5000;
 
 const keyOf = (config: McpSearch) => JSON.stringify([config.command, config.args]);
 
@@ -55,7 +48,6 @@ function connect(config: McpSearch): Promise<McpClient> {
   return client;
 }
 
-/** Leaves a newer connection to the same server where it is. */
 function forget(key: string, client: Promise<McpClient>): void {
   if (clients.get(key) === client) clients.delete(key);
 }
@@ -70,7 +62,6 @@ export async function closeMcpClients(): Promise<void> {
   await Promise.all(all.map(closeQuietly));
 }
 
-/** Semantic search backed by any MCP server with a search tool; argument names come from the config. */
 export function createMcpSemanticSearch(
   config: McpSearch,
   notePaths: () => string[],
@@ -90,7 +81,6 @@ export function createMcpSemanticSearch(
       const text = await ask(query, limit).catch(async (error: unknown) => {
         // A slow server is still alive: keep it and let this search fail rather than pile up servers.
         if (error instanceof McpTimeout) throw error;
-        // The server may have died between two searches: close that connection and try once more.
         forget(keyOf(config), client);
         await closeQuietly(client);
         return ask(query, limit);

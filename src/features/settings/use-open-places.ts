@@ -2,7 +2,6 @@ import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { settingsTabOf, type Place, type Section, type SettingsTab } from './settings-places';
 
-/** The tab shown, which the address alone holds, so a reload or a link leads to it, and General's unfolded sections. */
 export function useOpenPlaces() {
   const tab = settingsTabOf(useSearchParams().get('tab'));
   const [unfolded, setUnfolded] = useState<Section[]>(['projects']);
@@ -15,7 +14,6 @@ export function useOpenPlaces() {
   const fold = (section: Section) => setUnfolded((current) => current.filter((other) => other !== section));
   const unfold = (sections: Section[]) => setUnfolded((current) => [...new Set([...current, ...sections])]);
 
-  /** Unfolds every section among the places, and goes to the first one unless the tab shown holds one. */
   function reveal(places: Place[]) {
     unfold(places.flatMap(({ section }) => section ?? []));
     const [first] = places;

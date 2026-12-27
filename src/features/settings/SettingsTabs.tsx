@@ -8,7 +8,6 @@ const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
 const tabId = (tab: SettingsTab) => `settings-tab-${tab}`;
 const panelId = (tab: SettingsTab) => `settings-panel-${tab}`;
 
-/** The settings page's own tabs, not the header's (`TabsSection`). */
 export function SettingsTabs({ current, onSelect }: { current: SettingsTab; onSelect: (tab: SettingsTab) => void }) {
   const copy = useMessages().settings.pages;
   const buttons = useRef(new Map<SettingsTab, HTMLButtonElement>());

@@ -52,7 +52,6 @@ function renderForm(config: Record<string, unknown>) {
   );
   const list = () => within(screen.getByRole('list', { name: copy.label }));
   const rows = () => list().getAllByRole('listitem');
-  // Each row's handle is named after its tab.
   const labels = () =>
     list()
       .getAllByRole('button')

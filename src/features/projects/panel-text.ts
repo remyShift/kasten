@@ -1,16 +1,12 @@
 import type { ReactNode } from 'react';
 import type { EditableBody } from '@/authoring/properties';
 
-/** A note's text as the panel shows it, rendered by the caller. */
 export interface PanelText {
   rendered: ReactNode;
-  /** Nothing is written in the note yet: the panel says so. */
   blank: boolean;
-  /** For a caller that gives a `TextEditor`. */
   editable?: EditableBody;
 }
 
-/** Edited from the version it was read at (ADR 0015); `disk` is the text found there since, once a save was refused. */
 export interface TextDraft {
   text: string;
   base: string;

@@ -2,10 +2,7 @@ import { expect, test } from '@playwright/test';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
-// These tests write notes into the e2e vault. They run after every other spec (project `writes`
-// in playwright.config.ts), so the counts the other specs check are never shifted by them.
 const VAULT = resolve('.cache-e2e/vault');
-/** What the fixture's capture template (Templates/Capture.md) renders to, before the captured text. */
 const CAPTURE_TEMPLATE = String.raw`---\ncreated: \d{4}-\d{2}-\d{2} \d{2}:\d{2}\ntype: fleeting\n---\n\n`;
 
 test('an answer becomes a note in the capture folder once filed, never over an existing note', async ({ page }) => {
@@ -26,7 +23,6 @@ test('an answer becomes a note in the capture folder once filed, never over an e
   expect(readFileSync(`${VAULT}/Inbox/idea.md`, 'utf8')).toBe('An idea.\n');
 
   await title.fill('Reads, filed by the archivist');
-  // A plain body: the other tests count the links to the fixture notes.
   await body.fill('Reads go through their own model.');
   await page.getByRole('button', { name: 'Classer' }).click();
 
@@ -64,9 +60,6 @@ test('a capture from the header lands in the capture folder after the capture te
 });
 
 test("today's daily note is created from its template, then reopened without a duplicate", async ({ page }) => {
-  // The e2e config: folder Journal (Periodic Notes), path format YYYY/MMMM/DD-MM-YYYY, English month names.
-  // The server and this process share the clock and time zone: the day is read before and after
-  // the click, so a run across midnight accepts either day.
   const pad = (n: number) => String(n).padStart(2, '0');
   const dailyPath = (day: Date) =>
     `Journal/${day.getFullYear()}/${day.toLocaleString('en-US', { month: 'long' })}/${pad(day.getDate())}-${pad(day.getMonth() + 1)}-${day.getFullYear()}`;
@@ -80,7 +73,6 @@ test("today's daily note is created from its template, then reopened without a d
   const name = path.split('/').at(-1)!;
   const file = `${VAULT}/${path}.md`;
   await expect(page.getByRole('heading', { level: 1, name }).first()).toBeVisible();
-  // Daily notes semantics: `{{date}}` in the fixture's daily template is the note's own name.
   expect(readFileSync(file, 'utf8')).toBe(`# ${name}\n`);
 
   writeFileSync(file, '# Started in Obsidian\n');
@@ -97,10 +89,6 @@ async function captureForEdit(request: import('@playwright/test').APIRequestCont
   return ((await response.json()) as { href: string }).href;
 }
 
-/**
- * Runs an action that saves then refreshes the page, and waits until the refreshed page has fully
- * arrived: closing the page mid-stream makes the dev server log a stream error.
- */
 async function andRefresh(page: import('@playwright/test').Page, action: () => Promise<void>) {
   const refreshed = page.waitForResponse((r) => r.request().method() === 'GET' && r.request().headers()['rsc'] === '1');
   await action();
@@ -276,7 +264,6 @@ test('writes sent by another site are refused', async ({ request }) => {
   expect(existsSync(`${VAULT}/Projects/Website/Planted.md`)).toBe(false);
   expect(readFileSync(`${VAULT}/Projects/Website/Launch.md`, 'utf8')).not.toContain('Planted');
   expect(readFileSync(`${VAULT}/Inbox/idea.md`, 'utf8')).toBe('An idea.\n');
-  // Not a write, but the same route wiring: the archivist only answers in a mode the config sets up.
   expect((await request.post('/api/archivist', { data: { question: 'q', mode: 'local' } })).status()).toBe(400);
 });
 
@@ -348,7 +335,6 @@ test('the registers keep long names inside their cards at every desktop width', 
     const overflowing = await page.evaluate(() =>
       [...document.querySelectorAll('main section')].flatMap((section) => {
         const box = section.getBoundingClientRect();
-        // What scrolls on purpose (the calendar, a wide table) is not an overflow.
         const scrolls = (el: Element) => {
           for (let p = el.parentElement; p && p !== section; p = p.parentElement) {
             if (['auto', 'scroll'].includes(getComputedStyle(p).overflowX)) return true;
@@ -367,7 +353,6 @@ test('the registers keep long names inside their cards at every desktop width', 
   }
 });
 
-// Projects (ADR 0010, 0013, 0014). The fixture's Website project uses the default columns, Job search its own.
 const DAY = String.raw`\d{4}-\d{2}-\d{2}`;
 
 test("a card dragged to another column changes the task's status on disk, dated in its history", async ({ page }) => {
@@ -538,7 +523,6 @@ test('a project created from the site gets its folder, its project note and its 
     '---\ncolumns:\n  - To do\n  - In progress\n  - Someday\n  - Done\n---\n',
   );
 
-  // A column dragged by its handle onto the first row, and given a colour (ADR 0020).
   await page.getByRole('button', { name: 'Colonnes' }).click();
   await dialog.getByRole('button', { name: 'Déplacer Done' }).dragTo(dialog.getByRole('listitem').first());
   await expect(dialog.getByRole('textbox').first()).toHaveValue('Done');
@@ -585,7 +569,6 @@ test('settings saved from their page apply without a restart, never over a confi
     await expect(page.getByText('KASTEN · ARCHIVES')).toBeVisible();
     expect(JSON.parse(readFileSync(configFile, 'utf8'))).toEqual({ ...JSON.parse(original), owner: 'Archives' });
 
-    // A folder pinned from the page gets its tab in the header at once.
     await page.getByRole('button', { name: '+ épingler un dossier' }).click();
     const added = page.getByRole('list', { name: 'Onglets épinglés' }).getByRole('listitem').last();
     await added.getByLabel('Nom affiché').fill('Écriture');
@@ -667,7 +650,6 @@ test('the header tabs are moved and hidden from the settings page, a hidden one 
     await page.getByRole('heading', { name: 'Les onglets' }).click();
     const list = page.getByRole('list', { name: 'Onglets de l’en-tête' });
     const save = page.getByRole('button', { name: 'Enregistrer' });
-    // The arrows move the pinned folder to the top; a drag puts the registers just under it.
     await list.getByRole('button', { name: 'Déplacer Reading list' }).focus();
     for (let step = 0; step < 7; step += 1) await page.keyboard.press('ArrowUp');
     await list.getByRole('button', { name: 'Déplacer Statistiques' }).dragTo(list.getByRole('listitem').nth(1));
@@ -709,7 +691,6 @@ test('the header tabs are moved and hidden from the settings page, a hidden one 
     await expect(page.getByText('ÉPINGLÉE AU CENTRE')).toBeVisible();
     await expect(header.getByRole('link', { name: 'Graphe' })).toHaveCount(0);
   } finally {
-    // The app keeps what was saved last: the corkboard's tab comes back for the tests after this one.
     await page.goto('/settings');
     await page.getByRole('heading', { name: 'Les onglets' }).click();
     await page.getByRole('checkbox', { name: 'Afficher Graphe dans l’en-tête' }).check();
@@ -722,7 +703,6 @@ test('the header tabs are moved and hidden from the settings page, a hidden one 
 // Last: it empties the daily folder, which the other tests rely on.
 test('a vault without any daily note invites to start the first one, which the card then creates', async ({ page }) => {
   rmSync(`${VAULT}/Journal`, { recursive: true, force: true });
-  // The watcher drops the deleted notes from the index shortly after.
   await expect(async () => {
     await page.goto('/');
     await expect(page.getByText("Ta première daily t'attend")).toBeVisible({ timeout: 1000 });
@@ -789,7 +769,6 @@ test('the general template is written from a board at the root of the projects f
     '---\nstatus:\ncreated: "{{date}}"\nstart:\ndue:\n---\n',
   );
 
-  // A task created in a coloured column starts from it, and casts its shadow in the column's colour.
   const done = page.getByRole('region', { name: /^Done,/ });
   await done.getByRole('button', { name: '+ tâche' }).click();
   await done.getByLabel('Nouvelle tâche dans Done').fill('Plant tomatoes');
@@ -813,7 +792,6 @@ test('the general template is written from a board at the root of the projects f
   await note.click();
   await expect(page).toHaveURL('/notes/Projects/Task%20template');
 
-  // One template for every task: the project's own, which adds a company, sits out.
   const own = `${VAULT}/Templates/Task template - Job search.md`;
   writeFileSync(own, readFileSync(own, 'utf8').replace('status:\n', 'status:\ncompany:\n'));
   const configFile = resolve('.cache-e2e/config.json');

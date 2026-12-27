@@ -39,7 +39,6 @@ describe('renderTemplate', () => {
 });
 
 describe('renderDailyTemplate', () => {
-  // As Obsidian's Daily notes: the note's own date, in the daily format, with the time of creation.
   const daily = { date: new Date(2026, 11, 11), now, format: 'DD-MM-YYYY', locale: 'en' };
 
   it('writes the date and the title in the daily format, the time as HH:mm', () => {

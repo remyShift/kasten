@@ -5,11 +5,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-/** npm starts slowly on a busy machine, and reads the whole build when there is one. */
 const NPM_TIMEOUT_MS = 30_000;
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 
-/** The files `npm pack` would put in the tarball, without the build `prepack` runs first. */
 function packedFiles(): string[] {
   const cache = mkdtempSync(join(tmpdir(), 'kasten-npm-'));
   const listing = execFileSync(

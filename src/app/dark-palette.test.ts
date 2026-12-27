@@ -3,12 +3,9 @@ import { describe, expect, it } from 'vitest';
 import type { StatusColor } from '@/settings/config-values';
 import { statusColorToken } from '@/shared/ui/status-colors';
 
-/** WCAG AA: text, then a mark that carries meaning (a status's border, a drawer's edge). */
 const READABLE_TEXT = 4.5;
 const VISIBLE_MARK = 3;
-/** Two papers laid flat on each other, told apart by their shade alone. */
 const DISTINCT_PAPER = 1.3;
-/** How far apart two shades of one colour may sit on the colour wheel, in degrees. */
 const SAME_HUE = 15;
 
 const css = readFileSync(new URL('./globals.css', import.meta.url), 'utf8');
@@ -85,7 +82,6 @@ function contrast(one: string, other: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
-/** Relative luminance, as WCAG 2 defines it. */
 function luminance(hex: string): number {
   const [red = 0, green = 0, blue = 0] = channelsOf(hex).map((channel) =>
     channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
@@ -93,7 +89,6 @@ function luminance(hex: string): number {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-/** The angle on the colour wheel: 0 is red, 120 green, 240 blue. */
 function hueOf(hex: string): number {
   const [red = 0, green = 0, blue = 0] = channelsOf(hex);
   const angle = Math.atan2(Math.sqrt(3) * (green - blue), 2 * red - green - blue) * (180 / Math.PI);

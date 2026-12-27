@@ -4,7 +4,6 @@ import { useEffect, useEffectEvent, useLayoutEffect } from 'react';
 import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { useProjectsHost, type ProjectView } from './projects-host';
 
-/** The panel's place: the page it goes back to once closed. */
 export interface PanelPlace {
   project: string;
   view: ProjectView;
@@ -17,7 +16,6 @@ interface OpenForm {
   save: () => Promise<void>;
 }
 
-/** Where Escape belongs to something else: a field it may clear, a dialog it closes, the body's editor. */
 const KEEPS_ESCAPE = 'input, textarea, select, dialog, [contenteditable="true"]';
 
 /**
@@ -43,7 +41,6 @@ export function usePanelKeys({ panel, place, unsaved, save }: OpenForm) {
   useLayoutEffect(() => followPanel({ save: () => onSave(), close: () => onClose(), unsaved }), [followPanel, unsaved]);
 }
 
-/** The document or the shadow root the panel is drawn in: what happens there is seen whole from it, and only from it. */
 const rootOf = (element: Element | null) => element?.getRootNode() as Document | ShadowRoot | undefined;
 
 const focusedBeside = (element: Element | null) => rootOf(element)?.activeElement ?? null;
@@ -54,7 +51,6 @@ function innermost(focused: Element | null): Element | null {
   return inside ? innermost(inside) : focused;
 }
 
-/** A link that would leave changes not saved yet (another card, the close button, a tab) asks first. */
 export function useLeaveGuard({ panel, unsaved }: Pick<OpenForm, 'panel' | 'unsaved'>) {
   const question = useSharedMessages().projects.leaveUnsaved;
   const { confirm } = useProjectsHost();

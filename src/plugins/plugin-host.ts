@@ -1,10 +1,5 @@
 import type { PluginAnswer } from './plugin-answers';
 
-/**
- * What the host of a plugin does with its requests (ADR 0031, 0035), the site's tab or another
- * (ADR 0049): those about notes go to what answers them, the navigations are the host's own.
- */
-
 const NOTE_REQUESTS = new Set(['listNotes', 'readNote', 'setProperties', 'setBody', 'createNote']);
 const OK = 200;
 const SERVICE_UNAVAILABLE = 503;
@@ -28,7 +23,6 @@ export async function answerFromHost(request: HostRequest, host: PluginHost): Pr
   return refused(`unknown request ${request.type}`);
 }
 
-/** A server that does not answer (stopped, restarting) still gets the plugin an answer, never a wait. */
 async function relay(request: HostRequest, host: PluginHost): Promise<PluginAnswer> {
   try {
     return await host.request(request);

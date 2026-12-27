@@ -24,33 +24,24 @@ export interface VaultSettings {
   drawers: DrawerSetting;
   exclude: string[];
   daily: DailySettings | null;
-  /** Obsidian's templates folder, where a new task template is written. */
   templatesFolder: string | null;
-  /** Possibly without `.md`. */
   dailyTemplate: string | null;
   captureFolder: string;
-  /** The template a capture or an accepted Draft starts from; possibly without `.md`. */
   captureTemplate: string | null;
   templateFormats: TemplateFormats;
-  /** How the vault writes its dates, as the config says; null to deduce it from the notes (ADR 0048). */
   dateFormat: string | null;
-  /** The date format Obsidian's templates are set to, which the deduction listens to. */
   templatesDateFormat: string | null;
   shelves: Shelf[];
   activity: 'auto' | 'git' | 'mtime';
   semanticSearch: McpSearch | null;
   strictLineBreaks: boolean;
-  /** The fence language of the Dataview plugin's JavaScript queries (ADR 0025). */
   dataviewJsKeyword: string;
   archivist: ArchivistSettings;
   projects: ProjectsSettings;
-  /** The plugins the user activated, in the config's order (ADR 0031). */
   plugins: PluginSettings[];
-  /** The header tabs' order and the hidden ones (ADR 0032). */
   tabs: TabsLayout;
 }
 
-/** What activating a plugin wrote: its tab, the hash of the files the user activated, and its own settings. */
 export interface PluginSettings {
   id: string;
   tabLabel: string;
@@ -60,43 +51,32 @@ export interface PluginSettings {
 }
 
 export interface ProjectsSettings {
-  /** null: looked for by name. */
   folder: string | null;
   columns: string[] | null;
-  /** Vault path of the general task template the config names, or its name; null for the default note (ADR 0022). */
   template: string | null;
-  /** Whether a project's own template completes the general one, or the general one is used alone (ADR 0022). */
   templateMode: TemplateMode;
-  /** Names of the date properties that place a task on the timeline. */
   timeline: { start: string; end: string };
-  /** Folder of each project new tasks are written into, `''` for the project itself (ADR 0017). */
   tasksFolder: string;
-  /** Projects shown as header tabs of their own, in the config's order (ADR 0012). */
   pinned: PinnedProject[];
 }
 
-/** A folder with a tab of its own, shown as a drawer of that folder (ADR 0031). */
 export interface PinnedProject {
   label: string;
   folder: string;
 }
 
-/** A mode with no config block is not offered; `search` needs none. */
 export interface ArchivistSettings {
   defaultMode: ArchivistMode;
   local: NonNullable<ArchivistConfig['local']> | null;
   claude: NonNullable<ArchivistConfig['claude']> | null;
-  /** The user's own instructions, added to the system prompt of every mode. */
   instructions: string;
 }
 
-/** Vault-relative folder without leading or trailing slashes. */
 const folder = (value: string) => value.trim().replace(/^\/+|\/+$/g, '');
 /** `exclude` holds glob patterns: a folder's or a note's name may hold what means something in one. */
 const literalGlob = (path: string) => path.replace(/[\\^$*+?()[\]{}|!@"]/g, String.raw`\$&`);
 const noteFile = (path: string) => (path.toLowerCase().endsWith('.md') ? path : `${path}.md`);
 
-/** User config wins over Obsidian settings; Obsidian settings win over defaults. */
 export function resolveSettings(user: UserConfig, vaultDir: string, obsidian: ObsidianSettings): VaultSettings {
   const dailyFormat = user.daily.pathFormat ?? obsidian.daily?.format;
   const dailyFolder = folder(user.daily.folder ?? obsidian.daily?.folder ?? '');
@@ -143,7 +123,6 @@ function archivistSettings(archivist: UserConfig['archivist']): ArchivistSetting
   };
 }
 
-/** Composed (NFC), as the index writes paths. */
 function pluginsSettings(plugins: UserConfig['plugins']): PluginSettings[] {
   return Object.entries(plugins).map(([id, plugin]) => ({
     id,
@@ -163,7 +142,6 @@ function projectsSettings(projects: UserConfig['projects'], locale: string): Pro
     template: projects.template ? folder(projects.template) || null : null,
     templateMode: projects.templateMode,
     timeline: { start: projects.timeline.start.trim(), end: projects.timeline.end.trim() },
-    // Composed (NFC), as the index writes paths.
     tasksFolder: (projects.tasksFolder === undefined
       ? defaultTasksFolder(locale)
       : folder(projects.tasksFolder)
@@ -184,15 +162,10 @@ export function cacheDir(): string {
   return process.env.KASTEN_CACHE_DIR ?? join(homedir(), '.cache', 'kasten');
 }
 
-/** Where the app keeps what it cannot rebuild from the vault, such as the archivist's history. */
 export function dataDir(): string {
   return process.env.KASTEN_DATA_DIR ?? join(homedir(), '.local', 'share', 'kasten');
 }
 
-/**
- * `runningVaultDir` keeps the vault the app runs on whatever the config now names, since another vault
- * needs a restart (ADR 0018).
- */
 export async function loadSettings(configPath = defaultConfigPath(), runningVaultDir?: string): Promise<VaultSettings> {
   const user = await readUserConfig(configPath);
   const vaultDir = runningVaultDir ?? configuredVaultDir(configPath, user.vaultDir);

@@ -54,7 +54,6 @@ const boardOf = (...cards: CardView[]): BoardView => ({
 const BOARD = boardOf(card('Docs', 'To do'), card('Ship', 'To do'));
 const DOCS = 'Projects/Site/Docs.md';
 
-/** Draws a board as a host other than the site does: in a shadow root, `Docs` open in its panel. */
 function showBoard({
   given = givenHost(),
   container = shadowContainer(),
@@ -204,7 +203,6 @@ describe('a panel drawn by a host without an editor', () => {
   });
 });
 
-/** What a drag carries, as a browser hands it from one event to the next. */
 function dragged() {
   const carried = new Map<string, string>();
   return {

@@ -15,9 +15,7 @@ import { dataDir, loadSettings } from './settings';
 const now = new Date(2026, 11, 11, 9, 5);
 
 interface Setup {
-  /** The user config, written as JSON; `vaultDir` defaults to the vault next to it. A string is written as is. */
   config?: Record<string, unknown> | string;
-  /** Files of the vault's `.obsidian` folder, by name; objects are written as JSON. */
   obsidian?: Record<string, unknown>;
   notes?: Record<string, string>;
 }

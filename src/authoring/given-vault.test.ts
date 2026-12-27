@@ -4,7 +4,6 @@ import { createProject, createTask, createTaskTemplate, updateProjectNote, type 
 import { PropertyConflictError, updateTask } from './properties';
 import { NoteExistsError, NoteNotFoundError, type VaultAccess } from './vault-access';
 
-/** A vault that is not the disk: stands for the one the Obsidian plugin gives. */
 function vaultInMemory(files: Map<string, string>): VaultAccess {
   const create = async (path: string, text: string) => {
     if (files.has(path)) throw new NoteExistsError(path);
