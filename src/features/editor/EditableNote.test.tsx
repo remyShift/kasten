@@ -10,16 +10,10 @@ const refresh = vi.fn();
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 
 beforeAll(() => {
-  // jsdom lays nothing out: CodeMirror measures text ranges, which here have no size.
   Range.prototype.getClientRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList;
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 });
 
-/**
- * The notes API, faked over one note on disk: GET reads it with its version, PUT saves only if the
- * version sent is still the one on disk (409 with the disk content otherwise). `hold` keeps PUTs
- * waiting until released, to act while a save is under way.
- */
 function fakeNotesApi(body: string) {
   const disk = { body, version: 'v1' };
   let versions = 1;

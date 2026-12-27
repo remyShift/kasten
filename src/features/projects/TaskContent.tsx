@@ -13,7 +13,6 @@ interface TaskContentProps {
   onDraft: Dispatch<SetStateAction<TextDraft | null>>;
 }
 
-/** The note's text, read on its ruled sheet or edited by the host's editor (ADR 0041). */
 export function TaskContent({ path, text, draft, saving, onDraft }: TaskContentProps) {
   const copy = useSharedMessages().projects;
   const { TextEditor } = useProjectsHost();
@@ -45,7 +44,6 @@ export function TaskContent({ path, text, draft, saving, onDraft }: TaskContentP
   );
 }
 
-/** Where the host has no editor, the note itself is where its text is edited. */
 function EditText({ path, text, onEdit }: { path: string; text: PanelText; onEdit: (draft: TextDraft) => void }) {
   const copy = useSharedMessages().projects;
   const { Link, links, TextEditor } = useProjectsHost();
@@ -64,10 +62,7 @@ function EditText({ path, text, onEdit }: { path: string; text: PanelText; onEdi
   );
 }
 
-/**
- * Ruled paper as on the note's own page: a task is a note in its own right. The lines start 14px
- * down; the top padding puts the first line of text on them.
- */
+/** The lines start 14px down; the top padding puts the first line of text on them. */
 const READING_SHEET =
   'ruled margin-rule relative -mx-6 min-h-48 bg-position-[0_14px] pt-3.5 pr-6 pb-8 pl-14 [--margin-rule:40px]';
 

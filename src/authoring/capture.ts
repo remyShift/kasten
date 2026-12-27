@@ -10,7 +10,6 @@ export interface CaptureAuthoring {
   settings: CaptureSettings;
 }
 
-/** Files a Capture (or an accepted Draft) into the Capture folder, after the capture template if there is one. */
 export async function captureNote(
   { vault, settings }: CaptureAuthoring,
   capture: { title: string; text: string },

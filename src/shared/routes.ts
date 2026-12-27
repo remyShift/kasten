@@ -15,10 +15,6 @@ export function noteHref(notePath: string): string {
   return `/notes/${encodePath(notePath.replace(/\.md$/, ''))}`;
 }
 
-/**
- * Its route segments read back with `notePathFromSegments`. The board shows the notes `depth` links
- * away, or the note's folder and `depth - 1` folders up; `all` is the whole vault either way.
- */
 export function corkboardHref(
   notePath: string,
   scope: { by: 'links' | 'folders'; depth: number | 'all' } = { by: 'links', depth: 1 },
@@ -42,7 +38,6 @@ export function folderFromSegments(segments: string[] | undefined): string {
   return segments ? decodeSegments(segments) : '';
 }
 
-/** A project's name is the name of its folder. */
 export function projectHref(name: string): string {
   return `/projects/${encodeURIComponent(name)}`;
 }

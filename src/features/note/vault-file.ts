@@ -14,7 +14,6 @@ const CONTENT_TYPES: Record<string, string> = {
   '.pdf': 'application/pdf',
 };
 
-/** Reads an attachment for the browser: only media files the index listed, never notes or other files, never outside the vault. */
 export async function readVaultFile(
   vaultDir: string,
   attachments: string[],

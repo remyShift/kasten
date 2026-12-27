@@ -1,16 +1,8 @@
-/**
- * A project as an Obsidian Bases file (ADR 0013): the same notes as the board, shown by Obsidian
- * as a kanban grouped by `status`, then as a table that lists every task whatever its status.
- */
-
 export interface ObsidianViewInput {
   folder: string;
-  /** The project note, left out of the view: it is never a task. */
   note: string | null;
   columns: string[];
-  /** For the names of the views. */
   locale: string;
-  /** Names of the date properties a task is placed by. */
   timeline: { start: string; end: string };
 }
 
@@ -22,7 +14,6 @@ const VIEW_NAMES: Record<string, { board: string; table: string }> = {
 
 /** A YAML double-quoted string: JSON's escapes are all valid YAML ones. */
 const quoted = (value: string) => JSON.stringify(value);
-/** A Bases expression as a YAML single-quoted string, so its own double quotes stay as they are. */
 const expression = (value: string) => `'${value.replace(/'/g, "''")}'`;
 
 export function obsidianView({ folder, note, columns, locale, timeline }: ObsidianViewInput): string {

@@ -123,9 +123,7 @@ describe('a board', () => {
     const board = (await boardView(sourceOf(vault), 'Site'))!;
     expect(board.columns.map((column) => column.name)).toEqual(names.slice(0, 10));
     expect(board.hidden).toEqual({ columns: 1, tasks: 1 });
-    // The editor lists every column the note names, so the extra ones can be removed there.
     expect(board.ownColumns).toEqual(names);
-    // The timeline draws only the tasks the board shows.
     expect(board.tasks).toEqual([]);
   });
 

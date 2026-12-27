@@ -6,15 +6,13 @@ import type { MarketplacePlugin } from '@/plugins/marketplace';
 import { useMessages } from '@/shared/i18n/use-messages';
 import type { MarketplaceChange, MarketplaceData } from './marketplace-data';
 
-/** `failed`: an answer that gives no reason, or no answer from Kasten's own server. */
 type Refusal = Extract<MarketplaceChange, { ok: false }>['reason'] | 'failed';
 type Listing = MarketplaceData | { state: 'closed' } | { state: 'loading' };
 type Action = 'install' | 'remove';
 
 /**
- * The registry's plugins (ADR 0033), asked for only when the user opens the registry: Kasten reaches
- * out to no one unasked, and a slow network never holds the sheet. Installing writes the plugin's
- * folder at once, apart from the sheet's save; the plugin then shows above, still to activate.
+ * Asked for only when the user opens the registry: Kasten reaches out to no one unasked, and a slow network never
+ * holds the sheet.
  */
 export function MarketplaceSection() {
   const copy = useMessages().settings;
@@ -137,10 +135,6 @@ function StateNote({ plugin }: { plugin: MarketplacePlugin }) {
 const PRIMARY = 'btn btn-sm btn-primary';
 const SECONDARY = 'btn btn-sm';
 
-/**
- * A folder put by hand gets no button: the installer never touches it. A version this Kasten cannot
- * run offers only to remove the one installed, if any.
- */
 function Actions({
   state,
   installed,
@@ -184,7 +178,6 @@ async function fetchListing(): Promise<MarketplaceData> {
   return { state: 'unreachable', registry: '' };
 }
 
-/** The refusal, or null once done. */
 async function sendAction(id: string, action: Action): Promise<Refusal | null> {
   try {
     const response = await fetch(`/api/marketplace/${encodeURIComponent(id)}`, {

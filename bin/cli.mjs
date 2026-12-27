@@ -2,7 +2,6 @@ import { createServer } from 'node:net';
 import { constants } from 'node:os';
 import { resolve } from 'node:path';
 
-/** Clear of the 3000 that `next dev` and most local tools take first. */
 export const DEFAULT_PORT = 3141;
 const MAX_PORT = 65535;
 const MIN_NODE_MAJOR = 26;
@@ -23,7 +22,7 @@ Options:
 The config is read from ~/.config/kasten/config.json, or the file KASTEN_CONFIG names.`;
 
 /**
- * @param {string[]} args the command line after `kasten`
+ * @param {string[]} args
  * @returns {{ command: 'start', port: number } | { command: 'help' } | { command: 'version' } | { command: 'error', message: string }}
  */
 export function parseArguments(args) {
@@ -45,7 +44,7 @@ export function parseArguments(args) {
 /**
  * @param {NodeJS.ProcessEnv} env
  * @param {number} port
- * @param {string} cwd the folder the command runs in
+ * @param {string} cwd
  */
 export function serverEnvironment(env, port, cwd) {
   // Next's standalone server moves into its own folder before it starts, where a relative path would land.
@@ -68,7 +67,7 @@ export function exitCodeOf({ code, signal }, passedOn) {
   return SIGNAL_EXIT_BASE + constants.signals[signal];
 }
 
-/** @param {string} version as `process.versions.node` gives it */
+/** @param {string} version */
 export function isSupportedNode(version) {
   return Number(version.split('.')[0]) >= MIN_NODE_MAJOR;
 }

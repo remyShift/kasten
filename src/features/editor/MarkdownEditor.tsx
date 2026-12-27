@@ -11,9 +11,7 @@ import { useEffect, useRef } from 'react';
 export interface MarkdownEditorProps {
   value: string;
   label: string;
-  /** The note's own line break, kept when the text is read back. */
   lineSeparator: string;
-  /** While a save is under way nothing can be typed, so nothing typed can be lost. */
   readOnly: boolean;
   onChange: (text: string) => void;
 }
@@ -25,7 +23,7 @@ const theme = EditorView.theme({
   '.cm-scroller': { minHeight: '320px' },
 });
 
-/** The markdown alone: code inside a note keeps one colour, as the plugin does not bundle its languages (ADR 0052). */
+/** Code inside a note keeps one colour, as the plugin does not bundle its languages (ADR 0052). */
 const colours = HighlightStyle.define([
   { tag: tags.heading, color: 'var(--color-accent-text)', fontWeight: '700' },
   { tag: tags.strong, fontWeight: '700' },
@@ -33,25 +31,21 @@ const colours = HighlightStyle.define([
   { tag: tags.strikethrough, textDecoration: 'line-through' },
   { tag: [tags.link, tags.url], color: 'var(--color-drawer-2)' },
   { tag: [tags.monospace, tags.labelName], color: 'var(--color-stamp)' },
-  // A checkbox.
   { tag: tags.atom, color: 'var(--color-drawer-3)', fontWeight: '700' },
   { tag: tags.quote, fontStyle: 'italic' },
   { tag: [tags.processingInstruction, tags.contentSeparator, tags.comment], color: 'var(--color-muted)' },
 ]);
 
 // `sliceDoc` joins lines with the note's own separator, unlike `doc.toString()` which always uses `\n`.
-/** Marks a change that came from outside (a reload), so it is not reported as typed by the user. */
 const external = Annotation.define<boolean>();
 
 const editable = (readOnly: boolean) => [EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)];
 
-/** Loaded by the site only when the user starts editing, to keep CodeMirror out of the page bundle. */
 export default function MarkdownEditor({ value, label, lineSeparator, readOnly, onChange }: MarkdownEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const changed = useRef(onChange);
   const access = useRef(new Compartment());
-  /** What was typed and has not come back as the value yet. */
   const onItsWay = useRef<string[]>([]);
 
   useEffect(() => {

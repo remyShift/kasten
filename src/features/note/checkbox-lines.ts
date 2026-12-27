@@ -7,10 +7,6 @@ export const isElement = (node: Content): node is Element => node.type === 'elem
 export const isCheckbox = (element: Element) => element.tagName === 'input' && element.properties.type === 'checkbox';
 export const NESTED_LIST = new Set(['ul', 'ol']);
 
-/**
- * A rehype plugin giving each checkbox of a rendered note the body line of its list item and the
- * item's own text: a tick names its line (ADR 0024), and the box has a name for screen readers.
- */
 export function checkboxLines() {
   return (tree: { children: Content[] }) => visitElements(tree.children, stampCheckbox);
 }
@@ -39,7 +35,6 @@ function stampCheckbox(item: Element): void {
   box.properties.ariaLabel = ownText(item.children).replace(/\s+/g, ' ').trim();
 }
 
-/** The item's box: its first child in a tight list, the first child of its paragraph in a loose one. */
 function boxOf(item: Element): Element | undefined {
   const first = item.children.find((node) => isElement(node) || node.value.trim() !== '');
   if (!first || !isElement(first)) return undefined;
@@ -48,7 +43,6 @@ function boxOf(item: Element): Element | undefined {
   return first.children.find((node): node is Element => isElement(node) && isCheckbox(node));
 }
 
-/** The text of an item without the items nested in it. */
 function ownText(nodes: Content[]): string {
   return nodes
     .map((node) => {

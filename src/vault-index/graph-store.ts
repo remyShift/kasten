@@ -33,7 +33,6 @@ export function applyGraphSchema(db: Database): void {
   `);
 }
 
-/** Replaces the whole index in one transaction: readers never see a half-built graph. */
 export function replaceGraph(db: Database, graph: Graph): void {
   const insertNote = prepareNoteInsert(db);
   const insertLinks = prepareLinksInsert(db);
@@ -45,8 +44,8 @@ export function replaceGraph(db: Database, graph: Graph): void {
 }
 
 /**
- * A note's rows in `notes` and `notes_fts` share their rowid: the full-text table cannot be searched
- * by path without reading it whole. Without a rowid given, the note goes after all the others.
+ * A note's rows in `notes` and `notes_fts` share their rowid: the full-text table cannot be searched by path without
+ * reading it whole.
  */
 export function prepareNoteInsert(db: Database): (note: NoteRecord, rowid?: RowId | null) => void {
   const insertNote = db.prepare(

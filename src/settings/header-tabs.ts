@@ -1,9 +1,3 @@
-/**
- * The header's tabs as the config orders and hides them (ADR 0032). Pure and free of the schema, so
- * the header and the settings page share it.
- */
-
-/** The site's own sections, in the order the header shows them when the config names none. */
 export const SECTION_TABS = ['desk', 'drawer', 'corkboard', 'projects', 'archivist', 'registers'] as const;
 
 export type SectionTab = (typeof SECTION_TABS)[number];
@@ -22,11 +16,6 @@ export const pinnedTabId = (folder: string) =>
 
 export const pluginTabId = (id: string) => `plugin:${id}`;
 
-/**
- * The tabs the order names first, in its order, then the others in their own order, so a tab added
- * since the order was saved comes last and shown. An id no tab has any more is skipped; tabs sharing
- * an id (one folder pinned twice) stay together at its place.
- */
 export function arrangedTabs<T extends { id: string }>(tabs: T[], layout: TabsLayout): (T & { hidden: boolean })[] {
   const rank = new Map<string, number>();
   for (const id of layout.order) if (!rank.has(id)) rank.set(id, rank.size);

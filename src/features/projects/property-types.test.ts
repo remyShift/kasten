@@ -46,7 +46,6 @@ describe('property types', () => {
 
   it('refuses a date its format could not write back as the same day', () => {
     expect(fromInput('date', '15-12-2026', DAY_FIRST)).toEqual({ ok: false });
-    // A year still being typed.
     expect(fromInput('date', '0002-12-15', DAY_FIRST)).toEqual({ ok: false });
     expect(fromInput('date', '1926-12-15', { format: 'DD/MM/YY', locale: 'en' })).toEqual({ ok: false });
   });

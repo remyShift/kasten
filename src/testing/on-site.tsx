@@ -6,7 +6,6 @@ import type { DateNotation } from '@/shared/dates';
 import { I18nProvider } from '@/shared/i18n/I18nProvider';
 import type { Language } from '@/shared/i18n/language';
 
-/** Draws a part of the project pages as the site does, its requests going to `fetch` (ADR 0041). */
 export function renderOnSite(
   ui: ReactNode,
   {

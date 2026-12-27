@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 
 test('requests addressed to another host are refused', async ({ request, baseURL }) => {
-  // Straight to the loopback address the server listens on, on the suite's port (KASTEN_E2E_PORT).
   const { port } = new URL(baseURL!);
   const response = await request.get(`http://127.0.0.1:${port}/notes/Knowledge/Architecture/CQRS`, {
     headers: { host: 'evil.example' },

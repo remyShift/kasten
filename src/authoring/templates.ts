@@ -2,7 +2,6 @@ import dayjs, { type ManipulateType } from 'dayjs';
 import { formatDate } from '@/shared/dates';
 import type { VaultAccess } from './vault-access';
 
-/** Default formats of `{{date}}` and `{{time}}`, from Obsidian's Templates settings. */
 export interface TemplateFormats {
   dateFormat: string;
   timeFormat: string;
@@ -13,14 +12,12 @@ export const DEFAULT_TEMPLATE_FORMATS: TemplateFormats = { dateFormat: 'YYYY-MM-
 export interface TemplateContext {
   title: string;
   now: Date;
-  /** Locale of month and weekday names. */
   locale: string;
   formats: TemplateFormats;
 }
 
 const VARIABLE = /\{\{\s*(title|date|time)\s*(?::([^}]*))?\}\}/gi;
 
-/** Fills a template written in the syntax of Obsidian's core Templates plugin; other variables are left as they are. */
 export function renderTemplate(template: string, context: TemplateContext): string {
   return template.replace(VARIABLE, (_match, name: string, format: string | undefined) => {
     const variable = name.toLowerCase();
@@ -32,9 +29,7 @@ export function renderTemplate(template: string, context: TemplateContext): stri
 
 export interface DailyTemplateContext {
   date: Date;
-  /** Gives `{{time}}`. */
   now: Date;
-  /** Format of the daily note's file name. */
   format: string;
   locale: string;
 }
@@ -50,9 +45,8 @@ function shift(date: dayjs.Dayjs, amount: number, unit: string): dayjs.Dayjs {
 }
 
 /**
- * Fills a daily template as Obsidian's Daily notes plugin does (obsidian-daily-notes-interface):
- * `{{date}}` and `{{title}}` are the note's name, `{{time}}` the time of creation, `{{date:FORMAT}}`
- * and `{{date+1d:FORMAT}}` format the note's date, `{{yesterday}}` and `{{tomorrow}}` use the daily format.
+ * As Obsidian's Daily notes plugin does: `{{date}}` and `{{title}}` are the note's name, `{{time}}` the time of
+ * creation.
  */
 export function renderDailyTemplate(template: string, context: DailyTemplateContext): string {
   const at = (date: dayjs.Dayjs, format: string) => date.locale(context.locale).format(format);
@@ -80,7 +74,6 @@ export function withTemplate(rendered: string | null, text: string): string {
   return `${rendered.replace(/\s+$/, '')}\n\n${text}`;
 }
 
-/** By its vault path, with or without `.md`. */
 export async function readTemplate(vault: Pick<VaultAccess, 'readNote'>, path: string | null): Promise<string | null> {
   if (!path) return null;
   return vault.readNote(path.toLowerCase().endsWith('.md') ? path : `${path}.md`);

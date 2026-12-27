@@ -5,12 +5,10 @@ import type { RegistersData } from './registers-data';
 
 type RegistersCopy = SharedMessages['registers'];
 
-/** What each card of the registers is drawn from. */
 export interface RegisterParts {
   registers: RegistersData;
   links: VaultLinks;
   copy: RegistersCopy;
-  /** The texts that say what a day counts. */
   days: RegistersCopy['days']['activity' | 'creations'];
   formats: RegisterFormats;
 }

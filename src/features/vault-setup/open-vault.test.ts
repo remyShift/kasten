@@ -17,12 +17,10 @@ function obsidianVault(): string {
 let configPath: string;
 
 beforeEach(() => {
-  // Where an install keeps its config: a folder that does not exist yet.
   configPath = join(mkdtempSync(join(tmpdir(), 'kasten-home-')), '.config', 'kasten', 'config.json');
   vi.stubEnv('KASTEN_CACHE_DIR', mkdtempSync(join(tmpdir(), 'kasten-cache-')));
 });
 
-// One test only: once a vault is open, it stays open for the whole process, as in the app.
 describe('opening the vault from the vault dialog (ADR 0023)', () => {
   it('refuses a folder that cannot be a vault, writes nothing, then opens a good one without a restart', async () => {
     const notAVault = mkdtempSync(join(tmpdir(), 'kasten-folder-'));
@@ -32,13 +30,11 @@ describe('opening the vault from the vault dialog (ADR 0023)', () => {
 
     const vaultDir = obsidianVault();
     expect(await openVault(`  ${vaultDir}/ `, null, configPath)).toEqual({ opened: true });
-    // The format of its dates, read in its notes, goes in with it (ADR 0048).
     expect(JSON.parse(readFileSync(configPath, 'utf8'))).toEqual({ vaultDir, dateFormat: 'DD-MM-YYYY' });
     expect(getIndex().settings.dateFormat).toBe('DD-MM-YYYY');
     expect(isIndexReady()).toBe(true);
     expect(searchText(getIndex().db, 'drawer', 5).map((result) => result.title)).toEqual(['Welcome']);
 
-    // A vault is open: another one is chosen on the settings page, and needs a restart (ADR 0018).
     expect(await openVault(obsidianVault(), null, configPath)).toEqual({ opened: false, problem: 'already-open' });
   });
 });

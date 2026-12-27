@@ -9,7 +9,6 @@ export interface TimelineTask {
   parent: string | null;
 }
 
-/** The date properties a bar runs between, and how the vault writes them. */
 interface TimelineDates {
   start: string;
   end: string;
@@ -17,32 +16,25 @@ interface TimelineDates {
 }
 
 export interface TimelineRow extends TimelineTask {
-  /** `YYYY-MM-DD`, whatever the format of the task's dates. */
   from: string;
   to: string;
-  /** In days from the start of the timeline, cut to the year around today. */
   offset: number;
   length: number;
 }
 
 export interface TimelineView {
-  /** `YYYY-MM-DD`. */
   start: string;
   end: string;
   days: number;
   rows: TimelineRow[];
-  /** Tasks without a date the timeline can read. */
   unscheduled: TimelineTask[];
-  /** Tasks dated only more than a year from today, a typo in a year often: listed apart, not drawn. */
   farOff: TimelineTask[];
   today: number;
-  /** `month` is `YYYY-MM`; `length` counts only its days shown. */
   months: { month: string; offset: number; length: number }[];
   axis: { day: number; weekend: boolean }[];
 }
 
 const DAY = 86_400_000;
-/** Days since 1970-01-01, or null when the value does not start with a real date (ADR 0048). */
 function dayOf(value: PropertyValue | undefined, notation: DateNotation): number | null {
   // A format of digits alone, `YYYYMMDD`, reads as a number.
   if (typeof value !== 'string' && typeof value !== 'number') return null;
@@ -53,27 +45,17 @@ const ISO_DAY_LENGTH = ISO_DAY_FORMAT.length;
 const ISO_MONTH_LENGTH = 'YYYY-MM'.length;
 const isoDay = (day: number) => new Date(day * DAY).toISOString().slice(0, ISO_DAY_LENGTH);
 
-/** Days of margin before the first task and after the last one. */
 const MARGIN_DAYS = 7;
-/**
- * Days the timeline always runs before and after today, tasks or not: wider than the screen at the
- * month scale, so it can always be dragged along, as Notion's runs on without an end.
- */
 const BEHIND_DAYS = 90;
 const AHEAD_DAYS = 180;
 /**
- * Days the timeline reaches on either side of today. It draws one element per day, so a date a
- * typo puts decades away would make it thousands of days wide; a task past this is listed apart.
+ * It draws one element per day, so a date a typo puts decades away would make it thousands of days wide; a task past
+ * this is listed apart.
  */
 const REACH_DAYS = 365;
 const SUNDAY = 0;
 const SATURDAY = 6;
 
-/**
- * The tasks of a board placed by their dates, read-only: a task with one date is a one-day bar. The
- * timeline runs from three months before today to six months after, further to a week past a task
- * dated beyond, and reaches a year at most on either side of today.
- */
 export function timelineView(tasks: TimelineTask[], dates: TimelineDates, today: Date): TimelineView {
   const { placed, unscheduled } = placeTasks(tasks, dates);
   const todayDay = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / DAY;
@@ -99,10 +81,6 @@ export function timelineView(tasks: TimelineTask[], dates: TimelineDates, today:
   };
 }
 
-/**
- * The tasks a year or less from today, in order, each bar cut to that year (`start`, `end`), and
- * the tasks entirely beyond it.
- */
 function withinReach(placed: { task: TimelineTask; from: number; to: number }[], todayDay: number) {
   const [reachFrom, reachTo] = [todayDay - REACH_DAYS, todayDay + REACH_DAYS];
   const ordered = placed.toSorted(
@@ -117,7 +95,6 @@ function withinReach(placed: { task: TimelineTask; from: number; to: number }[],
   };
 }
 
-/** A task may have only one of its two dates, or have them in the wrong order. */
 function placeTasks(tasks: TimelineTask[], dates: TimelineDates) {
   const placed: { task: TimelineTask; from: number; to: number }[] = [];
   const undated: TimelineTask[] = [];
@@ -149,10 +126,6 @@ function axisBetween(first: number, last: number): TimelineView['axis'] {
   });
 }
 
-/**
- * The day a timeline is drawn around: today, or the day `KASTEN_TODAY` names (`YYYY-MM-DD`), which
- * the end-to-end suite sets so the timeline of its fixture vault does not change as the days pass.
- */
 export function timelineToday(env: Record<string, string | undefined> = process.env): Date {
   return (env.KASTEN_TODAY && parseDate(env.KASTEN_TODAY, ISO_DAY_FORMAT)) || new Date();
 }

@@ -5,16 +5,9 @@ import type { Properties, PropertyValue } from './frontmatter';
 import { createLinkResolver, type LinkResolver } from './link-resolver';
 import { byTitle } from './task-order';
 
-/**
- * Projects and their tasks, read from the index (ADR 0010). A project is a subfolder of the
- * projects folder; a task is any note inside it with a `status` property, so the same notes show
- * as a board here and in an Obsidian Bases kanban view.
- */
-
 export interface ProjectSummary {
   name: string;
   folder: string;
-  /** The project note (`<folder>/<name>.md`), where the project keeps its own settings, if there is one. */
   note: string | null;
   tasks: number;
 }
@@ -23,15 +16,12 @@ export interface Task {
   path: string;
   title: string;
   status: string;
-  /** The status as the note writes it (a number stays one), which a change must expect. */
   rawStatus: PropertyValue;
   properties: Properties;
-  /** The task this one is a sub-task of, from its `parent` property, when that names a task of the same project. */
   parent: string | null;
   subtasks: string[];
 }
 
-/** A note of a project that is not a task: the project note, or any other note its folder holds. */
 export interface ProjectNote {
   path: string;
   title: string;
@@ -40,23 +30,13 @@ export interface ProjectNote {
 
 export interface ProjectBoard {
   project: ProjectSummary;
-  /** Column names in order: the project's, the config's or the defaults, then any status none of them names. */
   columns: string[];
-  /** The same before the cut at `MAX_COLUMNS` (ADR 0027): a pinned tab lists tasks, not columns, and counts them all. */
   statuses: string[];
-  /**
-   * The columns the project note, the config or the defaults name, even past `MAX_COLUMNS`: those
-   * a change of columns starts from, so the extra ones can be removed (ADR 0027).
-   */
   ownColumns: string[];
-  /** The last of the board's own columns shown, not one a stray status opened: a task there counts as done. */
   doneColumn: string;
-  /** What a board wider than `MAX_COLUMNS` leaves out (ADR 0027): its last columns, and the tasks they hold, which stay in `tasks`. */
   hidden: { columns: number; tasks: number };
-  /** The project note's properties (its `columns`, its `template`...), none without a project note. */
   properties: Properties;
   tasks: Task[];
-  /** The project's notes that are not tasks, its project note first, then by title. */
   notes: ProjectNote[];
 }
 
@@ -101,7 +81,6 @@ const columnsOf = (properties: Properties | undefined): string[] | null => {
     .filter(Boolean);
   return names.length > 0 ? names : null;
 };
-/** `[[Folder/Note#Heading|alias]]` → `Folder/Note`. */
 export const linkTarget = (value: unknown): string | null => {
   if (typeof value !== 'string') return null;
   const inner = value.trim().replace(/^\[\[/, '').replace(/\]\]$/, '');
@@ -127,7 +106,6 @@ function allFolders(db: Database): string[] {
   return [...new Set(noteFolders.flatMap(folderAndAncestors))];
 }
 
-/** `a/b/c` → `a`, `a/b`, `a/b/c`; nothing for the vault root. */
 function folderAndAncestors(folder: string): string[] {
   const parts = folder.split('/');
   if (!parts[0]) return [];
@@ -175,7 +153,6 @@ export function listProjects(db: Database, settings: VaultSettings): ProjectSumm
   return root ? summaries(db, root).map((project) => project.summary) : [];
 }
 
-/** A note at the root of the projects folder, beside the projects: never a task nor a project's. */
 export interface RootNote {
   path: string;
   title: string;
@@ -197,10 +174,6 @@ export function projectBoard(db: Database, settings: VaultSettings, folder: stri
   return boardOf(db, settings, found);
 }
 
-/**
- * Any folder of the vault read as a project (ADR 0012): a pinned project may live outside the
- * projects folder. Its project note is `<folder>/<name>.md`; null when the folder holds no note.
- */
 export function folderBoard(db: Database, settings: VaultSettings, folder: string): ProjectBoard | null {
   const rows = notesUnder(db, folder);
   if (rows.length === 0) return null;
@@ -222,7 +195,6 @@ function boardOf(
   attachToParents(tasks, createLinkResolver(pluck(db.prepare('SELECT path FROM notes')).all() as string[]));
 
   const properties = parsed.find((row) => row.path === summary.note)?.props ?? {};
-  // A column named twice is kept once, where it first appears: a board has one column per status.
   const configured = [
     ...new Set(columnsOf(properties) ?? settings.projects.columns ?? defaultColumns(settings.locale)),
   ];
@@ -245,7 +217,6 @@ function boardOf(
   };
 }
 
-/** The notes that are not tasks, the project note first; the rows come sorted by title. */
 function notesOf(rows: ParsedRow[], projectNote: string | null, tasks: Set<string>): ProjectNote[] {
   const notes = rows
     .filter((row) => !tasks.has(row.path))
@@ -287,7 +258,6 @@ function parentTask(task: Task, byPath: Map<string, Task>, resolve: LinkResolver
   return parentPath && parentPath !== task.path ? byPath.get(parentPath) : undefined;
 }
 
-/** True only when the parents lead back to this task, not to a loop further up. */
 function closesParentLoop(task: Task, byPath: Map<string, Task>): boolean {
   const seen = new Set([task.path]);
   for (let ancestor = task.parent; ancestor; ancestor = byPath.get(ancestor)?.parent ?? null) {

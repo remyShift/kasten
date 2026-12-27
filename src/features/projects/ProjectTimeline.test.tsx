@@ -12,7 +12,6 @@ import { ProjectTimeline } from './ProjectTimeline';
 
 beforeEach(() => {
   stubIntersectionObserver();
-  // jsdom lays nothing out: no size to follow, and nowhere to scroll to.
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -27,7 +26,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** Draws the timeline of the project `Site` of a vault, its dates read as that vault writes them. */
 async function showTimeline(files: VaultFiles) {
   const vault = await indexVault(files);
   const board = (await boardView(projectsSourceOf(vault), 'Site'))!;

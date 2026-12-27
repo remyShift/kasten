@@ -11,7 +11,6 @@ export interface ClaudeProgram {
   instructions?: string;
 }
 
-/** The folder claude runs in, which must hold none of the instructions it would load, and how to leave it. */
 export interface Workplace {
   folder: string;
   leave: () => Promise<void>;
@@ -73,7 +72,6 @@ function start({ model, command, instructions = '' }: ClaudeProgram, cwd: string
 
 function endingOf(child: Child): Promise<Ending> {
   let stderr = '';
-  // Only the end is kept: a chatty child must not fill the memory, and the error is usually last.
   child.stderr.on('data', (chunk) => (stderr = (stderr + chunk).slice(-MAX_STDERR_CHARS)));
   return new Promise((resolve) => {
     child.once('error', (error) => resolve({ code: null, error, stderr }));
@@ -81,7 +79,6 @@ function endingOf(child: Child): Promise<Ending> {
   });
 }
 
-/** Gives the texts of the answer, and returns the line that says how it went. */
 async function* textsOf(child: Child): AsyncGenerator<string, StreamLine | null> {
   let result: StreamLine | null = null;
   for await (const line of linesOf(child.stdout.setEncoding('utf8') as AsyncIterable<string>)) {
@@ -98,7 +95,6 @@ function textIn({ type, event }: StreamLine): string | undefined {
   return isText ? event.delta?.text : undefined;
 }
 
-/** Null for what is not a line of stream-json. */
 function parseLine(line: string): StreamLine | null {
   try {
     return JSON.parse(line) as StreamLine;

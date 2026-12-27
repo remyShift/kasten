@@ -16,12 +16,10 @@ export interface RegistersProps {
   registers: RegistersData;
   links: VaultLinks;
   messages: SharedMessages;
-  /** What the days of `registers` count: the notes touched, or the notes created. The texts say which. */
   counted: 'activity' | 'creations';
   today: Date;
 }
 
-/** The statistics of the vault, drawn from what it is given: by the site and by the Obsidian plugin (ADR 0044). */
 export function Registers({ registers, links, messages, counted, today }: RegistersProps) {
   const copy = messages.registers;
   const parts = { registers, links, copy, days: copy.days[counted], formats: registerFormats(messages, today) };

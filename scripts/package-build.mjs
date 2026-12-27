@@ -1,4 +1,3 @@
-// Turns Next's standalone output into the server the npm package ships, run by `bin/kasten.mjs`.
 import { cpSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 

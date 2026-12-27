@@ -4,34 +4,21 @@ import { isAbsolute, join, resolve } from 'node:path';
 import { readConfigForEdit, UnreadableConfigError } from './config-writer';
 import { configuredVaultDir } from './settings';
 
-/**
- * Whether the app has a vault folder to open, and whether a folder typed in the vault dialog can be
- * one (ADR 0023).
- */
-
 export type FolderProblem = 'not-found' | 'not-a-folder';
 
 export type MissingVaultReason = 'no-config' | 'no-vault-dir' | FolderProblem;
 
-/** Why a folder typed in the vault dialog is refused. */
 export type ChosenFolderProblem = FolderProblem | 'not-absolute' | 'not-a-vault';
 
 export interface MissingVault {
   reason: MissingVaultReason;
-  /** The folder the config names, resolved, when it names one. */
   vaultDir: string | null;
-  /** The Version of the config file, or null when there is no file yet: the dialog saves against it. */
   version: string | null;
   configPath: string;
 }
 
-/** The folder Obsidian keeps a vault's settings in, which it creates the first time it opens the vault. */
 const OBSIDIAN_FOLDER = '.obsidian';
 
-/**
- * A config file that is not a JSON object gives null too: the startup error names it and says what is
- * wrong, and only a hand can fix it.
- */
 export async function findMissingVault(configPath: string): Promise<MissingVault | null> {
   let read;
   try {
@@ -55,10 +42,6 @@ export function typedFolder(input: string): string {
   return isAbsolute(expanded) ? resolve(expanded) : expanded;
 }
 
-/**
- * Stricter than the check at startup (an absolute path to a folder Obsidian has opened), so a typo or
- * the folder above the vault is caught before it is written in the config.
- */
 export async function chosenFolderProblem(dir: string): Promise<ChosenFolderProblem | null> {
   if (!isAbsolute(dir)) return 'not-absolute';
   const problem = await folderProblem(dir);
@@ -75,7 +58,6 @@ async function folderProblem(dir: string): Promise<FolderProblem | null> {
   }
 }
 
-/** A path that leads nowhere: nothing there, or a file where a folder should be. */
 const isNotFound = (error: unknown): boolean => {
   const code = (error as NodeJS.ErrnoException | null)?.code;
   return code === 'ENOENT' || code === 'ENOTDIR';

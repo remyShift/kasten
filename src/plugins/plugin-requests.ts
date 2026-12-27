@@ -15,11 +15,6 @@ import {
   type PluginScope,
 } from './plugin-answers';
 
-/**
- * The requests a plugin sends through its port (ADR 0031, 0035): the server checks their shape, whatever
- * the frame sends, before they are answered over the site's vault (ADR 0049).
- */
-
 const MAX_LIST_ITEMS = 500;
 const MAX_CHANGED_PROPERTIES = 50;
 
@@ -54,7 +49,6 @@ export async function answerPluginRequest(index: Index, plugin: PluginScope, raw
   try {
     return await answerPlugin(siteAnswering(index), plugin, parsed.data);
   } catch (error) {
-    // A note that changed again while its write started over (ADR 0040): only the site's writer refuses it.
     if (error instanceof NoteConflictError) return { status: 409, body: { error: error.message } };
     throw error;
   }

@@ -4,22 +4,14 @@ import { KNOWN_API_VERSIONS } from './api-versions';
 import { PLUGIN_ID } from './manifest';
 import type { RegistryEntry } from './registry-index';
 
-/**
- * `update`: installed from the registry, which now pins other files; `by-hand`: a folder of that name
- * the installer did not write or the user changed, which it leaves alone; `withdrawn`: installed from
- * the registry, which no longer lists it; `needs-newer-kasten`: the registry's version speaks an API this
- * Kasten does not, whether or not an earlier one is installed.
- */
 export type MarketplaceState = 'available' | 'installed' | 'update' | 'by-hand' | 'withdrawn' | 'needs-newer-kasten';
 
 export interface MarketplacePlugin {
-  /** The registry's entry, or for a withdrawn plugin the entry it was installed from. */
   entry: RegistryEntry;
   state: MarketplaceState;
   installedVersion: string | null;
 }
 
-/** The registry's plugins and those installed from it that it withdrew, by id (ADR 0033). */
 export async function listMarketplace(pluginsDir: string, entries: RegistryEntry[]): Promise<MarketplacePlugin[]> {
   const listed = await Promise.all(entries.map((entry) => listedPlugin(pluginsDir, entry)));
   const withdrawn = await withdrawnPlugins(pluginsDir, new Set(entries.map(({ id }) => id)));

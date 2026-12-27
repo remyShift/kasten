@@ -10,7 +10,6 @@ export const projectAuthoring = (settings: VaultSettings): ProjectAuthoring => (
   settings,
 });
 
-/** Rethrows a failure the request does not explain. */
 export function projectWriteError(error: unknown): Response {
   if (error instanceof PropertyConflictError) return Response.json({ properties: error.current }, { status: 409 });
   if (error instanceof NoteExistsError || error instanceof ProjectExistsError)

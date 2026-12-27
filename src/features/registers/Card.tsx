@@ -1,9 +1,5 @@
 import { useId, type ReactNode } from 'react';
 
-/**
- * The bento's bands wrap their cards and stretch them to the tallest of their line, so no line
- * leaves the desk showing under a short card; each card says how wide it likes to be.
- */
 export const BAND = 'flex flex-wrap gap-7';
 
 interface CardProps {

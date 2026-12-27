@@ -66,8 +66,7 @@ describe('createClaudeAnswerer', () => {
     expect(seen.args).toContain('--tools');
     expect(valueOf('--tools')).toBe('');
     expect(seen.args).toContain('--strict-mcp-config');
-    // What the real CLI needs to stream an answer that cites notes: stream-json only works with
-    // --verbose, partial messages make it stream, and the system prompt asks for [[Title]] citations.
+    // stream-json only works with --verbose.
     expect(valueOf('--output-format')).toBe('stream-json');
     expect(seen.args).toContain('--verbose');
     expect(seen.args).toContain('--include-partial-messages');
@@ -76,7 +75,7 @@ describe('createClaudeAnswerer', () => {
     expect(seen.hasApiKey).toBe(false);
     expect(seen.cwd.startsWith(realpathSync(tmpdir()))).toBe(true);
     expect(seen.cwd).not.toBe(realpathSync(process.cwd()));
-    expect(existsSync(seen.cwd)).toBe(false); // a fresh folder, removed once answered
+    expect(existsSync(seen.cwd)).toBe(false);
     expect(seen.prompt).toContain('What is CQRS?');
     expect(seen.prompt).toContain('Split reads from writes.');
   });
@@ -172,9 +171,8 @@ describe('createLocalAnswerer', () => {
         ].join('');
         if (question.includes('FAKE_SLOW')) {
           res.write(event({ content: 'first' }));
-          return; // never ends
+          return;
         }
-        // Cut the stream in the middle of lines, as TCP may.
         for (let i = 0; i < stream.length; i += 7) {
           res.write(stream.slice(i, i + 7));
           await new Promise((r) => setImmediate(r));

@@ -12,7 +12,6 @@ import { ProjectsHostProvider, type OpenPanel, type ProjectLinks, type ProjectsH
 import { SiteTextEditor } from './SiteTextEditor';
 import { siteActions } from './site-actions';
 
-/** What the site gives the project pages (ADR 0041): its routes, and its API for every change. */
 export function SiteProjectsHost({
   vaultName,
   dateNotation,
@@ -21,7 +20,6 @@ export function SiteProjectsHost({
 }: {
   vaultName: string;
   dateNotation: DateNotation;
-  /** Of the task open in the panel. */
   deletion?: TaskDeletion | null;
   children: ReactNode;
 }) {
@@ -63,7 +61,6 @@ const siteLinks = (vaultName: string): ProjectLinks => {
   };
 };
 
-/** Has the server draw the page again, and answers once that page is on screen. */
 function useReload(): () => Promise<void> {
   const router = useRouter();
   const [reloading, startReload] = useTransition();
@@ -81,7 +78,6 @@ function useReload(): () => Promise<void> {
   );
 }
 
-/** The window listens for the panel's keys, and the browser asks its own question before it leaves the page. */
 function followPanel({ save, close, unsaved }: OpenPanel): () => void {
   function onKey(event: KeyboardEvent) {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {

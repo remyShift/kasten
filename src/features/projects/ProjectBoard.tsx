@@ -4,7 +4,6 @@ import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { Board } from './Board';
 import { ProjectPage, type ProjectPageProps } from './ProjectPage';
 
-/** A project's board and its panel: the site's page, and the one the Obsidian plugin draws (ADR 0041). */
 export function ProjectBoard({ board, opened, text }: ProjectPageProps) {
   const copy = useSharedMessages().projects;
   return (

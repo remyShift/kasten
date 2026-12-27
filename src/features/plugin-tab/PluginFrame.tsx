@@ -13,16 +13,11 @@ export interface PluginFrameProps {
   id: string;
   name: string;
   src: string;
-  /** The one its manifest speaks, which the server holds its requests to. */
   apiVersion: number;
-  /** The plugin's tab and its own settings, as the config holds them. */
   settings: Record<string, string>;
 }
 
-/**
- * The plugin's sandboxed frame (ADR 0031). A new frame is mounted when the lamp changes, so `init`
- * carries the tokens the reader now sees, and when the reader reloads one that left its page.
- */
+/** A new frame is mounted when the lamp changes, so `init` carries the tokens the reader now sees. */
 export function PluginFrame(props: PluginFrameProps) {
   const hydrated = useSyncExternalStore(noSubscription, onClient, onServer);
   const [generation, setGeneration] = useState(0);
@@ -101,7 +96,6 @@ function LeftPage({ onReload }: { onReload: () => void }) {
   );
 }
 
-/** Hands the port with `init` at the frame's first load, and closes it at any later one. */
 function usePluginPort({ id, apiVersion, settings }: Pick<PluginFrameProps, 'id' | 'apiVersion' | 'settings'>) {
   const language = useLanguage();
   const host = usePluginHost(id);

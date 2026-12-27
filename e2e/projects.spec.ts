@@ -1,15 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-// The fixture vault's Projects folder: Website (default columns, a sub-task, start and due dates)
-// and Job search (its own columns in its project note, no dates). Its locale is English, so the
-// default columns are English while the interface is French.
-
 test('the projects tab lists each project, and a board shows its tasks by status', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Rubriques' }).getByRole('link', { name: 'Projets' }).click();
   await expect(page).toHaveURL('/projects');
   await expect(page.getByRole('heading', { level: 1, name: 'Projets' })).toBeVisible();
-  // The main content only: the fixture config also pins Job search as a header tab.
   const list = page.getByRole('main');
   await expect(list.getByRole('link', { name: /^Job search/ })).toContainText('3 tâches');
   await expect(page.getByRole('progressbar', { name: '1 tâche faite sur 3' })).toBeVisible();
@@ -40,7 +35,6 @@ test('a task opens in a panel beside its board, with its properties, its status,
   page,
 }) => {
   await page.goto('/projects/Job%20search');
-  // The title stretches over its card, but a property chip stays on top of it, so its key shows on hover.
   const chip = page.getByRole('article', { name: 'Initech - Node developer' }).getByRole('listitem').first();
   expect(
     await chip.evaluate((node) => {
@@ -48,7 +42,6 @@ test('a task opens in a panel beside its board, with its properties, its status,
       return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === node;
     }),
   ).toBe(true);
-  // Pressed on its title's top left corner, the card sinks with its title and still opens the task.
   const title = (await page.getByRole('link', { name: 'Détails de Initech - Node developer' }).boundingBox())!;
   await page.mouse.move(title.x + 1, title.y + 1);
   await page.mouse.down();
@@ -101,7 +94,6 @@ test('on a narrow page the panel takes the place of the board or the timeline, w
   await expect(panel).toBeHidden();
   await expect(board).toBeVisible();
 
-  // Opened straight on a task, the timeline has never been seen: it still opens on today.
   await page.goto('/projects/Website/timeline?peek=Projects%2FWebsite%2FLaunch.md');
   const scroller = page.locator('[data-scroller]');
   await expect(panel).toBeVisible();
@@ -111,7 +103,6 @@ test('on a narrow page the panel takes the place of the board or the timeline, w
   const scrolled = () => scroller.evaluate((element) => element.scrollLeft);
   await expect.poll(scrolled).toBeGreaterThan(0);
 
-  // Left somewhere else by the user, it is found there again: a hidden box keeps how far it was scrolled.
   const bar = page.getByRole('link', { name: /^Launch, / });
   await bar.scrollIntoViewIfNeeded();
   const left = await scrolled();
@@ -172,7 +163,6 @@ test('the timeline places dated tasks by their start and due dates, opens one in
   expect(launchBox.x + launchBox.width).toBeLessThan(design.x);
   await expect(timeline.getByRole('link', { name: /^Design the homepage/ })).toContainText('0\u00a0%');
 
-  // Pressed on its top left corner, the bar sinks into its shadow and still opens its task.
   await launch.scrollIntoViewIfNeeded();
   const corner = (await launch.boundingBox())!;
   await page.mouse.move(corner.x + 1, corner.y + 1);
@@ -211,7 +201,6 @@ test('dragging the timeline slides it the whole way, even when a bar slides unde
   await page.goto('/projects/Website/timeline');
   const scroller = page.locator('[data-scroller]');
   const scrolled = () => scroller.evaluate((element) => element.scrollLeft);
-  // Scrolled to today once hydrated: only then does a drag reach its handler.
   await expect.poll(scrolled).toBeGreaterThan(0);
   const launch = page.getByRole('link', { name: /^Launch/ });
   await launch.scrollIntoViewIfNeeded();

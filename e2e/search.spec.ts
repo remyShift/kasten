@@ -6,7 +6,6 @@ test('⌘K or the search button finds a note by a word of its body, the arrows p
   await page.goto('/');
   const dialog = page.getByRole('dialog', { name: 'Chercher une fiche' });
   const input = dialog.getByRole('combobox', { name: 'Chercher une fiche' });
-  // The shortcut listener exists once the page is hydrated: retry the key press until it is.
   await expect(async () => {
     await page.keyboard.press('ControlOrMeta+k');
     await expect(input).toBeFocused({ timeout: 500 });
@@ -14,7 +13,6 @@ test('⌘K or the search button finds a note by a word of its body, the arrows p
   await input.fill('zzzz');
   await expect(dialog.getByText('Rien trouvé.')).toBeVisible();
 
-  // "writ" is in the body of two notes: the arrows move the selection, Escape closes.
   await input.fill('writ');
   const options = dialog.getByRole('option');
   await expect(options).toHaveCount(2);

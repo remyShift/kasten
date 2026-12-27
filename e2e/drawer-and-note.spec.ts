@@ -11,7 +11,6 @@ test('browse the drawer down to a note, follow its wikilinks and backlinks', asy
     .click();
   await expect(page).toHaveURL('/drawer/Knowledge');
   await page.getByRole('link', { name: /Architecture/ }).click();
-  // Pressed on its 4px coloured left edge, the note sinks into its shadow and still opens.
   const note = (await page.getByRole('link', { name: 'CQRS', exact: true }).boundingBox())!;
   await page.mouse.move(note.x + 1, note.y + note.height / 2);
   await page.mouse.down();
@@ -33,7 +32,6 @@ test('browse the drawer down to a note, follow its wikilinks and backlinks', asy
   await page.getByRole('article').getByRole('link', { name: 'CQRS', exact: true }).click();
   await expect(page).toHaveURL('/notes/Knowledge/Architecture/CQRS');
 
-  // A backlink to a note with a space in its name.
   await expect(page.getByText(/RENVOIS · 2 fiches/)).toBeVisible();
   await page.getByRole('complementary').getByRole('link', { name: 'Blind spots' }).click();
   await expect(page).toHaveURL('/notes/Knowledge/Blind%20spots');

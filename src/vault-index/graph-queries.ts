@@ -9,7 +9,6 @@ export interface NoteRef {
 const REF = 'n.path AS path, n.title AS title, n.drawer AS drawer';
 const BY_TITLE = 'n.title COLLATE NOCASE';
 
-/** Notes linking to this one (a note linking to itself does not count). */
 export function backlinks(db: Database, path: string): NoteRef[] {
   return selectAll<NoteRef>(
     db.prepare(
@@ -48,7 +47,6 @@ export function noIncoming(db: Database): NoteRef[] {
   return selectAll<NoteRef>(db.prepare(`SELECT ${REF} FROM notes n WHERE ${NO_INCOMING} ORDER BY ${BY_TITLE}`));
 }
 
-/** Notes with neither incoming links nor resolved outgoing links. */
 export function orphans(db: Database): NoteRef[] {
   return selectAll<NoteRef>(
     db.prepare(`SELECT ${REF} FROM notes n WHERE ${NO_INCOMING} AND ${NO_OUTGOING} ORDER BY ${BY_TITLE}`),
@@ -63,7 +61,6 @@ export function drawerStats(db: Database): { drawer: string | null; notes: numbe
   );
 }
 
-/** Marks around matched terms in snippets: private-use characters, so they never clash with the note's own text. */
 export const HIT_START = '\uE000';
 export const HIT_END = '\uE001';
 
@@ -85,13 +82,8 @@ export function searchText(db: Database, query: string, limit: number): (NoteRef
   );
 }
 
-/** Words shorter than this are mostly articles and pronouns, in any language. */
 const MIN_WORD_LENGTH = 3;
 
-/**
- * Notes matching any word of a free-form question, best first. Unlike `searchText`, which wants
- * every term (fit for a search box), a question is full of words no note contains.
- */
 export function searchAnyWord(db: Database, question: string, limit: number): string[] {
   const words = [...new Set(question.toLowerCase().split(/[^\p{L}\p{N}]+/u))].filter(
     (w) => w.length >= MIN_WORD_LENGTH,
@@ -105,7 +97,6 @@ export function searchAnyWord(db: Database, question: string, limit: number): st
 
 export interface NeighbourhoodNote extends NoteRef {
   backlinks: number;
-  /** Number of links between this note and the centre (0 for the centre itself). */
   distance: number;
 }
 
@@ -116,22 +107,14 @@ export interface NeighbourhoodLink {
 }
 
 export interface Neighbourhood {
-  /** The centre first, then the closest and most linked notes. */
   nodes: NeighbourhoodNote[];
-  /** Resolved links between the notes shown, one per pair whatever its direction. */
   links: NeighbourhoodLink[];
-  /** Notes within reach that the cap left out. */
   hidden: number;
-  /** Whether one more link would reach notes this depth does not. */
   deeper: boolean;
 }
 
 const BACKLINK_COUNT = '(SELECT COUNT(DISTINCT b.src) FROM links b WHERE b.target_path = n.path AND b.src <> n.path)';
 
-/**
- * The notes within `depth` links of a note, in either direction, and the links between them.
- * At most `limit` notes are kept (the centre always is): the closest first, then the most linked.
- */
 export function neighbourhood(db: Database, path: string, depth: number, limit: number): Neighbourhood | null {
   const noteStatement = db.prepare(`SELECT ${REF}, ${BACKLINK_COUNT} AS backlinks FROM notes n WHERE n.path = ?`);
   const noteOf = (notePath: string) => selectOne<NoteRef & { backlinks: number }>(noteStatement, notePath);
@@ -179,10 +162,6 @@ export interface FolderBoard {
   hidden: number;
 }
 
-/**
- * The notes of a folder and its subfolders (every note for the vault root, `''`) and the links between
- * them: the centre first, kept whatever the cap, then the most linked. Null when the centre is not there.
- */
 export function folderBoard(
   db: Database,
   { folder, centre }: { folder: string; centre: string },
@@ -206,10 +185,8 @@ export function folderBoard(
   return { nodes, links: linksAmong(nodes, targetsOf), hidden: inFolder.length - nodes.length };
 }
 
-/** The notes each note links to, itself left out, in the order it first names them. */
 type Targets = Map<string, Set<string>>;
 
-/** The links from or to the notes under `prefix`, read at once: a query per note takes twice as long on a vault. */
 function targetsAround(db: Database, prefix: string): Targets {
   const links = selectAll<{ source: string; target: string }>(
     db.prepare(
@@ -229,7 +206,6 @@ function targetsAround(db: Database, prefix: string): Targets {
   return targetsOf;
 }
 
-/** How many notes link to each note. */
 function citationsIn(targetsOf: Targets): Map<string, number> {
   const citations = new Map<string, number>();
   for (const targets of targetsOf.values())
@@ -241,7 +217,6 @@ export function noteCount(db: Database): number {
   return selectOne<{ count: number }>(db.prepare('SELECT COUNT(*) AS count FROM notes'))?.count ?? 0;
 }
 
-/** Resolved links between these notes, one per pair whatever its direction: from the note that comes first. */
 function linksAmong(nodes: NoteRef[], targetsOf: Targets): NeighbourhoodLink[] {
   const placeOf = new Map(nodes.map((note, place) => [note.path, place]));
   return nodes.flatMap(({ path: source }, place) =>

@@ -5,7 +5,6 @@ import type { ArchivistHost, Filed } from './archivist-host';
 import type { Draft } from './draft';
 
 export interface DraftFormProps {
-  /** What the archivist proposes, for the user to change. */
   proposed: Draft;
   host: Pick<ArchivistHost, 'file' | 'Link'>;
   cancel: () => void;

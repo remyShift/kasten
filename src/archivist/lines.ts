@@ -1,4 +1,3 @@
-/** Splits a text that comes in chunks into its lines, wherever the chunks were cut. */
 export async function* linesOf(chunks: AsyncIterable<string>): AsyncGenerator<string> {
   let pending = '';
   for await (const chunk of chunks) {

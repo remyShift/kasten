@@ -8,7 +8,6 @@ import type { VaultSettings } from '@/settings/settings';
 
 export interface DeskOptions {
   today: Date;
-  /** The notes created per day: the loan card stamps them by month. */
   creations: Map<string, number>;
   drawers: Drawer[];
 }
@@ -18,7 +17,6 @@ const sameDay = (first: Date, second: Date) =>
   first.getMonth() === second.getMonth() &&
   first.getDate() === second.getDate();
 
-/** Nothing here knows how the vault is organised. */
 export function getDeskData(db: Database, settings: VaultSettings, { today, creations, drawers }: DeskOptions) {
   const count = (sql: string, ...params: (string | number)[]) => pluck(db.prepare(sql)).get(...params) as number;
   const paths = pluck(db.prepare('SELECT path FROM notes')).all() as string[];
@@ -30,14 +28,12 @@ export function getDeskData(db: Database, settings: VaultSettings, { today, crea
   if (settings.daily) {
     const dailies = findDailyNotes(paths, settings.daily, today);
     const configured = dailyNotePath(today, settings.daily);
-    // Today's daily as the search recognises it (folder names may be in another language), else at the configured path.
     const found =
       findTodaysDaily(paths, settings.daily, today) ??
       paths.find((notePath) => notePath.toLowerCase() === configured.toLowerCase()) ??
       null;
     const path = found ?? configured;
     const exists = found !== null;
-    // Newest first: skip dailies written ahead, the last one is the newest up to today.
     const last = dailies.find((dailyNote) => dailyNote.date <= today) ?? null;
     daily = { path, exists, last, started: exists || last !== null || hasDailyNamedNote(paths, settings.daily, today) };
     const past = dailies.find((dailyNote) => sameDay(dailyNote.date, sixMonthsAgo));

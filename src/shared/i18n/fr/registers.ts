@@ -26,7 +26,6 @@ export const registers = {
   calendarSummary: (active: number, covered: number) =>
     `${active.toLocaleString('fr-FR')} jour${active > 1 ? 's' : ''} tamponné${active > 1 ? 's' : ''} sur ${covered.toLocaleString('fr-FR')}`,
   calendarTitle: 'TAMPON DATEUR',
-  /** What the calendar and the records count on each day: the notes touched, or the notes created (ADR 0044). */
   days: {
     activity: {
       active: 'Jours actifs',

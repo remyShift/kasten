@@ -9,7 +9,6 @@ export interface FoundProject {
   board: ProjectBoard;
 }
 
-/** The project of this name, in the index its caller gives (ADR 0040); null when the index holds none. */
 export function findProject(
   { db, settings }: { db: Database; settings: VaultSettings },
   name: string,

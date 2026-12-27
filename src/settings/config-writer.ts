@@ -17,12 +17,8 @@ import { contentVersion } from '@/authoring/writer';
 import { userConfigSchema } from './user-config';
 
 /**
- * The writer of the config file (ADR 0018), on the vault writer's terms (ADR 0002, 0007): it writes
- * only what the settings page saves, refuses when the file changed since it was read, and replaces
- * the file whole through a temporary file. It writes the JSON as the page holds it, never the parsed
- * config, so keys the schema does not know survive and no default is written. It also names the vault
- * folder from the vault dialog, creating the file when there is none yet (ADR 0023), and the date
- * format read in the vault just chosen (ADR 0048).
+ * The JSON is written as the page holds it, never the parsed config, so keys the schema does not know survive and no
+ * default is written (ADR 0018).
  */
 
 export type RawConfig = Record<string, unknown>;
@@ -32,10 +28,8 @@ const STAGING_NAME_BYTES = 4;
 const PERMISSION_BITS = 0o777;
 /** A config file the app creates is its owner's alone: it may come to name commands the app runs. */
 const NEW_CONFIG_MODE = 0o600;
-/** As many links as the system follows before giving up. */
 const MAX_LINK_HOPS = 32;
 
-/** The config as written on disk, with the version to give back on save. */
 export interface EditableConfig {
   config: RawConfig;
   version: string;
@@ -69,14 +63,12 @@ export class UnreadableConfigError extends Error {
   }
 }
 
-/** The config would not load: nothing was written. */
 export class InvalidConfigError extends Error {
   constructor(readonly issues: ConfigIssue[]) {
     super(`The config is invalid: ${issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`);
   }
 }
 
-/** The file changed on disk since it was read: nothing was written, and this is what the disk holds now. */
 export class ConfigConflictError extends Error {
   constructor(readonly current: EditableConfig) {
     super('The config file changed on disk since it was read');
@@ -114,7 +106,6 @@ export async function updateConfig(configPath: string, config: unknown, version:
   });
 }
 
-/** ADR 0023. A null `version` means the dialog saw no file: it is created, with its folders. */
 export async function writeVaultDir(
   configPath: string,
   vaultDir: string,
@@ -126,7 +117,6 @@ export async function writeVaultDir(
   return updateConfig(configPath, { ...current.config, vaultDir }, version);
 }
 
-/** `version` is the one the vault's name was written at: a file changed since then is left alone. */
 export async function writeDateFormat(
   configPath: string,
   dateFormat: string,

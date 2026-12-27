@@ -2,14 +2,11 @@ import type { VaultSettings } from '@/settings/settings';
 import { isDateIn, isDayFormat, ISO_DAY_FORMAT, type DateNotation } from '@/shared/dates';
 import { selectAll, type Database } from './sqlite';
 
-/** The date format the notes show (ADR 0048). */
 export interface DeducedDateFormat {
   format: string;
-  /** False when no note holds a date: the format is then only a default. */
   found: boolean;
 }
 
-/** Formats told apart in the notes; of two that are level, the first wins: the day before the month, then a leading zero. */
 const COMMON_FORMATS = [
   ISO_DAY_FORMAT,
   ...['DD-MM-YYYY', 'DD/MM/YYYY', 'DD.MM.YYYY'],
@@ -19,7 +16,6 @@ const COMMON_FORMATS = [
   ...['M-D-YYYY', 'M/D/YYYY', 'M.D.YYYY'],
 ];
 
-/** The config's format when it names one, else the one deduced. */
 export function vaultDatesOf(
   settings: Pick<VaultSettings, 'dateFormat' | 'locale'>,
   deduced: DeducedDateFormat,
@@ -28,9 +24,8 @@ export function vaultDatesOf(
 }
 
 /**
- * The format of Obsidian's templates when notes hold dates written in it, else the one most dates are
- * written in. Not the most frequent one first: a program that fills notes can write more dates than
- * the user does, in a format of its own.
+ * Not the most frequent one first: a program that fills notes can write more dates than the user does, in a format of
+ * its own.
  */
 export function deduceDateFormat(
   db: Database,
@@ -50,7 +45,6 @@ function obsidianFormat({ templatesDateFormat }: Pick<VaultSettings, 'templatesD
   return templatesDateFormat && isDayFormat(templatesDateFormat) ? templatesDateFormat : null;
 }
 
-/** A text the notes hold as a property, and every candidate it is a date in. */
 interface DateText {
   notes: number;
   formats: string[];
@@ -65,7 +59,6 @@ function datesIn(db: Database, candidates: string[], locale: string): DateText[]
     .filter(({ formats }) => formats.length > 0);
 }
 
-/** Text properties only: a list, such as a task's `history`, holds no date of its own. */
 function textsWithDigits(db: Database): { text: string; notes: number }[] {
   return selectAll(
     db.prepare(
@@ -105,7 +98,6 @@ function tally(dates: DateText[], from: Votes = new Map()): Votes {
   return votes;
 }
 
-/** The first of those level. */
 function mostVoted(formats: string[], votes: Votes): string {
   return formats.reduce((best, format) => (votesOf(votes, format) > votesOf(votes, best) ? format : best));
 }

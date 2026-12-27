@@ -12,7 +12,6 @@ const PlainLink = (props: LinkProps) => <a {...props} />;
 const filed: Filed = { ok: true, path: 'Inbox/Idea.md', href: '#Inbox/Idea' };
 
 beforeEach(() => {
-  // jsdom has no modal dialogs: opening one only needs to show it, and closing it to say so.
   HTMLDialogElement.prototype.showModal = function showModal() {
     this.open = true;
   };
@@ -25,7 +24,6 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-/** A host that opens the dialog from elsewhere, as a command does. */
 function Host({ onClose = () => {}, ...given }: Partial<CaptureDialogProps>) {
   const [isOpen, setIsOpen] = useState(given.isOpen ?? true);
   const close = () => {

@@ -23,15 +23,11 @@ import {
   type View,
 } from './viewport';
 
-/** A press that moves less than this, in pixels, is a click, not a drag. */
 const DRAG_THRESHOLD = 4;
-/** One press of a zoom button or key. */
 export const ZOOM_STEP = 1.5;
-/** One press of an arrow key slides the board by this share of the screen. */
 const PAN_STEP = 0.15;
 
 export interface PanZoom {
-  /** Null until the board is measured: it then shows the whole board. */
   view: View | null;
   screen: Size | null;
   zoomBy: (factor: number) => void;
@@ -41,7 +37,6 @@ export interface PanZoom {
   onKeyDown: (event: KeyboardEvent) => void;
 }
 
-/** Pans and zooms the board drawn in `svgRef`: drag, wheel or pinch, keys and buttons. */
 export function usePanZoom(svgRef: RefObject<SVGSVGElement | null>, board: Size & { spacing: number }): PanZoom {
   const screen = useScreen(svgRef);
   const [moved, setView] = useState<View | null>(null);
@@ -123,10 +118,6 @@ function useWheelZoom(
 
 type Range = { min: number; max: number };
 
-/**
- * Dragging anywhere on the board slides it, as a hand slides a sheet; a press that barely moves stays
- * a click on the card under it.
- */
 function startDrag(
   event: PointerEvent<SVGSVGElement>,
   drag: { start: View; board: Size; setView: (view: View) => void; onDrag: () => void; onDrop: () => void },

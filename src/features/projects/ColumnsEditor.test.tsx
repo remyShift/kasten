@@ -125,7 +125,6 @@ describe('ColumnsEditor', () => {
     expect(names()).toEqual(['Done', 'To do', 'Doing']);
     expect((colour('Done') as HTMLSelectElement).value).toBe('green');
     await save();
-    // The colours did not change: the note's `colors` is left as it is.
     expect(sent()).toEqual({
       project: 'Site',
       set: { columns: ['Done', 'To do', 'Doing'] },
@@ -138,7 +137,6 @@ describe('ColumnsEditor', () => {
     const rows = within(dialog).getAllByRole('listitem');
     fireEvent.dragStart(within(rows[2]!).getByRole('textbox'));
     fireEvent.dragOver(rows[0]!);
-    // Not cancelled: the browser drops the text into the field as it would without the dialog's rows.
     expect(fireEvent.drop(within(rows[0]!).getByRole('textbox'))).toBe(true);
     expect(names()).toEqual(['To do', 'Doing', 'Done']);
   });

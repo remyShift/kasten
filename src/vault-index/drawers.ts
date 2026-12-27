@@ -11,7 +11,6 @@ export interface DrawerInput {
   key?: string | undefined;
 }
 
-/** What the settings say about drawers: their list, or one drawer per top-level folder. */
 export type DrawerSetting = DrawerInput[] | 'auto';
 
 const keyOf = (label: string) => (label.trim()[0] ?? '?').toUpperCase();
@@ -24,7 +23,6 @@ export function drawersFor(setting: DrawerSetting, paths: string[]): Drawer[] {
   return setting === 'auto' ? autoDrawers(paths) : toDrawers(setting);
 }
 
-/** Default drawers: one per top-level folder holding notes, biggest first. */
 export function autoDrawers(paths: string[]): Drawer[] {
   const counts = new Map<string, number>();
   for (const path of paths) {

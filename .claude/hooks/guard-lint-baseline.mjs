@@ -1,6 +1,3 @@
-// PreToolUse hook on Bash|Edit|Write|MultiEdit: keeps the lint rules and their baseline in the
-// owner's hands (ADR 0011). Claude may shrink the baseline with --prune-suppressions; loosening
-// a rule or suppressing new violations is the owner's decision.
 // Exit code 2 blocks the tool call and feeds stderr back to Claude.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -9,8 +6,6 @@ const BLOCKING_EXIT_CODE = 2;
 const PROTECTED_FILES = new Set(['eslint.config.mjs', 'eslint-suppressions.json']);
 const PROTECTED_NAME = /eslint\.config\.mjs|eslint-suppressions\.json/;
 const SUPPRESSING_FLAG = /--suppress-(all|rule)\b/;
-// A shell segment that names a protected file and writes to it: a redirection, a command that
-// writes files (as the segment's command, so `grep "rm " eslint.config.mjs` stays a read), or Node's fs.
 const SHELL_WRITES = [
   />>?\s*["']?[^\s"';&|]*(eslint\.config\.mjs|eslint-suppressions\.json)/,
   /^\s*(sudo\s+)?(sed|perl)\s(.*\s)?-[a-zA-Z]*i/,

@@ -24,11 +24,6 @@ interface TabsSectionProps {
   onChange: (key: string, value: unknown) => void;
 }
 
-/**
- * Every header tab as the sheet now stands, a folder pinned or a plugin activated above included,
- * in the header's order, each one moved or hidden here (ADR 0032). A change writes the order of the
- * tabs listed, so the ids of tabs gone leave the file with it.
- */
 export function TabsSection({ config, issues, onChange }: TabsSectionProps) {
   const messages = useMessages();
   const copy = messages.settings;
@@ -67,7 +62,6 @@ export function TabsSection({ config, issues, onChange }: TabsSectionProps) {
   );
 }
 
-/** One row per id: a folder pinned twice gives one tab id, both labels on its row. */
 function tabsOf(config: RawConfig, sections: Messages['sections']): Omit<TabRow, 'hidden'>[] {
   const tabs = [
     ...SECTION_TABS.map((id) => ({ id, label: sections[id], kind: 'section' as const })),
@@ -82,7 +76,6 @@ function tabsOf(config: RawConfig, sections: Messages['sections']): Omit<TabRow,
   return [...byId.values()];
 }
 
-/** A pinned item still without a folder has no tab yet. */
 function pinnedOf(config: RawConfig) {
   return itemsOf(valueAt(config, 'projects.pinned')).flatMap(({ label, folder }) =>
     typeof folder === 'string' && folder.trim()
@@ -101,7 +94,6 @@ function pluginsOf(config: RawConfig) {
   }));
 }
 
-/** As the file holds it; a value the schema refuses counts as none here, the save shows the refusal. */
 function layoutOf(config: RawConfig): TabsLayout {
   const tabs = rawTabs(config);
   return { order: strings(tabs.order), hidden: strings(tabs.hidden) };
@@ -126,11 +118,6 @@ function moved<T>(items: T[], from: number, to: number): T[] {
 
 type Reorder = ReturnType<typeof useReorder>;
 
-/**
- * As the board's columns dialog moves its rows (`ColumnList`): the row whose handle is held may be
- * dragged, the row a drag hovers is marked, and a move by the arrows keeps the focus on the handle
- * it was made from and is spoken.
- */
 function useReorder(rows: TabRow[], onChange: (rows: TabRow[]) => void) {
   const copy = useMessages().settings.tabs;
   const [armed, setArmed] = useState<string | null>(null);

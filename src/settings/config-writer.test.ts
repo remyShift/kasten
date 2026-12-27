@@ -44,7 +44,6 @@ const save = async (path: string, change: (config: Config) => Config) => {
   return updateConfig(path, change(config), version);
 };
 
-/** `undefined` removes the key, as JSON drops it. */
 function withValueAt(config: Config, path: string[], value: unknown): Config {
   const key = path[0]!;
   const rest = path.slice(1);

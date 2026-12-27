@@ -20,7 +20,6 @@ const ANSWER: ArchivistEvent[] = [
   { type: 'done', historyId: 7, sources: [CQRS, REPOSITORY], links: { cqrs: CQRS.path } },
 ];
 
-/** A host that is neither the site nor the plugin: it answers with the events it is given, and keeps what it is told. */
 class TestHost implements ArchivistHost {
   readonly questions: AskedQuestion[] = [];
   readonly answered: number[] = [];
@@ -56,7 +55,6 @@ const answering = (events: ArchivistEvent[]) =>
 const aborted = (signal: AbortSignal) =>
   new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }));
 
-/** Finds the notes, then writes for as long as it is not stopped. */
 const endless = () =>
   new TestHost(async function* (_question, signal) {
     yield { type: 'sources', sources: [REPOSITORY] };

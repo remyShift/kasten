@@ -4,7 +4,6 @@ import type { RegisterParts } from './register-parts';
 
 const MONTHS_SHOWN = 6;
 
-/** The daily notes kept each month, the last one first; nothing in a vault that has none set up. */
 export function Dailies(parts: RegisterParts) {
   const { copy } = parts;
   const { dailies } = parts.registers;
@@ -24,7 +23,6 @@ function Months({ months, copy, formats }: RegisterParts & { months: { month: st
   const most = mostOf(months.map(({ notes }) => notes));
   const lastOnes = months.toReversed().slice(0, MONTHS_SHOWN);
   return (
-    // Tighter than the inventory's, so its card sits level with its neighbours.
     <table className={`${LEDGER} [&_:is(th,td)]:h-8`}>
       <thead>
         <tr>

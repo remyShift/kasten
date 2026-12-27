@@ -83,7 +83,6 @@ export function readAnswer(db: Database, id: number): HistoryEntry | null {
 const HISTORY_KEY = Symbol.for('kasten.archivist-history');
 const holder = globalThis as typeof globalThis & { [HISTORY_KEY]?: Database };
 
-/** The history lives in the data dir, not the cache: unlike the index, it cannot be rebuilt from the vault. */
 export function openHistory(): Database {
   if (!holder[HISTORY_KEY]) {
     mkdirSync(dataDir(), { recursive: true });

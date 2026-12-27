@@ -1,17 +1,14 @@
 import { gzipSync } from 'node:zlib';
 
-/** One entry of a tar archive built by hand, to give the archive reader what a real `tar` would not write. */
 export interface TarEntry {
   path: string;
   content?: string | Uint8Array;
-  /** The tar type flag: `0` a file (the default), `5` a folder, `2` a symbolic link, `L` a GNU long name. */
   type?: string;
   linkTarget?: string;
 }
 
 const BLOCK = 512;
 const OCTAL = 8;
-// The offsets of a POSIX tar header, written here independently of the reader's.
 const NAME_LENGTH = 100;
 const SIZE_AT = 124;
 const SIZE_DIGITS = 11;

@@ -16,7 +16,6 @@ const NUMBERS_OF_YAML_1_1 = DEFAULT_SCHEMA.extend({
   implicit: [numberType('int', INTEGER), numberType('float', FLOAT)],
 });
 
-/** Throws when the text is not valid YAML. Runs no code, whatever the text holds. */
 export function readYaml(text: string): unknown {
   return load(text, { schema: NUMBERS_OF_YAML_1_1 });
 }

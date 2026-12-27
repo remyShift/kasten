@@ -18,7 +18,6 @@ export interface PanelSubject {
 export type Saving =
   | { state: 'idle' }
   | { state: 'saving' }
-  /** Written, and the note given again: the panel starts over from it. */
   | { state: 'saved' }
   | { state: 'nothing' }
   | { state: 'failed'; message: string };
@@ -26,11 +25,9 @@ export type Saving =
 interface PanelFormOptions {
   panel: React.RefObject<HTMLElement | null>;
   place: PanelPlace;
-  /** Said when the note is no longer there. */
   gone: string;
 }
 
-/** A panel's form (ADR 0015). */
 export function usePanelForm(subject: PanelSubject, text: PanelText | null, { panel, place, gone }: PanelFormOptions) {
   const form = useSaveForm(subject, text, gone);
   usePanelKeys({ panel, place, unsaved: form.unsaved, save: form.save });
@@ -45,11 +42,6 @@ const whyNotSaved = (copy: SharedMessages['projects'], gone: string) => ({
   failed: copy.saveFailed,
 });
 
-/**
- * The panel's fields and text, and their save: only the properties that changed, against the values
- * the user saw, and the text when it was edited, against the version it was read at (ADR 0015). A
- * conflict shows what changed as it is now.
- */
 function useSaveForm(subject: PanelSubject, text: PanelText | null, gone: string) {
   const copy = useSharedMessages().projects;
   const { actions, dateNotation } = useProjectsHost();
@@ -97,15 +89,13 @@ function usePropertyForm(initial: Properties, dates: DateNotation) {
     setStatus(statusOf(properties));
   }
   const changed = 'invalid' in outcome || outcome.changes !== null;
-  /** The status, shown apart, does not count. */
   const fieldsChanged = JSON.stringify(fields) !== JSON.stringify(fieldsOf(seen, dates));
   return { seen, status, setStatus, fields, setFields, outcome, changed, fieldsChanged, show };
 }
 
 /**
- * The note as it is given again: after a save the form starts over from it; otherwise only what the
- * user is not editing follows it, so a conflict keeps the text typed and its message, and a change
- * made elsewhere shows.
+ * After a save the form starts over from the note; otherwise only what the user is not editing follows it, so a
+ * conflict keeps the text typed and its message, and a change made elsewhere shows.
  */
 function useFollowSubject(
   note: { subject: PanelSubject; text: PanelText | null },

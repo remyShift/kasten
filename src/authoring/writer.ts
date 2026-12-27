@@ -19,20 +19,11 @@ import { isInsideVault } from '@/shared/resolve-vault-path';
 import { vaultSegments } from '@/shared/vault-path';
 import { InvalidNotePathError, NoteEncodingError, NoteExistsError, NoteNotFoundError } from './vault-access';
 
-/**
- * The single writer of the vault (ADR 0002). It never writes outside the vault or into a hidden
- * folder, a note appears whole or not at all, a new note never overwrites another one, and an
- * edit never replaces a change made elsewhere since the note was read (ADR 0007). Besides notes,
- * it only creates Obsidian Bases files, on the same terms (ADR 0013). It deletes a note the way
- * Obsidian would, into its `.trash` folder at most (ADR 0019).
- */
-
 export interface EditableNote {
   body: string;
   version: string;
 }
 
-/** The note changed on disk since it was read: nothing was written, and this is what the disk holds now. */
 export class NoteConflictError extends Error {
   constructor(
     path: string,
@@ -42,7 +33,6 @@ export class NoteConflictError extends Error {
   }
 }
 
-/** The version of a note: the sha-256 of its bytes on disk, so any change, from anyone, gives a new version. */
 export function contentVersion(content: string | Uint8Array): string {
   return createHash('sha256').update(content).digest('hex');
 }
@@ -77,7 +67,6 @@ const MAX_SEGMENT_BYTES = 255;
 
 const sameName = (a: string, b: string) => a.normalize('NFC').toLowerCase() === b.normalize('NFC').toLowerCase();
 
-/** The entry of a folder with this name, ignoring case, so a note never lands in a twin folder. */
 async function existingEntry(dir: string, name: string, kind: 'dir' | 'any'): Promise<string | null> {
   const entries = await readdir(dir, { withFileTypes: true });
   const match = entries.find(
@@ -88,7 +77,6 @@ async function existingEntry(dir: string, name: string, kind: 'dir' | 'any'): Pr
 
 const errorCode = (error: unknown) => (error as NodeJS.ErrnoException).code;
 
-/** Matches folders and name ignoring case. */
 export async function findExistingNote(vaultDir: string, relativePath: string): Promise<string | null> {
   const segments = vaultSegments(relativePath);
   if (!segments) return null;
@@ -105,21 +93,18 @@ export async function findExistingNote(vaultDir: string, relativePath: string): 
   return found.join('/');
 }
 
-/** Returns the path written to, which keeps the case of folders that already exist. */
 export function createNote(vaultDir: string, relativePath: string, body: string): Promise<string> {
   return withLock(`create:${noteLockKey(join(vaultDir, relativePath))}`, () =>
     writeNewFile(vaultDir, withExtension(relativePath, '.md'), body),
   );
 }
 
-/** An Obsidian Bases file, created on the same terms as a new note (ADR 0013). */
 export function createBase(vaultDir: string, relativePath: string, body: string): Promise<string> {
   return withLock(`create:${noteLockKey(join(vaultDir, relativePath))}`, () =>
     writeNewFile(vaultDir, withExtension(relativePath, '.base'), body),
   );
 }
 
-/** Each kind of file the writer creates is named: any other extension is refused. */
 function withExtension(relativePath: string, extension: '.md' | '.base'): string {
   if (!relativePath.toLowerCase().endsWith(extension)) throw new InvalidNotePathError(relativePath);
   return relativePath;
@@ -166,7 +151,6 @@ async function writeNewFile(vaultDir: string, relativePath: string, body: string
   return notePath;
 }
 
-/** The real path of an existing note, symlinks resolved, refused unless it is a regular, visible file inside the vault. */
 async function locateNote(vaultDir: string, relativePath: string): Promise<string> {
   const segments = vaultSegments(relativePath);
   if (!segments || !segments.at(-1)?.toLowerCase().endsWith('.md') || /\p{Cc}/u.test(relativePath))
@@ -175,7 +159,6 @@ async function locateNote(vaultDir: string, relativePath: string): Promise<strin
   const refused = (error: unknown) => {
     const code = errorCode(error);
     if (code === 'ENOENT' || code === 'ENOTDIR') return new NoteNotFoundError(relativePath);
-    // A name too long for the disk or a symlink loop is the path's fault, not the server's.
     if (code === 'ENAMETOOLONG' || code === 'ELOOP') return new InvalidNotePathError(relativePath);
     return error;
   };
@@ -209,7 +192,6 @@ async function readCurrent(file: string, relativePath: string): Promise<CurrentN
   return { body, version: contentVersion(bytes), bom: bytes.subarray(0, 3).equals(BOM) };
 }
 
-/** Reads a note to edit it: its whole content, frontmatter included, and the version to give back on save. */
 export async function readForEdit(vaultDir: string, relativePath: string): Promise<EditableNote> {
   const { body, version } = await readCurrent(await locateNote(vaultDir, relativePath), relativePath);
   return { body, version };
@@ -217,10 +199,6 @@ export async function readForEdit(vaultDir: string, relativePath: string): Promi
 
 const editable = ({ body, version }: CurrentNote): EditableNote => ({ body, version });
 
-/**
- * Replaces a note's content, only if it is still at the version it was read at; otherwise throws a
- * NoteConflictError with what the disk holds now. No merge is ever attempted (ADR 0007).
- */
 export async function updateNote(
   vaultDir: string,
   relativePath: string,
@@ -233,8 +211,8 @@ export async function updateNote(
     if (before.version !== version) throw new NoteConflictError(relativePath, editable(before));
     const bytes = Buffer.concat([before.bom ? BOM : Buffer.alloc(0), Buffer.from(body, 'utf8')]);
 
-    // Write a hidden temporary file next to the note, check the note once more, then rename: the note
-    // is replaced whole or not at all, and the window for a change from outside the app is a few milliseconds.
+    // Checked once more, then renamed: the note is replaced whole or not at all, and the window for a change from
+    // outside the app is a few milliseconds.
     const temp = join(dirname(file), `.kasten-${randomBytes(4).toString('hex')}.tmp`);
     try {
       await writeFile(temp, bytes, { flag: 'wx' });
@@ -264,16 +242,10 @@ async function keepBirthTime(file: string, birthtime: Date): Promise<void> {
     .catch(() => {});
 }
 
-/** Where Obsidian sends a deleted note, as its "Deleted files" setting says (ADR 0019). */
 export type TrashOption = 'system' | 'local' | 'none';
 
-/** The vault folder Obsidian keeps its own trash in. */
 const VAULT_TRASH = '.trash';
 
-/**
- * Deletes a note, only if it is still at the version it was read at; otherwise throws a
- * NoteConflictError with what the disk holds now (ADR 0019). It shares the note's lock with edits.
- */
 export async function deleteNote(
   vaultDir: string,
   { path: relativePath, version }: { path: string; version: string },
@@ -289,7 +261,6 @@ export async function deleteNote(
   });
 }
 
-/** Moves a note into the vault's `.trash` under its own name, numbered when the name is taken there. */
 async function moveToVaultTrash(vaultDir: string, file: string): Promise<void> {
   const trash = join(vaultDir, VAULT_TRASH);
   await mkdir(trash).catch((error) => (errorCode(error) === 'EEXIST' ? undefined : Promise.reject(error)));
@@ -303,9 +274,8 @@ async function moveToVaultTrash(vaultDir: string, file: string): Promise<void> {
 }
 
 /**
- * Puts the note at a name in the trash without replacing a file there: a hard link, which fails when
- * the name is taken (unlike a rename), then the note's own name goes. Without hard links, a rename to
- * a name checked free just before.
+ * A hard link fails when the name is taken, unlike a rename. Without hard links, a rename to a name checked free just
+ * before.
  */
 async function placeInTrash(file: string, target: string): Promise<'linked' | 'moved' | 'taken'> {
   try {

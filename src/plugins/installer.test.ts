@@ -32,7 +32,6 @@ beforeEach(async () => {
 });
 afterEach(() => server.close());
 
-/** The registry's entry for this version, its archive served at the address the entry names. */
 function published(version: string, entries = bundle(version), hash = hashOf(entries)): RegistryEntry {
   server.serve(`/jobs-${version}.tar.gz`, { body: tarGz(entries) });
   return {

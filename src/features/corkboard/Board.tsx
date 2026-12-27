@@ -14,7 +14,6 @@ import { cardScale, detailAt, fitView, inView, pinScale, viewBox, type Detail, t
  * (Windows, macOS), so a slow double click still opens the note instead of recentring first.
  */
 const DOUBLE_CLICK_MS = 500;
-/** The screen the server draws the board for, before the page measures the real one. */
 const ASSUMED_SCREEN = { width: 1000, height: 640 };
 
 type Link = { source: string; target: string; mutual: boolean };
@@ -73,11 +72,7 @@ function handlersOf({ onPointerDown, onClickCapture, onKeyDown }: PanZoom) {
   return { onPointerDown, onClickCapture, onKeyDown };
 }
 
-/**
- * The notes drawn: all of them on a small board; on a large one, every pin zoomed out, and only the
- * titles and cards on screen once zoomed in, so a pan redraws a few notes rather than thousands. The
- * note in focus stays drawn off screen: removed, it would drop the focus and the keys with it.
- */
+/** The note in focus stays drawn off screen: removed, it would drop the focus and the keys with it. */
 function shownNotes(
   cards: BoardCard[],
   { view, screen }: PanZoom,
@@ -88,7 +83,6 @@ function shownNotes(
   return cards.filter((card) => card.path === focused || visible(card));
 }
 
-/** Drawn again only when the notes shown or their detail change, not on every frame of a pan. */
 const Notes = memo(
   function Notes({
     cards,
@@ -128,7 +122,6 @@ const Notes = memo(
         />
       ));
   },
-  // Culled lists are rebuilt on each frame: equal when they hold the same notes.
   (before, after) =>
     before.cards === after.cards &&
     before.centre === after.centre &&
@@ -146,7 +139,6 @@ function useCardClicks(open: BoardProps['open']) {
   useEffect(() => () => clearTimeout(pending.current), []);
   return {
     onClick(event: MouseEvent, card: BoardCard) {
-      // Let the browser open a new tab or window as it would for any link.
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       clearTimeout(pending.current);
@@ -180,7 +172,6 @@ const Strings = memo(function Strings({ cards, links, detail }: { cards: BoardCa
         .join(''),
     };
   }, [cards, links]);
-  // Thin strings until cards stand apart: between pins they would cover the board.
   const pins = detail !== 'cards';
   return (
     <g aria-hidden="true" className="fill-none">

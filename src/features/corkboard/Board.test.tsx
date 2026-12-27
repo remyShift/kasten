@@ -10,7 +10,6 @@ const open = vi.fn();
 
 const SCREEN = { width: 1000, height: 500 };
 
-/** The board measures its screen: jsdom lays nothing out, so the observer reports a fixed size. */
 class FixedScreen {
   constructor(private readonly report: ResizeObserverCallback) {}
   observe() {
@@ -53,7 +52,6 @@ const small = [
 ];
 const smallBoard = { width: 960, height: 560, spacing: 172 };
 
-/** A grid of pins, 36 units apart, the centre in the middle. */
 const crowd = Array.from({ length: (CARD_LAYOUT_MAX + 1) * 2 }, (_, at) =>
   note(at === 0 ? 'Centre' : `Pin ${at}`, { x: 850 + (at % 10) * 36, y: 850 + Math.floor(at / 10) * 36 }),
 );

@@ -2,11 +2,6 @@ import { defaultConfigPath } from '@/settings/settings';
 import { getMessages } from '@/shared/i18n/server';
 import { getStartupError } from '@/vault-index/index-service';
 
-/**
- * What every page shows while the config names a vault but its index is not ready (ADR 0023): why
- * the app could not start and which file to fix, such as a config that is not JSON; or, with no
- * error, that the index is still being built, as after the vault dialog, seen from another tab.
- */
 export async function StartupNotice() {
   const messages = await getMessages();
   const error = getStartupError();

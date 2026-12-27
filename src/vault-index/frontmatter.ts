@@ -1,6 +1,5 @@
 import { readYaml } from './yaml';
 
-/** A note property as Obsidian shows it: text (dates included, as written), a number, a checkbox or a list. */
 export type PropertyValue = string | number | boolean | PropertyValue[];
 export type Properties = Record<string, PropertyValue>;
 
@@ -21,7 +20,6 @@ function toValue(value: unknown): PropertyValue | undefined {
   return JSON.stringify(value);
 }
 
-/** None without frontmatter; null when its frontmatter cannot be read as properties. */
 export function parseProperties(raw: string): Properties | null {
   const { frontmatter } = splitNote(raw);
   return frontmatter === null ? null : propertiesOf(frontmatter);
@@ -36,26 +34,18 @@ export function propertiesOf(frontmatter: Record<string, unknown>): Properties {
   return properties;
 }
 
-/** None when the note has no frontmatter or one that is not valid YAML. */
 export function readProperties(raw: string): Properties {
   return parseProperties(raw) ?? {};
 }
 
 export interface NoteParts {
-  /**
-   * The frontmatter's values as parsed; null when it is not valid YAML, is a lone value or a list rather than
-   * properties, or has a value that holds itself.
-   */
   frontmatter: Record<string, unknown> | null;
-  /** The note without its frontmatter block, whether that block could be read or not. */
   body: string;
 }
 
 const BYTE_ORDER_MARK = /^\uFEFF/;
-/** The block Obsidian reads as properties, its YAML captured: a first line `---`, up to the next line `---`. */
 const FRONTMATTER_BLOCK = /^---([ \t]*(?:\r?\n[\s\S]*?)?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
-/** Never throws, whatever the frontmatter holds. */
 export function splitNote(raw: string): NoteParts {
   const text = raw.replace(BYTE_ORDER_MARK, '');
   const [block, yaml] = FRONTMATTER_BLOCK.exec(text) ?? [];

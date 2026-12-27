@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VAULT_NOT_OPEN } from './vault-guard';
 
-// No vault was ever opened in this test file: the index is not there, as when the app starts without one.
 const routes = {
   search: await import('./search/route'),
   notes: await import('./notes/route'),

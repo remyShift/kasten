@@ -13,14 +13,11 @@ import type { BoardView } from './projects-data';
 
 export interface PeekView {
   opened: OpenedNote;
-  /** Null when the note is not text the editor can keep intact (ADR 0015). */
   body: EditableBody | null;
   markdown: string | null;
-  /** Null for a note that is not a task, or not read as text: neither is deleted here. */
   deletion: TaskDeletion | null;
 }
 
-/** ADR 0019: `trash` is where Obsidian sends a deleted note. */
 export interface TaskDeletion {
   version: string;
   trash: TrashOption;
@@ -45,7 +42,6 @@ export async function peekView(index: PeekIndex, board: BoardView, path: string)
   };
 }
 
-/** A task is deleted only from the version the panel shows. */
 async function deletionOf(settings: VaultSettings, version: string): Promise<TaskDeletion> {
   return { version, trash: await readTrashOption(settings.vaultDir) };
 }
@@ -54,7 +50,6 @@ async function readNote(vaultDir: string, path: string): Promise<{ body: string;
   try {
     return await readForEdit(vaultDir, path);
   } catch (error) {
-    // Not UTF-8 text, or gone since the board was read: the panel shows the properties alone.
     if (error instanceof NoteEncodingError || error instanceof NoteNotFoundError) return null;
     throw error;
   }

@@ -17,7 +17,6 @@ import { pluck } from '@/vault-index/sqlite';
 
 const bodySchema = z.object({ question: z.string().trim().min(1).max(MAX_QUESTION_LENGTH), mode: z.string() });
 
-/** NDJSON events (see `ArchivistEvent`); closing the request stops the model. */
 export async function POST(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;

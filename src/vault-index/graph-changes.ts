@@ -10,16 +10,13 @@ import { inTransaction, selectAll, selectOne, type Database } from './sqlite';
  * the settings exclude: one moved into an excluded folder is `deleted`, one moved out of it is `written`.
  */
 export type NoteChange =
-  /** The note was created, or its content changed. */
   | { kind: 'written'; file: SourceFile }
-  /** The file moved with its content untouched. */
   | { kind: 'renamed'; from: string; to: string }
   | { kind: 'deleted'; path: string };
 
 /**
- * Applies changes, in the order they happened, to an index `replaceGraph` has filled, and leaves in it what
- * `replaceGraph` would write for the same files. All in one transaction: an error undoes every change of the call.
- * Gives back the drawers, whose order can change with the notes they hold. Changed settings need a full rebuild.
+ * Leaves in the index what `replaceGraph` would write for the same files, all in one transaction. Changed settings
+ * need a full rebuild.
  */
 export function applyNoteChanges(db: Database, changes: NoteChange[], drawerSetting: DrawerSetting): Drawer[] {
   return inTransaction(db, () => {
@@ -70,7 +67,6 @@ function renameNote(db: Database, from: string, to: string): void {
   db.prepare('UPDATE links SET src = ?, target_path = NULL WHERE src = ?').run(to, from);
 }
 
-/** A note the index does not hold is already gone from it. */
 function deleteNote(db: Database, path: string): void {
   const rowid = rowIdOf(db, path);
   if (rowid === null) return;

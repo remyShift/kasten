@@ -7,7 +7,6 @@ import { useMessages } from '@/shared/i18n/use-messages';
 import type { Messages } from '@/shared/i18n/fr';
 import { MAX_FOLDER_PATH_LENGTH } from '@/shared/limits';
 
-/** Why the server did not open the folder, as `/api/vault` names it, or `network` when it did not answer. */
 type Problem =
   | 'not-absolute'
   | 'not-found'
@@ -34,10 +33,6 @@ const FIELD_ID = 'vault-dir';
 const HINT_ID = 'vault-dir-hint';
 const ERROR_ID = 'vault-dir-error';
 
-/**
- * The dialog every page shows while no vault is open (ADR 0023): it asks for the vault folder and
- * cannot be dismissed, neither by Escape nor by a click outside, until the server has opened one.
- */
 export function VaultSetupDialog({ reason, vaultDir, version, configPath }: MissingVault) {
   const copy = useMessages().vaultSetup;
   const [folder, setFolder] = useState(vaultDir ?? '');
@@ -75,10 +70,7 @@ export function VaultSetupDialog({ reason, vaultDir, version, configPath }: Miss
   );
 }
 
-/**
- * Opens the dialog as a modal, the field focused, and opens it again whenever something closes it (a
- * browser may still close a modal on a second Escape), until `letClose` once the vault is open.
- */
+/** Opened again whenever something closes it: a browser may still close a modal on a second Escape. */
 function useUndismissableDialog() {
   const dialog = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -96,7 +88,6 @@ function useUndismissableDialog() {
   return { dialog, field, keepOpen, letClose };
 }
 
-/** Sends the folder to the server; the page reloads once the vault is open, or when the config changed. */
 function useOpenVault(version: string | null, onOpened: () => void) {
   const router = useRouter();
   const [sending, setSending] = useState<Sending>({ state: 'idle' });
@@ -184,7 +175,6 @@ async function sendFolder(folder: string, version: string | null): Promise<Sendi
   return { state: 'refused', problem, detail: body.error ?? null };
 }
 
-/** Refusals the page reloads after: the config it was shown with is no longer the one on disk. */
 const reloads = (problem: Problem) => problem === 'config-changed' || problem === 'already-open';
 
 function reasonText(copy: Copy, { reason, vaultDir, configPath }: Omit<MissingVault, 'version'>): string {

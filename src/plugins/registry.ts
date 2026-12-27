@@ -4,15 +4,6 @@ import { join } from 'node:path';
 import { dataDir, type PluginSettings } from '@/settings/settings';
 import { PLUGIN_ID, readManifest, type ManifestRefusal, type PluginManifest } from './manifest';
 
-/**
- * The plugins installed by hand in Kasten's data folder (ADR 0031), checked against the config: a
- * plugin runs only while its files are those whose hash the user activated.
- */
-
-/**
- * `missing`: the config activates a plugin whose folder is gone; `unhashable`: its folder holds a
- * symbolic link or a file that cannot be read, so its files cannot be pinned.
- */
 export type PluginRefusal = ManifestRefusal | 'changed' | 'missing' | 'unhashable';
 
 export type PluginStatus = { state: 'active' } | { state: 'inactive' } | { state: 'refused'; reason: PluginRefusal };
@@ -20,7 +11,6 @@ export type PluginStatus = { state: 'active' } | { state: 'inactive' } | { state
 export interface PluginEntry {
   id: string;
   manifest: PluginManifest | null;
-  /** Null when the folder cannot be hashed, which also refuses its manifest. */
   hash: string | null;
   status: PluginStatus;
 }
@@ -36,13 +26,10 @@ type Bundle = Map<string, Uint8Array>;
 
 const MANIFEST_FILE = 'manifest.json';
 
-/** Where the user installs plugins by hand, one folder each. */
 export const pluginsDir = () => join(dataDir(), 'plugins');
 
-/** The id and hash the config holds for each activated plugin. */
 export type Activation = Pick<PluginSettings, 'id' | 'hash'>;
 
-/** The plugin folders, and the plugins the config activates without one, so each can be deactivated. */
 export async function listPlugins(pluginsDir: string, configured: Activation[]): Promise<PluginEntry[]> {
   const folders = await pluginFolders(pluginsDir);
   const missing = configured.map(({ id }) => id).filter((id) => PLUGIN_ID.test(id) && !folders.includes(id));
@@ -69,8 +56,8 @@ export async function loadActivePlugin(
 }
 
 /**
- * Every file's path and content, in path order. A symbolic link gives no hash: it could lead the
- * served bundle to files outside the plugin, which the hash would not cover.
+ * A symbolic link gives no hash: it could lead the served bundle to files outside the plugin, which the hash would
+ * not cover.
  */
 export async function bundleHash(folder: string): Promise<string | null> {
   const bundle = await readBundle(folder);
@@ -78,9 +65,8 @@ export async function bundleHash(folder: string): Promise<string | null> {
 }
 
 /**
- * Every file of the plugin, read once. A file that cannot be read, or that went away while the plugin
- * was being copied in, refuses this plugin alone: the settings page, where it is deactivated, must
- * still load.
+ * A file that cannot be read, or that went away while the plugin was being copied in, refuses this plugin alone: the
+ * settings page, where it is deactivated, must still load.
  */
 async function readBundle(folder: string): Promise<Bundle | null> {
   try {
@@ -95,7 +81,6 @@ async function readBundle(folder: string): Promise<Bundle | null> {
   }
 }
 
-/** The hash of files already read, as `bundleHash` gives it for the folder holding them: what a registry entry pins (ADR 0033). */
 export function hashOfFiles(bundle: ReadonlyMap<string, Uint8Array>): string {
   const hash = createHash('sha256');
   for (const path of [...bundle.keys()].toSorted()) {
@@ -105,7 +90,6 @@ export function hashOfFiles(bundle: ReadonlyMap<string, Uint8Array>): string {
   return hash.digest('hex');
 }
 
-/** The manifest comes from the same read as the hash, so it is the manifest of the files checked. */
 async function pluginEntry(
   pluginsDir: string,
   id: string,

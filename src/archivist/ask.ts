@@ -7,15 +7,12 @@ import { answerSources, type Source } from './sources';
 export type ArchivistEvent =
   | { type: 'sources'; sources: Source[] }
   | { type: 'text'; text: string }
-  /** `links` maps each wikilink target of the answer (lower case) to the note it opens, across the whole vault. */
   | { type: 'done'; historyId: number; sources: Source[]; links: Record<string, string> }
   | { type: 'error'; message: string };
 
 export interface AskDeps {
   context: (question: string) => Promise<ArchivistContext>;
-  /** Null in `search` mode: the notes found are the answer. */
   answerer: Answerer | null;
-  /** Keeps an answer, and gives the number it is found again by. */
   save: (answer: NewAnswer) => number;
   resolveNote: (target: string) => string | null;
 }
@@ -29,7 +26,6 @@ export function answerLinks(answer: string, resolveNote: (target: string) => str
   return links;
 }
 
-/** Answers a question as a stream of events; an abandoned question ends quietly and is not kept. */
 export async function* ask(
   question: string,
   mode: string,

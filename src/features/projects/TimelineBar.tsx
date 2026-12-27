@@ -5,15 +5,9 @@ import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { useProjectsHost } from './projects-host';
 import type { ChartBar } from './TimelineChart';
 
-/** Below this width, in pixels, a bar's title shows beside it rather than inside. */
 const LABEL_MIN_WIDTH = 132;
 const px = (pixels: number) => `${pixels}px`;
 
-/**
- * A bar is a card that presses, in the colour of its status's column when the project gives it one
- * (ADR 0020): `pressable` draws its shadow in `--press-shadow`, which the coloured face points at
- * the `--status` its link sets, as a board card does.
- */
 const BAR_FACE =
   'card pressable flex h-full min-w-2 flex-none items-center data-inside:px-2.5 group-aria-[current=true]:outline-2 group-aria-[current=true]:outline-offset-2 group-aria-[current=true]:outline-accent';
 const COLOURED_BAR_FACE =
@@ -23,7 +17,6 @@ export function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; 
   const { Link } = useProjectsHost();
   const barWidth = bar.length * width;
   const inside = barWidth >= LABEL_MIN_WIDTH;
-  // On the link, not the face: the status beside a bar too short to hold it takes the colour too.
   const linkStyle: CSSProperties = { left: px(bar.offset * width) };
   if (bar.color) Object.assign(linkStyle, { '--status': bar.color });
   return (
@@ -37,7 +30,6 @@ export function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; 
     >
       <span
         data-bar
-        // Padded only around its text: a bar of one day at the month scale is narrower than the padding.
         data-inside={inside || undefined}
         data-done={bar.done || undefined}
         data-shadow={bar.color ? 'status' : undefined}
@@ -45,9 +37,8 @@ export function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; 
         style={{ width: px(barWidth) }}
       >
         {inside && (
-          // Sticky: a bar that starts off screen keeps its title in view, as long as the bar shows.
-          // One line tall and wrapping: what does not fit whole after the title (its status, its share)
-          // wraps out of sight, and the title alone shrinks.
+          // One line tall and wrapping: what does not fit whole after the title (its status, its share) wraps out of
+          // sight, and the title alone shrinks.
           <span className="sticky left-2.5 flex h-5 max-w-full min-w-0 flex-wrap content-start items-center gap-x-2.5 gap-y-5 overflow-hidden">
             <BarText bar={bar} />
           </span>
@@ -61,7 +52,6 @@ export function BarLink({ bar, width, opened }: { bar: ChartBar; width: number; 
 const TITLE = 'truncate font-grotesk text-13 font-bold whitespace-nowrap';
 const DONE_TITLE = 'truncate font-grotesk text-13 font-bold whitespace-nowrap text-muted line-through';
 
-/** Modelled on Notion's bar: the title, the status as a stamp with its dot, the share of sub-tasks done on a ring. */
 function BarText({ bar }: { bar: ChartBar }) {
   return (
     <>

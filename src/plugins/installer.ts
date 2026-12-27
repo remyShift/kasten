@@ -8,11 +8,6 @@ import { MAX_PLUGIN_BYTES, readPluginArchive, type PluginFiles } from './plugin-
 import { readRegistryEntry, type RegistryEntry } from './registry-index';
 import { bundleHash, hashOfFiles } from './registry';
 
-/**
- * The writer of plugin folders (ADR 0033): it installs, updates and removes a plugin from the registry,
- * only on the user's click, and only a folder it installed itself whose files are still those it wrote.
- */
-
 export type InstallRefusal =
   | 'unreachable'
   | 'unreadable-archive'
@@ -25,10 +20,6 @@ export type InstallRefusal =
 
 export type InstallOutcome = { ok: true } | { ok: false; reason: InstallRefusal };
 
-/**
- * `installed`: written by the installer from this entry, its files unchanged since; `by-hand`: a folder
- * the user put there or changed, which the installer never touches.
- */
 export type FolderOwnership = { state: 'absent' } | { state: 'by-hand' } | { state: 'installed'; entry: RegistryEntry };
 
 /** Hidden, so neither hashed nor served (ADR 0031): the registry entry the folder was installed from. */
@@ -40,14 +31,13 @@ const NOT_INSTALLED_HERE = refused('not-installed-here');
 
 let queue: Promise<unknown> = Promise.resolve();
 
-/** Operations run one at a time: two clicks never write the same folder together. */
+/** Two clicks never write the same folder together. */
 function oneAtATime<T>(operation: () => Promise<T>): Promise<T> {
   const next = queue.then(operation, operation);
   queue = next.catch(() => undefined);
   return next;
 }
 
-/** Installs the entry, or updates to it a plugin installed from the registry. */
 export function installPlugin(pluginsDir: string, entry: RegistryEntry): Promise<InstallOutcome> {
   return oneAtATime(async () => {
     const ownership = await folderOwnership(pluginsDir, entry.id);
@@ -59,7 +49,6 @@ export function installPlugin(pluginsDir: string, entry: RegistryEntry): Promise
   });
 }
 
-/** Refused while the config activates the plugin: its tab would point to nothing. */
 export function removePlugin(pluginsDir: string, id: string, activated: readonly string[]): Promise<InstallOutcome> {
   return oneAtATime(async () => {
     if (activated.includes(id)) return refused('active');
@@ -72,7 +61,6 @@ export function removePlugin(pluginsDir: string, id: string, activated: readonly
   });
 }
 
-/** A disk that refuses the write (full, read-only, a folder without rights) is said so, not thrown at the page. */
 async function written(write: () => Promise<InstallOutcome>): Promise<InstallOutcome> {
   try {
     return await write();
@@ -90,11 +78,10 @@ export async function folderOwnership(pluginsDir: string, id: string): Promise<F
   return { state: 'installed', entry };
 }
 
-/** The archive's files, read in memory: nothing is written before they hash as the registry pinned them. */
+/** Nothing is written before the files hash as the registry pinned them. */
 async function verifiedFiles(
   entry: RegistryEntry,
 ): Promise<{ files: PluginFiles } | { reason: Exclude<InstallRefusal, 'not-installed-here' | 'active'> }> {
-  // A plugin written for an API this Kasten does not speak is no fault of the registry's: Kasten is too old.
   if (!KNOWN_API_VERSIONS.includes(entry.apiVersion)) return { reason: 'needs-newer-kasten' };
   const archive = await fetchBytes(entry.archive, MAX_PLUGIN_BYTES, ARCHIVE_TIMEOUT_MS);
   if (!archive) return { reason: 'unreachable' };
@@ -104,7 +91,6 @@ async function verifiedFiles(
   return manifestMatches(files, entry) ? { files } : { reason: 'manifest-mismatch' };
 }
 
-/** The manifest reads, and is the plugin, the version and the API the entry lists. */
 function manifestMatches(files: PluginFiles, entry: RegistryEntry): boolean {
   const manifest = files.get('manifest.json');
   const read = readManifest(manifest ? new TextDecoder().decode(manifest) : '', entry.id);
@@ -112,8 +98,8 @@ function manifestMatches(files: PluginFiles, entry: RegistryEntry): boolean {
 }
 
 /**
- * False when the place turned out to be the user's. Written whole beside the plugins, then renamed into place: a plugin folder is never seen half
- * written. An installed version moves aside first, and back if the new one cannot take its place.
+ * Written whole beside the plugins, then renamed into place: a plugin folder is never seen half written. An installed
+ * version moves aside first, and back if the new one cannot take its place.
  */
 async function placeFolder(pluginsDir: string, entry: RegistryEntry, files: PluginFiles): Promise<boolean> {
   await mkdir(pluginsDir, { recursive: true });

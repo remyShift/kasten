@@ -6,7 +6,6 @@ import { MAX_NAME_LENGTH } from '@/shared/limits';
 import { projectAuthoring, projectWriteError } from '../project-writes';
 import { vaultNotOpen } from '../../vault-guard';
 
-/** With the board's columns, never over an existing one (ADR 0013). */
 export async function POST(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;

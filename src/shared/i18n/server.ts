@@ -9,7 +9,6 @@ export const getLanguage = cache(async (): Promise<Language> => {
   return resolveLanguage(cookieStore.get(LANGUAGE_COOKIE)?.value, headerList.get('accept-language'));
 });
 
-/** Client components use `useMessages` instead. */
 export async function getMessages(): Promise<Messages> {
   return messagesFor(await getLanguage());
 }

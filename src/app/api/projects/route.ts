@@ -12,11 +12,9 @@ import { propertyText } from '../property-text';
 import { projectAuthoring, projectWriteError } from './project-writes';
 import { vaultNotOpen } from '../vault-guard';
 
-/** Items of `colors`: one per column, and those the board cannot read, carried over as written. */
 const MAX_COLOR_ITEMS = 200;
 
 const name = z.string().max(MAX_NAME_LENGTH);
-/** A column is the status of the tasks in it: it takes the same text. */
 const columnName = propertyText.pipe(z.string().trim().min(1).max(MAX_NAME_LENGTH));
 const columns = z
   .array(columnName)
@@ -26,11 +24,6 @@ const columns = z
 const propertyValue: z.ZodType<PropertyValue> = z.lazy(() =>
   z.union([z.string(), z.number(), z.boolean(), z.array(propertyValue)]),
 );
-/**
- * Columns and their colours (ADR 0020), null removing the colours. Each colour is `Status: colour`;
- * the items the board cannot read come back as they were written. The task template is linked when
- * it is created.
- */
 const settingsChanges = z
   .object({
     columns: columns.exactOptional(),
@@ -39,14 +32,12 @@ const settingsChanges = z
   .strict();
 /** What the user saw, only compared: whatever the note holds, a text or a list of numbers included. */
 const expected = z.object({ columns: z.json().exactOptional(), colors: z.json().exactOptional() }).strict();
-/** Each value set comes with the value the user saw. */
 const patchSchema = z
   .object({ project: name, set: settingsChanges, expect: expected })
   .refine(({ set }) => set.columns !== undefined || set.colors !== undefined)
   .refine(({ set, expect }) => set.columns === undefined || expect.columns !== undefined)
   .refine(({ set, expect }) => set.colors === undefined || expect.colors !== undefined);
 
-/** Creates the projects folder too when the vault has none, named in the vault's language. */
 export async function POST(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;
@@ -69,7 +60,6 @@ export async function POST(request: Request) {
   }
 }
 
-/** In the project note (ADR 0010, 0020). */
 export async function PATCH(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;

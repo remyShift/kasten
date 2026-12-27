@@ -7,7 +7,6 @@ import { useProjectsHost } from './projects-host';
 import { isPropertyName, PROPERTY_KINDS, type PropertyKind } from './property-types';
 import { APART, type Field } from './task-fields';
 
-/** A list field grows with its items, up to this many lines. */
 const MAX_LIST_ROWS = 5;
 
 export function StatusField({
@@ -148,7 +147,6 @@ function ListInput({ id, field, onInput }: InputProps) {
   );
 }
 
-/** Added once the name is one YAML reads back and no field has. */
 function useNewProperty(taken: string[], onAdd: (field: Field) => void) {
   const copy = useSharedMessages().projects;
   const { dateNotation } = useProjectsHost();
@@ -172,7 +170,6 @@ export function NewPropertyFieldset({ taken, onAdd }: { taken: string[]; onAdd: 
   const { name, setName, kind, setKind, error, add } = useNewProperty(taken, onAdd);
   return (
     <fieldset className="kraft flex flex-wrap items-end gap-2.5 px-3 pt-2.5 pb-3">
-      {/* The fold above shows the same words. */}
       <legend className="sr-only">{copy.newProperty}</legend>
       <div className="flex flex-col gap-1 text-12">
         <label htmlFor={`${id}-name`}>{copy.propertyName}</label>
@@ -183,7 +180,6 @@ export function NewPropertyFieldset({ taken, onAdd }: { taken: string[]; onAdd: 
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== 'Enter') return;
-            // Enter adds the property here instead of saving the whole form.
             event.preventDefault();
             add();
           }}

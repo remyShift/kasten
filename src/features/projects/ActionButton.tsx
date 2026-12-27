@@ -11,7 +11,6 @@ export function ActionButton({
 }: {
   act: () => Promise<Outcome<CreationRefusal>>;
   label: string;
-  /** Said when the file is already there. */
   exists: string;
   failed: string;
 }) {

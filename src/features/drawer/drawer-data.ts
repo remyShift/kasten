@@ -4,10 +4,8 @@ import { drawerStats, type NoteRef } from '@/vault-index/graph-queries';
 import { drawerColor } from '@/shared/ui/drawer-colors';
 
 export interface FolderView {
-  /** Vault-relative folder, '' for the vault root. */
   folder: string;
   breadcrumb: { name: string; folder: string }[];
-  /** Drawer of the folder's own notes, null at the root or outside every drawer. */
   drawer: string | null;
   subfolders: { name: string; folder: string; notes: number }[];
   notes: NoteRef[];
@@ -19,17 +17,14 @@ export interface DrawerTab {
   folder: string;
   color: string;
   notes: number;
-  /** The folder shown is this drawer's, or one under it. */
   current: boolean;
 }
 
 export interface DrawerView extends FolderView {
   tabs: DrawerTab[];
-  /** Their order gives their colour. */
   drawerIds: string[];
 }
 
-/** The page of the drawers open on one folder, or null when no note lives in or under it. */
 export function drawerView({ db, drawers }: { db: Database; drawers: Drawer[] }, folder: string): DrawerView | null {
   const view = folderView(db, folder);
   if (!view) return null;
@@ -48,7 +43,6 @@ export function drawerView({ db, drawers }: { db: Database; drawers: Drawer[] },
 export const isInside = (folder: string, parent: string) =>
   parent === '' || folder === parent || folder.startsWith(`${parent}/`);
 
-/** One folder of the vault as seen from the index, or null when no note lives in or under it. */
 export function folderView(db: Database, folder: string): FolderView | null {
   const counts = selectAll<{
     folder: string;

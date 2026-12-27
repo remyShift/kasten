@@ -28,11 +28,6 @@ interface Answer {
   saved?: Saved & { restartNeeded: boolean };
 }
 
-/**
- * The config being edited, saved whole against the Version it was read at (ADR 0018). A save that
- * conflicts or is refused keeps the edits; one that passes becomes what the edits are compared with,
- * and what was typed while it was on its way stays, still to be saved.
- */
 export function useSettingsForm(initial: Saved & { restartNeeded: boolean }) {
   const copy = useMessages().settings;
   const router = useRouter();
@@ -47,7 +42,6 @@ export function useSettingsForm(initial: Saved & { restartNeeded: boolean }) {
     if (outcome.state === 'saved') setOutcome({ state: 'idle' });
   }
 
-  /** The refusals, empty once saved. */
   async function save(): Promise<ConfigIssue[]> {
     setOutcome({ state: 'saving' });
     const answer = await sendSettings(outgoing, saved.version, copy);
@@ -74,17 +68,14 @@ export function useSettingsForm(initial: Saved & { restartNeeded: boolean }) {
   return { edits, change, save, reload, canSave, issues, outcome, restartNeeded: saved.restartNeeded };
 }
 
-/** The block the archivist's default mode needs to load, kept even empty: it holds that mode's defaults. */
 function modeBlock(config: RawConfig): string[] {
   const mode = valueAt(config, 'archivist.defaultMode');
   return mode === 'local' || mode === 'claude' ? [`archivist.${mode}`] : [];
 }
 
 /**
- * The config as typed. A key the user empties holds null while the page is open, so typing again
- * puts the value back in its place; `outgoing` is the config to save, without those keys. The JSON
- * field keeps its own text, so it says itself whether that text is an object; `generation` changes
- * when the form starts again from the disk, so fields that keep their own text start again too.
+ * A key the user empties holds null while the page is open, so typing again puts the value back in its place;
+ * `outgoing` is the config to save, without those keys.
  */
 function useEdits(initial: RawConfig) {
   const [config, setConfig] = useState(initial);

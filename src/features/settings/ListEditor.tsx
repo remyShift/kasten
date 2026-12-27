@@ -49,7 +49,6 @@ export function ListEditor({
   );
 }
 
-/** Each item gets an id, so its fields keep what they hold when it moves. */
 function useRows(items: RawConfig[], onChange: (items: RawConfig[]) => void) {
   const [rows, setRows] = useState<Row[]>(() => items.map((item) => ({ id: crypto.randomUUID(), item })));
   const commit = (next: Row[]) => {

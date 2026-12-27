@@ -1,8 +1,3 @@
-/**
- * The config as the settings page edits it: the JSON as written in the file (ADR 0018), each field
- * reached by its dotted key. Pure, so the form and its tests share it.
- */
-
 export type RawConfig = Record<string, unknown>;
 
 export interface ConfigIssue {
@@ -14,10 +9,6 @@ export function valueAt(config: RawConfig, key: string): unknown {
   return key.split('.').reduce<unknown>((node, segment) => (isObject(node) ? node[segment] : undefined), config);
 }
 
-/**
- * A copy of the config with the value at a dotted key replaced, the key keeping its place; missing
- * objects on the way are created. `undefined` removes the key, so the default applies again.
- */
 export function withValueAt(config: RawConfig, key: string, value: unknown): RawConfig {
   const [head = '', ...rest] = key.split('.');
   if (rest.length > 0) {
@@ -28,11 +19,6 @@ export function withValueAt(config: RawConfig, key: string, value: unknown): Raw
   return Object.fromEntries(Object.entries(config).filter(([name]) => name !== head));
 }
 
-/**
- * The config without the objects left empty that the file did not have, nested ones first: a block
- * the page created on the way to a field emptied since, or for a mode left since. The objects at the
- * dotted keys kept stay, empty or not.
- */
 export function withoutNewEmptyObjects(config: RawConfig, file: unknown, kept: string[]): RawConfig {
   const entries = Object.entries(config).flatMap(([name, value]) => {
     if (!isObject(value)) return [[name, value]];
@@ -45,7 +31,6 @@ export function withoutNewEmptyObjects(config: RawConfig, file: unknown, kept: s
   return Object.fromEntries(entries);
 }
 
-/** The messages of the issues at a dotted key or under it. */
 export function issuesAt(issues: ConfigIssue[], key: string): string[] {
   const segments = key.split('.');
   return issues
@@ -57,7 +42,6 @@ export function issuesExactlyAt(issues: ConfigIssue[], key: string): string[] {
   return issues.filter((issue) => issue.path.join('.') === key).map((issue) => issue.message);
 }
 
-/** The lines of a text that hold something, trimmed; undefined when none does. */
 export function linesOf(text: string): string[] | undefined {
   const lines = text
     .split('\n')
@@ -66,7 +50,6 @@ export function linesOf(text: string): string[] | undefined {
   return lines.length > 0 ? lines : undefined;
 }
 
-/** A JSON object typed in a field; empty text means none. */
 export function parseJsonObject(text: string): { ok: true; value: RawConfig | undefined } | { ok: false } {
   if (!text.trim()) return { ok: true, value: undefined };
   try {

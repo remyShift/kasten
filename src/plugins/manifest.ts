@@ -5,7 +5,6 @@ import { KNOWN_API_VERSIONS } from './api-versions';
 export const PLUGIN_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const SETTING_KEY = /^[A-Za-z_][A-Za-z0-9_-]{0,63}$/;
 
-/** Text the plugin writes itself, by locale: a plugin's strings are its own, not Kasten's dictionaries. */
 const localized = z.union([
   z
     .string()
@@ -14,7 +13,6 @@ const localized = z.union([
   z.record(z.string(), z.string()),
 ]);
 
-/** `init` gives the tab's own label and folder among the settings, under these names. */
 const TAB_KEYS = new Set(['tabLabel', 'folder']);
 
 const settingSchema = z
@@ -29,7 +27,6 @@ const settingSchema = z
 
 const tabSchema = z.object({
   type: z.literal('tab'),
-  /** The page the frame opens, inside the plugin folder. */
   entry: z.string().refine((entry) => vaultSegments(entry) !== null),
 });
 
@@ -48,7 +45,6 @@ export type ManifestRefusal = 'invalid-manifest' | 'id-mismatch' | 'unknown-api-
 
 export type ManifestRead = { ok: true; manifest: PluginManifest } | { ok: false; reason: ManifestRefusal };
 
-/** A manifest is refused as a whole: a plugin either reads as its author meant it or does not run. */
 export function readManifest(text: string, folderName: string): ManifestRead {
   const parsed = manifestSchema.safeParse(parseJson(text));
   if (!parsed.success) return { ok: false, reason: 'invalid-manifest' };

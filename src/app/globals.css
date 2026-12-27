@@ -1,4 +1,3 @@
-/* Design system "Le Fichier": tokens, base and primitives. Read docs/design-system.md before adding to it. */
 @import 'tailwindcss';
 @import '../shared/ui/primitives.css';
 @import '../features/note/note-prose.css';
@@ -6,18 +5,12 @@
 /* `dark:` follows the lamp (LampToggle), not the OS: it sets data-theme="dark" on <html>. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* `hover:` is a plain :hover, as before Tailwind: Tailwind's default skips touch screens, where the base
-   `a:hover` underline would then win over `hover:no-underline` on a tapped link. */
+/* Tailwind's default skips touch screens, where the base `a:hover` underline would then win over
+   `hover:no-underline` on a tapped link. */
 @custom-variant hover (&:hover);
 
-/*
- * Tokens. Light values here; dark values are overridden below on the same names, so a utility
- * such as `bg-card` follows the theme by itself. Tailwind's default palette, type scale, shadows
- * and radii are removed: only these names exist. `static` emits every variable, since some are
- * only read from TypeScript (drawer colours).
- */
+/* `static` emits every variable, since some are only read from TypeScript (drawer colours). */
 @theme static {
-  /* Colours */
   --color-*: initial;
   --color-desk: #e6dfd1;
   --color-card: #fbf8f1;
@@ -35,18 +28,13 @@
   --color-placeholder: #757575;
   --color-backdrop: rgb(28 25 21 / 0.45);
   --color-paper-shade: rgb(40 30 20 / 0.12);
-  /* The 2px border of what stands on a solid shadow: the ink, or the shadow's black once the lamp is off,
-     so that the edge and its shadow read as one dark block in both themes. */
   --color-edge: var(--color-ink);
-  /* The solid black block under raised surfaces and buttons (the shadow-* tokens): the same in both themes. */
   --color-solid-shadow: #000000;
-  /* The brushed metal of the drawer's name plate and of the paper clip: the same in both themes. */
   --color-metal-shine: #f2f0eb;
   --color-metal-light: #d9d6cf;
   --color-metal: #b9b5ac;
   --color-metal-edge: #8f8a80;
   --color-metal-ink: #1d1a16;
-  /* The corkboard. */
   --color-cork: #c79c62;
   --color-cork-frame: #8a5a32;
   --color-cork-frame-edge: #5e3a1c;
@@ -54,7 +42,6 @@
   --color-cork-fleck: rgb(255 240 205 / 0.22);
   --color-string: #a3271b;
   --color-pin-edge: rgb(0 0 0 / 0.35);
-  /* Drawer colours, by the drawers' position (src/shared/ui/drawer-colors.ts), never by name. */
   --color-drawer-1: var(--color-accent);
   --color-drawer-2: #2f5fa8;
   --color-drawer-3: #3c8c5a;
@@ -63,10 +50,8 @@
   --color-drawer-6: #b5832a;
   --color-drawer-7: #2a8a8a;
   --color-daily: var(--color-drawer-3);
-  /* The red of a refusal or an alarm, for a status the config colours red (ADR 0015). */
   --color-alarm: #b3261e;
 
-  /* Typefaces: the next/font variables set in src/app/layout.tsx. */
   --font-*: initial;
   --font-typewriter: var(--font-courier-prime), ui-monospace, monospace;
   --font-grotesk: var(--font-space-grotesk), sans-serif;
@@ -77,7 +62,6 @@
   --default-font-family: var(--font-typewriter);
   --default-mono-font-family: var(--font-code);
 
-  /* Type scale, in px: `text-13`. Sizes only, the line height is set apart (`leading-*`). */
   --text-*: initial;
   --text-11: 11px;
   --text-12: 12px;
@@ -105,7 +89,6 @@
   --leading-cozy: 1.35;
   --leading-normal: 1.5;
   --leading-code: 1.6;
-  /* One line of ruled paper. */
   --leading-rule: 32px;
 
   --tracking-*: initial;
@@ -116,7 +99,6 @@
   --tracking-widest: 0.08em;
   --tracking-plate: 0.12em;
 
-  /* Spacing stays on Tailwind's 4px scale (`p-4.5` is 18px); these are the named sizes. */
   --spacing-gutter: 32px;
   --spacing-rule: 32px;
   --spacing-control-sm: 36px;
@@ -127,12 +109,8 @@
   --container-*: initial;
   --container-page: 1376px;
 
-  /* Neo-brutalist: no radius at all. Tailwind's radii are removed and none is added back. */
   --radius-*: initial;
 
-  /* Shadows are solid and offset, never blurred: a block of --color-solid-shadow (black, in both themes) under the
-     element; the accent is never a shadow. Surfaces sit 4px off the desk, buttons 3px so a press can sink
-     them, the items of a dense list 2px so a long one stays quiet; the names say what each is for. */
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --text-shadow-*: initial;
@@ -160,8 +138,8 @@
 
 @layer base {
   :root[data-theme='dark'] {
-    /* Dracula (draculatheme.com), its background as the desk. The drawer colours keep the hue a status is
-       named after (src/shared/ui/status-colors.ts): an orange one stays orange though the accent is purple. */
+    /* The drawer colours keep the hue a status is named after (src/shared/ui/status-colors.ts): an
+       orange one stays orange though the accent is purple. */
     --color-desk: #282a36;
     --color-card: #363949;
     --color-ink: #f8f8f2;

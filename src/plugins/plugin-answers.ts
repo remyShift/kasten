@@ -27,12 +27,6 @@ import { pluck, selectAll, selectOne, type Database } from '@/vault-index/sqlite
 import { extractWikilinks } from '@/vault-index/wikilinks';
 import { NOTE_WRITING_API_VERSION } from './api-versions';
 
-/**
- * A plugin's requests (ADR 0031, 0035), answered for its folder alone and in the API version it speaks,
- * over the index and the vault the caller gives (ADR 0049). The caller vouches for a request's shape:
- * the site checks what a frame sends in `plugin-requests.ts`.
- */
-
 export type PluginRequest =
   | { type: 'listNotes' }
   | { type: 'readNote'; path: string }
@@ -42,9 +36,7 @@ export type PluginRequest =
   | { type: 'openWikilink'; path: string; target: string };
 type RequestOf<Type extends PluginRequest['type']> = Extract<PluginRequest, { type: Type }>;
 
-/** What bounds a plugin's requests: the folder the user gave it, and the API version it speaks. */
 export interface PluginScope {
-  /** As the index spells it: composed (NFC), with no slash at either end. */
   folder: string;
   apiVersion: number;
 }
@@ -65,7 +57,6 @@ export interface PluginNote {
   path: string;
   title: string;
   properties: Properties;
-  /** Milliseconds since the epoch: the plugin dates it in the reader's own time zone. */
   modified: number;
 }
 
@@ -73,7 +64,6 @@ export const INVALID_REQUEST: PluginAnswer = { status: 400, body: { error: 'inva
 const NOT_IN_FOLDER: PluginAnswer = { status: 404, body: { error: 'not a note of the plugin folder' } };
 const NOTE_WRITING_REQUESTS: ReadonlySet<PluginRequest['type']> = new Set(['setBody', 'createNote', 'openWikilink']);
 
-/** What the vault fails at for a reason of its own, a full disk for instance, is thrown. */
 export async function answerPlugin(
   answering: PluginAnswering,
   plugin: PluginScope,
@@ -88,7 +78,6 @@ export async function answerPlugin(
 
 const writesNotes = ({ apiVersion }: PluginScope) => apiVersion >= NOTE_WRITING_API_VERSION;
 
-/** The note is one of the plugin's folder: the caller checked it. */
 function answerAboutNote(
   answering: PluginAnswering,
   plugin: PluginScope,
@@ -146,7 +135,6 @@ async function readNote(vault: NoteEditingAccess, path: string): Promise<PluginA
   }
 }
 
-/** As `readNote`, with the version `setBody` must give back. */
 async function readNoteToWrite({ vault, versionOf }: PluginAnswering, path: string): Promise<PluginAnswer> {
   try {
     const raw = await vault.readForEdit(path.normalize('NFC'));
@@ -195,7 +183,6 @@ async function setBody(
   }
 }
 
-/** The plugin gives a name, never a path: the note lands in its folder itself. */
 async function createNote(
   { vault, versionOf }: PluginAnswering,
   folder: string,
@@ -224,7 +211,6 @@ async function isFolderSpelledOtherwise(vault: NoteEditingAccess, folder: string
   return onDisk.some((path, at) => path !== null && path.normalize('NFC') !== wanted[at]);
 }
 
-/** For Kasten's page to open: it keeps the path from the plugin, which may lead outside its folder. */
 function linkedNote(db: Database, { path, target }: RequestOf<'openWikilink'>): PluginAnswer {
   const [link] = extractWikilinks(`[[${target}]]`);
   const resolve = createLinkResolver(pluck(db.prepare('SELECT path FROM notes')).all() as string[]);
@@ -234,10 +220,6 @@ function linkedNote(db: Database, { path, target }: RequestOf<'openWikilink'>): 
     : { status: 404, body: { error: 'the link leads to no note' } };
 }
 
-/**
- * What the vault refuses about the note itself, as `/api/tasks` answers it: the index may still hold
- * a note the disk no longer has.
- */
 function noteFailure(error: unknown): PluginAnswer {
   if (error instanceof NoteNotFoundError) return { status: 404, body: { error: error.message } };
   if (error instanceof NoteEncodingError) return { status: 422, body: { error: error.message } };

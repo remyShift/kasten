@@ -3,17 +3,12 @@ import type { Messages } from '@/shared/i18n/fr';
 
 export type DataviewQueryText = Messages['note']['dataview'];
 
-/** `jsKeyword` is a setting of the Dataview plugin; `obsidianHref` is missing when there is no note. */
 export interface DataviewBlocks {
   text: DataviewQueryText;
   jsKeyword: string;
   obsidianHref?: string | undefined;
 }
 
-/**
- * The query of a ```dataview block, or of a block fenced with the vault's DataviewJS keyword, from the
- * `<pre>` react-markdown renders for it; null for any other block. Kasten does not run them (ADR 0025).
- */
 export function dataviewQuery(pre: ExtraProps['node'], jsKeyword: string): string | null {
   const code = pre?.children[0];
   if (code?.type !== 'element' || code.tagName !== 'code') return null;
@@ -24,10 +19,6 @@ export function dataviewQuery(pre: ExtraProps['node'], jsKeyword: string): strin
   return text.replace(/\n$/, '');
 }
 
-/**
- * Without a link (an archivist's answer has no note) the card offers none. Strings come as props:
- * NoteBody renders on the server and in the client (ADR 0008).
- */
 export function DataviewQuery({
   query,
   text,

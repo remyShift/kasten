@@ -30,7 +30,6 @@ function rebuilt(files: SourceFile[], setting: DrawerSetting = 'auto'): Database
   return db;
 }
 
-/** The vault's files after a change, as the next scan would list them. */
 function filesAfter(files: SourceFile[], change: NoteChange): SourceFile[] {
   if (change.kind === 'deleted') return files.filter((file) => file.relativePath !== change.path);
   if (change.kind === 'renamed') {
@@ -43,9 +42,7 @@ function filesAfter(files: SourceFile[], change: NoteChange): SourceFile[] {
 
 const SEARCHED_WORDS = ['alpha', 'beta', 'cafe', 'note', 'index'];
 
-/** Everything a reader can get out of the index, search scores included. Row ids may differ, row order may not. */
 function contentOf(db: Database) {
-  // Fails when the full-text index no longer matches the text it was built from.
   db.exec("INSERT INTO notes_fts (notes_fts) VALUES ('integrity-check')");
   const search = db.prepare(
     'SELECT path, bm25(notes_fts, 0.0, 10.0, 1.0) AS score FROM notes_fts WHERE notes_fts MATCH ? ORDER BY score',
@@ -174,7 +171,6 @@ describe('a change that cannot be applied', () => {
   });
 });
 
-/** Deterministic, so a failing run can be replayed from its seed (mulberry32). */
 function randomFrom(seed: number): (below: number) => number {
   let state = seed;
   return (below) => {
@@ -188,7 +184,6 @@ function randomFrom(seed: number): (below: number) => number {
 const NFD_CAFE = 'Café'.normalize('NFD');
 const NFC_CAFE = 'Café'.normalize('NFC');
 const FOLDERS = ['', 'A/', 'A/B/', 'B/', `${NFD_CAFE}/`, `${NFC_CAFE}/`, 'A.B/'];
-// `note` beside `Note`: two notes on a case-sensitive file system.
 const NAMES = ['Note', 'note', 'Index', 'A', 'B', NFD_CAFE, NFC_CAFE];
 const LINK_PREFIXES = ['', '', 'A/', 'B/', './', '../', '/', './A/../', `${NFD_CAFE}/`];
 const WORDS = ['alpha', 'beta', NFD_CAFE, NFC_CAFE, 'note', '---', '```\n[[A]]\n```'];
@@ -246,7 +241,6 @@ describe('after any series of changes, the index is the one a full rebuild gives
         const drawers = applyNoteChanges(db, changes, setting);
         const step = `round ${round}: ${JSON.stringify(changes)}`;
         expect(contentOf(db), step).toEqual(contentOf(rebuilt(files, setting)));
-        // A scan may list the files in another order, which must not change what a link reaches.
         expect(linksIn(db), step).toEqual(linksIn(rebuilt(files.toReversed(), setting)));
         expect(drawers, step).toEqual(drawersFor(setting, relativePaths(files)));
       }

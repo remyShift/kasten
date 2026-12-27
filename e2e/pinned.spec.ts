@@ -1,8 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-// A pinned tab is a drawer of its folder (ADR 0031): its notes and subfolders, nothing above it. The
-// views of a job search are a plugin's now, Tracking, in the registry's repository (ADR 0036).
-
 test('a pinned folder gets a tab of its own, its notes listed as in a drawer', async ({ page }) => {
   await page.goto('/');
   await page

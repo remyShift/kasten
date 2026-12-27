@@ -7,11 +7,9 @@ import { useSharedMessages } from '@/shared/i18n/I18nProvider';
 import { draftOf, type TextEditorProps } from './panel-text';
 
 interface PanelTextEditorProps extends TextEditorProps {
-  /** `MarkdownEditor`, which each host loads its own way: the site once it is needed, the Obsidian plugin at once (ADR 0052). */
   Editor: ComponentType<MarkdownEditorProps>;
 }
 
-/** The editor of a note's text in the panel, on the sheet it is read on. */
 export function PanelTextEditor({ draft, saving, onChange, Editor }: PanelTextEditorProps) {
   const copy = useSharedMessages().projects;
   const { disk } = draft;
@@ -31,7 +29,6 @@ export function PanelTextEditor({ draft, saving, onChange, Editor }: PanelTextEd
   );
 }
 
-/** The sheet the text is read on (`TaskContent`), its top padding less the 4px CodeMirror adds. */
 const EDITING_SHEET =
   'ruled margin-rule relative -mx-6 min-h-48 bg-position-[0_14px] pt-2.5 pr-6 pb-8 pl-14 [--margin-rule:40px]';
 

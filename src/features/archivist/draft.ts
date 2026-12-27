@@ -6,7 +6,6 @@ export interface Draft {
   body: string;
 }
 
-/** The Draft proposed for an answer: the answer itself, with the notes it came from as wikilinks. */
 export function draftFrom(question: string, answer: string, sources: Source[]): Draft {
   const cited = sources.filter((s) => s.cited);
   const listed = cited.length > 0 ? cited : sources;

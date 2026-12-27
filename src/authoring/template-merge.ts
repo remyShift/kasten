@@ -1,16 +1,8 @@
 import { parseProperties, splitNote, type PropertyValue } from '@/vault-index/frontmatter';
 import { bodyOf, setProperties, withBody, withPropertyFrom } from './properties';
 
-/** Two property names Obsidian would show side by side as one: same letters, whatever their case. */
 export const nameKey = (name: string) => name.normalize('NFC').toLowerCase();
 
-/**
- * A project's task template completed by the general one, both already rendered (ADR 0014): a
- * property only the general template has is added, empty or not; one both have keeps the
- * project's value, unless that is empty; two lists are joined, each item once. The project's body
- * wins when it has one. A property taken from the general template is copied as written there,
- * nested values and comments included; only joined lists are rewritten.
- */
 export function mergeTemplates(general: string, own: string): string {
   const ownNames = new Map(Object.keys(splitNote(own).frontmatter ?? {}).map((name) => [nameKey(name), name]));
   const ownValues = parseProperties(own) ?? {};
@@ -24,10 +16,6 @@ export function mergeTemplates(general: string, own: string): string {
   return bodyOf(own).trim() === '' ? withBody(merged, bodyOf(general)) : merged;
 }
 
-/**
- * The note with one property of the general template (`shared.source`) merged in: `mine` is the project's own value,
- * undefined when it leaves the property empty, null when it does not have it at all.
- */
 function completed(
   note: string,
   shared: { source: string; key: string; name: string; value: PropertyValue | undefined },

@@ -21,13 +21,11 @@ const STATUS_OF: Record<Refusal, number> = {
   'write-failed': HTTP_INTERNAL_ERROR,
 };
 
-/** Installs the plugin, or updates it, as the registry lists it now (ADR 0033). */
 export async function PUT(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   return answer(await installFromRegistry(id));
 }
 
-/** Removes a plugin installed from the registry, its files unchanged and the config not activating it. */
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   return answer(await removeInstalled(id));

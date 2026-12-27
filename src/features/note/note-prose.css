@@ -1,9 +1,5 @@
-/*
- * A note's rendered markdown (NoteBody): react-markdown writes the elements, so they cannot take
- * utilities. Everything sits on the ruled paper's 32px line. Preflight's resets are undone here
- * where notes need the browser's defaults (lists, rules, small headings).
- */
-
+/* react-markdown writes the elements, so they cannot take utilities. Preflight's resets are undone
+   here where notes need the browser's defaults (lists, rules, small headings). */
 @layer components {
   .note-prose {
     font-family: var(--font-serif);
@@ -41,14 +37,12 @@
       margin: 0;
     }
 
-    /* Task list boxes keep the browser's spacing. */
     & input[type='checkbox'] {
       margin: 3px 3px 3px 4px;
     }
 
-    /* As in Obsidian, a task has no bullet: its box hangs where the bullet was, so its text
-       lines up with a plain item's. A loose list wraps the box in a paragraph. A numbered task
-       keeps its number, which the note's order may rely on. */
+    /* As in Obsidian, a task has no bullet; a numbered one keeps its number, which the note's order
+       may rely on. */
     & ul > li.task-list-item {
       list-style: none;
     }
@@ -58,8 +52,8 @@
       margin-inline: -1.4em 0.4em;
     }
 
-    /* A done task is struck through and greyed, as in Obsidian; the tasks nested under it keep
-       their own state. Its text is wrapped (task-text.ts) so the line stops before them. */
+    /* The tasks nested under a done task keep their own state: its text is wrapped (task-text.ts) so
+       the line stops before them. */
     & li.task-list-item:has(> input:checked) > .task-text,
     & li.task-list-item > p:has(> input:checked) > .task-text {
       color: var(--color-muted);

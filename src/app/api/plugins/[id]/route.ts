@@ -5,10 +5,6 @@ import { getIndex } from '@/vault-index/index-service';
 import { refreshAfterWrite } from '../../refresh-after-write';
 import { vaultNotOpen } from '../../vault-guard';
 
-/**
- * A request a plugin sent through its port, relayed by its tab's page: the frame itself cannot reach
- * the server (ADR 0031). Answered for the plugin's folder alone, while its files are those the user activated.
- */
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;

@@ -7,7 +7,6 @@ import { useMessages } from '@/shared/i18n/use-messages';
 import { CaptureDialog, type Card } from './CaptureDialog';
 import { fileCard } from './filing';
 
-/** The header's "+ nouvelle fiche", filed through the site's API. */
 export function SiteCaptureDialog({ className }: { className: string }) {
   const { header } = useMessages();
   const router = useRouter();

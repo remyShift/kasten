@@ -48,8 +48,7 @@ test('beside the orphans, the loan card holds twelve stamps of three figures', a
   await page.setViewportSize({ width: 1201, height: 900 });
   await page.goto('/');
   const card = page.locator('section').filter({ hasText: 'FICHE DE PRÊT' });
-  // The fixture vault holds too few notes for such counts. Drawn by a stylesheet: React, still starting, would put
-  // back a text changed in the page.
+  // Drawn by a stylesheet: React, still starting, would put back a text changed in the page.
   await page.addStyleTag({
     content: 'td > span { font-size: 0 } td > span::after { content: "888"; font-size: 14px }',
   });
@@ -84,7 +83,6 @@ test('what cannot be clicked lies flat, with no border and no shadow', async ({ 
 
 test('what can be clicked sinks into its shadow when hovered, never lifts off it', async ({ page }) => {
   await page.goto('/');
-  // The plate's text sits in the metal plate, which carries the shadow.
   const plate = page.getByText('KASTEN · TEST').locator('..');
   const pile = page.locator('section').filter({ hasText: 'SUR LA PILE' }).getByRole('link').first();
   const language = page.getByRole('button', { name: 'English' });
@@ -101,8 +99,6 @@ test('a pile card pressed on its thick top edge still opens its note, though it 
   await page.goto('/');
   const card = page.locator('section').filter({ hasText: 'SUR LA PILE' }).getByRole('link').first();
   const href = await card.getAttribute('href');
-  // Its top edge is a 5px coloured border: one pixel into it, above where a 2px border would start its strip.
-  // The card is tilted, so the point is found along its own axes from its centre.
   const point = await card.evaluate((node: HTMLElement) => {
     const box = node.getBoundingClientRect();
     const tilt = new DOMMatrix(getComputedStyle(node).transform);
@@ -184,7 +180,6 @@ async function expectSinksOnHover(page: Page, target: Locator, moved: Locator) {
   expect(hovered.shadow, 'shrinks its shadow').toBeLessThan(rest.shadow);
 }
 
-/** Where an element stands on the page (hovering may scroll it into view), and how far its solid shadow reaches. */
 async function pose(element: Locator) {
   return element.evaluate((node) => {
     const box = node.getBoundingClientRect();

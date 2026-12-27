@@ -22,7 +22,6 @@ describe('a folder sent from the dialog while a start is under way (ADR 0023)', 
     vi.stubEnv('KASTEN_CONFIG', configPath);
     vi.stubEnv('KASTEN_CACHE_DIR', mkdtempSync(join(tmpdir(), 'kasten-cache-')));
 
-    // The dialog was shown while the vault was missing; then another tab started it, a drive plugged in again.
     const { version } = await readConfigForEdit(configPath);
     const starting = startIndexing();
     expect(await openVault(obsidianVault(), version, configPath)).toEqual({ opened: false, problem: 'already-open' });

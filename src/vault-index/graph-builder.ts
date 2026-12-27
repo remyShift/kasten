@@ -8,7 +8,6 @@ export interface SourceFile {
   relativePath: string;
   raw: string;
   mtimeMs: number;
-  /** When the file was created, as the file system knows it: the fallback for a note's creation day. */
   birthtimeMs: number;
 }
 
@@ -53,7 +52,6 @@ export function noteOf(file: SourceFile, drawers: Drawer[]): NoteRecord {
     mtimeMs: file.mtimeMs,
     birthtimeMs: file.birthtimeMs,
     body,
-    // A frontmatter that cannot be read gives no properties.
     properties: propertiesOf(frontmatter ?? {}),
   };
 }

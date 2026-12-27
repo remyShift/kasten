@@ -15,13 +15,11 @@ const TASKS = '/api/tasks';
 const PROJECTS = '/api/projects';
 
 interface SiteActionsOptions {
-  /** Answers once the page drawn again is on screen. */
   reload: () => Promise<void>;
   deletion: TaskDeletion | null;
   confirmDeletion: (trash: TrashOption, title: string) => boolean;
 }
 
-/** The actions of the project pages, each a request to the site's API. */
 export function siteActions({ reload, deletion, confirmDeletion }: SiteActionsOptions): ProjectActions {
   return {
     moveTask: ({ path, from, to }) => moveTask(reload, { path, set: { status: to }, expect: { status: from } }),
@@ -45,7 +43,6 @@ type Reload = SiteActionsOptions['reload'];
 type Answer<Action extends keyof ProjectActions> = ReturnType<NonNullable<ProjectActions[Action]>>;
 const DONE = { ok: true } as const;
 
-/** The task changed or went outside the site: the page is behind, and has to catch up before it says so. */
 const behind = (response: Response | null) => response?.status === HTTP_CONFLICT || response?.status === HTTP_NOT_FOUND;
 
 async function moveTask(reload: Reload, request: unknown): Answer<'moveTask'> {
@@ -74,7 +71,6 @@ async function createTask(reload: Reload, task: unknown): Answer<'createTask'> {
   return { ok: false, refused: refusalOf(response, reasons) };
 }
 
-/** The server refuses a body that would read as properties. */
 const BODY_READS_AS_PROPERTIES = 'body-reads-as-properties';
 
 async function saveNote(reload: Reload, save: unknown): Promise<SaveOutcome> {
@@ -93,10 +89,8 @@ async function saveNote(reload: Reload, save: unknown): Promise<SaveOutcome> {
   return { ok: false, refused: refusalOf(response, reasons) };
 }
 
-/** Codes the server refuses a deletion with. */
 const DELETION_CODES: DeletionRefusal[] = ['has-subtasks', 'trash-changed'];
 
-/** The trash named in the confirmation goes along: the server refuses if Obsidian now sends notes elsewhere. */
 async function deleteTask(reload: Reload, request: { path: string } & TaskDeletion): Promise<Outcome<DeletionRefusal>> {
   const response = await sendJson(TASKS, 'DELETE', request);
   if (response?.ok) return DONE;
@@ -118,7 +112,6 @@ async function saveColumns(reload: Reload, change: unknown): Answer<'saveColumns
   return { ok: false, refused: refusalOf(response, reasons) };
 }
 
-/** No reload: the page to show is the new project's. */
 async function createProject(name: string): Answer<'createProject'> {
   const response = await sendJson(PROJECTS, 'POST', { name });
   if (response?.status === HTTP_CREATED) return { ok: true, name: ((await response.json()) as { name: string }).name };

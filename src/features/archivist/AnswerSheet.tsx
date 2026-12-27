@@ -9,7 +9,6 @@ export interface AnswerSheetProps {
   asking: Asking;
   busy: boolean;
   host: Pick<ArchivistHost, 'AnswerText' | 'Link' | 'noteHref'>;
-  /** Null when there is no draft to make, or one is open already. */
   makeDraft: (() => void) | null;
 }
 
@@ -43,7 +42,6 @@ export function AnswerSheet({ asking, busy, host, makeDraft }: AnswerSheetProps)
   );
 }
 
-/** Among all the notes once the answer is done, by the title of its sources meanwhile. */
 function notePathOf(target: string, { links, sources }: Asking): string | null {
   const wanted = target.toLowerCase();
   return links[wanted] ?? sources.findLast(({ title }) => title.toLowerCase() === wanted)?.path ?? null;

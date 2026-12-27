@@ -4,19 +4,13 @@ import type { SharedMessages } from '@/shared/i18n/shared-messages';
 
 export interface DailyButtonProps {
   className: string;
-  /** The vault holds no daily yet: this one starts them. */
   first: boolean;
 }
 
-/** Writes today's daily, each caller its own way. */
 export type DailyButton = ComponentType<DailyButtonProps>;
 
 interface Props {
   today: Date;
-  /**
-   * Null when the vault has no daily notes set up. `started`: today's or an earlier daily was found,
-   * or, in a vault-root setup, some note is named like one even where dailies are not looked for.
-   */
   daily: { exists: boolean; lastDate: Date | null; started: boolean; href: string } | null;
   messages: SharedMessages;
   DailyButton: DailyButton;
@@ -59,7 +53,6 @@ function dailyHint(messages: SharedMessages, daily: Props['daily']) {
   return messages.desk.dailyNudge(formatDate(daily.lastDate, messages.dates.day, messages.locale));
 }
 
-/** Nothing shows the owner keeps dailies yet (see `started`): the card invites to start the first one. */
 function isFirstDaily(daily: Props['daily']): boolean {
   return daily !== null && !daily.started;
 }

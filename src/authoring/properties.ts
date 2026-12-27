@@ -3,13 +3,12 @@ import { parseProperties, type Properties, type PropertyValue } from '@/vault-in
 import type { VaultAccess } from './vault-access';
 
 /**
- * Changes to a note's properties (ADR 0010). Only the lines of the properties that change are
- * rewritten: the rest of the frontmatter and the body stay byte for byte as Obsidian left them.
+ * Only the lines of the properties that change are rewritten: the rest of the frontmatter and the body stay byte for
+ * byte as Obsidian left them (ADR 0010).
  */
 
 export type PropertyChanges = Record<string, PropertyValue | null>;
 
-/** A property changed since the user saw it: nothing was written, and these are the properties now. */
 export class PropertyConflictError extends Error {
   constructor(
     path: string,
@@ -19,7 +18,6 @@ export class PropertyConflictError extends Error {
   }
 }
 
-/** The body changed since the user read it: nothing was written, and this is the body now (ADR 0015). */
 export class BodyConflictError extends Error {
   constructor(
     path: string,
@@ -29,28 +27,24 @@ export class BodyConflictError extends Error {
   }
 }
 
-/** The new body would start with a frontmatter of its own, so the note would read with other properties. */
 export class BodyReadsAsPropertiesError extends Error {
   constructor(path: string) {
     super(`The new body would read as properties: ${path}`);
   }
 }
 
-/** A change came without the value the user saw for that property, so it could not be checked. */
 export class UnexpectedChangeError extends Error {
   constructor(keys: string[]) {
     super(`No expected value for: ${keys.join(', ')}`);
   }
 }
 
-/** The note's frontmatter is not valid YAML: changing it could only make things worse. */
 export class UnreadablePropertiesError extends Error {
   constructor(path: string) {
     super(`The frontmatter of this note cannot be read: ${path}`);
   }
 }
 
-/** The rewritten note would not read back as the properties asked for: nothing was written. */
 export class PropertyWriteError extends Error {
   constructor(path: string) {
     super(`The change would alter other properties of this note: ${path}`);
@@ -66,7 +60,6 @@ const CONTROL = /\p{Cc}/u;
 /** A date with a time, which the YAML parser reads as a timestamp; a date alone reads back as written. */
 const TIMESTAMP = /^\d{4}-\d\d?-\d\d?([Tt]|\s+)\d\d?:\d\d:\d\d/;
 
-/** A text as YAML reads it back: plain when it is unambiguous, double-quoted otherwise. */
 function yamlText(value: string): string {
   const ambiguous =
     value === '' ||
@@ -95,7 +88,6 @@ function yamlScalar(value: PropertyValue): string {
 
 interface Line {
   text: string;
-  /** The line's own break: `\n`, `\r\n`, or nothing for a last line without one. */
   eol: string;
 }
 
@@ -122,17 +114,14 @@ const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\
 interface NoFrontmatter {
   lines: Line[];
   inner: null;
-  /** The break to give new lines. */
   eol: string;
 }
 
 interface WithFrontmatter {
   lines: Line[];
-  /** Between the delimiters. */
   inner: Line[];
   opening: Line;
   closing: Line;
-  /** Index of the closing delimiter in `lines`. */
   end: number;
   eol: string;
 }
@@ -159,7 +148,6 @@ interface Located {
   last: Line;
 }
 
-/** Where a property's lines are in the frontmatter: its key line and its continuation lines, or null. */
 function locate(inner: Line[], key: string): Located | null {
   const escaped = escapeRegExp(key);
   const keyPattern = new RegExp(`^(?:${escaped}|"${escaped}"|'${escaped}')[ \\t]*:(\\s|$)`);
@@ -185,18 +173,15 @@ function rebuild(fm: WithFrontmatter, inner: Line[]): string {
   return join([fm.opening, ...inner, ...fm.lines.slice(fm.end)]);
 }
 
-/** The whole note when it has no frontmatter. */
 export function bodyOf(raw: string): string {
   const fm = frontmatterOf(raw);
   return fm.inner === null ? raw : join(fm.lines.slice(fm.end + 1));
 }
 
-/** The frontmatter is kept byte for byte. */
 export function withBody(raw: string, body: string): string {
   const fm = frontmatterOf(raw);
   if (fm.inner === null) return body;
   const { closing } = fm;
-  // A closing line with no break after it was the note's last line: a body now follows it.
   const end = closing.eol === '' && body !== '' ? { ...closing, eol: fm.eol } : closing;
   return join([...fm.lines.slice(0, fm.end), end]) + body;
 }
@@ -206,7 +191,6 @@ export interface EditableBody {
   version: string;
 }
 
-/** Null removes a property; everything else is left as it was. */
 export function setProperties(raw: string, changes: PropertyChanges): string {
   const fm = frontmatterOf(raw);
   if (fm.inner === null) {
@@ -226,11 +210,6 @@ export function setProperties(raw: string, changes: PropertyChanges): string {
   return rebuild(fm, inner);
 }
 
-/**
- * The note with a property copied from another note as written there, its continuation lines and
- * comments included, under `name` (the source's own spelling by default): it replaces the note's own
- * lines for that name, or goes at the end of its frontmatter. Nothing is read back and rewritten.
- */
 export function withPropertyFrom(
   raw: string,
   { source, key, name = key }: { source: string; key: string; name?: string },
@@ -251,14 +230,12 @@ export function withPropertyFrom(
   return rebuild(fm, inner);
 }
 
-/** The value and comment are left as written. */
 function renamed(keyLine: string, key: string, name: string): string {
   if (key === name) return keyLine;
   const escaped = escapeRegExp(key);
   return keyLine.replace(new RegExp(`^(?:${escaped}|"${escaped}"|'${escaped}')`), name);
 }
 
-/** The items already there are left as written. */
 export function appendListItem(raw: string, key: string, item: PropertyValue): string {
   const fm = frontmatterOf(raw);
   const found = fm.inner ? locate(fm.inner, key) : null;
@@ -283,25 +260,20 @@ const canonical = (properties: Properties) =>
 const sameValue = (actual: PropertyValue | null | undefined, expected: PropertyValue | null | undefined) =>
   JSON.stringify(actual ?? null) === JSON.stringify(expected ?? null);
 
-/** A body's new text (ADR 0015). */
 export interface BodyChange {
   text: string;
-  /** Throws a BodyConflictError when the body of the note `raw` is not the one the user started from. */
   checkReplaced: (path: string, raw: string) => void;
 }
 
 export interface TaskUpdate {
   set: PropertyChanges;
-  /** The values the user saw for the properties they change, one for each of them; null for one the note did not have. */
   expect: PropertyChanges;
   body?: BodyChange | undefined;
-  /** When the change happens, to date a new status in `history`; now by default. */
   at?: Date;
 }
 
 type DatedUpdate = TaskUpdate & { at: Date };
 
-/** The note with the update made, checked against what the user saw, then read back. */
 function updatedNote(path: string, raw: string, update: DatedUpdate): string {
   const current = parseProperties(raw);
   if (current === null) throw new UnreadablePropertiesError(path);
@@ -313,14 +285,12 @@ function updatedNote(path: string, raw: string, update: DatedUpdate): string {
   const changed = withChangedProperties(raw, current, update);
   const updated = update.body ? withBody(changed.body, update.body.text) : changed.body;
 
-  // The checks that keep a rewrite honest: the note must read back as exactly what was asked.
   if (update.body && bodyOf(updated) !== update.body.text) throw new BodyReadsAsPropertiesError(path);
   const written = parseProperties(updated);
   if (written === null || canonical(written) !== canonical(changed.expected)) throw new PropertyWriteError(path);
   return updated;
 }
 
-/** A new status is dated in `history`; `expected` is what the note must then read back as. */
 function withChangedProperties(
   raw: string,
   current: Properties,
@@ -341,11 +311,6 @@ function withChangedProperties(
   return { body, expected };
 }
 
-/**
- * Sets a task's properties, only if the ones the user saw are unchanged, and replaces its body in the
- * same write when one is given, only if the body is still the one the user read (ADR 0015). A new
- * status is also dated at the end of the task's `history` list.
- */
 export async function updateTask(
   vault: Pick<VaultAccess, 'changeNote'>,
   path: string,
@@ -357,7 +322,6 @@ export async function updateTask(
   await vault.changeNote(path, (raw) => updatedNote(path, raw, dated));
 }
 
-/** A status as the board shows it: trimmed, a number as text. */
 function statusText(value: PropertyValue | undefined): string {
   if (typeof value === 'number') return String(value);
   return typeof value === 'string' ? value.trim() : '';

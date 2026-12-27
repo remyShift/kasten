@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it, vi } from 'vitest';
 
-// The note changes on disk between the read and the write, once: a body edit landing in those milliseconds.
 let raced = false;
 vi.mock('./writer', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./writer')>();

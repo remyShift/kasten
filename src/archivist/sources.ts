@@ -2,22 +2,18 @@ import { createLinkResolver } from '@/vault-index/link-resolver';
 import { extractWikilinks } from '@/vault-index/wikilinks';
 import { cut, type ContextNote } from './context';
 
-/** A note an answer was written from; `cited` when the answer links to it, else only consulted. */
 export interface Source {
   path: string;
   title: string;
   cited: boolean;
-  /** The start of the excerpt the archivist read, as plain text on one line. */
   snippet: string;
 }
 
 export const SNIPPET_LENGTH = 240;
 
-// Escaped marks and code are set aside while emphasis is removed, then put back as written.
 const ESCAPED = '\uE010';
 const CODE = '\uE011';
 
-/** Emphasis marks removed; `**` and `__` need text hugging them, `__` alone also needs word boundaries (dunder names stay). */
 function withoutEmphasis(text: string): string {
   return (
     text
@@ -32,7 +28,6 @@ function withoutEmphasis(text: string): string {
   );
 }
 
-/** Markdown as it reads: link and embed syntax, emphasis, heading, list, quote and table marks dropped; code kept as written. */
 function plainText(markdown: string): string {
   const code: string[] = [];
   const escaped: string[] = [];
@@ -63,10 +58,6 @@ function snippetOf(excerpt: string): string {
   return line.length > SNIPPET_LENGTH ? cut(line, SNIPPET_LENGTH).replace(/\s+…$/, '…') : line;
 }
 
-/**
- * The sources of an answer: the context notes it cites, in order of first citation, then the other
- * context notes. Citations are resolved among the notes the archivist was given, the way Obsidian would.
- */
 export function answerSources(answer: string, notes: ContextNote[]): Source[] {
   const resolve = createLinkResolver(notes.map((n) => n.path));
   const cited: string[] = [];

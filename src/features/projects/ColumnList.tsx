@@ -7,7 +7,6 @@ import { MAX_COLUMNS, MAX_NAME_LENGTH } from '@/shared/limits';
 import { statusColorToken } from '@/shared/ui/status-colors';
 import { ownValue } from '@/shared/own-value';
 
-/** `id` stays with the row while it moves. */
 export interface ColumnRow {
   id: number;
   name: string;
@@ -20,7 +19,6 @@ export function moved<T>(items: T[], from: number, to: number): T[] {
   return next;
 }
 
-/** A column moves by its handle: dragged onto another row, or with the up and down arrows. */
 export function ColumnList({ rows, onChange }: { rows: ColumnRow[]; onChange: (rows: ColumnRow[]) => void }) {
   const copy = useSharedMessages().projects;
   const hint = useId();
@@ -113,9 +111,8 @@ const withNewRow = (rows: ColumnRow[]): ColumnRow[] => [
 type Reorder = ReturnType<typeof useReorder>;
 
 /**
- * How the rows move: the row whose handle is held may be dragged (the others stay plain, so the
- * text of their fields can still be selected), the row a drag hovers is marked, and a move by the
- * arrows keeps the focus on the handle it was made from and is spoken.
+ * Only the row whose handle is held may be dragged: the others stay plain, so the text of their fields can still be
+ * selected.
  */
 function useReorder(rows: ColumnRow[], onChange: (rows: ColumnRow[]) => void) {
   const copy = useSharedMessages().projects;
@@ -225,7 +222,6 @@ function Handle({ row, index, reorder, hint }: { row: ColumnRow; index: number; 
   );
 }
 
-/** Among the palette's colours (ADR 0016), or none: the column then stays kraft. */
 function ColorSelect({
   name,
   value,

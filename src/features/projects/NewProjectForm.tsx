@@ -14,7 +14,6 @@ const whyNotCreated = (copy: SharedMessages['projects']) => ({
   failed: copy.createProjectFailed,
 });
 
-/** Names a new project: its folder, its project note and its Obsidian view are created, the projects folder too if needed. */
 export function NewProjectForm() {
   const copy = useSharedMessages().projects;
   const { actions, links, open } = useProjectsHost();

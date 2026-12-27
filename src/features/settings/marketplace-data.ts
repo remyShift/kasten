@@ -5,7 +5,6 @@ import { pluginsDir } from '@/plugins/registry';
 import { readConfigForEdit, type RawConfig } from '@/settings/config-writer';
 import { defaultConfigPath } from '@/settings/settings';
 
-/** The Marketplace part of the settings page (ADR 0033), asked for only when the user opens the registry. */
 export type MarketplaceData =
   | { state: 'listed'; registry: string; plugins: MarketplacePlugin[] }
   | { state: 'unreachable' | 'unreadable'; registry: string };
@@ -36,7 +35,6 @@ export async function removeInstalled(id: string, configPath = defaultConfigPath
   return removePlugin(pluginsDir(), id, activatedIds(await configAsWritten(configPath)));
 }
 
-/** The file as written, as the settings page reads it; no file yet is a config without keys. */
 async function configAsWritten(configPath: string): Promise<RawConfig> {
   try {
     return (await readConfigForEdit(configPath)).config;
@@ -46,7 +44,6 @@ async function configAsWritten(configPath: string): Promise<RawConfig> {
   }
 }
 
-/** Every plugin the config names, whether or not its entry would load. */
 function activatedIds(config: RawConfig): string[] {
   const plugins = config.plugins;
   return typeof plugins === 'object' && plugins !== null ? Object.keys(plugins) : [];

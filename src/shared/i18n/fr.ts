@@ -13,7 +13,6 @@ import { settings } from './fr/settings';
 import { shell } from './fr/shell';
 import { setup, vaultSetup } from './fr/vault-setup';
 
-/** Every text of the site, by page (ADR 0008). */
 export const fr = {
   ...shell,
   desk,

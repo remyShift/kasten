@@ -20,7 +20,6 @@ const boxes = (html: string) =>
     label: /aria-label="([^"]*)"/.exec(input)?.[1],
   }));
 
-/** The line of the file each rendered box changes when it is flipped, as it read before. */
 function flippedLines(raw: string, html: string): (string | undefined)[] {
   const before = raw.split('\n');
   return [...html.matchAll(/<input[^>]*>/g)].map(([input]) => {

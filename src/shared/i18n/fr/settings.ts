@@ -10,7 +10,6 @@ export const settings = {
     marketplace: 'Le marché aux plugins',
     tabs: 'Les onglets',
   },
-  /** The page's own tabs, not the header's. */
   pages: { label: 'Parties des réglages', general: 'Général', plugins: 'Plugins', advanced: 'Avancé' },
   summaries: {
     projects: 'dossiers, modèles de tâche, colonnes, onglets épinglés',
@@ -102,7 +101,6 @@ export const settings = {
     },
   },
   advancedHint: 'Les fondations du meuble. À manier avec des gants.',
-  /** Under the field of the date format: what the value comes to. */
   dateFormatNotes: {
     chosen: (example: string) => `Le 24 décembre 2026 s’écrit ${example}.`,
     found: (format: string, example: string) => `Lu dans tes fiches : ${format}, comme ${example}.`,

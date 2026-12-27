@@ -1,7 +1,6 @@
 import { formatDate, isDateIn, ISO_NOTATION, isoDate, parseDate, type DateNotation } from '@/shared/dates';
 import type { Properties, PropertyValue } from '@/vault-index/frontmatter';
 
-/** As Obsidian names them. */
 export const PROPERTY_KINDS = ['text', 'number', 'date', 'checkbox', 'list'] as const;
 export type PropertyKind = (typeof PROPERTY_KINDS)[number];
 
@@ -10,7 +9,6 @@ const NAME = /^[\p{L}_](?:[\p{L}\p{N} _.-]{0,98}[\p{L}\p{N}_.-])?$/u;
 
 export const isPropertyName = (name: string) => NAME.test(name);
 
-/** How a date is written: as `YYYY-MM-DD` or as the vault writes its own; null for any other text. */
 export function notationOf(value: PropertyValue, vault: DateNotation): DateNotation | null {
   if (typeof value !== 'string') return null;
   return [ISO_NOTATION, vault].find((notation) => isDateIn(value, notation)) ?? null;
@@ -29,7 +27,6 @@ function itemText(item: PropertyValue): string {
   return item.length === 1 && typeof item[0] === 'string' ? `[[${item[0]}]]` : JSON.stringify(item);
 }
 
-/** A date goes in as `YYYY-MM-DD`, the only one a browser's date field takes. */
 export function toInput(value: PropertyValue, kind: PropertyKind, vault: DateNotation): string | boolean {
   if (kind === 'checkbox') return value === true;
   if (kind === 'date') return isoOf(String(value), notationOf(value, vault) ?? vault);
@@ -44,7 +41,6 @@ function isoOf(text: string, { format, locale }: DateNotation): string {
 
 type Parsed = { ok: true; value: PropertyValue | null } | { ok: false };
 
-/** Null removes the property: an empty one reads as none. A date is written in `notation`. */
 export function fromInput(kind: PropertyKind, input: string | boolean, notation: DateNotation): Parsed {
   if (kind === 'checkbox') return { ok: true, value: input === true };
   const text = String(input);

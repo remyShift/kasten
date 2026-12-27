@@ -8,7 +8,6 @@ import { MAX_NAME_LENGTH } from '@/shared/limits';
 import { projectAuthoring, projectWriteError } from '../project-writes';
 import { vaultNotOpen } from '../../vault-guard';
 
-/** For a project that has none; links it from the project note (ADR 0014). */
 export async function POST(request: Request) {
   const notOpen = vaultNotOpen();
   if (notOpen) return notOpen;

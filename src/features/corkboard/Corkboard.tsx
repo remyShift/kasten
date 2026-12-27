@@ -9,15 +9,9 @@ import type { CorkboardView } from './corkboard-data';
 export interface CorkboardProps {
   view: CorkboardView;
   Link: LinkComponent;
-  /** Goes to a board or a note, from a click on a card. */
   open: (href: string) => void;
 }
 
-/**
- * The board, what steers it and its drawers, drawn from what it is given: by the site, and by the Obsidian
- * plugin, which has neither Next nor routes (ADR 0042). The board is most of the window tall, or `--board-height`
- * when a host sets it. On a narrow page what steers the board makes two lines above it, and the drawers go under it.
- */
 export function Corkboard({ view, Link, open }: CorkboardProps) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_280px] grid-rows-[auto_1fr] items-start gap-x-7 gap-y-5.5 max-lg:grid-cols-1 max-lg:grid-rows-none max-lg:gap-3">
@@ -40,7 +34,6 @@ function Cork({ view, open }: Pick<CorkboardProps, 'view' | 'open'>) {
   return (
     <section className="cork relative col-start-1 row-span-2 row-start-1 max-lg:row-span-1 max-lg:row-start-auto">
       <Board
-        // A new board opens fitted to the screen, wherever the last one was left.
         key={`${scope.by} ${scope.depth} ${centre.path}`}
         cards={view.nodes}
         links={view.links}
@@ -102,7 +95,6 @@ function ModeSwitch({ view, Link }: Steering) {
   );
 }
 
-/** How far the board reaches, and the steps to reach less, more, or the whole vault. */
 function Reach({ view, Link }: Steering) {
   const copy = useSharedMessages().corkboard;
   const steps = [

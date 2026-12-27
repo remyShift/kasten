@@ -1,7 +1,4 @@
-// PostToolUse hook on Edit|Write|MultiEdit: lints the file Claude just changed, so a clean code
-// violation comes back to Claude right away instead of at `pnpm lint` or in CI (ADR 0011).
-// Exit code 2 feeds stderr back to Claude, for violations and for an ESLint that could not run;
-// a clean file lets the edit through silently.
+// Exit code 2 feeds stderr back to Claude, for violations and for an ESLint that could not run.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { extname, isAbsolute, join, relative } from 'node:path';

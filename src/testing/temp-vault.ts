@@ -7,7 +7,6 @@ import { rebuildIndex, type RebuildResult } from '@/vault-index/index-service';
 
 export type VaultFiles = Record<string, string | Buffer>;
 
-/** An Obsidian setting that makes `Templates/` the templates folder, so the index leaves it out. */
 export const TEMPLATES_FOLDER: VaultFiles = { '.obsidian/templates.json': JSON.stringify({ folder: 'Templates' }) };
 
 export function writeFiles(dir: string, files: VaultFiles): void {
@@ -39,7 +38,6 @@ export interface IndexedVault extends RebuildResult {
   rebuild: () => Promise<RebuildResult>;
 }
 
-/** `modified` sets when files were last changed. */
 export function indexVault(
   files: VaultFiles,
   config: Record<string, unknown> = {},

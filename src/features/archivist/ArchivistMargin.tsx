@@ -13,7 +13,6 @@ export interface ArchivistMarginProps {
   host: Pick<ArchivistHost, 'Link' | 'noteHref' | 'answerHref'>;
 }
 
-/** Beside the answer: the notes it comes from, and the questions asked before. */
 export function ArchivistMargin({ sources, history, host }: ArchivistMarginProps) {
   return (
     <aside className="flex flex-col gap-5.5">

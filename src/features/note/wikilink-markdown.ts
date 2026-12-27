@@ -38,7 +38,6 @@ function convertLink(bang: string, inner: string, { resolveNote, resolveAttachme
   return note ? `[${text}](<${noteHref(note)}${anchor(heading)}>)` : `[${text}](${MISSING_HREF})`;
 }
 
-/** Rewrites Obsidian wikilinks and embeds as plain markdown links the app can render; fenced and inline code is left untouched. */
 export function wikilinksToMarkdown(markdown: string, resolvers: WikilinkResolvers): string {
   let fence: string | null = null;
   return markdown
@@ -46,7 +45,6 @@ export function wikilinksToMarkdown(markdown: string, resolvers: WikilinkResolve
     .map((line) => {
       const marker = FENCE.exec(line.trim())?.[1];
       if (fence) {
-        // A fence closes only with the same character, at least as long as the opener.
         if (marker && marker[0] === fence[0] && marker.length >= fence.length && line.trim() === marker) fence = null;
         return line;
       }

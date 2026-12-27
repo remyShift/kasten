@@ -12,10 +12,8 @@ import { MISSING_HREF } from './wikilink-markdown';
 const VAULT_FILE = /^\/api\/vault-file\?/;
 
 /**
- * Raw HTML is never rendered; links to missing notes become plain marks.
- * `imagesFromVaultOnly` is for text the app did not read from the vault (a model's answer): an image
- * loads without a click, so one pointing elsewhere could carry vault content out in its URL.
- * `missingLinkTitle` and `dataview.text` come from the caller's dictionary: this component renders on the server and in the client.
+ * `imagesFromVaultOnly` is for text the app did not read from the vault (a model's answer): an image loads without a
+ * click, so one pointing elsewhere could carry vault content out in its URL.
  */
 export function NoteBody({
   markdown,

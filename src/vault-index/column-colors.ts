@@ -3,10 +3,6 @@ import type { PropertyValue } from './frontmatter';
 
 const isStatusColor = (value: string): value is StatusColor => (STATUS_COLORS as readonly string[]).includes(value);
 
-/**
- * The colour picked for each column, from the project note's `colors` list (ADR 0020): each item is
- * `Status: colour`, split at its last colon. An item that does not read so is left out.
- */
 export function columnColorsOf(value: PropertyValue | undefined): Record<string, StatusColor> {
   if (!Array.isArray(value)) return {};
   const colors: Record<string, StatusColor> = {};
@@ -17,10 +13,6 @@ export function columnColorsOf(value: PropertyValue | undefined): Record<string,
   return colors;
 }
 
-/**
- * The items of the project note's `colors` that `columnColorsOf` leaves out, as written: a value
- * that is not a list is one such item. A save of the colours keeps them, never seen, never lost.
- */
 export function unreadColorItems(value: PropertyValue | null | undefined): PropertyValue[] {
   if (value === null || value === undefined) return [];
   if (!Array.isArray(value)) return [value];

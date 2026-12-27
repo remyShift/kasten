@@ -2,10 +2,6 @@
 
 import { useId, useState } from 'react';
 
-/**
- * `plus` is for a part that adds something. Once `pinned` (it holds changes not saved yet) it unfolds
- * and offers no toggle, so nothing a save would send stays out of sight.
- */
 export function Foldable({
   title,
   labels,
@@ -14,7 +10,6 @@ export function Foldable({
   children,
 }: {
   title: React.ReactNode;
-  /** Unused by a disclosure heading, which its title names. */
   labels?: { unfold: string; fold: string };
   toggle?: 'plus' | 'disclosure';
   pinned?: boolean;
