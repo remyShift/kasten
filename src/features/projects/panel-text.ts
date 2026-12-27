@@ -16,6 +16,7 @@ export interface TextDraft {
 
 export interface TextEditorProps {
   draft: TextDraft;
+  /** While a save is under way nothing can be typed, so nothing typed is dropped when the panel starts again. */
   saving: boolean;
   onChange: (change: (draft: TextDraft) => TextDraft) => void;
 }

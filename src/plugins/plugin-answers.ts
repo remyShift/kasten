@@ -37,6 +37,7 @@ export type PluginRequest =
 type RequestOf<Type extends PluginRequest['type']> = Extract<PluginRequest, { type: Type }>;
 
 export interface PluginScope {
+  /** As the index spells it: composed (NFC), with no slash at either end. */
   folder: string;
   apiVersion: number;
 }
@@ -64,6 +65,10 @@ export const INVALID_REQUEST: PluginAnswer = { status: 400, body: { error: 'inva
 const NOT_IN_FOLDER: PluginAnswer = { status: 404, body: { error: 'not a note of the plugin folder' } };
 const NOTE_WRITING_REQUESTS: ReadonlySet<PluginRequest['type']> = new Set(['setBody', 'createNote', 'openWikilink']);
 
+/**
+ * The caller vouches for a request's shape: the site checks what a frame sends in `plugin-requests.ts`.
+ * What the vault fails at for a reason of its own, a full disk for instance, is thrown.
+ */
 export async function answerPlugin(
   answering: PluginAnswering,
   plugin: PluginScope,

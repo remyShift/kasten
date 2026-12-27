@@ -15,8 +15,11 @@ export interface ProjectsHost {
   actions: ProjectActions;
   /** Asked before changes not saved yet are lost: the answer decides whether the click goes on, so it cannot wait. */
   confirm: (question: string) => boolean;
+  /** Called with the panel open, and again when `unsaved` changes; gives back how to stop following it. */
   followPanel: (panel: OpenPanel) => () => void;
+  /** Called when a modal dialog opens; gives back what to call once it is closed. */
   followDialog?: () => () => void;
+  /** Without it, the panel links to the note instead. */
   TextEditor?: ComponentType<TextEditorProps>;
 }
 
@@ -36,8 +39,11 @@ export interface ProjectLinks {
   obsidian: (path: string) => string;
 }
 
+/** The keys are the caller's to listen to: each function says whether the key was the panel's, which keeps it from anything else. */
 export interface OpenPanel {
+  /** ⌘S: saves when the focus is in the panel. */
   save: () => boolean;
+  /** Escape: closes the panel, unless the focus is in a field or a dialog, which keep the key. */
   close: () => boolean;
   unsaved: boolean;
 }
@@ -52,10 +58,15 @@ export interface ProjectActions {
   moveTask: (move: TaskMove) => Promise<Outcome<'conflict' | 'gone' | 'unreadable' | 'failed'>>;
   createTask: (task: NewTask) => Promise<Outcome<'exists' | 'invalid' | 'template-broken' | 'failed'>>;
   saveNote: (save: NoteSave) => Promise<SaveOutcome>;
+  /**
+   * Asks the user first. Null when the note open in the panel offers no deletion. It may answer before
+   * the pages know: the panel then closes, on a page read again.
+   */
   deleteTask: ((task: { path: string; title: string }) => Promise<Outcome<DeletionRefusal>>) | null;
   saveColumns: (
     change: { project: string } & PropertyChange,
   ) => Promise<Outcome<'conflict' | 'invalid' | 'unreadable' | 'failed'>>;
+  /** The name may come back cleaned: it is the project's folder. The caller of the action then opens its board. */
   createProject: (name: string) => Promise<{ ok: true; name: string } | { ok: false; refused: ProjectRefusal }>;
   createObsidianView: (project: string) => Promise<Outcome<CreationRefusal>>;
   createTaskTemplate: (project: string) => Promise<Outcome<CreationRefusal>>;
@@ -68,6 +79,7 @@ export type CreationRefusal = 'exists' | 'failed';
 
 export interface TaskMove {
   path: string;
+  /** The status the user saw, as the note has it. */
   from: PropertyValue;
   to: string;
 }
@@ -79,6 +91,7 @@ export interface NewTask {
   parent?: string;
 }
 
+/** Null removes a property; each one is checked against the value the user saw (ADR 0010). */
 export interface PropertyChange {
   set: Record<string, PropertyValue | null>;
   expect: Record<string, PropertyValue | null>;
@@ -86,6 +99,7 @@ export interface PropertyChange {
 
 export interface NoteSave extends PropertyChange {
   path: string;
+  /** Only from a `TextEditor`, against the version it was read at (ADR 0015). */
   body?: { text: string; version: string };
 }
 

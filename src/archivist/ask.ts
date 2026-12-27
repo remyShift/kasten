@@ -7,6 +7,7 @@ import { answerSources, type Source } from './sources';
 export type ArchivistEvent =
   | { type: 'sources'; sources: Source[] }
   | { type: 'text'; text: string }
+  /** `links` maps each wikilink target of the answer (lower case) to the note it opens, across the whole vault. */
   | { type: 'done'; historyId: number; sources: Source[]; links: Record<string, string> }
   | { type: 'error'; message: string };
 

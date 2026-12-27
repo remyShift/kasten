@@ -9,8 +9,11 @@ export interface ArchivistHost {
   answerHref: (id: number) => string;
   /** The text a model wrote: nothing in it may run, nor load anything from outside the vault. */
   AnswerText: ComponentType<AnswerTextProps>;
+  /** Ends, or throws, once the signal is aborted. */
   ask: (question: AskedQuestion, signal: AbortSignal) => AsyncIterable<ArchivistEvent>;
+  /** Called with the number an answer was kept under, when the page still shows it. */
   onAnswered: (id: number) => void;
+  /** Makes a note of a draft, never over another one. */
   file: (draft: Draft) => Promise<Filed>;
 }
 

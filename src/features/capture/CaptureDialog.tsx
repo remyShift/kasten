@@ -16,7 +16,9 @@ export interface CaptureDialogProps {
   isOpen: boolean;
   onClose: () => void;
   Link: LinkComponent;
+  /** Makes a note of the card in the Capture folder, never over another one. */
   file: (card: Card) => Promise<Filed>;
+  /** Called when the dialog opens; gives back what to call once it is closed. */
   followDialog?: () => () => void;
 }
 

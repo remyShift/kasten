@@ -289,6 +289,7 @@
     border-bottom: 1px dotted var(--color-line);
   }
 
+  /* The `<details>` around it has to be `relative`; the side it opens to and its width are the caller's. */
   .popover {
     position: absolute;
     z-index: 1;

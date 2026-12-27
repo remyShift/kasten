@@ -84,8 +84,8 @@ export function TimelineChart({ label, view, bars, unscheduled, farOff, opened, 
 }
 
 /**
- * Only when the timeline opens or changes scale: a save that moves the timeline's first day moves today's offset, and
- * leaves the view alone.
+ * Scrolls today into view when the timeline opens or changes scale, and on demand, smoothly. Only
+ * then: a save that moves the timeline's first day moves today's offset, and leaves the view alone.
  */
 function useShowToday(scroller: React.RefObject<HTMLDivElement | null>, today: number, width: number) {
   const showNow = useEffectEvent(() => scrollToToday(scroller.current, { today, width, behavior: 'instant' }));
