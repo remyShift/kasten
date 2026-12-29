@@ -3,9 +3,7 @@ import type { PropertyValue } from '@/vault-index/frontmatter';
 
 interface EntryDate {
   at: Date;
-  /** How the vault writes a day. */
   dateFormat: string | undefined;
-  /** The entries already there. */
   history: PropertyValue[];
 }
 

@@ -46,7 +46,6 @@ export interface PluginScope {
 export interface PluginAnswering {
   db: Database;
   settings: VaultSettings;
-  /** How the vault writes a day. */
   dateFormat: string;
   vault: NoteEditingAccess;
   versionOf: VersionOf;
