@@ -11,7 +11,7 @@ What reads and writes dates follows from it:
 
 - **`YYYY-MM-DD` is always read**, whatever the format: Obsidian's own date property writes it.
 - **A changed date keeps the format it had**, and a new one takes the vault's. A browser's date field takes and gives `YYYY-MM-DD`, so the panel converts on the way in and out. A date nobody changed is sent back as it was written.
-- **The `history` of a task stays `YYYY-MM-DD <status>`** (ADR 0010): it is a format of Kasten's own, which the Tracking plugin parses.
+- **The `history` of a task** stayed `YYYY-MM-DD <status>` (ADR 0010), a format of Kasten's own, which the Tracking plugin parses. Since ADR 0053 its new entries take the vault's format too.
 
 The project pages get the format from their host (`dateNotation` in `ProjectsHost`, ADR 0041), with the vault's language for the names of months. The deduction needs only the index and the settings, so the Obsidian plugin can run it on its own.
 

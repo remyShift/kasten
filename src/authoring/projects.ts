@@ -6,6 +6,7 @@ import { noteFileName } from './note-name';
 import { obsidianView } from './obsidian-view';
 import {
   appendListItem,
+  asList,
   PropertyConflictError,
   setProperties,
   UnreadablePropertiesError,
@@ -13,7 +14,7 @@ import {
   type PropertyChanges,
   type TaskUpdate,
 } from './properties';
-import { formatDate } from '@/shared/dates';
+import { historyEntry } from './task-history';
 import { mergeTemplates, nameKey } from './template-merge';
 import { readTemplate, renderTemplate, type TemplateContext } from './templates';
 import { InvalidNotePathError, NoteExistsError, NoteNotFoundError, type VaultAccess } from './vault-access';
@@ -254,6 +255,8 @@ export interface NewTask {
   status: string;
   parent?: string | undefined;
   createdAt: Date;
+  /** As in `TaskUpdate`. */
+  dateFormat?: string;
 }
 
 export async function createTask(authoring: ProjectAuthoring, project: ProjectRef, task: NewTask): Promise<string> {
@@ -281,7 +284,8 @@ export async function createTask(authoring: ProjectAuthoring, project: ProjectRe
   const parent: PropertyChanges = task.parent
     ? { parent: `[[${withoutMd(task.parent)}|${withoutMd(task.parent.split('/').pop() as string)}]]` }
     : {};
-  const entry = `${formatDate(task.createdAt, 'YYYY-MM-DD')} ${status}`;
+  const started = asList(parseProperties(rendered)?.history);
+  const entry = historyEntry(status, { at: task.createdAt, dateFormat: task.dateFormat, history: started });
   const body = appendListItem(setProperties(rendered, { status, ...parent }), 'history', entry);
 
   const written = parseProperties(body);

@@ -5,6 +5,7 @@ import { siteVault } from '@/authoring/site-vault';
 import { NoteConflictError } from '@/authoring/writer';
 import type { VaultSettings } from '@/settings/settings';
 import { MAX_NOTE_LENGTH, MAX_TITLE_LENGTH } from '@/shared/limits';
+import { vaultDatesOf, type DeducedDateFormat } from '@/vault-index/date-format';
 import type { Database } from '@/vault-index/sqlite';
 import {
   answerPlugin,
@@ -41,6 +42,7 @@ const requestSchema: z.ZodType<PluginRequest> = z.discriminatedUnion('type', [
 interface Index {
   db: Database;
   settings: VaultSettings;
+  dateFormat: DeducedDateFormat;
 }
 
 export async function answerPluginRequest(index: Index, plugin: PluginScope, raw: unknown): Promise<PluginAnswer> {
@@ -54,9 +56,10 @@ export async function answerPluginRequest(index: Index, plugin: PluginScope, raw
   }
 }
 
-const siteAnswering = ({ db, settings }: Index): PluginAnswering => ({
+const siteAnswering = ({ db, settings, dateFormat }: Index): PluginAnswering => ({
   db,
   settings,
+  dateFormat: vaultDatesOf(settings, dateFormat).format,
   vault: siteVault(settings.vaultDir),
   versionOf: bodyVersion,
 });

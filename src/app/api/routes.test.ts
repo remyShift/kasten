@@ -442,6 +442,16 @@ describe('PATCH /api/tasks', () => {
     expect(await response.json()).toEqual({ properties: { status: 'Doing' } });
   });
 
+  it("dates the status of a task moved or created in the vault's format (ADR 0053)", async () => {
+    await useVault({ ...state.settings, dateFormat: 'DD-MM-YYYY' });
+    await patch({ path: 'Projects/Site/Plan.md', set: { status: 'Done' }, expect: { status: 'To do' } });
+    expect(readFileSync(plan(), 'utf8')).toMatch(/\n {2}- \d{2}-\d{2}-\d{4} Done\n/);
+    const created = await tasks.POST(json('POST', '/api/tasks', { project: 'Site', title: 'Ship', status: 'Done' }));
+    expect(created.status).toBe(201);
+    const { path } = (await created.json()) as { path: string };
+    expect(readFileSync(join(state.settings.vaultDir, path), 'utf8')).toMatch(/\n {2}- \d{2}-\d{2}-\d{4} Done\n/);
+  });
+
   it('refreshes the index on a conflict, so the board that reloads shows the task where it is now', async () => {
     writeFileSync(plan(), '---\nstatus: Doing\n---\nBody');
     expect(

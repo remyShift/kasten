@@ -11,6 +11,7 @@ import {
   updateTask,
   type PropertyChanges,
 } from '@/authoring/properties';
+import { historyDateFormat } from '@/authoring/task-history';
 import {
   InvalidNotePathError,
   NoteEncodingError,
@@ -45,6 +46,8 @@ export interface PluginScope {
 export interface PluginAnswering {
   db: Database;
   settings: VaultSettings;
+  /** How the vault writes a day. */
+  dateFormat: string;
   vault: NoteEditingAccess;
   versionOf: VersionOf;
 }
@@ -59,6 +62,13 @@ export interface PluginNote {
   title: string;
   properties: Properties;
   modified: number;
+}
+
+interface PluginListing {
+  notes: PluginNote[];
+  statuses: string[];
+  /** How a day is written in the notes' histories, next to `YYYY-MM-DD` (ADR 0053). */
+  dateFormat: string;
 }
 
 export const INVALID_REQUEST: PluginAnswer = { status: 400, body: { error: 'invalid plugin request' } };
@@ -92,7 +102,7 @@ function answerAboutNote(
     case 'readNote':
       return writesNotes(plugin) ? readNoteToWrite(answering, request.path) : readNote(answering.vault, request.path);
     case 'setProperties':
-      return setProperties(answering.vault, request);
+      return setProperties(answering, request);
     case 'setBody':
       return setBody(answering, request);
     case 'openWikilink':
@@ -100,7 +110,7 @@ function answerAboutNote(
   }
 }
 
-function listNotes({ db, settings }: PluginAnswering, folder: string): { notes: PluginNote[]; statuses: string[] } {
+function listNotes({ db, settings, dateFormat }: PluginAnswering, folder: string): PluginListing {
   const escaped = folder.replace(/[\\%_]/g, '\\$&');
   const candidates = selectAll<{ path: string; folder: string; title: string; properties: string; mtime_ms: number }>(
     db.prepare(
@@ -121,6 +131,7 @@ function listNotes({ db, settings }: PluginAnswering, folder: string): { notes: 
       modified: row.mtime_ms,
     })),
     statuses,
+    dateFormat: historyDateFormat(dateFormat),
   };
 }
 
@@ -150,11 +161,11 @@ async function readNoteToWrite({ vault, versionOf }: PluginAnswering, path: stri
 }
 
 async function setProperties(
-  vault: NoteEditingAccess,
+  { vault, dateFormat }: PluginAnswering,
   { path, set, expect }: RequestOf<'setProperties'>,
 ): Promise<PluginAnswer> {
   try {
-    await updateTask(vault, path.normalize('NFC'), { set, expect });
+    await updateTask(vault, path.normalize('NFC'), { set, expect, dateFormat });
     return { status: 200, body: { ok: true } };
   } catch (error) {
     if (error instanceof PropertyConflictError) return { status: 409, body: { properties: error.current } };

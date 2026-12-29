@@ -41,7 +41,13 @@ const ask = (request: PluginRequest, plugin = V2) => answerPlugin(answering, plu
 beforeEach(async () => {
   const { db, settings } = await indexVault(JOBS);
   files = new Map(Object.entries(JOBS));
-  answering = { db, settings, vault: vaultInMemory(files), versionOf: (body) => `version of ${body}` };
+  answering = {
+    db,
+    settings,
+    dateFormat: 'DD-MM-YYYY',
+    vault: vaultInMemory(files),
+    versionOf: (body) => `version of ${body}`,
+  };
 });
 
 describe('a plugin answered over a vault the caller gives (ADR 0049)', () => {
@@ -54,6 +60,16 @@ describe('a plugin answered over a vault the caller gives (ADR 0049)', () => {
     expect(await ask({ type: 'setProperties', path: 'Jobs/Acme.md', ...change })).toMatchObject({
       status: 409,
       body: { properties: { status: 'Applied' } },
+    });
+  });
+
+  it("dates a new status in the vault's format, and says which it is (ADR 0053)", async () => {
+    expect(await ask({ type: 'listNotes' })).toMatchObject({ body: { dateFormat: 'DD-MM-YYYY' } });
+    await ask({ type: 'setProperties', path: 'Jobs/Acme.md', set: { status: 'Sent' }, expect: { status: 'Spotted' } });
+    expect(files.get('Jobs/Acme.md')).toMatch(/\n  - \d{2}-\d{2}-\d{4} Sent\n/);
+    answering = { ...answering, dateFormat: 'D MMMM YYYY' };
+    expect(await ask({ type: 'listNotes' }), 'the one its histories are dated in').toMatchObject({
+      body: { dateFormat: 'YYYY-MM-DD' },
     });
   });
 

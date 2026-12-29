@@ -421,6 +421,15 @@ describe('creating a task', () => {
     expect(read(path)).toBe('---\nstatus: To do\nhistory:\n  - 2026-12-12 To do\n---\n');
   });
 
+  it("dates its first status in the vault's format, or as the history of its template is (ADR 0053)", async () => {
+    tempVault({ 'Models/Dated.md': '---\nstatus:\nhistory:\n  - 2026-12-01 Drafted\n---\n' }, vault);
+    const task = { status: 'To do', createdAt: now, dateFormat: 'DD-MM-YYYY' };
+    const bare = await createTask(authoring, site(), { ...task, title: 'Ship' });
+    expect(readProperties(read(bare)).history).toEqual(['12-12-2026 To do']);
+    const dated = await createTask(authoring, site({ template: '[[Models/Dated]]' }), { ...task, title: 'Job' });
+    expect(readProperties(read(dated)).history).toEqual(['2026-12-01 Drafted', '2026-12-12 To do']);
+  });
+
   it('links a sub-task to its parent', async () => {
     const path = await createTask(authoring, site(), {
       title: 'Write docs',

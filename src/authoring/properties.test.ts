@@ -196,6 +196,21 @@ describe('updateTask', () => {
     });
   });
 
+  it("dates it in the vault's format, but keeps YYYY-MM-DD in a history that has it (ADR 0053)", async () => {
+    const move = (from: string, to: string) =>
+      updateTask(siteVault(vault), 'Projects/Site/Plan.md', {
+        set: { status: to },
+        expect: { status: from },
+        at: today,
+        dateFormat: 'DD-MM-YYYY',
+      });
+    await move('To do', 'Done');
+    expect(readProperties(read()).history).toEqual(['12-12-2026 Done']);
+    writeFileSync(file(), '---\nstatus: To do\nhistory:\n  - 2026-12-01 To do\n---\nBody');
+    await move('To do', 'Done');
+    expect(readProperties(read()).history).toEqual(['2026-12-01 To do', '2026-12-12 Done']);
+  });
+
   it('does not date a status set to the one it already has', async () => {
     await updateTask(siteVault(vault), 'Projects/Site/Plan.md', {
       set: { status: 'To do' },
