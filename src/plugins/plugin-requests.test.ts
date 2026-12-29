@@ -52,7 +52,7 @@ describe('listNotes', () => {
   it('gives the default columns for a folder with no note yet', async () => {
     const vault = await indexVault(JOBS, { projects: { columns: ['Todo', 'Done'] } });
     const answer = await answerPluginRequest(vault, { ...V1, folder: 'Empty' }, { type: 'listNotes' });
-    expect(answer.body).toEqual({ notes: [], statuses: ['Todo', 'Done'] });
+    expect(answer.body).toEqual({ notes: [], statuses: ['Todo', 'Done'], dateFormat: 'YYYY-MM-DD' });
   });
 });
 

@@ -1,5 +1,5 @@
-import { formatDate } from '@/shared/dates';
 import { parseProperties, type Properties, type PropertyValue } from '@/vault-index/frontmatter';
+import { historyEntry } from './task-history';
 import type { VaultAccess } from './vault-access';
 
 /**
@@ -270,6 +270,8 @@ export interface TaskUpdate {
   expect: PropertyChanges;
   body?: BodyChange | undefined;
   at?: Date;
+  /** How the vault writes a day: a new status is dated so in the `history`, in `YYYY-MM-DD` without it. */
+  dateFormat?: string;
 }
 
 type DatedUpdate = TaskUpdate & { at: Date };
@@ -304,9 +306,10 @@ function withChangedProperties(
   }
   const status = update.set.status;
   if (typeof status === 'string' && status.trim() !== statusText(current.status)) {
-    const entry = `${formatDate(update.at, 'YYYY-MM-DD')} ${status.trim()}`;
+    const history = asList(current.history);
+    const entry = historyEntry(status.trim(), { at: update.at, dateFormat: update.dateFormat, history });
     body = appendListItem(body, 'history', entry);
-    expected.history = [...asList(current.history), entry];
+    expected.history = [...history, entry];
   }
   return { body, expected };
 }
@@ -327,7 +330,7 @@ function statusText(value: PropertyValue | undefined): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function asList(value: PropertyValue | undefined): PropertyValue[] {
+export function asList(value: PropertyValue | undefined): PropertyValue[] {
   if (value === undefined) return [];
   return Array.isArray(value) ? value : [value];
 }

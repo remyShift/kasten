@@ -19,6 +19,7 @@ import { deleteNote, NoteConflictError } from '@/authoring/writer';
 import { readTrashOption } from '@/settings/obsidian-settings';
 import { noteHref } from '@/shared/routes';
 import { vaultSegments } from '@/shared/vault-path';
+import { vaultDatesOf } from '@/vault-index/date-format';
 import { getIndex } from '@/vault-index/index-service';
 import { findProjectsFolder } from '@/vault-index/projects';
 import { noteErrorStatus } from '../notes/note-errors';
@@ -58,12 +59,18 @@ export async function PATCH(request: Request) {
       set,
       expect: expect as PropertyChanges,
       body: body && bodyChange(body, bodyVersion),
+      dateFormat: vaultDateFormat(),
     });
     await refreshAfterWrite();
     return Response.json({});
   } catch (error) {
     return taskWriteFailure(error);
   }
+}
+
+function vaultDateFormat(): string {
+  const { settings, dateFormat } = getIndex();
+  return vaultDatesOf(settings, dateFormat).format;
 }
 
 async function taskWriteFailure(error: unknown): Promise<Response> {
@@ -111,6 +118,7 @@ export async function POST(request: Request) {
       status,
       parent,
       createdAt: new Date(),
+      dateFormat: vaultDateFormat(),
     });
     await refreshAfterWrite();
     return Response.json({ path, href: noteHref(path) }, { status: 201 });

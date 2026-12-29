@@ -91,7 +91,7 @@ A **Project**'s Bases file, which shows the same **Tasks** as the **Board** insi
 _Avoid_: base (Obsidian's word for any such file)
 
 **History**:
-The dated list of the statuses a **Task** went through, kept in its `history` property.
+The dated list of the statuses a **Task** went through, kept in its `history` property, one `<day> <status>` each, the day in the vault's date format or in `YYYY-MM-DD`.
 _Avoid_: log, changelog
 
 ## Links
